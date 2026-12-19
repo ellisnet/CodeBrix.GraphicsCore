@@ -1,0 +1,10 @@
+Name: EGL-Registry
+Short Name: EGL-Registry
+URL: https://github.com/KhronosGroup/EGL-Registry/
+Update Mechanism: Autoroll
+Security Critical: no
+Version: N/A
+Revision: 8e56e86e65687697ef54114cdb1afabdfac756bf
+License: Apache-2.0, MIT
+License File: LICENSE
+Shipped: yes
