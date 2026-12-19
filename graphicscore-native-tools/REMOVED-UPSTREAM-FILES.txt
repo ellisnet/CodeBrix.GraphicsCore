@@ -1,0 +1,83 @@
+REMOVED-UPSTREAM-FILES.txt - upstream CI configuration and AI-agent files removed from skia/
+=========================================================================================
+
+The upstream trees vendored under skia/ come with files that serve their own projects' hosting,
+continuous integration and AI coding agents. None of them is used to build the native libraries,
+and this repository does not want them: it has no GitHub workflows, and its own AI-agent files are
+the ones at the repository root (CLAUDE.md, AGENTS.md, .cursorrules, .clinerules, .windsurfrules,
+.cursor/, .junie/, .github/copilot-instructions.md), which point to README-INDEX.txt.
+
+The items below were deleted from skia/ after revendor.sh made it. revendor.sh does not leave
+them out, so a run of revendor.sh brings them back: delete them again afterwards, together with
+any new files of these kinds that a new pin brings, and keep this file up to date.
+
+Paths are relative to skia/.
+
+CI AND WORKFLOW CONFIGURATION
+-----------------------------
+  .github/                                          Skia: GitHub backport workflow, issue
+                                                    template and pull-request template
+  third_party/externals/harfbuzz/.github/           HarfBuzz: GitHub Actions workflows (Linux,
+                                                    macOS, MSVC, MSYS2, ARM, sanitizers, fuzzing,
+                                                    Coverity, docs, Rust, Scorecard ...) and
+                                                    Dependabot configuration
+  third_party/externals/harfbuzz/.ci/               HarfBuzz: CI build and docs-deploy scripts,
+                                                    Python requirement pins, MinGW cross files
+  third_party/externals/harfbuzz/.codecov.yml       HarfBuzz: Codecov coverage configuration
+  third_party/externals/spirv-tools/.github/        SPIRV-Tools: GitHub Actions workflows
+                                                    (autoroll, Bazel, iOS, release, wasm,
+                                                    Scorecard) and Dependabot configuration
+  third_party/externals/spirv-headers/.github/      SPIRV-Headers: GitHub presubmit workflow and
+                                                    Dependabot configuration
+  third_party/externals/libpng/.github/             libpng: GitHub Actions lint and verify
+                                                    (Linux, macOS, Windows) workflows
+  third_party/externals/libpng/ci/                  libpng: CI lint and verification scripts
+  third_party/externals/libpng/.appveyor.yml        libpng: AppVeyor CI configuration
+  third_party/externals/vulkan-headers/.github/     Vulkan-Headers: GitHub Actions CI workflow,
+                                                    Dependabot configuration, issue and
+                                                    pull-request templates
+  third_party/externals/vulkan-utility-libraries/.github/
+                                                    Vulkan-Utility-Libraries: GitHub Actions CI
+                                                    and format workflows, Dependabot
+                                                    configuration
+  third_party/externals/webgpu-headers/.github/     webgpu-headers: GitHub Actions compile,
+                                                    generation-check and docs workflows
+  third_party/externals/wuffs/.github/              Wuffs: GitHub issue and pull-request
+                                                    templates
+  third_party/externals/dawn/infra/                 Dawn: Chromium build-server configuration -
+                                                    LUCI builder, commit-queue and scheduler
+                                                    configs (Starlark sources and generated
+                                                    files), per-builder GN arguments and test
+                                                    targets, Kokoro release-build jobs
+  third_party/externals/libwebp/infra/              libwebp: CI compile and static-analysis
+                                                    scripts
+  third_party/externals/freetype/.gitlab-ci.yml     FreeType: GitLab CI configuration
+
+AI-AGENT AND EDITOR FILES
+-------------------------
+  _agents/                                          Skia: AI-agent skills (skia-add-test,
+                                                    skia-gn-workflow, skia-style-check) with
+                                                    their references and templates, and
+                                                    skills.json pointing to Chromium-shared
+                                                    agent skills
+  third_party/externals/dawn/agents/                Dawn: AI-agent prompts and knowledge bases
+                                                    for Dawn and Tint, and a roll-mesa skill
+  third_party/externals/harfbuzz/AGENTS.md          HarfBuzz: instructions for AI coding agents
+  third_party/externals/harfbuzz/CLAUDE.md          HarfBuzz: a symbolic link to AGENTS.md
+  third_party/externals/dawn/.vscode/               Dawn: Visual Studio Code tasks file
+
+LEFT OUT BY revendor.sh ITSELF
+------------------------------
+revendor.sh never copies these items of the same kinds (its excludes_for() lists, which also
+drop tests and documentation), so they need no deleting:
+  infra/                                            Skia: Chromium build-server bots and recipes
+  third_party/externals/dawn/.github/               Dawn: GitHub configuration
+  third_party/externals/expat/.ci/, .github/        Expat: CI scripts and GitHub workflows
+  third_party/externals/spirv-tools/kokoro/         SPIRV-Tools: Kokoro CI jobs
+  third_party/externals/abseil-cpp/ci/              Abseil: CI scripts
+
+KEPT ON PURPOSE
+---------------
+Upstream code-review files stay in the vendored trees: OWNERS, PRESUBMIT.py,
+codereview.settings, CQ_COMMITTERS, DIR_METADATA, .mailmap and formatter settings. They are
+neither workflows nor agent files, and keeping them keeps the vendored trees closer to upstream.
