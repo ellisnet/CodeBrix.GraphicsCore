@@ -10,6 +10,8 @@
 *.userosscache
 *.sln.docstates
 *.env
+# ...except the native build's version pins, which belong in the repository
+!graphicscore-native-tools/linux/pins.env
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
