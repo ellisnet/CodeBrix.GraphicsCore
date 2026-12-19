@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="220" viewBox="0 0 360 220">
+  <!-- Authored for GraphicsCoreDemo (the svg scene): a clip path, gradients, a blurred glow, a mask, opacity and text. -->
+  <defs>
+    <clipPath id="card">
+      <rect x="0" y="0" width="360" height="220" rx="22"/>
+    </clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1f5e"/>
+      <stop offset="0.55" stop-color="#c2477a"/>
+      <stop offset="1" stop-color="#ffb35c"/>
+    </linearGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b2a6e"/>
+      <stop offset="1" stop-color="#2b1840"/>
+    </linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22123a"/>
+      <stop offset="1" stop-color="#0c0818"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9c5c" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#1b1f5e"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="reflection">
+      <rect x="0" y="150" width="360" height="70" fill="url(#fade)"/>
+    </mask>
+  </defs>
+  <g clip-path="url(#card)">
+    <rect width="360" height="220" fill="url(#sky)"/>
+    <circle cx="210" cy="118" r="42" fill="#ffd166" filter="url(#glow)"/>
+    <circle cx="210" cy="118" r="30" fill="#fff1c1"/>
+    <path d="M0 150 L50 96 L92 128 L150 70 L214 140 L262 100 L320 132 L360 110 L360 150 Z" fill="url(#far)"/>
+    <path d="M0 150 L36 124 L80 146 L128 112 L178 150 Z M200 150 L250 120 L300 142 L340 126 L360 136 L360 150 Z" fill="url(#near)"/>
+    <rect x="0" y="150" width="360" height="70" fill="url(#water)"/>
+    <g mask="url(#reflection)" opacity="0.6">
+      <ellipse cx="210" cy="164" rx="34" ry="5" fill="#fff1c1"/>
+      <ellipse cx="210" cy="178" rx="22" ry="3" fill="#fff1c1"/>
+      <ellipse cx="210" cy="190" rx="12" ry="2" fill="#fff1c1"/>
+    </g>
+    <g fill="none" stroke="#1b1033" stroke-width="2.5" stroke-linecap="round">
+      <path d="M70 56 q8 -8 16 0 q8 -8 16 0"/>
+      <path d="M110 40 q6 -6 12 0 q6 -6 12 0"/>
+      <path d="M46 70 q5 -5 10 0 q5 -5 10 0"/>
+    </g>
+    <text x="18" y="208" font-family="Roboto" font-size="15" fill="#ffffff" fill-opacity="0.9">CodeBrix.GraphicsCore.Svg</text>
+  </g>
+  <rect x="1" y="1" width="358" height="218" rx="21" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="2"/>
+</svg>

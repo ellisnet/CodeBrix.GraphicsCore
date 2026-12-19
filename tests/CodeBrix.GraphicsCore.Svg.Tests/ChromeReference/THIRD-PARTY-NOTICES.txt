@@ -1,0 +1,23 @@
+THIRD-PARTY TEST ASSET NOTICES AND INFORMATION
+
+The files in this directory are used exclusively as test assets for the
+CodeBrix.GraphicsCore.Svg.Tests project. They are not included in any NuGet
+package or redistributable output of the CodeBrix.GraphicsCore.Svg library.
+
+================================================================================
+
+Browser reference renderings (resvg/*.png)
+   Source: the Svg.Skia project, https://github.com/wieslawsoltes/Svg.Skia
+           (tests/Svg.Skia.UnitTests/ChromeReference/resvg), through
+           CodeBrix.SkiaSvg. Chrome renderings of resvg test-suite documents;
+           resvgTests uses one in place of the suite's own reference image
+           where it exists.
+   Copyright: Copyright (c) 2020 Wiesław Šoltés
+   License: MIT (the Svg.Skia repository's licence; full text in the
+            repository's THIRD-PARTY-NOTICES.txt, section 6). The documents
+            they render are part of the resvg test suite (MPL-2.0,
+            Externals/resvg).
+
+================================================================================
+
+END OF THIRD-PARTY TEST ASSET NOTICES AND INFORMATION

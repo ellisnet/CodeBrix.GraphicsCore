@@ -1,0 +1,19 @@
+CodeBrix.GraphicsCore patch 0003 - skresources without the experimental FFmpeg video decoder
+
+Why: modules/skresources depends on //experimental/ffmpeg:video_decoder, which is an empty
+target unless skia_use_ffmpeg=true (FFmpeg-backed video assets in Skottie). The vendored tree
+does not carry experimental/ (revendor.sh trims it) and we never build FFmpeg support, so the
+dependency is dropped; skresources then compiles without HAVE_VIDEO_DECODER, exactly as it
+does in a default upstream build.
+
+Applied by linux/container-build.sh to the scratch copy of skia/ (never to skia/ itself).
+
+--- a/modules/skresources/BUILD.gn
++++ b/modules/skresources/BUILD.gn
+@@ -20,6 +20,5 @@
+   ]
+   deps = [
+     "../..:skia",
+-    "../../experimental/ffmpeg:video_decoder",
+   ]
+ }

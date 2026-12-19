@@ -1,0 +1,95 @@
+CodeBrix.GraphicsCore patch 0005 - the C API compiles and links without Ganesh
+
+Why: mono/skia's C API is written for builds with Ganesh. In a Ganesh-free build (SK_GANESH
+undefined) two kinds of code break:
+  * sk_image_is_valid() / sk_image_make_subset() call asRecorder() on GrRecordingContext /
+    GrDirectContext, which are only forward-declared without Ganesh (compile error);
+  * sk_image_new_from_texture, sk_image_new_from_adopted_texture, sk_image_make_texture_image,
+    sk_image_make_with_filter, sk_surface_new_backend_render_target, sk_surface_new_backend_texture
+    and sk_surface_new_render_target call Ganesh-only SkImages::/SkSurfaces:: factories, which do
+    not exist without Ganesh (undefined symbols at link time).
+The C API keeps every one of these functions (the exported list stays "every SK_C_API function
+minus gr_*"), but with mono/skia's own SK_ONLY_GPU(...) macro: unchanged with Ganesh; without it
+the Ganesh-only factories return nullptr (there is no Ganesh context to pass - CodeBrix.GraphicsCore
+removes the Ganesh C# API), the recorder for isValid/makeSubset is nullptr (raster validity /
+CPU subset, what the functions already do for a null context), and sk_image_make_with_filter
+filters on the CPU with the raster SkImages::MakeWithFilter, exactly what Ganesh's overload does
+for a null context.
+
+Applied by linux/container-build.sh to the scratch copy of skia/ (never to skia/ itself).
+
+--- a/src/c/sk_image.cpp
++++ b/src/c/sk_image.cpp
+@@ -48,11 +48,11 @@
+ }
+ 
+ sk_image_t* sk_image_new_from_texture(gr_recording_context_t* context, const gr_backendtexture_t* texture, gr_surfaceorigin_t origin, sk_colortype_t colorType, sk_alphatype_t alpha, const sk_colorspace_t* colorSpace, const sk_image_texture_release_proc releaseProc, void* releaseContext) {
+-    return ToImage(SkImages::BorrowTextureFrom(AsGrRecordingContext(context), *AsGrBackendTexture(texture), (GrSurfaceOrigin)origin, (SkColorType)colorType, (SkAlphaType)alpha, sk_ref_sp(AsColorSpace(colorSpace)), releaseProc, releaseContext).release());
++    return SK_ONLY_GPU(ToImage(SkImages::BorrowTextureFrom(AsGrRecordingContext(context), *AsGrBackendTexture(texture), (GrSurfaceOrigin)origin, (SkColorType)colorType, (SkAlphaType)alpha, sk_ref_sp(AsColorSpace(colorSpace)), releaseProc, releaseContext).release()), nullptr);  // CodeBrix: Ganesh-only
+ }
+ 
+ sk_image_t* sk_image_new_from_adopted_texture(gr_recording_context_t* context, const gr_backendtexture_t* texture, gr_surfaceorigin_t origin, sk_colortype_t colorType, sk_alphatype_t alpha, const sk_colorspace_t* colorSpace) {
+-    return ToImage(SkImages::AdoptTextureFrom(AsGrRecordingContext(context), *AsGrBackendTexture(texture), (GrSurfaceOrigin)origin, (SkColorType)colorType, (SkAlphaType)alpha, sk_ref_sp(AsColorSpace(colorSpace))).release());
++    return SK_ONLY_GPU(ToImage(SkImages::AdoptTextureFrom(AsGrRecordingContext(context), *AsGrBackendTexture(texture), (GrSurfaceOrigin)origin, (SkColorType)colorType, (SkAlphaType)alpha, sk_ref_sp(AsColorSpace(colorSpace))).release()), nullptr);  // CodeBrix: Ganesh-only
+ }
+ 
+ sk_image_t* sk_image_new_from_picture(sk_picture_t* picture, const sk_isize_t* dimensions, const sk_matrix_t* cmatrix, const sk_paint_t* paint, bool useFloatingPointBitDepth, const sk_colorspace_t* colorSpace, const sk_surfaceprops_t* props) {
+@@ -124,7 +124,8 @@
+     // Convert via GrRecordingContext::asRecorder() so GPU-backed images can
+     // be validated against their owning context. Passing nullptr only tests
+     // raster validity, which always returns false for texture-backed images.
+-    SkRecorder* recorder = context ? AsGrRecordingContext(context)->asRecorder() : nullptr;
++    // CodeBrix: without Ganesh there is no GrRecordingContext; only raster validity is tested.
++    SkRecorder* recorder = SK_ONLY_GPU(context ? AsGrRecordingContext(context)->asRecorder() : nullptr, nullptr);
+     return AsImage(image)->isValid(recorder);
+ }
+ 
+@@ -193,12 +194,13 @@
+     // Convert via GrRecordingContext::asRecorder() so GPU-backed images can
+     // be subsetted on their owning context — passing nullptr makes the GPU
+     // override return null because it can't access a direct context.
+-    SkRecorder* recorder = context ? AsGrDirectContext(context)->asRecorder() : nullptr;
++    // CodeBrix: without Ganesh there is no GrDirectContext; the subset is made on the CPU.
++    SkRecorder* recorder = SK_ONLY_GPU(context ? AsGrDirectContext(context)->asRecorder() : nullptr, nullptr);
+     return ToImage(AsImage(cimage)->makeSubset(recorder, *AsIRect(subset), {}).release());
+ }
+ 
+ sk_image_t* sk_image_make_texture_image(const sk_image_t* cimage, gr_direct_context_t* context, bool mipmapped, bool budgeted) {
+-    return ToImage(SkImages::TextureFromImage(AsGrDirectContext(context), AsImage(cimage), (skgpu::Mipmapped)mipmapped, (skgpu::Budgeted)budgeted).release());
++    return SK_ONLY_GPU(ToImage(SkImages::TextureFromImage(AsGrDirectContext(context), AsImage(cimage), (skgpu::Mipmapped)mipmapped, (skgpu::Budgeted)budgeted).release()), nullptr);  // CodeBrix: Ganesh-only
+ }
+ 
+ sk_image_t* sk_image_make_non_texture_image(const sk_image_t* cimage) {
+@@ -214,5 +216,11 @@
+ }
+ 
+ sk_image_t* sk_image_make_with_filter(const sk_image_t* cimage, gr_recording_context_t* context, const sk_imagefilter_t* filter, const sk_irect_t* subset, const sk_irect_t* clipBounds, sk_irect_t* outSubset, sk_ipoint_t* outOffset) {
++#if defined(SK_GANESH)
+     return ToImage(SkImages::MakeWithFilter(AsGrRecordingContext(context), sk_ref_sp(AsImage(cimage)), AsImageFilter(filter), *AsIRect(subset), *AsIRect(clipBounds), AsIRect(outSubset), AsIPoint(outOffset)).release());
++#else
++    // CodeBrix: without Ganesh the context is always null - filter on the CPU, as Ganesh's
++    // MakeWithFilter does for a null context.
++    return ToImage(SkImages::MakeWithFilter(sk_ref_sp(AsImage(cimage)), AsImageFilter(filter), *AsIRect(subset), *AsIRect(clipBounds), AsIRect(outSubset), AsIPoint(outOffset)).release());
++#endif
+ }
+--- a/src/c/sk_surface.cpp
++++ b/src/c/sk_surface.cpp
+@@ -62,15 +62,15 @@
+ }
+ 
+ sk_surface_t* sk_surface_new_backend_render_target(gr_recording_context_t* context, const gr_backendrendertarget_t* target, gr_surfaceorigin_t origin, sk_colortype_t colorType, sk_colorspace_t* colorspace, const sk_surfaceprops_t* props) {
+-    return ToSurface(SkSurfaces::WrapBackendRenderTarget(AsGrRecordingContext(context), *AsGrBackendRenderTarget(target), (GrSurfaceOrigin)origin, (SkColorType)colorType, sk_ref_sp(AsColorSpace(colorspace)), AsSurfaceProps(props)).release());
++    return SK_ONLY_GPU(ToSurface(SkSurfaces::WrapBackendRenderTarget(AsGrRecordingContext(context), *AsGrBackendRenderTarget(target), (GrSurfaceOrigin)origin, (SkColorType)colorType, sk_ref_sp(AsColorSpace(colorspace)), AsSurfaceProps(props)).release()), nullptr);  // CodeBrix: Ganesh-only
+ }
+ 
+ sk_surface_t* sk_surface_new_backend_texture(gr_recording_context_t* context, const gr_backendtexture_t* texture, gr_surfaceorigin_t origin, int samples, sk_colortype_t colorType, sk_colorspace_t* colorspace, const sk_surfaceprops_t* props) {
+-    return ToSurface(SkSurfaces::WrapBackendTexture(AsGrRecordingContext(context), *AsGrBackendTexture(texture), (GrSurfaceOrigin)origin, samples, (SkColorType)colorType, sk_ref_sp(AsColorSpace(colorspace)), AsSurfaceProps(props)).release());
++    return SK_ONLY_GPU(ToSurface(SkSurfaces::WrapBackendTexture(AsGrRecordingContext(context), *AsGrBackendTexture(texture), (GrSurfaceOrigin)origin, samples, (SkColorType)colorType, sk_ref_sp(AsColorSpace(colorspace)), AsSurfaceProps(props)).release()), nullptr);  // CodeBrix: Ganesh-only
+ }
+ 
+ sk_surface_t* sk_surface_new_render_target(gr_recording_context_t* context, bool budgeted, const sk_imageinfo_t* cinfo, int sampleCount, gr_surfaceorigin_t origin, const sk_surfaceprops_t* props, bool shouldCreateWithMips) {
+-    return ToSurface(SkSurfaces::RenderTarget(AsGrRecordingContext(context), (skgpu::Budgeted)budgeted, AsImageInfo(cinfo), sampleCount, (GrSurfaceOrigin)origin, AsSurfaceProps(props), shouldCreateWithMips).release());
++    return SK_ONLY_GPU(ToSurface(SkSurfaces::RenderTarget(AsGrRecordingContext(context), (skgpu::Budgeted)budgeted, AsImageInfo(cinfo), sampleCount, (GrSurfaceOrigin)origin, AsSurfaceProps(props), shouldCreateWithMips).release()), nullptr);  // CodeBrix: Ganesh-only
+ }
+ 
+ sk_surface_t* sk_surface_new_metal_layer(gr_recording_context_t* context, gr_mtl_handle_t layer, gr_surfaceorigin_t origin, int sampleCount, sk_colortype_t colorType, sk_colorspace_t* colorspace, const sk_surfaceprops_t* props, gr_mtl_handle_t* drawable) {

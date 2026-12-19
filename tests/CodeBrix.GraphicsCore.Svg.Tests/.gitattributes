@@ -1,0 +1,7 @@
+# The third-party test corpora and assets of this project are kept byte for byte as they were obtained, whatever their
+# line endings: no newline conversion of any kind (this overrides the repository root's "* text=auto eol=lf" for
+# these folders). The reference PNGs, fonts and .svgz files are binary in any case.
+Externals/**        -text
+ChromeReference/**  -text
+Assets/**           -text
+TestAssets/**       -text

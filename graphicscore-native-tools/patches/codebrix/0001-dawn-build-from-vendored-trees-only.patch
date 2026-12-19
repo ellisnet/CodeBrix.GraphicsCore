@@ -1,0 +1,60 @@
+CodeBrix.GraphicsCore patch 0001 - build Dawn from only the dependency trees we vendor
+
+Why: Skia's third_party/dawn/cmake_utils.py refuses to configure unless egl-registry,
+opengl-registry, glslang and swiftshader are checked out under third_party/externals. None of
+them is compiled into our Dawn: they serve Dawn's OpenGL/GLES backends (off), Tint's GLSL
+validator and command-line tools (off - only dawn_native/dawn_proc are built) and SwiftShader
+(off). This drops the four checks and switches those parts off explicitly.
+build_dawn.py also turns on Dawn's Wayland surface support explicitly (Dawn's Linux default)
+and compiles Dawn position-independent, with hidden visibility and per-function sections, so
+it can be linked statically into libCodeBrixSkia.so without exporting anything of its own.
+
+Applied by linux/container-build.sh to the scratch copy of skia/ (never to skia/ itself).
+
+--- a/third_party/dawn/cmake_utils.py
++++ b/third_party/dawn/cmake_utils.py
+@@ -385,17 +385,20 @@
+     "-DDAWN_FETCH_DEPENDENCIES=OFF",
+     # Necessary 3p deps
+     f"-DDAWN_ABSEIL_DIR={verify_and_get('abseil-cpp')}",
+-    f"-DDAWN_EGL_REGISTRY_DIR={verify_and_get('egl-registry')}",
+-    f"-DDAWN_GLSLANG_DIR={verify_and_get('glslang')}",
+     f"-DDAWN_JINJA2_DIR={verify_and_get('jinja2')}",
+     f"-DDAWN_MARKUPSAFE_DIR={verify_and_get('markupsafe')}",
+-    f"-DDAWN_OPENGL_REGISTRY_DIR={verify_and_get('opengl-registry')}",
+     f"-DDAWN_SPIRV_HEADERS_DIR={verify_and_get('spirv-headers')}",
+     f"-DDAWN_SPIRV_TOOLS_DIR={verify_and_get('spirv-tools')}",
+     f"-DDAWN_VULKAN_HEADERS_DIR={verify_and_get('vulkan-headers')}",
+     f"-DDAWN_VULKAN_UTILITY_LIBRARIES_DIR={verify_and_get('vulkan-utility-libraries')}",
+     f"-DDAWN_WEBGPU_HEADERS_DIR={verify_and_get('webgpu-headers')}",
+-    f"-DDAWN_SWIFTSHADER_DIR={verify_and_get('swiftshader')}",
++    # CodeBrix: egl-registry, opengl-registry, glslang and swiftshader are not vendored. They
++    # are only used by Dawn's OpenGL/GLES backends, Tint's GLSL validator/command-line tools
++    # and SwiftShader, all of which are switched off below.
++    "-DDAWN_ENABLE_SWIFTSHADER=OFF",
++    "-DTINT_BUILD_CMD_TOOLS=OFF",
++    "-DTINT_BUILD_GLSL_VALIDATOR=OFF",
++    "-DTINT_BUILD_GLSL_WRITER=OFF",
+ 
+     # Disable unnecessary deps
+     "-DDAWN_BUILD_BENCHMARKS=OFF",
+--- a/third_party/dawn/build_dawn.py
++++ b/third_party/dawn/build_dawn.py
+@@ -128,6 +128,17 @@
+ 
+   if target_os == "Linux":
+     configure_cmd.append("-DDAWN_USE_X11=ON")
++    # CodeBrix: Wayland surfaces too (Dawn's default on Linux, made explicit), and objects fit
++    # for a shared library that exports only its own API.
++    configure_cmd.append("-DDAWN_USE_WAYLAND=ON")
++    configure_cmd.append("-DCMAKE_POSITION_INDEPENDENT_CODE=ON")
++    args.cxx_flags = (args.cxx_flags or []) + [
++        "-fvisibility=hidden", "-fvisibility-inlines-hidden",
++        "-ffunction-sections", "-fdata-sections",
++    ]
++    # CodeBrix: Spectre v2 mitigation, as SkiaSharp's own x64 Linux build uses for its native code.
++    if target_cpu in ("x64", "x86_64"):
++      args.cxx_flags.append("-mretpoline")
+ 
+   cxx_flags = args.cxx_flags or []
+   ld_flags = args.ld_flags or []

@@ -1,0 +1,89 @@
+UPSTREAM.txt - every pin the CodeBrix.GraphicsCore native build depends on, and where it came from
+===================================================================================================
+
+SOURCES (vendored under skia/; the exact list is vendor-pins.txt, applied by revendor.sh)
+-----------------------------------------------------------------------------------------
+  Skia             mono/skia b2cfee470d3dd16c94fdc84e68184795aead852e (2026-12-01; SK_MILESTONE 159)
+                   https://github.com/mono/skia
+                   = the externals/skia submodule of SkiaSharp tag v4.159.0 (ba5e49b7): Google
+                   chrome/m159 merged at 0426edc17 + SkiaSharp's C API (include/c, src/c,
+                   include/xamarin, src/xamarin) and build glue.
+                   + patches/skia/ (applied by revendor.sh), three later Google chrome/m159 fixes:
+                     0cd6a1608 [graphite] Keep scratch textures until last read
+                     8dd5129a3 [skif] FilterResult::analyzeBounds int/float inconsistency
+                     9512aca3e [graphite] Enforce drawBounds scissor on kTextureCopy dst-reading draws
+                   (the other four chrome/m159 fixes after mono's merge are Ganesh-only or tests.)
+
+  Dawn + Tint      72aee74975dac127091ec430b3403af941b2d084 (Dawn main, 2026-11-09)
+                   https://dawn.googlesource.com/dawn
+                   = the Dawn pin of Google Skia chrome/m159 (Skia commit 5f7940873, 2026-11-09,
+                   "Manual roll Dawn from eb9b8a0af31f to 72aee74975da"; no later m159 DEPS change).
+                   mono/skia's own (commented-out) Dawn pin 7807dcbdca is stale and NOT used.
+  Dawn's dependencies, from the same Google Skia chrome/m159 DEPS:
+    abseil-cpp               34ede0d51ae535e13886d04e7bbb557fe34acdd5  chromium.googlesource.com/chromium/src/third_party/abseil-cpp
+    spirv-headers            6efe5ae6b7c6ad29da3f2cc3f164b9c3d72b78b1  github.com/KhronosGroup/SPIRV-Headers
+    spirv-tools              b570f00a782a7bf4006964e8284dd8c10c4c549b  github.com/KhronosGroup/SPIRV-Tools
+    vulkan-headers           88487f687f3100ebe1d3559a8a34d971ee85b977  github.com/KhronosGroup/Vulkan-Headers
+                             (the same pin in mono/skia's DEPS)
+    vulkan-utility-libraries 5a873d3b75d38ef6a0833589ce3603d63f3f6a9c  github.com/KhronosGroup/Vulkan-Utility-Libraries
+    webgpu-headers           706853a9da45b8e89b7ea005aa267294d115f8ce  github.com/webgpu-native/webgpu-headers
+                             (required present by Skia's Dawn build script; nothing of it is compiled)
+    jinja2                   fde3c16799bd5937e4f15aedc9037c89f96236b9  chromium.googlesource.com/chromium/src/third_party/jinja2
+    markupsafe               4256084ae14175d38a3ff7d739dca83ae49ccec6  chromium.googlesource.com/chromium/src/third_party/markupsafe
+                             (jinja2 + markupsafe: Python, run by Dawn's code generator at BUILD time
+                             from the vendored tree - never installed, not part of any library)
+  Skia's codec / font / text dependencies, from mono/skia's DEPS at b2cfee47 (newer, security-patched):
+    expat          bbdb35e85b68284cb20ad8876c56e9b80175babb  github.com/libexpat/libexpat
+    freetype       0a0221a1347e2f1e07c395263540026e9a0aa7c7  chromium.googlesource.com/chromium/src/third_party/freetype2
+    harfbuzz       35f656a1a2bab548ea7f54a6dd3fba2b09680d14  github.com/harfbuzz/harfbuzz  (HarfBuzz 15.0.0)
+    libjpeg-turbo  9217719d3a58633923b096af4c1d50d304768a64  github.com/libjpeg-turbo/libjpeg-turbo
+    libpng         cd952f49f95bb27154ae77dbb103032d95f6e580  skia.googlesource.com/third_party/libpng
+    libwebp        4fa21912338357f89e4fd51cf2368325b59e9bd9  chromium.googlesource.com/webm/libwebp
+    wuffs          e3f919ccfe3ef542cfc983a82146070258fb57f8  skia.googlesource.com/external/github.com/google/wuffs-mirror-release-c
+    zlib           4133c30a16e0ab6865decda289e837cabc1cd5f6  chromium.googlesource.com/chromium/src/third_party/zlib
+    brotli         db24a98aed38a16de78cc05ca15cdd8dc2a0d92d  github.com/google/brotli
+                   (vendored with mono's pins; not compiled - FreeType is built without WOFF2)
+  Not vendored, not built: Skia's dng_sdk and piex (RAW/DNG decoding: skia_use_dng_sdk=false,
+  skia_use_piex=false - unlike SkiaSharp's Linux build), ICU, Ganesh's GL/Vulkan/D3D/Metal
+  interfaces, Dawn's OpenGL/GLES/D3D/Metal backends, SwiftShader, glslang, the egl/opengl registries.
+
+  What revendor.sh trims (tests, test data, docs, web/JS bindings, benchmarks) is in its
+  excludes_for(); keeps_for() keeps licence texts that live in a trimmed folder
+  (freetype docs/FTL.TXT).
+
+OUR CHANGES TO THE SOURCES
+--------------------------
+  patches/codebrix/*.patch (see patches/codebrix/README.txt) and the WebGPU layer's
+  codebrix/webgpu/dawn-patches/*.patch, applied by the build to a scratch copy - never to skia/.
+
+BUILD MACHINE (linux/pins.env; the image is built once, the only networked step)
+--------------------------------------------------------------------------------
+  base image   quay.io/pypa/manylinux_2_28_x86_64:2026.07.19-1
+               @sha256:a61875a2f84cab7df8de222ff12cabc08ff86eb4ad402ac90ba7bdaed9600cca
+               (AlmaLinux 8, glibc 2.28; the same digest CodeBrix.Sdl3 uses)
+  dnf          clang, lld, llvm (AppStream llvm-toolset module; the version the image received
+               is recorded in BUILD-INFO.txt - clang 22.1.8 for the committed binaries, with the
+               image's gcc-toolset-15 libstdc++ linked statically), fontconfig-devel,
+               libX11-devel, libxcb-devel, wayland-devel, libxkbcommon-devel, libdrm-devel, file,
+               xz, patch, pkgconf-pkg-config, binutils
+  pip          cmake 4.4.3, ninja 1.13.2 (the image's CPython 3.13, which is also the build's python3)
+  gn           git_revision dc390672c2b73f5bd3f72fff33a00bb12f88c1d6 - the revision mono/skia's
+               bin/fetch-gn asks for (Google m159's is b2afae12) - downloaded from CIPD
+               (chrome-infra-packages.appspot.com/dl/gn/gn/linux-amd64/+/git_revision:<rev>)
+               zip sha256 11eb4ae4e5382036d695bfe056e26c37020d0db0686c360647e05252d3d1007d
+               gn  sha256 dad6c0496e6be784e526b8899768c1abb99a968e5d451ccecce1edbfb43b3a7b
+               (gn --version: 2599 (dc390672c2b7))
+
+BUILD RECIPE REFERENCE
+----------------------
+  SkiaSharp v4.159.0 native/linux/build.cake (libSkiaSharp / libHarfBuzzSharp targets): the GN
+  arguments and extra defines (SKIA_C_DLL, HAVE_SYSCALL_GETRANDOM, XML_DEV_URANDOM,
+  SK_AVOID_SLOW_RASTER_PIPELINE_BLURS, SK_ENABLE_LEGACY_SHADERCONTEXT,
+  SK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING) are taken from it; differences: Ganesh off, Graphite on
+  Dawn instead of Vulkan, clang + libstdc++ (static) instead of libc++, no -mretpoline, no
+  dng_sdk/piex, exports renamed codebrix_*, a version script listing every export by name.
+
+COEXISTENCE GATE
+----------------
+  SkiaSharp.NativeAssets.Linux 4.159.0 and HarfBuzzSharp.NativeAssets.Linux 15.0.0.100 from the
+  NuGet cache (mounted read-only; never copied into this repository).

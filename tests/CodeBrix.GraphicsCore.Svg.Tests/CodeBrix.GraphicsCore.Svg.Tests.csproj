@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <!--
+    The platform package project is referenced too, so the native libraries it carries (when present) are copied
+    into this test project's output and the tests run against them.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.Svg\CodeBrix.GraphicsCore.Svg.csproj" />
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.LinuxX64\CodeBrix.GraphicsCore.LinuxX64.csproj" />
+  </ItemGroup>
+
+  <!--
+    CodeBrix.Imaging (Apache-2.0) reads and compares the rendered PNGs; it is a test-only dependency (the library does
+    not use it).
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
+    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.340.453" />
+  </ItemGroup>
+
+  <!--
+    Test assets, each with an identified licence (the THIRD-PARTY-NOTICES.txt beside each set, and the repository's
+    THIRD-PARTY-NOTICES.txt): Assets/ (fonts, SVG documents, a few W3C SVG 1.1 suite documents) and TestAssets/ (the
+    Android attrs.xml) are copied to the output. The resvg corpus (Externals/resvg) and the browser reference images
+    (ChromeReference/) are read in place from this folder (Common/TestPaths.cs), not copied.
+  -->
+  <ItemGroup>
+    <None Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="TestAssets\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

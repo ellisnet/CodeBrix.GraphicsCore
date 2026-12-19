@@ -1,0 +1,38 @@
+# ==============================================================================================
+# vendor-pins.txt - every upstream source tree vendored under skia/, at its exact commit
+# ==============================================================================================
+#
+# One line per tree:   <destination under skia/>  <git url>  <commit>
+# revendor.sh reads this file. The Skia tree itself is the first line; every other tree goes
+# under skia/third_party/externals/<name>, the place Skia's own build expects it.
+#
+# Where the pins come from:
+#   skia                   mono/skia (SkiaSharp's Skia, milestone 159) at the commit SkiaSharp
+#                          4.159.0 pins as its externals/skia submodule; patches/skia/ then applies
+#                          three later fixes from Google's chrome/m159 branch.
+#   dawn and its deps      Google Skia chrome/m159 DEPS (Skia commit 5f7940873, 2026-11-09, "Manual
+#                          roll Dawn"): dawn, abseil-cpp, jinja2, markupsafe, spirv-headers,
+#                          spirv-tools, vulkan-utility-libraries, webgpu-headers.
+#   codecs, fonts, text    mono/skia DEPS at the skia commit (newer, security-patched pins):
+#                          brotli, expat, freetype, harfbuzz, libjpeg-turbo, libpng, libwebp, wuffs,
+#                          zlib; vulkan-headers (the same pin in both).
+# ==============================================================================================
+.                                            https://github.com/mono/skia.git                                                       b2cfee470d3dd16c94fdc84e68184795aead852e
+third_party/externals/dawn                   https://dawn.googlesource.com/dawn.git                                                72aee74975dac127091ec430b3403af941b2d084
+third_party/externals/abseil-cpp             https://chromium.googlesource.com/chromium/src/third_party/abseil-cpp                 34ede0d51ae535e13886d04e7bbb557fe34acdd5
+third_party/externals/jinja2                 https://chromium.googlesource.com/chromium/src/third_party/jinja2                     fde3c16799bd5937e4f15aedc9037c89f96236b9
+third_party/externals/markupsafe             https://chromium.googlesource.com/chromium/src/third_party/markupsafe                 4256084ae14175d38a3ff7d739dca83ae49ccec6
+third_party/externals/spirv-headers          https://github.com/KhronosGroup/SPIRV-Headers.git                                     6efe5ae6b7c6ad29da3f2cc3f164b9c3d72b78b1
+third_party/externals/spirv-tools            https://github.com/KhronosGroup/SPIRV-Tools.git                                       b570f00a782a7bf4006964e8284dd8c10c4c549b
+third_party/externals/vulkan-headers         https://github.com/KhronosGroup/Vulkan-Headers.git                                    88487f687f3100ebe1d3559a8a34d971ee85b977
+third_party/externals/vulkan-utility-libraries https://github.com/KhronosGroup/Vulkan-Utility-Libraries.git                      5a873d3b75d38ef6a0833589ce3603d63f3f6a9c
+third_party/externals/webgpu-headers         https://github.com/webgpu-native/webgpu-headers.git                                   706853a9da45b8e89b7ea005aa267294d115f8ce
+third_party/externals/brotli                 https://github.com/google/brotli.git                                                  db24a98aed38a16de78cc05ca15cdd8dc2a0d92d
+third_party/externals/expat                  https://github.com/libexpat/libexpat.git                                              bbdb35e85b68284cb20ad8876c56e9b80175babb
+third_party/externals/freetype               https://chromium.googlesource.com/chromium/src/third_party/freetype2.git              0a0221a1347e2f1e07c395263540026e9a0aa7c7
+third_party/externals/harfbuzz               https://github.com/harfbuzz/harfbuzz.git                                              35f656a1a2bab548ea7f54a6dd3fba2b09680d14
+third_party/externals/libjpeg-turbo          https://github.com/libjpeg-turbo/libjpeg-turbo.git                                    9217719d3a58633923b096af4c1d50d304768a64
+third_party/externals/libpng                 https://skia.googlesource.com/third_party/libpng.git                                  cd952f49f95bb27154ae77dbb103032d95f6e580
+third_party/externals/libwebp                https://chromium.googlesource.com/webm/libwebp.git                                    4fa21912338357f89e4fd51cf2368325b59e9bd9
+third_party/externals/wuffs                  https://skia.googlesource.com/external/github.com/google/wuffs-mirror-release-c.git  e3f919ccfe3ef542cfc983a82146070258fb57f8
+third_party/externals/zlib                   https://chromium.googlesource.com/chromium/src/third_party/zlib                       4133c30a16e0ab6865decda289e837cabc1cd5f6

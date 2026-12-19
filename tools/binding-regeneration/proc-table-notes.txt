@@ -1,0 +1,15 @@
+# Per-function notes for the native-module function table (WGPUCodebrixProcTable) of the Dawn-based CodeBrixSkia
+# library. Format: <C symbol or pattern> <whitespace> <note>; the note's first word is its STATUS (ABORTS: /
+# ABORTS <text> / UNSUPPORTED: / NOTE:). Functions with no entry are Implemented.
+
+wgpuDevicePoll                              NOTE: returns false when the wait fails (a foreign submission index, a lost device); use wgpuCodebrixDevicePoll for a structured result.
+wgpuQueueGetTimestampPeriod                 NOTE: always 1.0 - Dawn resolves timestamp queries to nanoseconds.
+wgpuSetLogCallback                          NOTE: receives the messages of every Dawn instance created after the call (Dawn delivers log messages per instance).
+wgpuSetLogLevel                             NOTE: filters the messages wgpuSetLogCallback receives; Dawn's own logging is not otherwise configurable.
+wgpuCodebrixSetMetalPreciseMath             UNSUPPORTED: always returns WGPUStatus_Error with this engine (Dawn has no process-wide precise-math switch).
+wgpuCodebrixCommandEncoderTransitionTexture NOTE: Dawn tracks texture states itself; the call validates its arguments and records nothing.
+wgpuCodebrixDeviceCreateTextureFromVulkanImage UNSUPPORTED: always returns NULL with this engine (Dawn imports Vulkan memory only through shared texture memory).
+wgpuCodebrixDeviceCreateTextureFromD3d12Resource UNSUPPORTED: always returns NULL with this engine.
+wgpuCodebrixDeviceCreateTextureFromMetalTexture UNSUPPORTED: always returns NULL with this engine.
+wgpuDeviceStartGraphicsDebuggerCapture      UNSUPPORTED: always returns false with this engine.
+wgpuDeviceStopGraphicsDebuggerCapture       UNSUPPORTED: does nothing with this engine.

@@ -1,0 +1,1616 @@
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+
+namespace CodeBrix.GraphicsCore.WebGpu.Native;
+
+/// <summary>
+/// The function table of the native library: one unmanaged function pointer for every exported function, in
+/// ordinal order of the C symbol, after a header (size, contract version, count, signature hash). Hand it to a
+/// native module that cannot link to the library directly; obtain it with
+/// <see cref="CodeBrixWebGpuNative.GetProcTable" />.
+/// </summary>
+/// <remarks>C type: <c>WGPUCodebrixProcTable</c> (codebrix_wgpu_procs.h).</remarks>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe partial struct CodebrixProcTable
+{
+    /// <summary>The number of function pointers (<c>WGPU_CODEBRIX_PROC_TABLE_FUNCTION_COUNT</c>).</summary>
+    public const uint EntryCount = 241u;
+
+    /// <summary>FNV-1a 64 of every entry's C signature in table order (<c>WGPU_CODEBRIX_PROC_TABLE_SIGNATURE_HASH</c>).</summary>
+    public const ulong ExpectedSignatureHash = 0x23F72588CBB2F7BFUL;
+
+    /// <summary>The byte offset of the first function pointer.</summary>
+    public const int HeaderSize = 24;
+
+    private static readonly string[] SymbolTable =
+    {
+        "wgpuAdapterAddRef",
+        "wgpuAdapterGetFeatures",
+        "wgpuAdapterGetInfo",
+        "wgpuAdapterGetLimits",
+        "wgpuAdapterHasFeature",
+        "wgpuAdapterInfoFreeMembers",
+        "wgpuAdapterRelease",
+        "wgpuAdapterRequestDevice",
+        "wgpuBindGroupAddRef",
+        "wgpuBindGroupLayoutAddRef",
+        "wgpuBindGroupLayoutRelease",
+        "wgpuBindGroupLayoutSetLabel",
+        "wgpuBindGroupRelease",
+        "wgpuBindGroupSetLabel",
+        "wgpuBufferAddRef",
+        "wgpuBufferDestroy",
+        "wgpuBufferGetConstMappedRange",
+        "wgpuBufferGetMapState",
+        "wgpuBufferGetMappedRange",
+        "wgpuBufferGetSize",
+        "wgpuBufferGetUsage",
+        "wgpuBufferMapAsync",
+        "wgpuBufferReadMappedRange",
+        "wgpuBufferRelease",
+        "wgpuBufferSetLabel",
+        "wgpuBufferUnmap",
+        "wgpuBufferWriteMappedRange",
+        "wgpuCodebrixAdapterGetDownlevelCapabilities",
+        "wgpuCodebrixAdapterGetTextureFormatFeatures",
+        "wgpuCodebrixCommandEncoderTransitionTexture",
+        "wgpuCodebrixDeviceAddFaultListener",
+        "wgpuCodebrixDeviceCreateTextureFromD3d12Resource",
+        "wgpuCodebrixDeviceCreateTextureFromMetalTexture",
+        "wgpuCodebrixDeviceCreateTextureFromVulkanImage",
+        "wgpuCodebrixDeviceGetBackend",
+        "wgpuCodebrixDeviceGetD3d12Info",
+        "wgpuCodebrixDeviceGetVulkanInfo",
+        "wgpuCodebrixDevicePoll",
+        "wgpuCodebrixDeviceRemoveFaultListener",
+        "wgpuCodebrixGetApiVersion",
+        "wgpuCodebrixGetBuildInfo",
+        "wgpuCodebrixGetProcStatus",
+        "wgpuCodebrixGetStructLayout",
+        "wgpuCodebrixSetMetalPreciseMath",
+        "wgpuCodebrixTextureGetD3d12Info",
+        "wgpuCodebrixTextureGetVulkanInfo",
+        "wgpuCommandBufferAddRef",
+        "wgpuCommandBufferRelease",
+        "wgpuCommandBufferSetLabel",
+        "wgpuCommandEncoderAddRef",
+        "wgpuCommandEncoderBeginComputePass",
+        "wgpuCommandEncoderBeginRenderPass",
+        "wgpuCommandEncoderClearBuffer",
+        "wgpuCommandEncoderCopyBufferToBuffer",
+        "wgpuCommandEncoderCopyBufferToTexture",
+        "wgpuCommandEncoderCopyTextureToBuffer",
+        "wgpuCommandEncoderCopyTextureToTexture",
+        "wgpuCommandEncoderFinish",
+        "wgpuCommandEncoderInsertDebugMarker",
+        "wgpuCommandEncoderPopDebugGroup",
+        "wgpuCommandEncoderPushDebugGroup",
+        "wgpuCommandEncoderRelease",
+        "wgpuCommandEncoderResolveQuerySet",
+        "wgpuCommandEncoderSetLabel",
+        "wgpuCommandEncoderWriteTimestamp",
+        "wgpuComputePassEncoderAddRef",
+        "wgpuComputePassEncoderDispatchWorkgroups",
+        "wgpuComputePassEncoderDispatchWorkgroupsIndirect",
+        "wgpuComputePassEncoderEnd",
+        "wgpuComputePassEncoderInsertDebugMarker",
+        "wgpuComputePassEncoderPopDebugGroup",
+        "wgpuComputePassEncoderPushDebugGroup",
+        "wgpuComputePassEncoderRelease",
+        "wgpuComputePassEncoderSetBindGroup",
+        "wgpuComputePassEncoderSetImmediates",
+        "wgpuComputePassEncoderSetLabel",
+        "wgpuComputePassEncoderSetPipeline",
+        "wgpuComputePassEncoderWriteTimestamp",
+        "wgpuComputePipelineAddRef",
+        "wgpuComputePipelineGetBindGroupLayout",
+        "wgpuComputePipelineRelease",
+        "wgpuComputePipelineSetLabel",
+        "wgpuCreateInstance",
+        "wgpuDeviceAddRef",
+        "wgpuDeviceCreateBindGroup",
+        "wgpuDeviceCreateBindGroupLayout",
+        "wgpuDeviceCreateBuffer",
+        "wgpuDeviceCreateCommandEncoder",
+        "wgpuDeviceCreateComputePipeline",
+        "wgpuDeviceCreateComputePipelineAsync",
+        "wgpuDeviceCreatePipelineLayout",
+        "wgpuDeviceCreateQuerySet",
+        "wgpuDeviceCreateRenderBundleEncoder",
+        "wgpuDeviceCreateRenderPipeline",
+        "wgpuDeviceCreateRenderPipelineAsync",
+        "wgpuDeviceCreateSampler",
+        "wgpuDeviceCreateShaderModule",
+        "wgpuDeviceCreateShaderModuleSpirV",
+        "wgpuDeviceCreateShaderModuleTrusted",
+        "wgpuDeviceCreateTexture",
+        "wgpuDeviceDestroy",
+        "wgpuDeviceGetAdapterInfo",
+        "wgpuDeviceGetFeatures",
+        "wgpuDeviceGetLimits",
+        "wgpuDeviceGetLostFuture",
+        "wgpuDeviceGetNativeMetalDevice",
+        "wgpuDeviceGetQueue",
+        "wgpuDeviceHasFeature",
+        "wgpuDevicePoll",
+        "wgpuDevicePopErrorScope",
+        "wgpuDevicePushErrorScope",
+        "wgpuDeviceRelease",
+        "wgpuDeviceSetLabel",
+        "wgpuDeviceStartGraphicsDebuggerCapture",
+        "wgpuDeviceStopGraphicsDebuggerCapture",
+        "wgpuExternalTextureAddRef",
+        "wgpuExternalTextureRelease",
+        "wgpuExternalTextureSetLabel",
+        "wgpuGetInstanceFeatures",
+        "wgpuGetInstanceLimits",
+        "wgpuGetProcAddress",
+        "wgpuGetVersion",
+        "wgpuHasInstanceFeature",
+        "wgpuInstanceAddRef",
+        "wgpuInstanceCreateSurface",
+        "wgpuInstanceEnumerateAdapters",
+        "wgpuInstanceGetWGSLLanguageFeatures",
+        "wgpuInstanceHasWGSLLanguageFeature",
+        "wgpuInstanceProcessEvents",
+        "wgpuInstanceRelease",
+        "wgpuInstanceRequestAdapter",
+        "wgpuInstanceWaitAny",
+        "wgpuPipelineLayoutAddRef",
+        "wgpuPipelineLayoutRelease",
+        "wgpuPipelineLayoutSetLabel",
+        "wgpuQuerySetAddRef",
+        "wgpuQuerySetDestroy",
+        "wgpuQuerySetGetCount",
+        "wgpuQuerySetGetType",
+        "wgpuQuerySetRelease",
+        "wgpuQuerySetSetLabel",
+        "wgpuQueueAddRef",
+        "wgpuQueueGetNativeMetalCommandQueue",
+        "wgpuQueueGetTimestampPeriod",
+        "wgpuQueueOnSubmittedWorkDone",
+        "wgpuQueueRelease",
+        "wgpuQueueSetLabel",
+        "wgpuQueueSubmit",
+        "wgpuQueueSubmitForIndex",
+        "wgpuQueueWriteBuffer",
+        "wgpuQueueWriteTexture",
+        "wgpuRenderBundleAddRef",
+        "wgpuRenderBundleEncoderAddRef",
+        "wgpuRenderBundleEncoderDraw",
+        "wgpuRenderBundleEncoderDrawIndexed",
+        "wgpuRenderBundleEncoderDrawIndexedIndirect",
+        "wgpuRenderBundleEncoderDrawIndirect",
+        "wgpuRenderBundleEncoderFinish",
+        "wgpuRenderBundleEncoderInsertDebugMarker",
+        "wgpuRenderBundleEncoderPopDebugGroup",
+        "wgpuRenderBundleEncoderPushDebugGroup",
+        "wgpuRenderBundleEncoderRelease",
+        "wgpuRenderBundleEncoderSetBindGroup",
+        "wgpuRenderBundleEncoderSetImmediates",
+        "wgpuRenderBundleEncoderSetIndexBuffer",
+        "wgpuRenderBundleEncoderSetLabel",
+        "wgpuRenderBundleEncoderSetPipeline",
+        "wgpuRenderBundleEncoderSetVertexBuffer",
+        "wgpuRenderBundleRelease",
+        "wgpuRenderBundleSetLabel",
+        "wgpuRenderPassEncoderAddRef",
+        "wgpuRenderPassEncoderBeginOcclusionQuery",
+        "wgpuRenderPassEncoderDraw",
+        "wgpuRenderPassEncoderDrawIndexed",
+        "wgpuRenderPassEncoderDrawIndexedIndirect",
+        "wgpuRenderPassEncoderDrawIndirect",
+        "wgpuRenderPassEncoderEnd",
+        "wgpuRenderPassEncoderEndOcclusionQuery",
+        "wgpuRenderPassEncoderExecuteBundles",
+        "wgpuRenderPassEncoderInsertDebugMarker",
+        "wgpuRenderPassEncoderMultiDrawIndexedIndirect",
+        "wgpuRenderPassEncoderMultiDrawIndexedIndirectCount",
+        "wgpuRenderPassEncoderMultiDrawIndirect",
+        "wgpuRenderPassEncoderMultiDrawIndirectCount",
+        "wgpuRenderPassEncoderPopDebugGroup",
+        "wgpuRenderPassEncoderPushDebugGroup",
+        "wgpuRenderPassEncoderRelease",
+        "wgpuRenderPassEncoderSetBindGroup",
+        "wgpuRenderPassEncoderSetBlendConstant",
+        "wgpuRenderPassEncoderSetImmediates",
+        "wgpuRenderPassEncoderSetIndexBuffer",
+        "wgpuRenderPassEncoderSetLabel",
+        "wgpuRenderPassEncoderSetPipeline",
+        "wgpuRenderPassEncoderSetScissorRect",
+        "wgpuRenderPassEncoderSetStencilReference",
+        "wgpuRenderPassEncoderSetVertexBuffer",
+        "wgpuRenderPassEncoderSetViewport",
+        "wgpuRenderPassEncoderWriteTimestamp",
+        "wgpuRenderPipelineAddRef",
+        "wgpuRenderPipelineGetBindGroupLayout",
+        "wgpuRenderPipelineRelease",
+        "wgpuRenderPipelineSetLabel",
+        "wgpuSamplerAddRef",
+        "wgpuSamplerRelease",
+        "wgpuSamplerSetLabel",
+        "wgpuSetLogCallback",
+        "wgpuSetLogLevel",
+        "wgpuShaderModuleAddRef",
+        "wgpuShaderModuleGetCompilationInfo",
+        "wgpuShaderModuleRelease",
+        "wgpuShaderModuleSetLabel",
+        "wgpuSupportedFeaturesFreeMembers",
+        "wgpuSupportedInstanceFeaturesFreeMembers",
+        "wgpuSupportedWGSLLanguageFeaturesFreeMembers",
+        "wgpuSurfaceAddRef",
+        "wgpuSurfaceCapabilitiesFreeMembers",
+        "wgpuSurfaceConfigure",
+        "wgpuSurfaceGetCapabilities",
+        "wgpuSurfaceGetCurrentTexture",
+        "wgpuSurfacePresent",
+        "wgpuSurfaceRelease",
+        "wgpuSurfaceSetLabel",
+        "wgpuSurfaceUnconfigure",
+        "wgpuTextureAddRef",
+        "wgpuTextureCreateView",
+        "wgpuTextureDestroy",
+        "wgpuTextureGetDepthOrArrayLayers",
+        "wgpuTextureGetDimension",
+        "wgpuTextureGetFormat",
+        "wgpuTextureGetHeight",
+        "wgpuTextureGetMipLevelCount",
+        "wgpuTextureGetNativeMetalTexture",
+        "wgpuTextureGetSampleCount",
+        "wgpuTextureGetTextureBindingViewDimension",
+        "wgpuTextureGetUsage",
+        "wgpuTextureGetWidth",
+        "wgpuTextureRelease",
+        "wgpuTextureSetLabel",
+        "wgpuTextureViewAddRef",
+        "wgpuTextureViewRelease",
+        "wgpuTextureViewSetLabel",
+    };
+
+    /// <summary>The C symbol of every entry, in table order.</summary>
+    public static IReadOnlyList<string> Symbols => SymbolTable;
+
+    private static readonly CodebrixProcStatus[] StatusTable =
+    {
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Unsupported,
+        CodebrixProcStatus.Unsupported,
+        CodebrixProcStatus.Unsupported,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Unsupported,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Unsupported,
+        CodebrixProcStatus.Unsupported,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+        CodebrixProcStatus.Implemented,
+    };
+
+    private static readonly BackendType[] BackendTable =
+    {
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.D3D12,
+        BackendType.Metal,
+        BackendType.Vulkan,
+        BackendType.Undefined,
+        BackendType.D3D12,
+        BackendType.Vulkan,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Metal,
+        BackendType.D3D12,
+        BackendType.Vulkan,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Metal,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Metal,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Metal,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+        BackendType.Undefined,
+    };
+
+    /// <summary>
+    /// The static status of every entry, in table order, from the notes this binding was generated with (never
+    /// <see cref="CodebrixProcStatus.NotAvailableOnBackend" />: ask the loaded library with
+    /// <see cref="WebGpu.CodebrixGetProcStatus" /> for the answer that includes its backends).
+    /// </summary>
+    public static IReadOnlyList<CodebrixProcStatus> Statuses => StatusTable;
+
+    /// <summary>The backend every entry needs (<see cref="BackendType.Undefined" /> for none), in table order.</summary>
+    public static IReadOnlyList<BackendType> RequiredBackends => BackendTable;
+
+    /// <summary>sizeof(WGPUCodebrixProcTable) of the library side that filled the table.</summary>
+    public uint Size;
+
+    /// <summary>WGPU_CODEBRIX_API_VERSION of the loaded library (wgpuCodebrixGetApiVersion).</summary>
+    public uint ApiVersion;
+
+    /// <summary>The number of function pointers that follow the header (WGPU_CODEBRIX_PROC_TABLE_FUNCTION_COUNT).</summary>
+    public uint FunctionCount;
+
+    /// <summary>Zero.</summary>
+    public uint Reserved;
+
+    /// <summary>FNV-1a 64 of every entry's C signature, in table order (WGPU_CODEBRIX_PROC_TABLE_SIGNATURE_HASH).</summary>
+    public ulong SignatureHash;
+
+    /// <summary><c>wgpuAdapterAddRef</c> - see <see cref="WebGpu.AdapterAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<Adapter, void> AdapterAddRef;
+
+    /// <summary><c>wgpuAdapterGetFeatures</c> - see <see cref="WebGpu.AdapterGetFeatures" />.</summary>
+    public delegate* unmanaged[Cdecl]<Adapter, SupportedFeatures*, void> AdapterGetFeatures;
+
+    /// <summary><c>wgpuAdapterGetInfo</c> - see <see cref="WebGpu.AdapterGetInfo" />.</summary>
+    public delegate* unmanaged[Cdecl]<Adapter, AdapterInfo*, Status> AdapterGetInfo;
+
+    /// <summary><c>wgpuAdapterGetLimits</c> - see <see cref="WebGpu.AdapterGetLimits" />.</summary>
+    public delegate* unmanaged[Cdecl]<Adapter, Limits*, Status> AdapterGetLimits;
+
+    /// <summary><c>wgpuAdapterHasFeature</c> - see <see cref="WebGpu.AdapterHasFeature" />.</summary>
+    public delegate* unmanaged[Cdecl]<Adapter, FeatureName, uint> AdapterHasFeature;
+
+    /// <summary><c>wgpuAdapterInfoFreeMembers</c> - see <see cref="WebGpu.AdapterInfoFreeMembers" />.</summary>
+    public delegate* unmanaged[Cdecl]<AdapterInfo, void> AdapterInfoFreeMembers;
+
+    /// <summary><c>wgpuAdapterRelease</c> - see <see cref="WebGpu.AdapterRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<Adapter, void> AdapterRelease;
+
+    /// <summary><c>wgpuAdapterRequestDevice</c> - see <see cref="WebGpu.AdapterRequestDevice" />.</summary>
+    public delegate* unmanaged[Cdecl]<Adapter, DeviceDescriptor*, RequestDeviceCallbackInfo, Future> AdapterRequestDevice;
+
+    /// <summary><c>wgpuBindGroupAddRef</c> - see <see cref="WebGpu.BindGroupAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<BindGroup, void> BindGroupAddRef;
+
+    /// <summary><c>wgpuBindGroupLayoutAddRef</c> - see <see cref="WebGpu.BindGroupLayoutAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<BindGroupLayout, void> BindGroupLayoutAddRef;
+
+    /// <summary><c>wgpuBindGroupLayoutRelease</c> - see <see cref="WebGpu.BindGroupLayoutRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<BindGroupLayout, void> BindGroupLayoutRelease;
+
+    /// <summary><c>wgpuBindGroupLayoutSetLabel</c> - see <see cref="WebGpu.BindGroupLayoutSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<BindGroupLayout, StringView, void> BindGroupLayoutSetLabel;
+
+    /// <summary><c>wgpuBindGroupRelease</c> - see <see cref="WebGpu.BindGroupRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<BindGroup, void> BindGroupRelease;
+
+    /// <summary><c>wgpuBindGroupSetLabel</c> - see <see cref="WebGpu.BindGroupSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<BindGroup, StringView, void> BindGroupSetLabel;
+
+    /// <summary><c>wgpuBufferAddRef</c> - see <see cref="WebGpu.BufferAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, void> BufferAddRef;
+
+    /// <summary><c>wgpuBufferDestroy</c> - see <see cref="WebGpu.BufferDestroy" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, void> BufferDestroy;
+
+    /// <summary><c>wgpuBufferGetConstMappedRange</c> - see <see cref="WebGpu.BufferGetConstMappedRange" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, nuint, nuint, void*> BufferGetConstMappedRange;
+
+    /// <summary><c>wgpuBufferGetMapState</c> - see <see cref="WebGpu.BufferGetMapState" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, BufferMapState> BufferGetMapState;
+
+    /// <summary><c>wgpuBufferGetMappedRange</c> - see <see cref="WebGpu.BufferGetMappedRange" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, nuint, nuint, void*> BufferGetMappedRange;
+
+    /// <summary><c>wgpuBufferGetSize</c> - see <see cref="WebGpu.BufferGetSize" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, ulong> BufferGetSize;
+
+    /// <summary><c>wgpuBufferGetUsage</c> - see <see cref="WebGpu.BufferGetUsage" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, BufferUsage> BufferGetUsage;
+
+    /// <summary><c>wgpuBufferMapAsync</c> - see <see cref="WebGpu.BufferMapAsync" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, MapMode, nuint, nuint, BufferMapCallbackInfo, Future> BufferMapAsync;
+
+    /// <summary><c>wgpuBufferReadMappedRange</c> - see <see cref="WebGpu.BufferReadMappedRange" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, nuint, void*, nuint, Status> BufferReadMappedRange;
+
+    /// <summary><c>wgpuBufferRelease</c> - see <see cref="WebGpu.BufferRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, void> BufferRelease;
+
+    /// <summary><c>wgpuBufferSetLabel</c> - see <see cref="WebGpu.BufferSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, StringView, void> BufferSetLabel;
+
+    /// <summary><c>wgpuBufferUnmap</c> - see <see cref="WebGpu.BufferUnmap" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, void> BufferUnmap;
+
+    /// <summary><c>wgpuBufferWriteMappedRange</c> - see <see cref="WebGpu.BufferWriteMappedRange" />.</summary>
+    public delegate* unmanaged[Cdecl]<Buffer, nuint, void*, nuint, Status> BufferWriteMappedRange;
+
+    /// <summary><c>wgpuCodebrixAdapterGetDownlevelCapabilities</c> - see <see cref="WebGpu.CodebrixAdapterGetDownlevelCapabilities" />.</summary>
+    public delegate* unmanaged[Cdecl]<Adapter, CodebrixDownlevelCapabilities*, Status> CodebrixAdapterGetDownlevelCapabilities;
+
+    /// <summary><c>wgpuCodebrixAdapterGetTextureFormatFeatures</c> - see <see cref="WebGpu.CodebrixAdapterGetTextureFormatFeatures" />.</summary>
+    public delegate* unmanaged[Cdecl]<Adapter, TextureFormat, CodebrixTextureFormatFeatures*, Status> CodebrixAdapterGetTextureFormatFeatures;
+
+    /// <summary><c>wgpuCodebrixCommandEncoderTransitionTexture</c> - see <see cref="WebGpu.CodebrixCommandEncoderTransitionTexture" />.</summary>
+    /// <remarks>NOTE: Dawn tracks texture states itself; the call validates its arguments and records nothing.</remarks>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, Texture, CodebrixTextureState, Status> CodebrixCommandEncoderTransitionTexture;
+
+    /// <summary><c>wgpuCodebrixDeviceAddFaultListener</c> - see <see cref="WebGpu.CodebrixDeviceAddFaultListener" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, CodebrixFaultCallbacks*, ulong> CodebrixDeviceAddFaultListener;
+
+    /// <summary><c>wgpuCodebrixDeviceCreateTextureFromD3d12Resource</c> - see <see cref="WebGpu.CodebrixDeviceCreateTextureFromD3d12Resource" />.</summary>
+    /// <remarks>UNSUPPORTED: always returns NULL with this engine.</remarks>
+    public delegate* unmanaged[Cdecl]<Device, void*, TextureDescriptor*, CodebrixTextureState, Texture> CodebrixDeviceCreateTextureFromD3d12Resource;
+
+    /// <summary><c>wgpuCodebrixDeviceCreateTextureFromMetalTexture</c> - see <see cref="WebGpu.CodebrixDeviceCreateTextureFromMetalTexture" />.</summary>
+    /// <remarks>UNSUPPORTED: always returns NULL with this engine.</remarks>
+    public delegate* unmanaged[Cdecl]<Device, void*, TextureDescriptor*, CodebrixTextureState, Texture> CodebrixDeviceCreateTextureFromMetalTexture;
+
+    /// <summary><c>wgpuCodebrixDeviceCreateTextureFromVulkanImage</c> - see <see cref="WebGpu.CodebrixDeviceCreateTextureFromVulkanImage" />.</summary>
+    /// <remarks>UNSUPPORTED: always returns NULL with this engine (Dawn imports Vulkan memory only through shared texture memory).</remarks>
+    public delegate* unmanaged[Cdecl]<Device, void*, TextureDescriptor*, CodebrixTextureState, Texture> CodebrixDeviceCreateTextureFromVulkanImage;
+
+    /// <summary><c>wgpuCodebrixDeviceGetBackend</c> - see <see cref="WebGpu.CodebrixDeviceGetBackend" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, BackendType> CodebrixDeviceGetBackend;
+
+    /// <summary><c>wgpuCodebrixDeviceGetD3d12Info</c> - see <see cref="WebGpu.CodebrixDeviceGetD3d12Info" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, CodebrixD3d12DeviceInfo*, Status> CodebrixDeviceGetD3d12Info;
+
+    /// <summary><c>wgpuCodebrixDeviceGetVulkanInfo</c> - see <see cref="WebGpu.CodebrixDeviceGetVulkanInfo" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, CodebrixVulkanDeviceInfo*, Status> CodebrixDeviceGetVulkanInfo;
+
+    /// <summary><c>wgpuCodebrixDevicePoll</c> - see <see cref="WebGpu.CodebrixDevicePoll" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, uint, ulong, ulong*, CodebrixPollResult*, Status> CodebrixDevicePoll;
+
+    /// <summary><c>wgpuCodebrixDeviceRemoveFaultListener</c> - see <see cref="WebGpu.CodebrixDeviceRemoveFaultListener" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, ulong, Status> CodebrixDeviceRemoveFaultListener;
+
+    /// <summary><c>wgpuCodebrixGetApiVersion</c> - see <see cref="WebGpu.CodebrixGetApiVersion" />.</summary>
+    public delegate* unmanaged[Cdecl]<uint> CodebrixGetApiVersion;
+
+    /// <summary><c>wgpuCodebrixGetBuildInfo</c> - see <see cref="WebGpu.CodebrixGetBuildInfo" />.</summary>
+    public delegate* unmanaged[Cdecl]<CodebrixBuildInfo*, void> CodebrixGetBuildInfo;
+
+    /// <summary><c>wgpuCodebrixGetProcStatus</c> - see <see cref="WebGpu.CodebrixGetProcStatus" />.</summary>
+    public delegate* unmanaged[Cdecl]<uint, CodebrixProcStatus> CodebrixGetProcStatus;
+
+    /// <summary><c>wgpuCodebrixGetStructLayout</c> - see <see cref="WebGpu.CodebrixGetStructLayout" />.</summary>
+    public delegate* unmanaged[Cdecl]<StringView, nuint*, nuint*, Status> CodebrixGetStructLayout;
+
+    /// <summary><c>wgpuCodebrixSetMetalPreciseMath</c> - see <see cref="WebGpu.CodebrixSetMetalPreciseMath" />.</summary>
+    /// <remarks>UNSUPPORTED: always returns WGPUStatus_Error with this engine (Dawn has no process-wide precise-math switch).</remarks>
+    public delegate* unmanaged[Cdecl]<uint, Status> CodebrixSetMetalPreciseMath;
+
+    /// <summary><c>wgpuCodebrixTextureGetD3d12Info</c> - see <see cref="WebGpu.CodebrixTextureGetD3d12Info" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, CodebrixD3d12TextureInfo*, Status> CodebrixTextureGetD3d12Info;
+
+    /// <summary><c>wgpuCodebrixTextureGetVulkanInfo</c> - see <see cref="WebGpu.CodebrixTextureGetVulkanInfo" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, CodebrixVulkanTextureInfo*, Status> CodebrixTextureGetVulkanInfo;
+
+    /// <summary><c>wgpuCommandBufferAddRef</c> - see <see cref="WebGpu.CommandBufferAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandBuffer, void> CommandBufferAddRef;
+
+    /// <summary><c>wgpuCommandBufferRelease</c> - see <see cref="WebGpu.CommandBufferRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandBuffer, void> CommandBufferRelease;
+
+    /// <summary><c>wgpuCommandBufferSetLabel</c> - see <see cref="WebGpu.CommandBufferSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandBuffer, StringView, void> CommandBufferSetLabel;
+
+    /// <summary><c>wgpuCommandEncoderAddRef</c> - see <see cref="WebGpu.CommandEncoderAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, void> CommandEncoderAddRef;
+
+    /// <summary><c>wgpuCommandEncoderBeginComputePass</c> - see <see cref="WebGpu.CommandEncoderBeginComputePass" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, ComputePassDescriptor*, ComputePassEncoder> CommandEncoderBeginComputePass;
+
+    /// <summary><c>wgpuCommandEncoderBeginRenderPass</c> - see <see cref="WebGpu.CommandEncoderBeginRenderPass" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, RenderPassDescriptor*, RenderPassEncoder> CommandEncoderBeginRenderPass;
+
+    /// <summary><c>wgpuCommandEncoderClearBuffer</c> - see <see cref="WebGpu.CommandEncoderClearBuffer" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, Buffer, ulong, ulong, void> CommandEncoderClearBuffer;
+
+    /// <summary><c>wgpuCommandEncoderCopyBufferToBuffer</c> - see <see cref="WebGpu.CommandEncoderCopyBufferToBuffer" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, Buffer, ulong, Buffer, ulong, ulong, void> CommandEncoderCopyBufferToBuffer;
+
+    /// <summary><c>wgpuCommandEncoderCopyBufferToTexture</c> - see <see cref="WebGpu.CommandEncoderCopyBufferToTexture" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, TexelCopyBufferInfo*, TexelCopyTextureInfo*, Extent3D*, void> CommandEncoderCopyBufferToTexture;
+
+    /// <summary><c>wgpuCommandEncoderCopyTextureToBuffer</c> - see <see cref="WebGpu.CommandEncoderCopyTextureToBuffer" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, TexelCopyTextureInfo*, TexelCopyBufferInfo*, Extent3D*, void> CommandEncoderCopyTextureToBuffer;
+
+    /// <summary><c>wgpuCommandEncoderCopyTextureToTexture</c> - see <see cref="WebGpu.CommandEncoderCopyTextureToTexture" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, TexelCopyTextureInfo*, TexelCopyTextureInfo*, Extent3D*, void> CommandEncoderCopyTextureToTexture;
+
+    /// <summary><c>wgpuCommandEncoderFinish</c> - see <see cref="WebGpu.CommandEncoderFinish" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, CommandBufferDescriptor*, CommandBuffer> CommandEncoderFinish;
+
+    /// <summary><c>wgpuCommandEncoderInsertDebugMarker</c> - see <see cref="WebGpu.CommandEncoderInsertDebugMarker" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, StringView, void> CommandEncoderInsertDebugMarker;
+
+    /// <summary><c>wgpuCommandEncoderPopDebugGroup</c> - see <see cref="WebGpu.CommandEncoderPopDebugGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, void> CommandEncoderPopDebugGroup;
+
+    /// <summary><c>wgpuCommandEncoderPushDebugGroup</c> - see <see cref="WebGpu.CommandEncoderPushDebugGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, StringView, void> CommandEncoderPushDebugGroup;
+
+    /// <summary><c>wgpuCommandEncoderRelease</c> - see <see cref="WebGpu.CommandEncoderRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, void> CommandEncoderRelease;
+
+    /// <summary><c>wgpuCommandEncoderResolveQuerySet</c> - see <see cref="WebGpu.CommandEncoderResolveQuerySet" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, QuerySet, uint, uint, Buffer, ulong, void> CommandEncoderResolveQuerySet;
+
+    /// <summary><c>wgpuCommandEncoderSetLabel</c> - see <see cref="WebGpu.CommandEncoderSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, StringView, void> CommandEncoderSetLabel;
+
+    /// <summary><c>wgpuCommandEncoderWriteTimestamp</c> - see <see cref="WebGpu.CommandEncoderWriteTimestamp" />.</summary>
+    public delegate* unmanaged[Cdecl]<CommandEncoder, QuerySet, uint, void> CommandEncoderWriteTimestamp;
+
+    /// <summary><c>wgpuComputePassEncoderAddRef</c> - see <see cref="WebGpu.ComputePassEncoderAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, void> ComputePassEncoderAddRef;
+
+    /// <summary><c>wgpuComputePassEncoderDispatchWorkgroups</c> - see <see cref="WebGpu.ComputePassEncoderDispatchWorkgroups" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, uint, uint, uint, void> ComputePassEncoderDispatchWorkgroups;
+
+    /// <summary><c>wgpuComputePassEncoderDispatchWorkgroupsIndirect</c> - see <see cref="WebGpu.ComputePassEncoderDispatchWorkgroupsIndirect" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, Buffer, ulong, void> ComputePassEncoderDispatchWorkgroupsIndirect;
+
+    /// <summary><c>wgpuComputePassEncoderEnd</c> - see <see cref="WebGpu.ComputePassEncoderEnd" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, void> ComputePassEncoderEnd;
+
+    /// <summary><c>wgpuComputePassEncoderInsertDebugMarker</c> - see <see cref="WebGpu.ComputePassEncoderInsertDebugMarker" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, StringView, void> ComputePassEncoderInsertDebugMarker;
+
+    /// <summary><c>wgpuComputePassEncoderPopDebugGroup</c> - see <see cref="WebGpu.ComputePassEncoderPopDebugGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, void> ComputePassEncoderPopDebugGroup;
+
+    /// <summary><c>wgpuComputePassEncoderPushDebugGroup</c> - see <see cref="WebGpu.ComputePassEncoderPushDebugGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, StringView, void> ComputePassEncoderPushDebugGroup;
+
+    /// <summary><c>wgpuComputePassEncoderRelease</c> - see <see cref="WebGpu.ComputePassEncoderRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, void> ComputePassEncoderRelease;
+
+    /// <summary><c>wgpuComputePassEncoderSetBindGroup</c> - see <see cref="WebGpu.ComputePassEncoderSetBindGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, uint, BindGroup, nuint, uint*, void> ComputePassEncoderSetBindGroup;
+
+    /// <summary><c>wgpuComputePassEncoderSetImmediates</c> - see <see cref="WebGpu.ComputePassEncoderSetImmediates" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, uint, void*, nuint, void> ComputePassEncoderSetImmediates;
+
+    /// <summary><c>wgpuComputePassEncoderSetLabel</c> - see <see cref="WebGpu.ComputePassEncoderSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, StringView, void> ComputePassEncoderSetLabel;
+
+    /// <summary><c>wgpuComputePassEncoderSetPipeline</c> - see <see cref="WebGpu.ComputePassEncoderSetPipeline" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, ComputePipeline, void> ComputePassEncoderSetPipeline;
+
+    /// <summary><c>wgpuComputePassEncoderWriteTimestamp</c> - see <see cref="WebGpu.ComputePassEncoderWriteTimestamp" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePassEncoder, QuerySet, uint, void> ComputePassEncoderWriteTimestamp;
+
+    /// <summary><c>wgpuComputePipelineAddRef</c> - see <see cref="WebGpu.ComputePipelineAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePipeline, void> ComputePipelineAddRef;
+
+    /// <summary><c>wgpuComputePipelineGetBindGroupLayout</c> - see <see cref="WebGpu.ComputePipelineGetBindGroupLayout" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePipeline, uint, BindGroupLayout> ComputePipelineGetBindGroupLayout;
+
+    /// <summary><c>wgpuComputePipelineRelease</c> - see <see cref="WebGpu.ComputePipelineRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePipeline, void> ComputePipelineRelease;
+
+    /// <summary><c>wgpuComputePipelineSetLabel</c> - see <see cref="WebGpu.ComputePipelineSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<ComputePipeline, StringView, void> ComputePipelineSetLabel;
+
+    /// <summary><c>wgpuCreateInstance</c> - see <see cref="WebGpu.CreateInstance" />.</summary>
+    public delegate* unmanaged[Cdecl]<InstanceDescriptor*, Instance> CreateInstance;
+
+    /// <summary><c>wgpuDeviceAddRef</c> - see <see cref="WebGpu.DeviceAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, void> DeviceAddRef;
+
+    /// <summary><c>wgpuDeviceCreateBindGroup</c> - see <see cref="WebGpu.DeviceCreateBindGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, BindGroupDescriptor*, BindGroup> DeviceCreateBindGroup;
+
+    /// <summary><c>wgpuDeviceCreateBindGroupLayout</c> - see <see cref="WebGpu.DeviceCreateBindGroupLayout" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, BindGroupLayoutDescriptor*, BindGroupLayout> DeviceCreateBindGroupLayout;
+
+    /// <summary><c>wgpuDeviceCreateBuffer</c> - see <see cref="WebGpu.DeviceCreateBuffer" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, BufferDescriptor*, Buffer> DeviceCreateBuffer;
+
+    /// <summary><c>wgpuDeviceCreateCommandEncoder</c> - see <see cref="WebGpu.DeviceCreateCommandEncoder" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, CommandEncoderDescriptor*, CommandEncoder> DeviceCreateCommandEncoder;
+
+    /// <summary><c>wgpuDeviceCreateComputePipeline</c> - see <see cref="WebGpu.DeviceCreateComputePipeline" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, ComputePipelineDescriptor*, ComputePipeline> DeviceCreateComputePipeline;
+
+    /// <summary><c>wgpuDeviceCreateComputePipelineAsync</c> - see <see cref="WebGpu.DeviceCreateComputePipelineAsync" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, ComputePipelineDescriptor*, CreateComputePipelineAsyncCallbackInfo, Future> DeviceCreateComputePipelineAsync;
+
+    /// <summary><c>wgpuDeviceCreatePipelineLayout</c> - see <see cref="WebGpu.DeviceCreatePipelineLayout" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, PipelineLayoutDescriptor*, PipelineLayout> DeviceCreatePipelineLayout;
+
+    /// <summary><c>wgpuDeviceCreateQuerySet</c> - see <see cref="WebGpu.DeviceCreateQuerySet" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, QuerySetDescriptor*, QuerySet> DeviceCreateQuerySet;
+
+    /// <summary><c>wgpuDeviceCreateRenderBundleEncoder</c> - see <see cref="WebGpu.DeviceCreateRenderBundleEncoder" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, RenderBundleEncoderDescriptor*, RenderBundleEncoder> DeviceCreateRenderBundleEncoder;
+
+    /// <summary><c>wgpuDeviceCreateRenderPipeline</c> - see <see cref="WebGpu.DeviceCreateRenderPipeline" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, RenderPipelineDescriptor*, RenderPipeline> DeviceCreateRenderPipeline;
+
+    /// <summary><c>wgpuDeviceCreateRenderPipelineAsync</c> - see <see cref="WebGpu.DeviceCreateRenderPipelineAsync" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, RenderPipelineDescriptor*, CreateRenderPipelineAsyncCallbackInfo, Future> DeviceCreateRenderPipelineAsync;
+
+    /// <summary><c>wgpuDeviceCreateSampler</c> - see <see cref="WebGpu.DeviceCreateSampler" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, SamplerDescriptor*, Sampler> DeviceCreateSampler;
+
+    /// <summary><c>wgpuDeviceCreateShaderModule</c> - see <see cref="WebGpu.DeviceCreateShaderModule" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, ShaderModuleDescriptor*, ShaderModule> DeviceCreateShaderModule;
+
+    /// <summary><c>wgpuDeviceCreateShaderModuleSpirV</c> - see <see cref="WebGpu.DeviceCreateShaderModuleSpirV" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, ShaderModuleDescriptorSpirV*, ShaderModule> DeviceCreateShaderModuleSpirV;
+
+    /// <summary><c>wgpuDeviceCreateShaderModuleTrusted</c> - see <see cref="WebGpu.DeviceCreateShaderModuleTrusted" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, ShaderModuleDescriptor*, ShaderRuntimeChecks, ShaderModule> DeviceCreateShaderModuleTrusted;
+
+    /// <summary><c>wgpuDeviceCreateTexture</c> - see <see cref="WebGpu.DeviceCreateTexture" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, TextureDescriptor*, Texture> DeviceCreateTexture;
+
+    /// <summary><c>wgpuDeviceDestroy</c> - see <see cref="WebGpu.DeviceDestroy" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, void> DeviceDestroy;
+
+    /// <summary><c>wgpuDeviceGetAdapterInfo</c> - see <see cref="WebGpu.DeviceGetAdapterInfo" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, AdapterInfo*, Status> DeviceGetAdapterInfo;
+
+    /// <summary><c>wgpuDeviceGetFeatures</c> - see <see cref="WebGpu.DeviceGetFeatures" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, SupportedFeatures*, void> DeviceGetFeatures;
+
+    /// <summary><c>wgpuDeviceGetLimits</c> - see <see cref="WebGpu.DeviceGetLimits" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, Limits*, Status> DeviceGetLimits;
+
+    /// <summary><c>wgpuDeviceGetLostFuture</c> - see <see cref="WebGpu.DeviceGetLostFuture" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, Future> DeviceGetLostFuture;
+
+    /// <summary><c>wgpuDeviceGetNativeMetalDevice</c> - see <see cref="WebGpu.DeviceGetNativeMetalDevice" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, void*> DeviceGetNativeMetalDevice;
+
+    /// <summary><c>wgpuDeviceGetQueue</c> - see <see cref="WebGpu.DeviceGetQueue" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, Queue> DeviceGetQueue;
+
+    /// <summary><c>wgpuDeviceHasFeature</c> - see <see cref="WebGpu.DeviceHasFeature" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, FeatureName, uint> DeviceHasFeature;
+
+    /// <summary><c>wgpuDevicePoll</c> - see <see cref="WebGpu.DevicePoll" />.</summary>
+    /// <remarks>NOTE: returns false when the wait fails (a foreign submission index, a lost device); use wgpuCodebrixDevicePoll for a structured result.</remarks>
+    public delegate* unmanaged[Cdecl]<Device, uint, ulong*, uint> DevicePoll;
+
+    /// <summary><c>wgpuDevicePopErrorScope</c> - see <see cref="WebGpu.DevicePopErrorScope" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, PopErrorScopeCallbackInfo, Future> DevicePopErrorScope;
+
+    /// <summary><c>wgpuDevicePushErrorScope</c> - see <see cref="WebGpu.DevicePushErrorScope" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, ErrorFilter, void> DevicePushErrorScope;
+
+    /// <summary><c>wgpuDeviceRelease</c> - see <see cref="WebGpu.DeviceRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, void> DeviceRelease;
+
+    /// <summary><c>wgpuDeviceSetLabel</c> - see <see cref="WebGpu.DeviceSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<Device, StringView, void> DeviceSetLabel;
+
+    /// <summary><c>wgpuDeviceStartGraphicsDebuggerCapture</c> - see <see cref="WebGpu.DeviceStartGraphicsDebuggerCapture" />.</summary>
+    /// <remarks>UNSUPPORTED: always returns false with this engine.</remarks>
+    public delegate* unmanaged[Cdecl]<Device, uint> DeviceStartGraphicsDebuggerCapture;
+
+    /// <summary><c>wgpuDeviceStopGraphicsDebuggerCapture</c> - see <see cref="WebGpu.DeviceStopGraphicsDebuggerCapture" />.</summary>
+    /// <remarks>UNSUPPORTED: does nothing with this engine.</remarks>
+    public delegate* unmanaged[Cdecl]<Device, void> DeviceStopGraphicsDebuggerCapture;
+
+    /// <summary><c>wgpuExternalTextureAddRef</c> - see <see cref="WebGpu.ExternalTextureAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<ExternalTexture, void> ExternalTextureAddRef;
+
+    /// <summary><c>wgpuExternalTextureRelease</c> - see <see cref="WebGpu.ExternalTextureRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<ExternalTexture, void> ExternalTextureRelease;
+
+    /// <summary><c>wgpuExternalTextureSetLabel</c> - see <see cref="WebGpu.ExternalTextureSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<ExternalTexture, StringView, void> ExternalTextureSetLabel;
+
+    /// <summary><c>wgpuGetInstanceFeatures</c> - see <see cref="WebGpu.GetInstanceFeatures" />.</summary>
+    public delegate* unmanaged[Cdecl]<SupportedInstanceFeatures*, void> GetInstanceFeatures;
+
+    /// <summary><c>wgpuGetInstanceLimits</c> - see <see cref="WebGpu.GetInstanceLimits" />.</summary>
+    public delegate* unmanaged[Cdecl]<InstanceLimits*, Status> GetInstanceLimits;
+
+    /// <summary><c>wgpuGetProcAddress</c> - see <see cref="WebGpu.GetProcAddress" />.</summary>
+    public delegate* unmanaged[Cdecl]<StringView, delegate* unmanaged[Cdecl]<void>> GetProcAddress;
+
+    /// <summary><c>wgpuGetVersion</c> - see <see cref="WebGpu.GetVersion" />.</summary>
+    public delegate* unmanaged[Cdecl]<uint> GetVersion;
+
+    /// <summary><c>wgpuHasInstanceFeature</c> - see <see cref="WebGpu.HasInstanceFeature" />.</summary>
+    public delegate* unmanaged[Cdecl]<InstanceFeatureName, uint> HasInstanceFeature;
+
+    /// <summary><c>wgpuInstanceAddRef</c> - see <see cref="WebGpu.InstanceAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<Instance, void> InstanceAddRef;
+
+    /// <summary><c>wgpuInstanceCreateSurface</c> - see <see cref="WebGpu.InstanceCreateSurface" />.</summary>
+    public delegate* unmanaged[Cdecl]<Instance, SurfaceDescriptor*, Surface> InstanceCreateSurface;
+
+    /// <summary><c>wgpuInstanceEnumerateAdapters</c> - see <see cref="WebGpu.InstanceEnumerateAdapters" />.</summary>
+    public delegate* unmanaged[Cdecl]<Instance, InstanceEnumerateAdapterOptions*, Adapter*, nuint> InstanceEnumerateAdapters;
+
+    /// <summary><c>wgpuInstanceGetWGSLLanguageFeatures</c> - see <see cref="WebGpu.InstanceGetWGSLLanguageFeatures" />.</summary>
+    public delegate* unmanaged[Cdecl]<Instance, SupportedWGSLLanguageFeatures*, void> InstanceGetWGSLLanguageFeatures;
+
+    /// <summary><c>wgpuInstanceHasWGSLLanguageFeature</c> - see <see cref="WebGpu.InstanceHasWGSLLanguageFeature" />.</summary>
+    public delegate* unmanaged[Cdecl]<Instance, WGSLLanguageFeatureName, uint> InstanceHasWGSLLanguageFeature;
+
+    /// <summary><c>wgpuInstanceProcessEvents</c> - see <see cref="WebGpu.InstanceProcessEvents" />.</summary>
+    public delegate* unmanaged[Cdecl]<Instance, void> InstanceProcessEvents;
+
+    /// <summary><c>wgpuInstanceRelease</c> - see <see cref="WebGpu.InstanceRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<Instance, void> InstanceRelease;
+
+    /// <summary><c>wgpuInstanceRequestAdapter</c> - see <see cref="WebGpu.InstanceRequestAdapter" />.</summary>
+    public delegate* unmanaged[Cdecl]<Instance, RequestAdapterOptions*, RequestAdapterCallbackInfo, Future> InstanceRequestAdapter;
+
+    /// <summary><c>wgpuInstanceWaitAny</c> - see <see cref="WebGpu.InstanceWaitAny" />.</summary>
+    public delegate* unmanaged[Cdecl]<Instance, nuint, FutureWaitInfo*, ulong, WaitStatus> InstanceWaitAny;
+
+    /// <summary><c>wgpuPipelineLayoutAddRef</c> - see <see cref="WebGpu.PipelineLayoutAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<PipelineLayout, void> PipelineLayoutAddRef;
+
+    /// <summary><c>wgpuPipelineLayoutRelease</c> - see <see cref="WebGpu.PipelineLayoutRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<PipelineLayout, void> PipelineLayoutRelease;
+
+    /// <summary><c>wgpuPipelineLayoutSetLabel</c> - see <see cref="WebGpu.PipelineLayoutSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<PipelineLayout, StringView, void> PipelineLayoutSetLabel;
+
+    /// <summary><c>wgpuQuerySetAddRef</c> - see <see cref="WebGpu.QuerySetAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<QuerySet, void> QuerySetAddRef;
+
+    /// <summary><c>wgpuQuerySetDestroy</c> - see <see cref="WebGpu.QuerySetDestroy" />.</summary>
+    public delegate* unmanaged[Cdecl]<QuerySet, void> QuerySetDestroy;
+
+    /// <summary><c>wgpuQuerySetGetCount</c> - see <see cref="WebGpu.QuerySetGetCount" />.</summary>
+    public delegate* unmanaged[Cdecl]<QuerySet, uint> QuerySetGetCount;
+
+    /// <summary><c>wgpuQuerySetGetType</c> - see <see cref="WebGpu.QuerySetGetType" />.</summary>
+    public delegate* unmanaged[Cdecl]<QuerySet, QueryType> QuerySetGetType;
+
+    /// <summary><c>wgpuQuerySetRelease</c> - see <see cref="WebGpu.QuerySetRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<QuerySet, void> QuerySetRelease;
+
+    /// <summary><c>wgpuQuerySetSetLabel</c> - see <see cref="WebGpu.QuerySetSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<QuerySet, StringView, void> QuerySetSetLabel;
+
+    /// <summary><c>wgpuQueueAddRef</c> - see <see cref="WebGpu.QueueAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<Queue, void> QueueAddRef;
+
+    /// <summary><c>wgpuQueueGetNativeMetalCommandQueue</c> - see <see cref="WebGpu.QueueGetNativeMetalCommandQueue" />.</summary>
+    public delegate* unmanaged[Cdecl]<Queue, void*> QueueGetNativeMetalCommandQueue;
+
+    /// <summary><c>wgpuQueueGetTimestampPeriod</c> - see <see cref="WebGpu.QueueGetTimestampPeriod" />.</summary>
+    /// <remarks>NOTE: always 1.0 - Dawn resolves timestamp queries to nanoseconds.</remarks>
+    public delegate* unmanaged[Cdecl]<Queue, float> QueueGetTimestampPeriod;
+
+    /// <summary><c>wgpuQueueOnSubmittedWorkDone</c> - see <see cref="WebGpu.QueueOnSubmittedWorkDone" />.</summary>
+    public delegate* unmanaged[Cdecl]<Queue, QueueWorkDoneCallbackInfo, Future> QueueOnSubmittedWorkDone;
+
+    /// <summary><c>wgpuQueueRelease</c> - see <see cref="WebGpu.QueueRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<Queue, void> QueueRelease;
+
+    /// <summary><c>wgpuQueueSetLabel</c> - see <see cref="WebGpu.QueueSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<Queue, StringView, void> QueueSetLabel;
+
+    /// <summary><c>wgpuQueueSubmit</c> - see <see cref="WebGpu.QueueSubmit" />.</summary>
+    public delegate* unmanaged[Cdecl]<Queue, nuint, CommandBuffer*, void> QueueSubmit;
+
+    /// <summary><c>wgpuQueueSubmitForIndex</c> - see <see cref="WebGpu.QueueSubmitForIndex" />.</summary>
+    public delegate* unmanaged[Cdecl]<Queue, nuint, CommandBuffer*, ulong> QueueSubmitForIndex;
+
+    /// <summary><c>wgpuQueueWriteBuffer</c> - see <see cref="WebGpu.QueueWriteBuffer" />.</summary>
+    public delegate* unmanaged[Cdecl]<Queue, Buffer, ulong, void*, nuint, void> QueueWriteBuffer;
+
+    /// <summary><c>wgpuQueueWriteTexture</c> - see <see cref="WebGpu.QueueWriteTexture" />.</summary>
+    public delegate* unmanaged[Cdecl]<Queue, TexelCopyTextureInfo*, void*, nuint, TexelCopyBufferLayout*, Extent3D*, void> QueueWriteTexture;
+
+    /// <summary><c>wgpuRenderBundleAddRef</c> - see <see cref="WebGpu.RenderBundleAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundle, void> RenderBundleAddRef;
+
+    /// <summary><c>wgpuRenderBundleEncoderAddRef</c> - see <see cref="WebGpu.RenderBundleEncoderAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, void> RenderBundleEncoderAddRef;
+
+    /// <summary><c>wgpuRenderBundleEncoderDraw</c> - see <see cref="WebGpu.RenderBundleEncoderDraw" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, uint, uint, uint, uint, void> RenderBundleEncoderDraw;
+
+    /// <summary><c>wgpuRenderBundleEncoderDrawIndexed</c> - see <see cref="WebGpu.RenderBundleEncoderDrawIndexed" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, uint, uint, uint, int, uint, void> RenderBundleEncoderDrawIndexed;
+
+    /// <summary><c>wgpuRenderBundleEncoderDrawIndexedIndirect</c> - see <see cref="WebGpu.RenderBundleEncoderDrawIndexedIndirect" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, Buffer, ulong, void> RenderBundleEncoderDrawIndexedIndirect;
+
+    /// <summary><c>wgpuRenderBundleEncoderDrawIndirect</c> - see <see cref="WebGpu.RenderBundleEncoderDrawIndirect" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, Buffer, ulong, void> RenderBundleEncoderDrawIndirect;
+
+    /// <summary><c>wgpuRenderBundleEncoderFinish</c> - see <see cref="WebGpu.RenderBundleEncoderFinish" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, RenderBundleDescriptor*, RenderBundle> RenderBundleEncoderFinish;
+
+    /// <summary><c>wgpuRenderBundleEncoderInsertDebugMarker</c> - see <see cref="WebGpu.RenderBundleEncoderInsertDebugMarker" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, StringView, void> RenderBundleEncoderInsertDebugMarker;
+
+    /// <summary><c>wgpuRenderBundleEncoderPopDebugGroup</c> - see <see cref="WebGpu.RenderBundleEncoderPopDebugGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, void> RenderBundleEncoderPopDebugGroup;
+
+    /// <summary><c>wgpuRenderBundleEncoderPushDebugGroup</c> - see <see cref="WebGpu.RenderBundleEncoderPushDebugGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, StringView, void> RenderBundleEncoderPushDebugGroup;
+
+    /// <summary><c>wgpuRenderBundleEncoderRelease</c> - see <see cref="WebGpu.RenderBundleEncoderRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, void> RenderBundleEncoderRelease;
+
+    /// <summary><c>wgpuRenderBundleEncoderSetBindGroup</c> - see <see cref="WebGpu.RenderBundleEncoderSetBindGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, uint, BindGroup, nuint, uint*, void> RenderBundleEncoderSetBindGroup;
+
+    /// <summary><c>wgpuRenderBundleEncoderSetImmediates</c> - see <see cref="WebGpu.RenderBundleEncoderSetImmediates" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, uint, void*, nuint, void> RenderBundleEncoderSetImmediates;
+
+    /// <summary><c>wgpuRenderBundleEncoderSetIndexBuffer</c> - see <see cref="WebGpu.RenderBundleEncoderSetIndexBuffer" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, Buffer, IndexFormat, ulong, ulong, void> RenderBundleEncoderSetIndexBuffer;
+
+    /// <summary><c>wgpuRenderBundleEncoderSetLabel</c> - see <see cref="WebGpu.RenderBundleEncoderSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, StringView, void> RenderBundleEncoderSetLabel;
+
+    /// <summary><c>wgpuRenderBundleEncoderSetPipeline</c> - see <see cref="WebGpu.RenderBundleEncoderSetPipeline" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, RenderPipeline, void> RenderBundleEncoderSetPipeline;
+
+    /// <summary><c>wgpuRenderBundleEncoderSetVertexBuffer</c> - see <see cref="WebGpu.RenderBundleEncoderSetVertexBuffer" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundleEncoder, uint, Buffer, ulong, ulong, void> RenderBundleEncoderSetVertexBuffer;
+
+    /// <summary><c>wgpuRenderBundleRelease</c> - see <see cref="WebGpu.RenderBundleRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundle, void> RenderBundleRelease;
+
+    /// <summary><c>wgpuRenderBundleSetLabel</c> - see <see cref="WebGpu.RenderBundleSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderBundle, StringView, void> RenderBundleSetLabel;
+
+    /// <summary><c>wgpuRenderPassEncoderAddRef</c> - see <see cref="WebGpu.RenderPassEncoderAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, void> RenderPassEncoderAddRef;
+
+    /// <summary><c>wgpuRenderPassEncoderBeginOcclusionQuery</c> - see <see cref="WebGpu.RenderPassEncoderBeginOcclusionQuery" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, uint, void> RenderPassEncoderBeginOcclusionQuery;
+
+    /// <summary><c>wgpuRenderPassEncoderDraw</c> - see <see cref="WebGpu.RenderPassEncoderDraw" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, uint, uint, uint, uint, void> RenderPassEncoderDraw;
+
+    /// <summary><c>wgpuRenderPassEncoderDrawIndexed</c> - see <see cref="WebGpu.RenderPassEncoderDrawIndexed" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, uint, uint, uint, int, uint, void> RenderPassEncoderDrawIndexed;
+
+    /// <summary><c>wgpuRenderPassEncoderDrawIndexedIndirect</c> - see <see cref="WebGpu.RenderPassEncoderDrawIndexedIndirect" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, Buffer, ulong, void> RenderPassEncoderDrawIndexedIndirect;
+
+    /// <summary><c>wgpuRenderPassEncoderDrawIndirect</c> - see <see cref="WebGpu.RenderPassEncoderDrawIndirect" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, Buffer, ulong, void> RenderPassEncoderDrawIndirect;
+
+    /// <summary><c>wgpuRenderPassEncoderEnd</c> - see <see cref="WebGpu.RenderPassEncoderEnd" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, void> RenderPassEncoderEnd;
+
+    /// <summary><c>wgpuRenderPassEncoderEndOcclusionQuery</c> - see <see cref="WebGpu.RenderPassEncoderEndOcclusionQuery" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, void> RenderPassEncoderEndOcclusionQuery;
+
+    /// <summary><c>wgpuRenderPassEncoderExecuteBundles</c> - see <see cref="WebGpu.RenderPassEncoderExecuteBundles" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, nuint, RenderBundle*, void> RenderPassEncoderExecuteBundles;
+
+    /// <summary><c>wgpuRenderPassEncoderInsertDebugMarker</c> - see <see cref="WebGpu.RenderPassEncoderInsertDebugMarker" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, StringView, void> RenderPassEncoderInsertDebugMarker;
+
+    /// <summary><c>wgpuRenderPassEncoderMultiDrawIndexedIndirect</c> - see <see cref="WebGpu.RenderPassEncoderMultiDrawIndexedIndirect" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, Buffer, ulong, uint, void> RenderPassEncoderMultiDrawIndexedIndirect;
+
+    /// <summary><c>wgpuRenderPassEncoderMultiDrawIndexedIndirectCount</c> - see <see cref="WebGpu.RenderPassEncoderMultiDrawIndexedIndirectCount" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, Buffer, ulong, Buffer, ulong, uint, void> RenderPassEncoderMultiDrawIndexedIndirectCount;
+
+    /// <summary><c>wgpuRenderPassEncoderMultiDrawIndirect</c> - see <see cref="WebGpu.RenderPassEncoderMultiDrawIndirect" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, Buffer, ulong, uint, void> RenderPassEncoderMultiDrawIndirect;
+
+    /// <summary><c>wgpuRenderPassEncoderMultiDrawIndirectCount</c> - see <see cref="WebGpu.RenderPassEncoderMultiDrawIndirectCount" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, Buffer, ulong, Buffer, ulong, uint, void> RenderPassEncoderMultiDrawIndirectCount;
+
+    /// <summary><c>wgpuRenderPassEncoderPopDebugGroup</c> - see <see cref="WebGpu.RenderPassEncoderPopDebugGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, void> RenderPassEncoderPopDebugGroup;
+
+    /// <summary><c>wgpuRenderPassEncoderPushDebugGroup</c> - see <see cref="WebGpu.RenderPassEncoderPushDebugGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, StringView, void> RenderPassEncoderPushDebugGroup;
+
+    /// <summary><c>wgpuRenderPassEncoderRelease</c> - see <see cref="WebGpu.RenderPassEncoderRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, void> RenderPassEncoderRelease;
+
+    /// <summary><c>wgpuRenderPassEncoderSetBindGroup</c> - see <see cref="WebGpu.RenderPassEncoderSetBindGroup" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, uint, BindGroup, nuint, uint*, void> RenderPassEncoderSetBindGroup;
+
+    /// <summary><c>wgpuRenderPassEncoderSetBlendConstant</c> - see <see cref="WebGpu.RenderPassEncoderSetBlendConstant" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, Color*, void> RenderPassEncoderSetBlendConstant;
+
+    /// <summary><c>wgpuRenderPassEncoderSetImmediates</c> - see <see cref="WebGpu.RenderPassEncoderSetImmediates" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, uint, void*, nuint, void> RenderPassEncoderSetImmediates;
+
+    /// <summary><c>wgpuRenderPassEncoderSetIndexBuffer</c> - see <see cref="WebGpu.RenderPassEncoderSetIndexBuffer" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, Buffer, IndexFormat, ulong, ulong, void> RenderPassEncoderSetIndexBuffer;
+
+    /// <summary><c>wgpuRenderPassEncoderSetLabel</c> - see <see cref="WebGpu.RenderPassEncoderSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, StringView, void> RenderPassEncoderSetLabel;
+
+    /// <summary><c>wgpuRenderPassEncoderSetPipeline</c> - see <see cref="WebGpu.RenderPassEncoderSetPipeline" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, RenderPipeline, void> RenderPassEncoderSetPipeline;
+
+    /// <summary><c>wgpuRenderPassEncoderSetScissorRect</c> - see <see cref="WebGpu.RenderPassEncoderSetScissorRect" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, uint, uint, uint, uint, void> RenderPassEncoderSetScissorRect;
+
+    /// <summary><c>wgpuRenderPassEncoderSetStencilReference</c> - see <see cref="WebGpu.RenderPassEncoderSetStencilReference" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, uint, void> RenderPassEncoderSetStencilReference;
+
+    /// <summary><c>wgpuRenderPassEncoderSetVertexBuffer</c> - see <see cref="WebGpu.RenderPassEncoderSetVertexBuffer" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, uint, Buffer, ulong, ulong, void> RenderPassEncoderSetVertexBuffer;
+
+    /// <summary><c>wgpuRenderPassEncoderSetViewport</c> - see <see cref="WebGpu.RenderPassEncoderSetViewport" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, float, float, float, float, float, float, void> RenderPassEncoderSetViewport;
+
+    /// <summary><c>wgpuRenderPassEncoderWriteTimestamp</c> - see <see cref="WebGpu.RenderPassEncoderWriteTimestamp" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPassEncoder, QuerySet, uint, void> RenderPassEncoderWriteTimestamp;
+
+    /// <summary><c>wgpuRenderPipelineAddRef</c> - see <see cref="WebGpu.RenderPipelineAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPipeline, void> RenderPipelineAddRef;
+
+    /// <summary><c>wgpuRenderPipelineGetBindGroupLayout</c> - see <see cref="WebGpu.RenderPipelineGetBindGroupLayout" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPipeline, uint, BindGroupLayout> RenderPipelineGetBindGroupLayout;
+
+    /// <summary><c>wgpuRenderPipelineRelease</c> - see <see cref="WebGpu.RenderPipelineRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPipeline, void> RenderPipelineRelease;
+
+    /// <summary><c>wgpuRenderPipelineSetLabel</c> - see <see cref="WebGpu.RenderPipelineSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<RenderPipeline, StringView, void> RenderPipelineSetLabel;
+
+    /// <summary><c>wgpuSamplerAddRef</c> - see <see cref="WebGpu.SamplerAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<Sampler, void> SamplerAddRef;
+
+    /// <summary><c>wgpuSamplerRelease</c> - see <see cref="WebGpu.SamplerRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<Sampler, void> SamplerRelease;
+
+    /// <summary><c>wgpuSamplerSetLabel</c> - see <see cref="WebGpu.SamplerSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<Sampler, StringView, void> SamplerSetLabel;
+
+    /// <summary><c>wgpuSetLogCallback</c> - see <see cref="WebGpu.SetLogCallback" />.</summary>
+    /// <remarks>NOTE: receives the messages of every Dawn instance created after the call (Dawn delivers log messages per instance).</remarks>
+    public delegate* unmanaged[Cdecl]<delegate* unmanaged[Cdecl]<LogLevel, StringView, void*, void>, void*, void> SetLogCallback;
+
+    /// <summary><c>wgpuSetLogLevel</c> - see <see cref="WebGpu.SetLogLevel" />.</summary>
+    /// <remarks>NOTE: filters the messages wgpuSetLogCallback receives; Dawn's own logging is not otherwise configurable.</remarks>
+    public delegate* unmanaged[Cdecl]<LogLevel, void> SetLogLevel;
+
+    /// <summary><c>wgpuShaderModuleAddRef</c> - see <see cref="WebGpu.ShaderModuleAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<ShaderModule, void> ShaderModuleAddRef;
+
+    /// <summary><c>wgpuShaderModuleGetCompilationInfo</c> - see <see cref="WebGpu.ShaderModuleGetCompilationInfo" />.</summary>
+    public delegate* unmanaged[Cdecl]<ShaderModule, CompilationInfoCallbackInfo, Future> ShaderModuleGetCompilationInfo;
+
+    /// <summary><c>wgpuShaderModuleRelease</c> - see <see cref="WebGpu.ShaderModuleRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<ShaderModule, void> ShaderModuleRelease;
+
+    /// <summary><c>wgpuShaderModuleSetLabel</c> - see <see cref="WebGpu.ShaderModuleSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<ShaderModule, StringView, void> ShaderModuleSetLabel;
+
+    /// <summary><c>wgpuSupportedFeaturesFreeMembers</c> - see <see cref="WebGpu.SupportedFeaturesFreeMembers" />.</summary>
+    public delegate* unmanaged[Cdecl]<SupportedFeatures, void> SupportedFeaturesFreeMembers;
+
+    /// <summary><c>wgpuSupportedInstanceFeaturesFreeMembers</c> - see <see cref="WebGpu.SupportedInstanceFeaturesFreeMembers" />.</summary>
+    public delegate* unmanaged[Cdecl]<SupportedInstanceFeatures, void> SupportedInstanceFeaturesFreeMembers;
+
+    /// <summary><c>wgpuSupportedWGSLLanguageFeaturesFreeMembers</c> - see <see cref="WebGpu.SupportedWGSLLanguageFeaturesFreeMembers" />.</summary>
+    public delegate* unmanaged[Cdecl]<SupportedWGSLLanguageFeatures, void> SupportedWGSLLanguageFeaturesFreeMembers;
+
+    /// <summary><c>wgpuSurfaceAddRef</c> - see <see cref="WebGpu.SurfaceAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<Surface, void> SurfaceAddRef;
+
+    /// <summary><c>wgpuSurfaceCapabilitiesFreeMembers</c> - see <see cref="WebGpu.SurfaceCapabilitiesFreeMembers" />.</summary>
+    public delegate* unmanaged[Cdecl]<SurfaceCapabilities, void> SurfaceCapabilitiesFreeMembers;
+
+    /// <summary><c>wgpuSurfaceConfigure</c> - see <see cref="WebGpu.SurfaceConfigure" />.</summary>
+    public delegate* unmanaged[Cdecl]<Surface, SurfaceConfiguration*, void> SurfaceConfigure;
+
+    /// <summary><c>wgpuSurfaceGetCapabilities</c> - see <see cref="WebGpu.SurfaceGetCapabilities" />.</summary>
+    public delegate* unmanaged[Cdecl]<Surface, Adapter, SurfaceCapabilities*, Status> SurfaceGetCapabilities;
+
+    /// <summary><c>wgpuSurfaceGetCurrentTexture</c> - see <see cref="WebGpu.SurfaceGetCurrentTexture" />.</summary>
+    public delegate* unmanaged[Cdecl]<Surface, SurfaceTexture*, void> SurfaceGetCurrentTexture;
+
+    /// <summary><c>wgpuSurfacePresent</c> - see <see cref="WebGpu.SurfacePresent" />.</summary>
+    public delegate* unmanaged[Cdecl]<Surface, Status> SurfacePresent;
+
+    /// <summary><c>wgpuSurfaceRelease</c> - see <see cref="WebGpu.SurfaceRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<Surface, void> SurfaceRelease;
+
+    /// <summary><c>wgpuSurfaceSetLabel</c> - see <see cref="WebGpu.SurfaceSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<Surface, StringView, void> SurfaceSetLabel;
+
+    /// <summary><c>wgpuSurfaceUnconfigure</c> - see <see cref="WebGpu.SurfaceUnconfigure" />.</summary>
+    public delegate* unmanaged[Cdecl]<Surface, void> SurfaceUnconfigure;
+
+    /// <summary><c>wgpuTextureAddRef</c> - see <see cref="WebGpu.TextureAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, void> TextureAddRef;
+
+    /// <summary><c>wgpuTextureCreateView</c> - see <see cref="WebGpu.TextureCreateView" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, TextureViewDescriptor*, TextureView> TextureCreateView;
+
+    /// <summary><c>wgpuTextureDestroy</c> - see <see cref="WebGpu.TextureDestroy" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, void> TextureDestroy;
+
+    /// <summary><c>wgpuTextureGetDepthOrArrayLayers</c> - see <see cref="WebGpu.TextureGetDepthOrArrayLayers" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, uint> TextureGetDepthOrArrayLayers;
+
+    /// <summary><c>wgpuTextureGetDimension</c> - see <see cref="WebGpu.TextureGetDimension" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, TextureDimension> TextureGetDimension;
+
+    /// <summary><c>wgpuTextureGetFormat</c> - see <see cref="WebGpu.TextureGetFormat" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, TextureFormat> TextureGetFormat;
+
+    /// <summary><c>wgpuTextureGetHeight</c> - see <see cref="WebGpu.TextureGetHeight" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, uint> TextureGetHeight;
+
+    /// <summary><c>wgpuTextureGetMipLevelCount</c> - see <see cref="WebGpu.TextureGetMipLevelCount" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, uint> TextureGetMipLevelCount;
+
+    /// <summary><c>wgpuTextureGetNativeMetalTexture</c> - see <see cref="WebGpu.TextureGetNativeMetalTexture" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, void*> TextureGetNativeMetalTexture;
+
+    /// <summary><c>wgpuTextureGetSampleCount</c> - see <see cref="WebGpu.TextureGetSampleCount" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, uint> TextureGetSampleCount;
+
+    /// <summary><c>wgpuTextureGetTextureBindingViewDimension</c> - see <see cref="WebGpu.TextureGetTextureBindingViewDimension" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, TextureViewDimension> TextureGetTextureBindingViewDimension;
+
+    /// <summary><c>wgpuTextureGetUsage</c> - see <see cref="WebGpu.TextureGetUsage" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, TextureUsage> TextureGetUsage;
+
+    /// <summary><c>wgpuTextureGetWidth</c> - see <see cref="WebGpu.TextureGetWidth" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, uint> TextureGetWidth;
+
+    /// <summary><c>wgpuTextureRelease</c> - see <see cref="WebGpu.TextureRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, void> TextureRelease;
+
+    /// <summary><c>wgpuTextureSetLabel</c> - see <see cref="WebGpu.TextureSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<Texture, StringView, void> TextureSetLabel;
+
+    /// <summary><c>wgpuTextureViewAddRef</c> - see <see cref="WebGpu.TextureViewAddRef" />.</summary>
+    public delegate* unmanaged[Cdecl]<TextureView, void> TextureViewAddRef;
+
+    /// <summary><c>wgpuTextureViewRelease</c> - see <see cref="WebGpu.TextureViewRelease" />.</summary>
+    public delegate* unmanaged[Cdecl]<TextureView, void> TextureViewRelease;
+
+    /// <summary><c>wgpuTextureViewSetLabel</c> - see <see cref="WebGpu.TextureViewSetLabel" />.</summary>
+    public delegate* unmanaged[Cdecl]<TextureView, StringView, void> TextureViewSetLabel;
+}
+
+/// <summary>
+/// Everything a native module needs to work on a device another library owns: the contract version, the function
+/// table and the instance / adapter / device / queue handles. Filled from any IWebGpuDeviceSource.
+/// The handles are BORROWED: valid while the owner keeps its device (until the owner is disposed); reading them
+/// takes no reference. A module that keeps a handle longer calls its *AddRef and later *Release on it.
+/// </summary>
+/// <remarks>C type: <c>WGPUCodebrixDeviceHandoff</c> (codebrix_wgpu_procs.h).</remarks>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe partial struct CodebrixDeviceHandoff
+{
+    /// <summary>The layout version this binding writes (<c>WGPU_CODEBRIX_DEVICE_HANDOFF_VERSION</c>).</summary>
+    public const uint CurrentVersion = 1u;
+
+    /// <summary>Set in flags when the device has an uncaptured-error handler (errors no scope catches are reported, not fatal). (<c>WGPU_CODEBRIX_DEVICE_HANDOFF_FLAG_UNCAPTURED_ERROR_HANDLER</c>)</summary>
+    public const uint FlagUncapturedErrorHandler = 1u;
+
+    /// <summary>sizeof(WGPUCodebrixDeviceHandoff) as filled by the producer.</summary>
+    public uint Size;
+
+    /// <summary>The layout version of this struct (WGPU_CODEBRIX_DEVICE_HANDOFF_VERSION).</summary>
+    public uint Version;
+
+    /// <summary>WGPU_CODEBRIX_API_VERSION of the loaded library; refuse the hand-off when it differs from the one the module was built against.</summary>
+    public uint ApiVersion;
+
+    /// <summary>The backend the device runs on (WGPUBackendType_Undefined without a device).</summary>
+    public BackendType Backend;
+
+    /// <summary>Bit WGPU_CODEBRIX_DEVICE_HANDOFF_FLAG_UNCAPTURED_ERROR_HANDLER: the device has an uncaptured-error handler. Without it uncaptured validation errors are only logged - keep risky work inside error scopes.</summary>
+    public uint Flags;
+
+    /// <summary>Zero.</summary>
+    public uint Reserved;
+
+    /// <summary>The function table of the loaded library (process lifetime; never free it).</summary>
+    public CodebrixProcTable* Procs;
+
+    /// <summary>The instance, or NULL when the owner has none.</summary>
+    public Instance Instance;
+
+    /// <summary>The adapter, or NULL when the owner has none.</summary>
+    public Adapter Adapter;
+
+    /// <summary>The device; NULL means no usable device.</summary>
+    public Device Device;
+
+    /// <summary>The queue the owner submits to.</summary>
+    public Queue Queue;
+}
+
+/// <summary>
+/// One frame's target for a native module: the texture another library owns (IWebGpuTextureTarget) and the
+/// command encoder of its open pass.
+/// The handles are BORROWED for the pass only (from BeginWebGpuPass to EndWebGpuPass): record every command that
+/// touches the texture into commandEncoder, on the thread that opened the pass, close your own render / compute
+/// passes before returning, and never finish, submit or release the encoder.
+/// </summary>
+/// <remarks>C type: <c>WGPUCodebrixFrameHandoff</c> (codebrix_wgpu_procs.h).</remarks>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe partial struct CodebrixFrameHandoff
+{
+    /// <summary>The layout version this binding writes (<c>WGPU_CODEBRIX_FRAME_HANDOFF_VERSION</c>).</summary>
+    public const uint CurrentVersion = 1u;
+
+    /// <summary>sizeof(WGPUCodebrixFrameHandoff) as filled by the producer.</summary>
+    public uint Size;
+
+    /// <summary>The layout version of this struct (WGPU_CODEBRIX_FRAME_HANDOFF_VERSION).</summary>
+    public uint Version;
+
+    /// <summary>The texture's format (pipelines must target it).</summary>
+    public TextureFormat Format;
+
+    /// <summary>The width in pixels.</summary>
+    public uint Width;
+
+    /// <summary>The height in pixels.</summary>
+    public uint Height;
+
+    /// <summary>The texture's sample count (pipelines and depth attachments must match).</summary>
+    public uint SampleCount;
+
+    /// <summary>The texture's usage flags.</summary>
+    public TextureUsage Usage;
+
+    /// <summary>The texture.</summary>
+    public Texture Texture;
+
+    /// <summary>A default view of the texture (a render attachment).</summary>
+    public TextureView TextureView;
+
+    /// <summary>The encoder of the open pass (from BeginWebGpuPass); NULL when no pass is open - then record nothing.</summary>
+    public CommandEncoder CommandEncoder;
+}

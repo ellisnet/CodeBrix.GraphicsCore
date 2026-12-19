@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!--
+    The platform package project is referenced too, so the native libraries it carries (when present) are copied
+    into this test project's output and the tests run against them.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.Graphics3D\CodeBrix.GraphicsCore.Graphics3D.csproj" />
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.LinuxX64\CodeBrix.GraphicsCore.LinuxX64.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
+  </ItemGroup>
+
+  <!--
+    Small CC0 glTF models and their textures (Kenney, Poly Haven) and two SIL OFL 1.1 fonts (Open Sans, Roboto) for
+    the model-loading and text tests, copied to the output under Assets/. Credits: THIRD-PARTY-NOTICES.txt at the
+    repository root and the licence file beside each set.
+  -->
+  <ItemGroup>
+    <None Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

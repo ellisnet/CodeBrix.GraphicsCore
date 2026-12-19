@@ -1,0 +1,643 @@
+// Copyright (c) Wiesław Šoltés. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for details.
+
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using CodeBrix.GraphicsCore.Svg.TypefaceProviders;
+using CodeBrix.SvgParse;
+
+namespace CodeBrix.GraphicsCore.Svg; //Was previously: namespace Svg.Skia;
+
+/// <summary>
+/// Asset loader implementation using Skia types.
+/// </summary>
+public partial class SkiaSvgAssetLoader : Model.ISvgAssetLoader, Model.ISvgTextReferenceRenderingOptions, Model.ISvgTextRunTypefaceResolver, Model.ISvgTextGlyphRunResolver, Model.ISvgTextDirectedGlyphRunResolver
+{
+    private readonly SkiaModel _skiaModel;
+
+    /// <summary>
+    /// Initializes a new instance of <see cref="SkiaSvgAssetLoader"/>.
+    /// </summary>
+    /// <param name="skiaModel">Model used to convert font data.</param>
+    public SkiaSvgAssetLoader(SkiaModel skiaModel)
+    {
+        _skiaModel = skiaModel;
+    }
+
+    /// <inheritdoc />
+    public bool EnableSvgFonts => _skiaModel.Settings.EnableSvgFonts;
+
+    /// <inheritdoc />
+    public bool EnableTextReferences => _skiaModel.Settings.EnableTextReferences;
+
+    /// <inheritdoc />
+    public ShimSkia.SKImage LoadImage(System.IO.Stream stream)
+    {
+        var data = ShimSkia.SKImage.FromStream(stream);
+        using var image = CodeBrix.GraphicsCore.Skia.SKImage.FromEncodedData(data);
+        return new ShimSkia.SKImage { Data = data, Width = image.Width, Height = image.Height };
+    }
+
+    /// <inheritdoc />
+    public List<Model.TypefaceSpan> FindTypefaces(string text, ShimSkia.SKPaint paintPreferredTypeface)
+    {
+        var ret = new List<Model.TypefaceSpan>();
+
+        if (text is null || string.IsNullOrEmpty(text))
+        {
+            return ret;
+        }
+
+        EnsureTypefaceProviderCaches();
+
+        var preferredTypeface = paintPreferredTypeface.Typeface;
+        var weight = _skiaModel.ToSKFontStyleWeight(preferredTypeface?.FontWeight ?? ShimSkia.SKFontStyleWeight.Normal);
+        var width = _skiaModel.ToSKFontStyleWidth(preferredTypeface?.FontWidth ?? ShimSkia.SKFontStyleWidth.Normal);
+        var slant = _skiaModel.ToSKFontStyleSlant(preferredTypeface?.FontSlant ?? ShimSkia.SKFontStyleSlant.Upright);
+        var preferredFamily = preferredTypeface?.FamilyName;
+        System.Func<int, CodeBrix.GraphicsCore.Skia.SKTypeface> matchCharacter = codepoint =>
+            MatchCharacter(preferredFamily, weight, width, slant, codepoint);
+
+        using var runningPaint = _skiaModel.ToSKPaint(paintPreferredTypeface);
+        using var runningFont = _skiaModel.ToSKFont(paintPreferredTypeface);
+        if (runningPaint is null)
+        {
+            return ret;
+        }
+
+        var currentTypefaceStartIndex = 0;
+        var i = 0;
+
+        void YieldCurrentTypefaceText()
+        {
+            var currentTypefaceText = text.Substring(currentTypefaceStartIndex, i - currentTypefaceStartIndex);
+
+            ret.Add(new(currentTypefaceText, _skiaModel.GetTextAdvance(currentTypefaceText, runningPaint, runningFont),
+                runningFont.Typeface is null
+                    ? null
+                    : ShimSkia.SKTypeface.FromFamilyName(
+                        runningFont.Typeface.FamilyName,
+                        // Skia provides int properties here. Let's just assume our
+                        // ShimSkia defines the same values as Skia and convert directly
+                        (ShimSkia.SKFontStyleWeight)runningFont.Typeface.FontWeight,
+                        (ShimSkia.SKFontStyleWidth)runningFont.Typeface.FontWidth,
+                        (ShimSkia.SKFontStyleSlant)runningFont.Typeface.FontSlant)
+            ));
+        }
+
+        for (; i < text.Length; i++)
+        {
+            var typeface = matchCharacter(char.ConvertToUtf32(text, i));
+            if (runningFont.Typeface is { } currentTypeface &&
+                char.IsWhiteSpace(text, i))
+            {
+                // Keep whitespace in the active span so bidi/shaping stays attached to the
+                // surrounding script run instead of splitting on a font fallback for spaces.
+                typeface = currentTypeface;
+            }
+
+            if (i == 0)
+            {
+                runningFont.Typeface = typeface;
+            }
+            else if (runningFont.Typeface is null
+                     && typeface is { } || runningFont.Typeface is { }
+                     && typeface is null || runningFont.Typeface is { } l
+                     && typeface is { } r
+                     && (l.FamilyName, l.FontWeight, l.FontWidth, l.FontSlant) != (r.FamilyName, r.FontWeight, r.FontWidth, r.FontSlant))
+            {
+                YieldCurrentTypefaceText();
+
+                currentTypefaceStartIndex = i;
+                runningFont.Typeface = typeface;
+            }
+
+            if (char.IsHighSurrogate(text[i]))
+            {
+                i++;
+            }
+        }
+
+        YieldCurrentTypefaceText();
+
+        return ret;
+    }
+
+    /// <inheritdoc />
+    public ShimSkia.SKTypeface FindRunTypeface(string text, ShimSkia.SKPaint paintPreferredTypeface)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        EnsureTypefaceProviderCaches();
+
+        var codepoints = CollectDistinctRenderableCodepoints(text);
+        if (codepoints.Count == 0)
+        {
+            return paintPreferredTypeface.Typeface;
+        }
+
+        var preferredTypeface = paintPreferredTypeface.Typeface;
+        var preferredWeight = _skiaModel.ToSKFontStyleWeight(preferredTypeface?.FontWeight ?? ShimSkia.SKFontStyleWeight.Normal);
+        var preferredWidth = _skiaModel.ToSKFontStyleWidth(preferredTypeface?.FontWidth ?? ShimSkia.SKFontStyleWidth.Normal);
+        var preferredSlant = _skiaModel.ToSKFontStyleSlant(preferredTypeface?.FontSlant ?? ShimSkia.SKFontStyleSlant.Upright);
+        var preferredFamily = preferredTypeface?.FamilyName;
+
+        var candidates = new List<CodeBrix.GraphicsCore.Skia.SKTypeface>();
+        void AddCandidate(CodeBrix.GraphicsCore.Skia.SKTypeface candidate)
+        {
+            if (candidate is null || candidate.Handle == IntPtr.Zero)
+            {
+                return;
+            }
+
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                var existing = candidates[i];
+                if (existing is not null &&
+                    (existing.FamilyName, existing.FontWeight, existing.FontWidth, existing.FontSlant) ==
+                    (candidate.FamilyName, candidate.FontWeight, candidate.FontWidth, candidate.FontSlant))
+                {
+                    return;
+                }
+            }
+
+            candidates.Add(candidate);
+        }
+
+        using var preferredFont = _skiaModel.ToSKFont(paintPreferredTypeface);
+        AddCandidate(preferredFont?.Typeface);
+
+        var spans = FindTypefaces(text, paintPreferredTypeface);
+        for (var i = 0; i < spans.Count; i++)
+        {
+            AddCandidate(_skiaModel.ToSKTypeface(spans[i].Typeface));
+        }
+
+        for (var i = 0; i < codepoints.Count; i++)
+        {
+            AddCandidate(MatchCharacter(preferredFamily, preferredWeight, preferredWidth, preferredSlant, codepoints[i]));
+            AddCandidate(MatchCharacter(null, preferredWeight, preferredWidth, preferredSlant, codepoints[i]));
+        }
+
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var candidate = candidates[i];
+            if (CanRenderAllCodepoints(candidate, codepoints))
+            {
+                return ToShimTypeface(candidate);
+            }
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc />
+    public ShimSkia.SKFontMetrics GetFontMetrics(ShimSkia.SKPaint paint)
+    {
+        using var font = _skiaModel.ToSKFont(paint);
+        if (font is null)
+        {
+            return default;
+        }
+
+        font.GetFontMetrics(out var skMetrics);
+        return new ShimSkia.SKFontMetrics
+        {
+            Top = skMetrics.Top,
+            Ascent = skMetrics.Ascent,
+            Descent = skMetrics.Descent,
+            Bottom = skMetrics.Bottom,
+            Leading = skMetrics.Leading,
+            StrikeoutPosition = skMetrics.StrikeoutPosition,
+            StrikeoutThickness = skMetrics.StrikeoutThickness,
+            UnderlinePosition = skMetrics.UnderlinePosition,
+            UnderlineThickness = skMetrics.UnderlineThickness
+        };
+    }
+
+    /// <inheritdoc />
+    public float MeasureText(string text, ShimSkia.SKPaint paint, ref ShimSkia.SKRect bounds)
+    {
+        var skPaint = GetCachedPaint(paint);
+        using var font = _skiaModel.ToSKFont(paint);
+        if (skPaint is null || font is null || text is null)
+        {
+            bounds = default;
+            return 0f;
+        }
+
+        var skBounds = new CodeBrix.GraphicsCore.Skia.SKRect();
+        font.MeasureText(text, out skBounds, skPaint);
+        var width = _skiaModel.GetTextAdvance(text, skPaint, font);
+        bounds = new ShimSkia.SKRect(skBounds.Left, skBounds.Top, skBounds.Right, skBounds.Bottom);
+        return width;
+    }
+
+    /// <inheritdoc />
+    public bool TryShapeGlyphRun(string text, ShimSkia.SKPaint paint, out Model.ShapedGlyphRun shapedRun)
+    {
+        return _skiaModel.TryShapeGlyphRun(text, paint, out shapedRun);
+    }
+
+    /// <inheritdoc />
+    public bool TryShapeGlyphRun(string text, ShimSkia.SKPaint paint, bool rightToLeft, out Model.ShapedGlyphRun shapedRun)
+    {
+        return _skiaModel.TryShapeGlyphRun(text, paint, rightToLeft, out shapedRun);
+    }
+
+    /// <inheritdoc />
+    public ShimSkia.SKPath GetTextPath(string text, ShimSkia.SKPaint paint, float x, float y)
+    {
+        using var font = _skiaModel.ToSKFont(paint);
+        if (font is null || text is null)
+        {
+            return null;
+        }
+
+        using var skPath = font.GetTextPath(text, new CodeBrix.GraphicsCore.Skia.SKPoint(x, y));
+        return _skiaModel.FromSKPath(skPath);
+    }
+
+    private void EnsureTypefaceProviderCaches()
+    {
+        var providers = _skiaModel.Settings.TypefaceProviders;
+        var hash = ComputeTypefaceProviderHash(providers);
+        if (!ReferenceEquals(providers, _providerStateList) || hash != _providerStateHash)
+        {
+            _providerStateList = providers;
+            _providerStateHash = hash;
+            _matchCharacterCache.Clear();
+            _providerTypefaceCache.Clear();
+            ClearPaintCache();
+        }
+    }
+
+    private static int ComputeTypefaceProviderHash(IList<ITypefaceProvider> providers)
+    {
+        unchecked
+        {
+            var hash = 17;
+            if (providers is null)
+            {
+                return hash;
+            }
+
+            hash = (hash * 397) ^ providers.Count;
+            for (var i = 0; i < providers.Count; i++)
+            {
+                var provider = providers[i];
+                if (provider is null)
+                {
+                    continue;
+                }
+
+                hash = (hash * 397) ^ RuntimeHelpers.GetHashCode(provider);
+                hash = (hash * 397) ^ provider.GetHashCode();
+                if (provider is CustomTypefaceProvider custom)
+                {
+                    hash = (hash * 397) ^ (custom.Typeface?.Handle.GetHashCode() ?? 0);
+                }
+                else if (provider is FontManagerTypefaceProvider fontManagerProvider)
+                {
+                    hash = (hash * 397) ^ (fontManagerProvider.FontManager?.Handle.GetHashCode() ?? 0);
+                }
+            }
+
+            return hash;
+        }
+    }
+
+    private void ClearPaintCache()
+    {
+        lock (_paintCacheLock)
+        {
+            foreach (var weak in _paintCacheRefs)
+            {
+                if (weak.TryGetTarget(out var paint) && paint.Handle != IntPtr.Zero)
+                {
+                    paint.Dispose();
+                }
+            }
+
+            _paintCacheRefs.Clear();
+            _paintCache = new ConditionalWeakTable<ShimSkia.SKPaint, CachedSkPaint>();
+        }
+    }
+
+    private void TrimPaintCacheRefsIfNeeded()
+    {
+        if (_paintCacheRefs.Count <= PaintCacheRefTrimThreshold)
+        {
+            return;
+        }
+
+        for (var i = _paintCacheRefs.Count - 1; i >= 0; i--)
+        {
+            var weak = _paintCacheRefs[i];
+            if (!weak.TryGetTarget(out var paint) || paint.Handle == IntPtr.Zero)
+            {
+                _paintCacheRefs.RemoveAt(i);
+            }
+        }
+    }
+
+    private CodeBrix.GraphicsCore.Skia.SKPaint GetCachedPaint(ShimSkia.SKPaint paint)
+    {
+        EnsureTypefaceProviderCaches();
+
+        var signature = new PaintSignature(paint);
+        lock (_paintCacheLock)
+        {
+            if (_paintCache.TryGetValue(paint, out var cached))
+            {
+                if (cached.Paint.Handle != IntPtr.Zero && cached.Signature.Equals(signature))
+                {
+                    return cached.Paint;
+                }
+
+                cached.Dispose();
+                _paintCache.Remove(paint);
+            }
+
+            var skPaint = _skiaModel.ToSKPaint(paint);
+            if (skPaint is null)
+            {
+                return null;
+            }
+
+            _paintCache.Add(paint, new CachedSkPaint(signature, skPaint));
+            _paintCacheRefs.Add(new WeakReference<CodeBrix.GraphicsCore.Skia.SKPaint>(skPaint));
+            TrimPaintCacheRefsIfNeeded();
+            return skPaint;
+        }
+    }
+
+    private void TrimCachesIfNeeded()
+    {
+        if (_matchCharacterCache.Count > MatchCharacterCacheLimit)
+        {
+            _matchCharacterCache.Clear();
+        }
+
+        if (_providerTypefaceCache.Count > ProviderTypefaceCacheLimit)
+        {
+            _providerTypefaceCache.Clear();
+        }
+    }
+
+    private CodeBrix.GraphicsCore.Skia.SKTypeface MatchCharacter(
+        string familyName,
+        CodeBrix.GraphicsCore.Skia.SKFontStyleWeight weight,
+        CodeBrix.GraphicsCore.Skia.SKFontStyleWidth width,
+        CodeBrix.GraphicsCore.Skia.SKFontStyleSlant slant,
+        int codepoint)
+    {
+        var normalizedFamily = familyName;
+        var key = new MatchCharacterKey(normalizedFamily, weight, width, slant, codepoint);
+        if (_matchCharacterCache.TryGetValue(key, out var cached))
+        {
+            if (cached is not null && cached.Handle != IntPtr.Zero)
+            {
+                return cached;
+            }
+
+            _matchCharacterCache.TryRemove(key, out _);
+        }
+
+        var typeface = TryMatchCharacterFromCustomProviders(normalizedFamily, weight, width, slant, codepoint);
+        if (typeface is null && normalizedFamily is not null)
+        {
+            foreach (var candidate in SkiaModel.EnumerateFontFamilyCandidates(normalizedFamily, browserCompatible: true))
+            {
+                if (IsGenericFamilyName(candidate))
+                {
+                    continue;
+                }
+
+                var matchedFamily = CodeBrix.GraphicsCore.Skia.SKFontManager.Default.MatchFamily(
+                    candidate,
+                    new CodeBrix.GraphicsCore.Skia.SKFontStyle(weight, width, slant));
+                if (matchedFamily is null ||
+                    matchedFamily.Handle == IntPtr.Zero ||
+                    !string.Equals(matchedFamily.FamilyName, candidate, StringComparison.OrdinalIgnoreCase))
+                {
+                    matchedFamily?.Dispose();
+                    continue;
+                }
+
+                matchedFamily.Dispose();
+                typeface = CodeBrix.GraphicsCore.Skia.SKFontManager.Default.MatchCharacter(
+                    candidate,
+                    weight,
+                    width,
+                    slant,
+                    null,
+                    codepoint);
+
+                if (typeface is { })
+                {
+                    break;
+                }
+            }
+
+            if (typeface is null && ShouldUseSerifDefaultFallback(codepoint))
+            {
+                // Browsers fall back from an unresolved named family to the CSS initial serif default
+                // for Latin/common text before they abandon family preferences entirely. Complex scripts
+                // still rely on platform fallback so rows like the Arabic font fixtures can pick the same
+                // per-script faces Chrome uses.
+                foreach (var candidate in SkiaModel.EnumerateFontFamilyCandidates("serif", browserCompatible: true))
+                {
+                    if (IsGenericFamilyName(candidate))
+                    {
+                        continue;
+                    }
+
+                    var matchedFamily = CodeBrix.GraphicsCore.Skia.SKFontManager.Default.MatchFamily(
+                        candidate,
+                        new CodeBrix.GraphicsCore.Skia.SKFontStyle(weight, width, slant));
+                    if (matchedFamily is null ||
+                        matchedFamily.Handle == IntPtr.Zero ||
+                        !string.Equals(matchedFamily.FamilyName, candidate, StringComparison.OrdinalIgnoreCase))
+                    {
+                        matchedFamily?.Dispose();
+                        continue;
+                    }
+
+                    matchedFamily.Dispose();
+                    typeface = CodeBrix.GraphicsCore.Skia.SKFontManager.Default.MatchCharacter(
+                        candidate,
+                        weight,
+                        width,
+                        slant,
+                        null,
+                        codepoint);
+
+                    if (typeface is { })
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (typeface is null)
+        {
+            typeface = CodeBrix.GraphicsCore.Skia.SKFontManager.Default.MatchCharacter(codepoint);
+        }
+
+        if (typeface is { } && typeface.Handle == IntPtr.Zero)
+        {
+            typeface = null;
+        }
+
+        _matchCharacterCache.TryAdd(key, typeface);
+        TrimCachesIfNeeded();
+        return typeface;
+    }
+
+    private static bool IsGenericFamilyName(string familyName)
+    {
+        return familyName.Equals("serif", StringComparison.OrdinalIgnoreCase) ||
+               familyName.Equals("sans-serif", StringComparison.OrdinalIgnoreCase) ||
+               familyName.Equals("monospace", StringComparison.OrdinalIgnoreCase) ||
+               familyName.Equals("cursive", StringComparison.OrdinalIgnoreCase) ||
+               familyName.Equals("fantasy", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool ShouldUseSerifDefaultFallback(int codepoint)
+    {
+        if (codepoint <= 0x024F)
+        {
+            return true;
+        }
+
+        return codepoint is >= 0x0370 and <= 0x03FF ||
+               codepoint is >= 0x1E00 and <= 0x1EFF;
+    }
+
+    private static List<int> CollectDistinctRenderableCodepoints(string text)
+    {
+        var codepoints = new List<int>();
+        for (var i = 0; i < text.Length; i++)
+        {
+            var codepoint = char.ConvertToUtf32(text, i);
+            if (char.IsWhiteSpace(text, i))
+            {
+                if (char.IsHighSurrogate(text[i]))
+                {
+                    i++;
+                }
+
+                continue;
+            }
+
+            if (!codepoints.Contains(codepoint))
+            {
+                codepoints.Add(codepoint);
+            }
+
+            if (char.IsHighSurrogate(text[i]))
+            {
+                i++;
+            }
+        }
+
+        return codepoints;
+    }
+
+    private static bool CanRenderAllCodepoints(CodeBrix.GraphicsCore.Skia.SKTypeface typeface, IReadOnlyList<int> codepoints)
+    {
+        if (typeface is null || typeface.Handle == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        using var font = new CodeBrix.GraphicsCore.Skia.SKFont(typeface);
+        for (var i = 0; i < codepoints.Count; i++)
+        {
+            if (!font.ContainsGlyph(codepoints[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static ShimSkia.SKTypeface ToShimTypeface(CodeBrix.GraphicsCore.Skia.SKTypeface typeface)
+    {
+        return typeface is null || typeface.Handle == IntPtr.Zero
+            ? null
+            : ShimSkia.SKTypeface.FromFamilyName(
+                typeface.FamilyName,
+                (ShimSkia.SKFontStyleWeight)typeface.FontWeight,
+                (ShimSkia.SKFontStyleWidth)typeface.FontWidth,
+                (ShimSkia.SKFontStyleSlant)typeface.FontSlant);
+    }
+
+    private CodeBrix.GraphicsCore.Skia.SKTypeface GetProviderTypeface(
+        ITypefaceProvider provider,
+        string familyName,
+        CodeBrix.GraphicsCore.Skia.SKFontStyleWeight weight,
+        CodeBrix.GraphicsCore.Skia.SKFontStyleWidth width,
+        CodeBrix.GraphicsCore.Skia.SKFontStyleSlant slant)
+    {
+        var key = new ProviderTypefaceKey(provider, familyName, weight, width, slant);
+        if (_providerTypefaceCache.TryGetValue(key, out var cached))
+        {
+            if (cached is not null && cached.Handle != IntPtr.Zero)
+            {
+                return cached;
+            }
+
+            _providerTypefaceCache.TryRemove(key, out _);
+        }
+
+        var typeface = provider.FromFamilyName(familyName, weight, width, slant);
+        if (typeface is { } && typeface.Handle == IntPtr.Zero)
+        {
+            typeface = null;
+        }
+        _providerTypefaceCache.TryAdd(key, typeface);
+        TrimCachesIfNeeded();
+        return typeface;
+    }
+
+    /// <summary>
+    /// Attempts to find a typeface from custom providers that can render the specified character.
+    /// </summary>
+    /// <param name="familyName">The preferred font family name.</param>
+    /// <param name="weight">The font weight.</param>
+    /// <param name="width">The font width.</param>
+    /// <param name="slant">The font slant.</param>
+    /// <param name="codepoint">The character codepoint to match.</param>
+    /// <returns>A matching typeface from custom providers, or null if none found.</returns>
+    private CodeBrix.GraphicsCore.Skia.SKTypeface TryMatchCharacterFromCustomProviders(string familyName, CodeBrix.GraphicsCore.Skia.SKFontStyleWeight weight, CodeBrix.GraphicsCore.Skia.SKFontStyleWidth width, CodeBrix.GraphicsCore.Skia.SKFontStyleSlant slant, int codepoint)
+    {
+        if (_skiaModel.Settings.TypefaceProviders is null || _skiaModel.Settings.TypefaceProviders.Count == 0)
+        {
+            return null;
+        }
+
+        var familyKey = familyName ?? "Default";
+        foreach (var provider in _skiaModel.Settings.TypefaceProviders)
+        {
+            var typeface = GetProviderTypeface(provider, familyKey, weight, width, slant);
+            if (typeface is { })
+            {
+                using var font = new CodeBrix.GraphicsCore.Skia.SKFont(typeface);
+                if (font.ContainsGlyph(codepoint))
+                {
+                    return typeface;
+                }
+            }
+        }
+
+        return null;
+    }
+}

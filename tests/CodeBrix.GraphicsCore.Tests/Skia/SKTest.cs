@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using CodeBrix.GraphicsCore.Skia;
+using SilverAssertions;
+using Xunit;
+
+namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
+
+public abstract class SKTest : BaseTest
+{
+	protected const float EPSILON = 0.0001f;
+	protected const int PRECISION = 4;
+
+	private static readonly Random random = new Random();
+
+	private static int nextPtr = 1000;
+
+	protected SKTest()
+	{
+	}
+
+	protected SKTest(ITestOutputHelper output)
+		: base(output)
+	{
+	}
+
+	protected static IntPtr GetNextPtr() =>
+		(IntPtr)Interlocked.Increment(ref nextPtr);
+
+	protected static Stream CreateTestStream(int length = 1024)
+	{
+		var bytes = new byte[length];
+		random.NextBytes(bytes);
+		return new MemoryStream(bytes);
+	}
+
+	protected static byte[] CreateTestData(int length = 1024)
+	{
+		var bytes = new byte[length];
+		random.NextBytes(bytes);
+		return bytes;
+	}
+
+	protected static SKStreamAsset CreateTestSKStream(int length = 1024)
+	{
+		var bytes = new byte[length];
+		random.NextBytes(bytes);
+		return new SKMemoryStream(bytes);
+	}
+
+	protected static void SaveSurface(SKSurface surface, string filename = "output.png")
+	{
+		using var image = surface.Snapshot();
+		SaveImage(image, filename);
+	}
+
+	protected static void SaveBitmap(SKBitmap bmp, string filename = "output.png")
+	{
+		using var image = SKImage.FromBitmap(bmp);
+		SaveImage(image, filename);
+	}
+
+	protected static void SaveImage(SKImage img, string filename = "output.png")
+	{
+		using var bitmap = new SKBitmap(img.Width, img.Height);
+		using var canvas = new SKCanvas(bitmap);
+
+		canvas.Clear(SKColors.Transparent);
+		canvas.DrawImage(img, 0, 0, SKSamplingOptions.Default);
+		canvas.Flush();
+
+		using var stream = File.OpenWrite(Path.Combine(PathToImages, filename));
+		using var image = SKImage.FromBitmap(bitmap);
+		using var data = image.Encode();
+
+		data.SaveTo(stream);
+	}
+
+	protected void WriteOutput(SKSurface surface, string message = null)
+	{
+		using var image = surface.Snapshot();
+		WriteOutput(image, message);
+	}
+
+	protected void WriteOutput(SKBitmap bmp, string message = null)
+	{
+		using var image = SKImage.FromBitmap(bmp);
+		WriteOutput(image, message);
+	}
+
+	protected void WriteOutput(SKImage img, string message = null)
+	{
+		using var surface = SKSurface.Create(new SKImageInfo(img.Width, img.Height));
+		var canvas = surface.Canvas;
+
+		canvas.Clear(SKColors.Transparent);
+		canvas.DrawImage(img, 0, 0, SKSamplingOptions.Default);
+		canvas.Flush();
+
+		using var snap = surface.Snapshot();
+		using var data = snap.Encode();
+
+		var base64 = Convert.ToBase64String(data.ToArray());
+
+		WriteOutput("--------------------------------------------------");
+		if (!string.IsNullOrEmpty(message))
+			WriteOutput(message);
+		WriteOutput($"Size: [{img.Width}, {img.Height}]");
+		WriteOutput("Base 64 Image: (decode using https://base64-to-image.com/)");
+		WriteOutput(base64);
+		WriteOutput("--------------------------------------------------");
+	}
+
+	protected static SKBitmap CreateTestBitmap(byte alpha = 255)
+	{
+		var bmp = new SKBitmap(40, 40);
+		bmp.Erase(SKColors.Transparent);
+
+		using (var canvas = new SKCanvas(bmp))
+		{
+			DrawTestBitmap(canvas, 40, 40, alpha);
+		}
+
+		return bmp;
+	}
+
+	protected static SKPicture CreateTestPicture(byte alpha = 255)
+	{
+		using var recorder = new SKPictureRecorder();
+		using var canvas = recorder.BeginRecording(SKRect.Create(0, 0, 40, 40));
+
+		DrawTestBitmap(canvas, 40, 40, alpha);
+
+		return recorder.EndRecording();
+	}
+
+	protected static void DrawTestBitmap(SKCanvas canvas, int width, int height, byte alpha = 255)
+	{
+		using var paint = new SKPaint();
+
+		var x = width / 2;
+		var y = height / 2;
+
+		canvas.Clear(SKColors.Transparent);
+
+		paint.Color = SKColors.Red.WithAlpha(alpha);
+		canvas.DrawRect(SKRect.Create(0, 0, x, y), paint);
+
+		paint.Color = SKColors.Green.WithAlpha(alpha);
+		canvas.DrawRect(SKRect.Create(x, 0, x, y), paint);
+
+		paint.Color = SKColors.Blue.WithAlpha(alpha);
+		canvas.DrawRect(SKRect.Create(0, y, x, y), paint);
+
+		paint.Color = SKColors.Yellow.WithAlpha(alpha);
+		canvas.DrawRect(SKRect.Create(x, y, x, y), paint);
+	}
+
+	protected static void ValidateTestBitmap(SKBitmap bmp, byte alpha = 255)
+	{
+		bmp.Should().NotBeNull();
+		bmp.Width.Should().Be(40);
+		bmp.Height.Should().Be(40);
+
+		bmp.GetPixel(10, 10).Should().Be(SKColors.Red.WithAlpha(alpha));
+		bmp.GetPixel(30, 10).Should().Be(SKColors.Green.WithAlpha(alpha));
+		bmp.GetPixel(10, 30).Should().Be(SKColors.Blue.WithAlpha(alpha));
+		bmp.GetPixel(30, 30).Should().Be(SKColors.Yellow.WithAlpha(alpha));
+	}
+
+	protected static void ValidateTestPixmap(SKPixmap pix, byte alpha = 255)
+	{
+		pix.Should().NotBeNull();
+		pix.Width.Should().Be(40);
+		pix.Height.Should().Be(40);
+
+		pix.GetPixelColor(10, 10).Should().Be(SKColors.Red.WithAlpha(alpha));
+		pix.GetPixelColor(30, 10).Should().Be(SKColors.Green.WithAlpha(alpha));
+		pix.GetPixelColor(10, 30).Should().Be(SKColors.Blue.WithAlpha(alpha));
+		pix.GetPixelColor(30, 30).Should().Be(SKColors.Yellow.WithAlpha(alpha));
+	}
+
+	protected static void AssertSimilar(ReadOnlySpan<float> expected, ReadOnlySpan<float> actual, int precision = PRECISION)
+	{
+		var eTrimmed = expected.ToArray()
+			.Select(v => Math.Round(v, precision))
+			.ToArray();
+
+		var aTrimmed = actual.ToArray()
+			.Select(v => Math.Round(v, precision))
+			.ToArray();
+
+		aTrimmed.Should().Equal(eTrimmed);
+	}
+
+	protected static void AssertSimilarColor(SKColor expected, SKColor actual, int tolerance = 1)
+	{
+		(Math.Abs(expected.Alpha - actual.Alpha) <= tolerance).Should().BeTrue($"Alpha differs: expected {expected.Alpha}, actual {actual.Alpha} (tolerance {tolerance})");
+		(Math.Abs(expected.Red - actual.Red) <= tolerance).Should().BeTrue($"Red differs: expected {expected.Red}, actual {actual.Red} (tolerance {tolerance})");
+		(Math.Abs(expected.Green - actual.Green) <= tolerance).Should().BeTrue($"Green differs: expected {expected.Green}, actual {actual.Green} (tolerance {tolerance})");
+		(Math.Abs(expected.Blue - actual.Blue) <= tolerance).Should().BeTrue($"Blue differs: expected {expected.Blue}, actual {actual.Blue} (tolerance {tolerance})");
+	}
+
+	public static IEnumerable<object[]> GetAllColorTypes()
+	{
+		foreach (SKColorType ct in Enum.GetValues(typeof(SKColorType)))
+			yield return new object[] { ct };
+	}
+}

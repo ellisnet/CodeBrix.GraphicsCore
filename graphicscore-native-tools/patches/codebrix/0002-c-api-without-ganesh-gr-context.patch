@@ -1,0 +1,28 @@
+CodeBrix.GraphicsCore patch 0002 - leave the Ganesh C API (gr_context) out of the build
+
+Why: Ganesh is removed from CodeBrix.GraphicsCore (Graphite + Dawn is the only GPU path). The
+Ganesh C API - include/c/gr_context.h and src/c/gr_context.cpp, every gr_* function - is
+therefore not compiled at all, rather than compiled to stubs. (The sk_* functions elsewhere in
+the C API that merely take an opaque gr_* pointer still compile; mono/skia guards their Ganesh
+code with SK_GANESH, which is not defined.)
+
+Applied by linux/container-build.sh to the scratch copy of skia/ (never to skia/ itself).
+
+--- a/gn/core.gni
++++ b/gn/core.gni
+@@ -846,7 +846,6 @@
+   "$_include/c/sk_typeface.h",
+   "$_include/c/sk_types.h",
+   "$_include/c/sk_vertices.h",
+-  "$_include/c/gr_context.h",
+ ]
+ 
+ skia_core_sources += [
+@@ -887,7 +886,6 @@
+   "$_src/c/sk_typeface.cpp",
+   "$_src/c/sk_types_priv.h",
+   "$_src/c/sk_vertices.cpp",
+-  "$_src/c/gr_context.cpp",
+   "$_src/c/sk_graphite.cpp",
+   "$_src/c/sk_graphite_dawn.cpp",
+   "$_src/c/sk_graphite_metal.cpp",

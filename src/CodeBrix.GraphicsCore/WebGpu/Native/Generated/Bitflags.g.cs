@@ -1,0 +1,648 @@
+using System;
+
+namespace CodeBrix.GraphicsCore.WebGpu.Native;
+
+/// <summary>
+/// Mirrors <c>WGPUBufferUsage</c>.
+/// </summary>
+[Flags]
+public enum BufferUsage : ulong
+{
+    /// <summary>
+    /// Mirrors <c>WGPUBufferUsage_None</c>.
+    /// </summary>
+    None = 0x0000000000000000,
+
+    /// <summary>
+    /// The buffer can be mapped on the CPU side in read mode (using <see cref="MapMode.Read" />).
+    /// </summary>
+    MapRead = 0x0000000000000001,
+
+    /// <summary>
+    /// <para>
+    /// The buffer can be mapped on the CPU side in write mode (using <see cref="MapMode.Write" />).
+    /// </para>
+    /// <para>
+    /// @note This usage is not required to set <c>mappedAtCreation</c> to <c>true</c> in <see cref="BufferDescriptor" />.
+    /// </para>
+    /// </summary>
+    MapWrite = 0x0000000000000002,
+
+    /// <summary>
+    /// The buffer can be used as the source of a GPU-side copy operation.
+    /// </summary>
+    CopySrc = 0x0000000000000004,
+
+    /// <summary>
+    /// The buffer can be used as the destination of a GPU-side copy operation.
+    /// </summary>
+    CopyDst = 0x0000000000000008,
+
+    /// <summary>
+    /// The buffer can be used as an Index buffer when doing indexed drawing in a render pipeline.
+    /// </summary>
+    Index = 0x0000000000000010,
+
+    /// <summary>
+    /// The buffer can be used as a Vertex buffer when using a render pipeline.
+    /// </summary>
+    Vertex = 0x0000000000000020,
+
+    /// <summary>
+    /// The buffer can be bound to a shader as a uniform buffer.
+    /// </summary>
+    Uniform = 0x0000000000000040,
+
+    /// <summary>
+    /// The buffer can be bound to a shader as a storage buffer.
+    /// </summary>
+    Storage = 0x0000000000000080,
+
+    /// <summary>
+    /// The buffer can store arguments for an indirect draw call.
+    /// </summary>
+    Indirect = 0x0000000000000100,
+
+    /// <summary>
+    /// The buffer can store the result of a timestamp or occlusion query.
+    /// </summary>
+    QueryResolve = 0x0000000000000200,
+}
+
+/// <summary>
+/// Capabilities an adapter may lack compared with the WebGPU baseline (wgpu-types <c>DownlevelFlags</c>,
+/// the same bit values). A WebGPU-compliant adapter (Vulkan, Metal, Direct3D 12 on capable hardware)
+/// has all of them; GL ES adapters miss several. Part of <see cref="CodebrixDownlevelCapabilities" />.
+/// </summary>
+[Flags]
+public enum CodebrixDownlevelFlags : ulong
+{
+    /// <summary>
+    /// No flags.
+    /// </summary>
+    None = 0x0000000000000000,
+
+    /// <summary>
+    /// Compute shaders can be compiled and dispatched.
+    /// </summary>
+    ComputeShaders = 0x0000000000000001,
+
+    /// <summary>
+    /// Storage buffers and textures can be written from fragment shaders.
+    /// </summary>
+    FragmentWritableStorage = 0x0000000000000002,
+
+    /// <summary>
+    /// Indirect draws and dispatches.
+    /// </summary>
+    IndirectExecution = 0x0000000000000004,
+
+    /// <summary>
+    /// A non-zero <c>baseVertex</c> in direct indexed draws.
+    /// </summary>
+    BaseVertex = 0x0000000000000008,
+
+    /// <summary>
+    /// Sampling a depth/stencil texture while it is a read-only depth/stencil attachment.
+    /// </summary>
+    ReadOnlyDepthStencil = 0x0000000000000010,
+
+    /// <summary>
+    /// Mipmapped textures whose size is not a power of two.
+    /// </summary>
+    NonPowerOfTwoMipmappedTextures = 0x0000000000000020,
+
+    /// <summary>
+    /// Cube-array textures.
+    /// </summary>
+    CubeArrayTextures = 0x0000000000000040,
+
+    /// <summary>
+    /// Comparison samplers.
+    /// </summary>
+    ComparisonSamplers = 0x0000000000000080,
+
+    /// <summary>
+    /// A different blend state per colour attachment.
+    /// </summary>
+    IndependentBlend = 0x0000000000000100,
+
+    /// <summary>
+    /// Storage buffers in vertex shaders.
+    /// </summary>
+    VertexStorage = 0x0000000000000200,
+
+    /// <summary>
+    /// Anisotropic sampler filtering.
+    /// </summary>
+    AnisotropicFiltering = 0x0000000000000400,
+
+    /// <summary>
+    /// Storage buffers in fragment shaders.
+    /// </summary>
+    FragmentStorage = 0x0000000000000800,
+
+    /// <summary>
+    /// Sample-rate shading.
+    /// </summary>
+    MultisampledShading = 0x0000000000001000,
+
+    /// <summary>
+    /// Copies between depth textures and buffers.
+    /// </summary>
+    DepthTextureAndBufferCopies = 0x0000000000002000,
+
+    /// <summary>
+    /// Every texture usage WebGPU describes for every format; without it, ask
+    /// <see cref="WebGpu.CodebrixAdapterGetTextureFormatFeatures" /> per format.
+    /// </summary>
+    WebgpuTextureFormatSupport = 0x0000000000004000,
+
+    /// <summary>
+    /// Buffer bindings whose size is not a multiple of 16.
+    /// </summary>
+    BufferBindingsNot16ByteAligned = 0x0000000000008000,
+
+    /// <summary>
+    /// Index buffers combined with usages other than copies.
+    /// </summary>
+    UnrestrictedIndexBuffer = 0x0000000000010000,
+
+    /// <summary>
+    /// The full 32-bit index range (otherwise 2^24-1).
+    /// </summary>
+    FullDrawIndexUint32 = 0x0000000000020000,
+
+    /// <summary>
+    /// Depth bias clamping.
+    /// </summary>
+    DepthBiasClamp = 0x0000000000040000,
+
+    /// <summary>
+    /// <c>viewFormats</c> on texture creation.
+    /// </summary>
+    ViewFormats = 0x0000000000080000,
+
+    /// <summary>
+    /// Unrestricted external-image copies.
+    /// </summary>
+    UnrestrictedExternalTextureCopies = 0x0000000000100000,
+
+    /// <summary>
+    /// <c>viewFormats</c> on surface textures.
+    /// </summary>
+    SurfaceViewFormats = 0x0000000000200000,
+
+    /// <summary>
+    /// Query resolves run on the queue timeline (otherwise they block the device timeline).
+    /// </summary>
+    NonblockingQueryResolve = 0x0000000000400000,
+
+    /// <summary>
+    /// <c>quantizeToF16</c>, <c>pack2x16float</c> and <c>unpack2x16float</c> in shaders.
+    /// </summary>
+    ShaderF16InF32 = 0x0000000000800000,
+}
+
+/// <summary>
+/// Per-format capabilities of an adapter beyond its allowed usages (wgpu-types
+/// <c>TextureFormatFeatureFlags</c>, the same bit values). Part of <see cref="CodebrixTextureFormatFeatures" />.
+/// </summary>
+[Flags]
+public enum CodebrixTextureFormatFeatureFlags : ulong
+{
+    /// <summary>
+    /// No flags.
+    /// </summary>
+    None = 0x0000000000000000,
+
+    /// <summary>
+    /// Can be sampled with a filtering sampler.
+    /// </summary>
+    Filterable = 0x0000000000000001,
+
+    /// <summary>
+    /// <c>sampleCount</c> 2.
+    /// </summary>
+    MultisampleX2 = 0x0000000000000002,
+
+    /// <summary>
+    /// <c>sampleCount</c> 4.
+    /// </summary>
+    MultisampleX4 = 0x0000000000000004,
+
+    /// <summary>
+    /// <c>sampleCount</c> 8.
+    /// </summary>
+    MultisampleX8 = 0x0000000000000008,
+
+    /// <summary>
+    /// <c>sampleCount</c> 16.
+    /// </summary>
+    MultisampleX16 = 0x0000000000000010,
+
+    /// <summary>
+    /// Can be the resolve target of a multisampled render pass.
+    /// </summary>
+    MultisampleResolve = 0x0000000000000020,
+
+    /// <summary>
+    /// Can be bound as a read-only storage texture.
+    /// </summary>
+    StorageReadOnly = 0x0000000000000040,
+
+    /// <summary>
+    /// Can be bound as a write-only storage texture.
+    /// </summary>
+    StorageWriteOnly = 0x0000000000000080,
+
+    /// <summary>
+    /// Can be bound as a read-write storage texture.
+    /// </summary>
+    StorageReadWrite = 0x0000000000000100,
+
+    /// <summary>
+    /// Can be bound as a storage texture with atomic access.
+    /// </summary>
+    StorageAtomic = 0x0000000000000200,
+
+    /// <summary>
+    /// Can be blended into as a render target.
+    /// </summary>
+    Blendable = 0x0000000000000400,
+}
+
+/// <summary>
+/// Mirrors <c>WGPUColorWriteMask</c>.
+/// </summary>
+[Flags]
+public enum ColorWriteMask : ulong
+{
+    /// <summary>
+    /// Mirrors <c>WGPUColorWriteMask_None</c>.
+    /// </summary>
+    None = 0x0000000000000000,
+
+    /// <summary>
+    /// Mirrors <c>WGPUColorWriteMask_Red</c>.
+    /// </summary>
+    Red = 0x0000000000000001,
+
+    /// <summary>
+    /// Mirrors <c>WGPUColorWriteMask_Green</c>.
+    /// </summary>
+    Green = 0x0000000000000002,
+
+    /// <summary>
+    /// Mirrors <c>WGPUColorWriteMask_Blue</c>.
+    /// </summary>
+    Blue = 0x0000000000000004,
+
+    /// <summary>
+    /// Mirrors <c>WGPUColorWriteMask_Alpha</c>.
+    /// </summary>
+    Alpha = 0x0000000000000008,
+
+    /// <summary>
+    /// Mirrors <c>WGPUColorWriteMask_All</c>.
+    /// </summary>
+    All = 0x000000000000000F,
+}
+
+/// <summary>
+/// <para>
+/// Bitflags selecting which graphics backends the <see cref="Instance" /> should
+/// enable.
+/// </para>
+/// <para>
+/// Pass in the <c>backends</c> field of <see cref="InstanceExtras" />.
+/// </para>
+/// </summary>
+[Flags]
+public enum InstanceBackend : ulong
+{
+    /// <summary>
+    /// All backends (the default when zero-initialized).
+    /// </summary>
+    All = 0x0000000000000000,
+
+    /// <summary>
+    /// Vulkan backend.
+    /// Supported on Windows, Linux/Android, and macOS/iOS via Vulkan Portability.
+    /// </summary>
+    Vulkan = 0x0000000000000001,
+
+    /// <summary>
+    /// OpenGL / OpenGL ES backend.
+    /// Supported on Linux/Android, the web via WebGL, and Windows/macOS via ANGLE.
+    /// </summary>
+    GL = 0x0000000000000002,
+
+    /// <summary>
+    /// Metal backend.
+    /// Supported on macOS and iOS.
+    /// </summary>
+    Metal = 0x0000000000000004,
+
+    /// <summary>
+    /// Direct3D 12 backend.
+    /// Supported on Windows 10 and later.
+    /// </summary>
+    DX12 = 0x0000000000000008,
+
+    /// <summary>
+    /// Browser WebGPU backend.
+    /// Supported when targeting the web through WebAssembly.
+    /// </summary>
+    BrowserWebGPU = 0x0000000000000020,
+
+    /// <summary>
+    /// Primary (first-tier) backends: Vulkan, Metal, DX12, and BrowserWebGPU.
+    /// </summary>
+    Primary = 0x000000000000002D,
+
+    /// <summary>
+    /// Secondary (second-tier) backends: GL.
+    /// </summary>
+    Secondary = 0x0000000000000002,
+}
+
+/// <summary>
+/// <para>
+/// Bitflags controlling instance debugging and validation behavior.
+/// </para>
+/// <para>
+/// These are not part of the WebGPU standard.
+/// </para>
+/// <para>
+/// Pass in the <c>flags</c> field of <see cref="InstanceExtras" />.
+/// </para>
+/// </summary>
+[Flags]
+public enum InstanceFlag : ulong
+{
+    /// <summary>
+    /// No flags set.
+    /// </summary>
+    Empty = 0x0000000000000000,
+
+    /// <summary>
+    /// <para>
+    /// Generate debug information in shaders and objects.
+    /// </para>
+    /// <para>
+    /// When using <see cref="InstanceFlag.WithEnv" />, takes value from the
+    /// <c>WGPU_DEBUG</c> environment variable.
+    /// </para>
+    /// </summary>
+    Debug = 0x0000000000000001,
+
+    /// <summary>
+    /// <para>
+    /// Enable validation in the backend API, if possible:
+    /// </para>
+    /// <para>
+    /// - On the DX12 backend, this calls <c>ID3D12Debug::EnableDebugLayer</c>.
+    /// - On the Vulkan backend, this enables the Vulkan Validation Layers.
+    /// - On the GLES backend (Windows), this enables debug output.
+    /// - On the GLES backend (non-Windows), this calls <c>eglDebugMessageControlKHR</c>.
+    /// </para>
+    /// <para>
+    /// When using <see cref="InstanceFlag.WithEnv" />, takes value from the
+    /// <c>WGPU_VALIDATION</c> environment variable.
+    /// </para>
+    /// </summary>
+    Validation = 0x0000000000000002,
+
+    /// <summary>
+    /// <para>
+    /// Don't pass labels to the backend API (wgpu-hal).
+    /// </para>
+    /// <para>
+    /// When using <see cref="InstanceFlag.WithEnv" />, takes value from the
+    /// <c>WGPU_DISCARD_HAL_LABELS</c> environment variable.
+    /// </para>
+    /// </summary>
+    DiscardHalLabels = 0x0000000000000004,
+
+    /// <summary>
+    /// <para>
+    /// Whether wgpu should expose adapters that run on top of non-compliant
+    /// adapters.
+    /// </para>
+    /// <para>
+    /// Turning this on might mean that some of the functionality provided by the
+    /// wgpu adapter/device is not working or broken. This mainly applies to a
+    /// Vulkan driver's compliance version. If the major compliance version is 0,
+    /// then the driver is ignored unless this flag is set.
+    /// </para>
+    /// <para>
+    /// When using <see cref="InstanceFlag.WithEnv" />, takes value from the
+    /// <c>WGPU_ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER</c> environment variable.
+    /// </para>
+    /// </summary>
+    AllowUnderlyingNoncompliantAdapter = 0x0000000000000008,
+
+    /// <summary>
+    /// <para>
+    /// Enable GPU-based validation. Implies <see cref="InstanceFlag.Validation" />.
+    /// Currently only changes behavior on the DX12 and Vulkan backends.
+    /// </para>
+    /// <para>
+    /// - D3D12: Called "GPU-based validation" (GBV).
+    /// - Vulkan: Called "GPU-Assisted Validation" via VK_LAYER_KHRONOS_validation.
+    /// </para>
+    /// <para>
+    /// When using <see cref="InstanceFlag.WithEnv" />, takes value from the
+    /// <c>WGPU_GPU_BASED_VALIDATION</c> environment variable.
+    /// </para>
+    /// </summary>
+    GPUBasedValidation = 0x0000000000000010,
+
+    /// <summary>
+    /// <para>
+    /// Validate indirect buffer content prior to issuing indirect draws/dispatches.
+    /// </para>
+    /// <para>
+    /// This validation will transform indirect calls into no-ops if they are not
+    /// valid. For example, <c>dispatch_workgroups_indirect</c> arguments must be less
+    /// than the <c>max_compute_workgroups_per_dimension</c> device limit.
+    /// </para>
+    /// <para>
+    /// When using <see cref="InstanceFlag.WithEnv" />, takes value from the
+    /// <c>WGPU_VALIDATION_INDIRECT_CALL</c> environment variable.
+    /// </para>
+    /// </summary>
+    ValidationIndirectCall = 0x0000000000000020,
+
+    /// <summary>
+    /// <para>
+    /// Enable automatic timestamp normalization. When enabled,
+    /// <c>wgpuCommandEncoderResolveQuerySet</c> will automatically normalize timestamps
+    /// to nanoseconds instead of returning raw timestamp values.
+    /// </para>
+    /// <para>
+    /// This introduces a compute shader into the resolution of query sets. When
+    /// enabled, the timestamp period returned by <see cref="WebGpu.QueueGetTimestampPeriod" />
+    /// will always be <c>1.0</c>.
+    /// </para>
+    /// </summary>
+    AutomaticTimestampNormalization = 0x0000000000000040,
+
+    /// <summary>
+    /// Use the default flags for the current build configuration.
+    /// In debug builds, this typically enables <see cref="InstanceFlag.Debug" /> and
+    /// <see cref="InstanceFlag.Validation" />.
+    /// </summary>
+    Default = 0x0000000001000000,
+
+    /// <summary>
+    /// Convenience alias that enables <see cref="InstanceFlag.Debug" /> and
+    /// <see cref="InstanceFlag.Validation" />.
+    /// </summary>
+    Debugging = 0x0000000002000000,
+
+    /// <summary>
+    /// Convenience alias that enables <see cref="InstanceFlag.Debug" />,
+    /// <see cref="InstanceFlag.Validation" />, and
+    /// <see cref="InstanceFlag.GPUBasedValidation" />.
+    /// </summary>
+    AdvancedDebugging = 0x0000000004000000,
+
+    /// <summary>
+    /// Modify the flags based on environment variables. Flags with environment
+    /// variable support (e.g. <c>WGPU_DEBUG,</c> <c>WGPU_VALIDATION</c>) will be read
+    /// from the process environment and applied on top of the explicitly set flags.
+    /// </summary>
+    WithEnv = 0x0000000008000000,
+}
+
+/// <summary>
+/// Mirrors <c>WGPUMapMode</c>.
+/// </summary>
+[Flags]
+public enum MapMode : ulong
+{
+    /// <summary>
+    /// Mirrors <c>WGPUMapMode_None</c>.
+    /// </summary>
+    None = 0x0000000000000000,
+
+    /// <summary>
+    /// Mirrors <c>WGPUMapMode_Read</c>.
+    /// </summary>
+    Read = 0x0000000000000001,
+
+    /// <summary>
+    /// Mirrors <c>WGPUMapMode_Write</c>.
+    /// </summary>
+    Write = 0x0000000000000002,
+}
+
+/// <summary>
+/// Describes how shader bound checks should be performed.
+/// </summary>
+[Flags]
+public enum ShaderRuntimeChecks : ulong
+{
+    /// <summary>
+    /// Mirrors <c>WGPUShaderRuntimeChecks_None</c>.
+    /// </summary>
+    None = 0x0000000000000000,
+
+    /// <summary>
+    /// Enforce bounds checks in shaders, even if the underlying driver doesn’t support doing so natively.
+    /// </summary>
+    BoundsChecks = 0x0000000000000001,
+
+    /// <summary>
+    /// If not set, the caller MUST ensure that all passed shaders do not contain any infinite loops.
+    /// </summary>
+    ForceLoopBounding = 0x0000000000000002,
+
+    /// <summary>
+    /// If not set, the caller MUST ensure that in all passed shaders every function operating on a ray
+    /// query must obey these rules (functions using wgsl naming).
+    /// </summary>
+    RayQueryInitializationTracking = 0x0000000000000004,
+
+    /// <summary>
+    /// If not set, task shaders will not validate that the mesh shader grid they dispatch is within legal limits.
+    /// </summary>
+    TaskShaderDispatchTracking = 0x0000000000000008,
+
+    /// <summary>
+    /// If not set, mesh shaders won’t clamp the output primitives’ vertex indices, which can lead to
+    /// undefined behavior and arbitrary memory access.
+    /// </summary>
+    MeshShaderPrimitiveIndicesClamp = 0x0000000000000010,
+}
+
+/// <summary>
+/// Mirrors <c>WGPUShaderStage</c>.
+/// </summary>
+[Flags]
+public enum ShaderStage : ulong
+{
+    /// <summary>
+    /// Mirrors <c>WGPUShaderStage_None</c>.
+    /// </summary>
+    None = 0x0000000000000000,
+
+    /// <summary>
+    /// Mirrors <c>WGPUShaderStage_Vertex</c>.
+    /// </summary>
+    Vertex = 0x0000000000000001,
+
+    /// <summary>
+    /// Mirrors <c>WGPUShaderStage_Fragment</c>.
+    /// </summary>
+    Fragment = 0x0000000000000002,
+
+    /// <summary>
+    /// Mirrors <c>WGPUShaderStage_Compute</c>.
+    /// </summary>
+    Compute = 0x0000000000000004,
+}
+
+/// <summary>
+/// Mirrors <c>WGPUTextureUsage</c>.
+/// </summary>
+[Flags]
+public enum TextureUsage : ulong
+{
+    /// <summary>
+    /// Mirrors <c>WGPUTextureUsage_None</c>.
+    /// </summary>
+    None = 0x0000000000000000,
+
+    /// <summary>
+    /// Mirrors <c>WGPUTextureUsage_CopySrc</c>.
+    /// </summary>
+    CopySrc = 0x0000000000000001,
+
+    /// <summary>
+    /// Mirrors <c>WGPUTextureUsage_CopyDst</c>.
+    /// </summary>
+    CopyDst = 0x0000000000000002,
+
+    /// <summary>
+    /// Mirrors <c>WGPUTextureUsage_TextureBinding</c>.
+    /// </summary>
+    TextureBinding = 0x0000000000000004,
+
+    /// <summary>
+    /// Mirrors <c>WGPUTextureUsage_StorageBinding</c>.
+    /// </summary>
+    StorageBinding = 0x0000000000000008,
+
+    /// <summary>
+    /// Mirrors <c>WGPUTextureUsage_RenderAttachment</c>.
+    /// </summary>
+    RenderAttachment = 0x0000000000000010,
+
+    /// <summary>
+    /// Mirrors <c>WGPUTextureUsage_TransientAttachment</c>.
+    /// </summary>
+    TransientAttachment = 0x0000000000000020,
+}

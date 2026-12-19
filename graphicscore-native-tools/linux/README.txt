@@ -1,0 +1,77 @@
+linux/ - building the CodeBrix.GraphicsCore natives for Linux x64
+==================================================================
+
+  ./build.sh             build libCodeBrixSkia.so + libcodebrix_harfbuzz.so (linux-x64) and gate them
+  ./build.sh adopt       copy the last good build + the composed licence files into
+                         src/CodeBrix.GraphicsCore.LinuxX64/runtimes/linux-x64/native/ (+ .provenance.txt)
+
+Shape copied from CodeBrix.Sdl3's sdl3-native-tools/linux/ (build.sh, container-build.sh,
+Containerfile.x86_64, pins.env).
+
+PREREQUISITES
+-------------
+  An x86_64 Linux host with podman (default) or docker. Nothing else: the compiler, gn, ninja,
+  cmake and every header live in the build image; every source lives in ../skia/. This script
+  installs nothing on the host; a missing engine is named, with the command to install it.
+  Disk: about 1 GB for build-scratch/ plus the image (about 2.5 GB). A first build on 24 cores
+  took under five minutes (after the image exists); incremental builds take one or two.
+
+FILES
+-----
+  pins.env              every build-machine pin: base image (by digest), cmake/ninja versions, gn
+                        revision + sha256, the dnf package list, the gate limits (glibc floor,
+                        allowed NEEDED entries), the SkiaSharp versions the coexistence gate loads
+  Containerfile.x86_64  the build image codebrix-graphicscore-build-x86_64: manylinux_2_28_x86_64
+                        + clang/lld/llvm (dnf) + fontconfig/X11/xcb/wayland/xkbcommon/libdrm
+                        headers + cmake/ninja (pip) + gn (CIPD, sha256-checked). Building it is
+                        the ONE networked step; it records the exact package and tool versions in
+                        the image (copied into every BUILD-INFO.txt).
+  build.sh              host side: builds the image if needed, then runs container-build.sh with
+                        --network none, mounting ../ as /work, src/CodeBrix.GraphicsCore read-only
+                        as /csharp (for the import gate) and SkiaSharp's two natives read-only as
+                        /skiasharp (for the coexistence gate)
+  container-build.sh    container side: scratch tree, export lists, gn gen, ninja, strip, gates,
+                        BUILD-INFO.txt
+  coexistence-check.c   the coexistence gate's program (compiled and run inside the container)
+
+OPTIONS (environment variables of build.sh)
+-------------------------------------------
+  CONTAINER_ENGINE=podman|docker    FORCE_IMAGE_REBUILD=1    JOBS=<n>
+  NINJA_FLAGS="-k 0"                keep going after a compile error (see every error at once)
+  SKIASHARP_NATIVES=<dir>           folder with libSkiaSharp.so + libHarfBuzzSharp.so for the
+                                    coexistence gate (default: SkiaSharp.NativeAssets.Linux and
+                                    HarfBuzzSharp.NativeAssets.Linux at the versions in pins.env,
+                                    from ~/.nuget/packages; when absent the gate is SKIPPED)
+  CODEBRIX_WITHOUT_WEBGPU_LAYER=1   build without codebrix/webgpu/ (interim: Dawn's own dawn_proc
+                                    wgpu* entry points, pointed at dawn::native's proc table)
+
+OUTPUT (build-scratch/output/linux-x64/, git-ignored)
+-----------------------------------------------------
+  libCodeBrixSkia.so, libcodebrix_harfbuzz.so   stripped; what the package ships
+  BUILD-INFO.txt                                 image, toolchain, package versions, pins,
+                                                 patches, gn args, sizes, sha256, gate results
+  unstripped/                                    pre-strip twins (crash triage), export lists,
+                                                 expected lists, the C# entry-point list, gates.txt
+
+GATES (all must pass; build.sh adopt refuses a build with a failed gate)
+------------------------------------------------------------------------
+  * libCodeBrixSkia exports exactly codebrix_<every SK_C_API / SK_X_API function minus gr_*>
+    plus exactly the wgpu* names of codebrix/webgpu/expected-exports.txt - nothing else; no gr_*
+    function is in the library at all.
+  * libcodebrix_harfbuzz exports exactly codebrix_<every public hb_* function> - nothing else.
+  * Every native function the C# in src/CodeBrix.GraphicsCore imports (each EntryPoint = "...")
+    is exported by its library (a missing one would be an EntryPointNotFoundException).
+  * NEEDED entries only from pins.env's allowed lists (glibc libraries; libfontconfig.so.1 for
+    libCodeBrixSkia); highest GLIBC_ symbol version <= 2.28; no GLIBCXX_/CXXABI_/GCC_ versions
+    (the C++ runtime is static); libvulkan is never linked (Dawn loads it at run time);
+    libCodeBrixSkia is linked -Bsymbolic.
+  * Coexistence: SkiaSharp's libSkiaSharp.so and libHarfBuzzSharp.so are loaded FIRST with
+    RTLD_GLOBAL, then ours; each Skia draws into a raster surface and reads the pixel back, each
+    HarfBuzz fills a buffer, ours creates and releases a WebGPU instance, and ours exports no
+    unprefixed sk_* / hb_* name.
+
+THE BARE-HOST ROUTE
+-------------------
+  Not supported: the container fixes the glibc floor and the toolchain. To investigate a build
+  by hand, run the image interactively with the same mounts:
+    podman run --rm -it --network none -v "$PWD/..":/work:Z codebrix-graphicscore-build-x86_64 bash

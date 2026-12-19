@@ -1,0 +1,61 @@
+# ==============================================================================
+# .gitattributes (repository root)
+# ==============================================================================
+#
+# ORDER MATTERS: git applies the LAST matching line, so the general rules come
+# first and the more specific rules come after them.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# Everything: LF on every platform. A Windows checkout with core.autocrlf=true
+# would otherwise rewrite every text file to CRLF, and generated files, scripts
+# and docs would then differ from what the tools here produce. The committed
+# blobs are LF; this only stops a checkout from changing them.
+# ------------------------------------------------------------------------------
+* text=auto eol=lf
+
+# Never touched by newline translation, wherever they live.
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.webp   binary
+*.bmp    binary
+*.ico    binary
+*.icc    binary
+*.ttf    binary
+*.otf    binary
+*.woff   binary
+*.woff2  binary
+*.so     binary
+*.dylib  binary
+*.dll    binary
+*.pdb    binary
+*.a      binary
+*.lib    binary
+*.jar    binary
+*.nupkg  binary
+*.xz     binary
+*.gz     binary
+*.zip    binary
+*.glb    binary
+*.bin    binary
+*.hdr    binary
+*.ktx2   binary
+*.wav    binary
+
+# ------------------------------------------------------------------------------
+# Vendored upstream sources (graphicscore-native-tools/): kept byte-identical
+# to what was vendored, so no line-ending conversion of any kind is applied
+# there - some upstream trees carry CRLF files on purpose.
+# ------------------------------------------------------------------------------
+graphicscore-native-tools/skia/**        -text
+
+# ------------------------------------------------------------------------------
+# The shipped natives and the licence texts beside them, packed into the NuGet
+# packages exactly as they are on disk. -text switches every conversion off, so
+# a package built on Windows ships the same bytes as one built on Linux. These
+# lines must stay BELOW the "*" rule, or that rule overrides them.
+# ------------------------------------------------------------------------------
+src/CodeBrix.GraphicsCore.LinuxX64/runtimes/**             -text
+src/CodeBrix.GraphicsCore.LinuxX64/runtimes/**/*.so        binary

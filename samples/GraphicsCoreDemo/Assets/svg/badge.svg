@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="250" viewBox="0 0 240 250">
+  <!-- Authored for GraphicsCoreDemo (the svg scene): gradients, a dashed ring, a star path, a drop-shadow filter and text. -->
+  <defs>
+    <radialGradient id="disc" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#8fdcff"/>
+      <stop offset="0.55" stop-color="#2a6fdb"/>
+      <stop offset="1" stop-color="#16244f"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff0b8"/>
+      <stop offset="1" stop-color="#ffaa3c"/>
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="blur"/>
+      <feOffset in="blur" dx="0" dy="6" result="offset"/>
+      <feFlood flood-color="#000000" flood-opacity="0.5"/>
+      <feComposite in2="offset" operator="in"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <circle cx="120" cy="110" r="96" fill="url(#disc)" stroke="url(#gold)" stroke-width="8"/>
+    <circle cx="120" cy="110" r="80" fill="none" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2" stroke-dasharray="7 5"/>
+    <path d="M120 40 L136 90 L188 90 L146 120 L162 170 L120 140 L78 170 L94 120 L52 90 L104 90 Z"
+          fill="url(#gold)" stroke="#7a4a00" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M40 186 L200 186 L214 206 L200 226 L40 226 L26 206 Z" fill="url(#gold)" stroke="#7a4a00" stroke-width="2.5" stroke-linejoin="round"/>
+    <text x="120" y="217" font-family="Roboto" font-weight="bold" font-size="28" text-anchor="middle" fill="#16244f">SVG</text>
+  </g>
+</svg>

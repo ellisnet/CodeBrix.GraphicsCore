@@ -1,0 +1,192 @@
+# ==============================================================================================
+# codebrix/BUILD.gn - the two CodeBrix.GraphicsCore native libraries
+# ==============================================================================================
+#
+# This folder is copied into the scratch copy of the vendored Skia tree as //codebrix and is the
+# GN root (codebrix/dotfile.gn), so the vendored root BUILD.gn stays unchanged. It defines:
+#
+#   CodeBrixSkia       -> libCodeBrixSkia.so: Skia (Graphite + Dawn, no Ganesh) + Skottie/sksg/
+#                         skresources + mono/skia's C API with every export renamed codebrix_*
+#                         + Dawn (static, hidden) + the WebGPU layer (wgpu* exports) when present.
+#                         Modelled on mono/skia's "SkiaSharp" target (root BUILD.gn).
+#   codebrix_harfbuzz  -> libcodebrix_harfbuzz.so: HarfBuzz built exactly as mono/skia's
+#                         "HarfBuzzSharp" target, with every public hb_* function renamed
+#                         codebrix_hb_* in the object code (llvm-objcopy --redefine-syms).
+#
+# Arguments (set by linux/container-build.sh in args.gn):
+#   codebrix_gen_dir            folder holding the files tools/gen_c_api_exports.py generated
+#                               (libCodeBrixSkia.map is used here; the rename header is passed
+#                               to every compile through extra_cflags as a forced include)
+#   codebrix_with_webgpu_layer  true when //codebrix/webgpu/webgpu_layer.gni exists (lane C's
+#                               WebGPU layer); false links Dawn's own wgpu* entry points
+#                               (dawn_proc) and points them at dawn::native's proc table
+#   codebrix_llvm_objcopy       the llvm-objcopy used for the HarfBuzz rename
+#   codebrix_patch_names        comma-separated names of the patches applied to the vendored
+#                               sources (passed to the WebGPU layer as CODEBRIX_PATCHES, which
+#                               wgpuCodebrixGetBuildInfo reports)
+# ==============================================================================================
+
+import("//gn/skia.gni")
+
+declare_args() {
+  codebrix_gen_dir = ""
+  codebrix_with_webgpu_layer = false
+  codebrix_llvm_objcopy = "llvm-objcopy"
+  codebrix_patch_names = ""
+}
+
+assert(codebrix_gen_dir != "", "codebrix_gen_dir must be set (linux/container-build.sh does)")
+assert(skia_use_dawn && skia_enable_graphite && !skia_enable_ganesh,
+       "CodeBrix.GraphicsCore is Graphite + Dawn only")
+
+if (codebrix_with_webgpu_layer) {
+  import("//codebrix/webgpu/webgpu_layer.gni")
+}
+
+# The default target of the build: both libraries.
+group("codebrix") {
+  deps = [
+    ":CodeBrixSkia",
+    ":codebrix_harfbuzz",
+  ]
+}
+
+# Link flags shared by both libraries: everything third-party is static and hidden; the
+# library binds its own symbols first (-Bsymbolic) so another Skia/HarfBuzz in the same process
+# (SkiaSharp's libSkiaSharp.so / libHarfBuzzSharp.so) can never interpose; nothing may stay
+# undefined except what glibc / fontconfig provide.
+config("codebrix_shared_library_link") {
+  ldflags = [
+    "-fuse-ld=lld",
+    "-static-libstdc++",
+    "-static-libgcc",
+    "-Wl,-Bsymbolic",
+    "-Wl,--no-undefined",
+    "-Wl,-z,noexecstack",
+    "-Wl,-z,relro",
+    "-Wl,-z,now",
+    "-Wl,--build-id=sha1",
+  ]
+}
+
+# ----------------------------------------------------------------------------------------------
+# libCodeBrixSkia.so
+# ----------------------------------------------------------------------------------------------
+shared_library("CodeBrixSkia") {
+  public_configs = [ "//:skia_public" ]
+  configs += [
+    "//:skia_public",
+    "//:skia_private",
+    "//:skia_library",
+    ":codebrix_shared_library_link",
+  ]
+
+  defines = [ "SKIA_C_DLL" ]
+
+  deps = [
+    "//:pathops",
+    "//:skia",
+    "//modules/skottie",
+    "//third_party/dawn",
+  ]
+
+  # mono/skia's SkiaSharp target sources, minus src/xamarin/SkiaKeeper.c: that file only keeps
+  # C API objects alive for static-library consumers (and references the Ganesh gr_* API, which
+  # is not built). Here the linker is told to load every object that defines a codebrix_*
+  # function instead (--undefined-glob below).
+  sources = [
+    "//src/xamarin/SkCompatPaint.cpp",
+    "//src/xamarin/SkManagedDrawable.cpp",
+    "//src/xamarin/SkManagedStream.cpp",
+    "//src/xamarin/SkManagedTraceMemoryDump.cpp",
+    "//src/xamarin/sk_compatpaint.cpp",
+    "//src/xamarin/sk_manageddrawable.cpp",
+    "//src/xamarin/sk_managedstream.cpp",
+    "//src/xamarin/sk_managedtracememorydump.cpp",
+  ]
+
+  if (codebrix_with_webgpu_layer) {
+    if (defined(codebrix_webgpu_sources)) {
+      sources += codebrix_webgpu_sources
+    }
+    if (defined(codebrix_webgpu_include_dirs)) {
+      include_dirs = codebrix_webgpu_include_dirs
+    }
+    if (defined(codebrix_webgpu_defines)) {
+      defines += codebrix_webgpu_defines
+    }
+    defines += [ "CODEBRIX_PATCHES=\"$codebrix_patch_names\"" ]
+  } else {
+    sources += [ "interim/codebrix_dawn_procs_init.cpp" ]
+  }
+
+  _map = "$codebrix_gen_dir/libCodeBrixSkia.map"
+  inputs = [ _map ]
+  ldflags = [
+    "-Wl,--version-script=" + rebase_path(_map, root_build_dir),
+
+    # Load every archive member that defines an exported function (the C API objects live in
+    # libskia.a; the wgpu* ones in the WebGPU layer or, without it, Dawn's dawn_proc).
+    "-Wl,--undefined-glob=codebrix_*",
+    "-Wl,--undefined-glob=wgpu*",
+  ]
+}
+
+# ----------------------------------------------------------------------------------------------
+# libcodebrix_harfbuzz.so
+# ----------------------------------------------------------------------------------------------
+
+# mono/skia's HarfBuzzSharp target, compiled into an archive first so its public hb_* symbols
+# can be renamed in the object code before the shared library is linked.
+static_library("codebrix_harfbuzz_objects") {
+  complete_static_lib = true
+  cflags = [ "-fno-threadsafe-statics" ]
+  defines = [
+    "HAVE_OT",
+    "HAVE_CONFIG_OVERRIDE_H",
+    "HB_NO_FALLBACK_SHAPE",
+
+    # HB_EXTERN otherwise inherits Skia's hidden visibility on ELF.
+    "HB_EXTERN=extern __attribute__((visibility(\"default\")))",
+  ]
+  include_dirs = [ "//third_party/harfbuzz" ]
+  sources = [ "//third_party/externals/harfbuzz/src/harfbuzz-subset.cc" ]
+}
+
+_hb_renamed = "$target_out_dir/libcodebrix_harfbuzz_renamed.a"
+_hb_map = "$target_gen_dir/libcodebrix_harfbuzz.map"
+_hb_expected = "$target_gen_dir/expected-exports-harfbuzz.txt"
+
+action("codebrix_harfbuzz_renamed") {
+  script = "tools/rename_hb_archive.py"
+  deps = [ ":codebrix_harfbuzz_objects" ]
+  _in = "$root_out_dir/libcodebrix_harfbuzz_objects.a"  # Skia's toolchain puts archives in root_out_dir
+  inputs = [ _in ]
+  outputs = [
+    _hb_renamed,
+    _hb_map,
+    _hb_expected,
+  ]
+  args = [
+    codebrix_llvm_objcopy,
+    rebase_path(_in, root_build_dir),
+    rebase_path(_hb_renamed, root_build_dir),
+    rebase_path(_hb_map, root_build_dir),
+    rebase_path(_hb_expected, root_build_dir),
+  ]
+}
+
+shared_library("codebrix_harfbuzz") {
+  configs += [ ":codebrix_shared_library_link" ]
+  deps = [ ":codebrix_harfbuzz_renamed" ]
+  inputs = [
+    _hb_renamed,
+    _hb_map,
+  ]
+  ldflags = [
+    "-Wl,--version-script=" + rebase_path(_hb_map, root_build_dir),
+    "-Wl,--whole-archive",
+    rebase_path(_hb_renamed, root_build_dir),
+    "-Wl,--no-whole-archive",
+  ]
+}

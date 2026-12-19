@@ -1,0 +1,76 @@
+namespace CodeBrix.GraphicsCore.WebGpu.Native;
+
+/// <summary>The constants of the WebGPU, wgpu-native and CodeBrix specifications (<c>WGPU_*</c> in C).</summary>
+public static class Constants
+{
+    /// <summary>
+    /// Indicates no array layer count is specified. For more info,
+    /// see SentinelValues and the places that use this sentinel value.
+    /// </summary>
+    public const uint ArrayLayerCountUndefined = uint.MaxValue;
+
+    /// <summary>
+    /// Indicates no copy stride is specified. For more info,
+    /// see SentinelValues and the places that use this sentinel value.
+    /// </summary>
+    public const uint CopyStrideUndefined = uint.MaxValue;
+
+    /// <summary>
+    /// Indicates no depth clear value is specified. For more info,
+    /// see SentinelValues and the places that use this sentinel value.
+    /// </summary>
+    public const float DepthClearValueUndefined = float.NaN;
+
+    /// <summary>
+    /// Indicates no depth slice is specified. For more info,
+    /// see SentinelValues and the places that use this sentinel value.
+    /// </summary>
+    public const uint DepthSliceUndefined = uint.MaxValue;
+
+    /// <summary>
+    /// For <c>uint32_t</c> limits, indicates no limit value is specified. For more info,
+    /// see SentinelValues and the places that use this sentinel value.
+    /// </summary>
+    public const uint LimitU32Undefined = uint.MaxValue;
+
+    /// <summary>
+    /// For <c>uint64_t</c> limits, indicates no limit value is specified. For more info,
+    /// see SentinelValues and the places that use this sentinel value.
+    /// </summary>
+    public const ulong LimitU64Undefined = ulong.MaxValue;
+
+    /// <summary>
+    /// Indicates no mip level count is specified. For more info,
+    /// see SentinelValues and the places that use this sentinel value.
+    /// </summary>
+    public const uint MipLevelCountUndefined = uint.MaxValue;
+
+    /// <summary>
+    /// Indicates no query set index is specified. For more info,
+    /// see SentinelValues and the places that use this sentinel value.
+    /// </summary>
+    public const uint QuerySetIndexUndefined = uint.MaxValue;
+
+    /// <summary>
+    /// Sentinel value used in <see cref="StringView" /> to indicate that the pointer
+    /// is to a null-terminated string, rather than an explicitly-sized string.
+    /// </summary>
+    public static readonly nuint Strlen = nuint.MaxValue;
+
+    /// <summary>
+    /// Indicates a size extending to the end of the buffer. For more info,
+    /// see SentinelValues and the places that use this sentinel value.
+    /// </summary>
+    public static readonly nuint WholeMapSize = nuint.MaxValue;
+
+    /// <summary>
+    /// Indicates a size extending to the end of the buffer. For more info,
+    /// see SentinelValues and the places that use this sentinel value.
+    /// </summary>
+    public const ulong WholeSize = ulong.MaxValue;
+
+    /// <summary>
+    /// The version of this contract. Returned by <see cref="WebGpu.CodebrixGetApiVersion" />.
+    /// </summary>
+    public const uint ApiVersion = 5u;
+}

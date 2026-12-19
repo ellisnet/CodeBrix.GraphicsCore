@@ -1,0 +1,43 @@
+THIRD-PARTY TEST ASSET NOTICES AND INFORMATION
+
+The files in this directory are used exclusively as test assets for the
+CodeBrix.GraphicsCore.Svg.Tests project. They are not included in any NuGet
+package or redistributable output of the CodeBrix.GraphicsCore.Svg library.
+
+================================================================================
+
+W3C SVG 1.1 (Second Edition) Test Suite files
+   Files: svg/animate-elem-32-t.svg, svg/animate-elem-88-t.svg,
+          svg/filters-image-01-b.svg, svg/masking-path-13-f.svg,
+          svg/paths-dom-02-f.svg, svg/shapes-circle-02-t.svg,
+          svg/shapes-ellipse-02-t.svg, svg/shapes-intro-01-t.svg,
+          svg/shapes-rect-02-t.svg, svg/struct-dom-17-f.svg,
+          svg/struct-dom-19-f.svg, svg/struct-image-12-b.svg,
+          svg/text-tref-02-b.svg, images/struct-image-12-b-cycle.svg,
+          images/image1.jpg, images/copyright-documents-19990405.html
+   Source: the W3C SVG 1.1 Second Edition test suite
+           (https://www.w3.org/Graphics/SVG/Test/20110816/), as redistributed
+           at https://github.com/wieslawsoltes/W3C_SVG_11_TestSuite, commit
+           b6937c121ce24c09bf204bc51b73d73233a18354 (W3C_SVG_11_TestSuite/svg
+           and /images), byte for byte. The svg/ and images/ layout is kept so
+           the documents' relative references resolve.
+   Copyright: Copyright 2008-2009 World Wide Web Consortium, (Massachusetts
+              Institute of Technology, European Research Consortium for
+              Informatics and Mathematics (ERCIM), Keio University). All
+              Rights Reserved. (Each SVG file carries its own notice.)
+   License: W3C test suites are distributed under both the W3C Test Suite
+            License and the W3C 3-clause BSD License
+            (https://www.w3.org/copyright/test-suites-licenses/); this
+            repository uses them under the 3-clause BSD License, whose full
+            text is in the repository's THIRD-PARTY-NOTICES.txt. The W3C
+            document notice that came with the suite is
+            images/copyright-documents-19990405.html.
+
+   The documents reference ../resources/SVGFreeSans.svg (an SVG font made
+   from GNU FreeFont, GPL-3.0-or-later with the font exception). That font is
+   NOT included; the reference resolves to nothing and the text falls back to
+   the next font.
+
+================================================================================
+
+END OF THIRD-PARTY TEST ASSET NOTICES AND INFORMATION

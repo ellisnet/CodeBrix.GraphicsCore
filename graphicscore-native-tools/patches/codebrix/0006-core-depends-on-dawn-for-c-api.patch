@@ -1,0 +1,26 @@
+CodeBrix.GraphicsCore patch 0006 - Skia :core sees Dawn's headers when skia_use_dawn=true
+
+Why: mono/skia compiles its C API as part of Skia's :core source set, including
+src/c/sk_graphite_dawn.cpp, which includes include/gpu/graphite/dawn/DawnBackendContext.h and so
+Dawn's generated webgpu/webgpu_cpp.h. :core defines SK_DAWN but does not depend on
+//third_party/dawn, so it never gets Dawn's include directories (SkiaSharp's own Linux builds do
+not enable Dawn, so they never hit this). :core now depends on //third_party/dawn when
+skia_use_dawn is set, which also orders the Dawn build (and its generated headers) before the C
+API is compiled.
+
+Applied by linux/container-build.sh to the scratch copy of skia/ (never to skia/ itself).
+
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -2073,6 +2073,11 @@
+ 
+   public_deps = [ "//src/partition_alloc:raw_ptr" ]
+ 
++  # CodeBrix: the C API in :core (src/c/sk_graphite_dawn.cpp) includes Dawn's webgpu_cpp.h.
++  if (skia_use_dawn) {
++    public_deps += [ "//third_party/dawn" ]
++  }
++
+   # These deps don't belong to :core, but they are currently needed to support (de)serialization.
+   deps = [
+     ":fontmgr_mac_ct",

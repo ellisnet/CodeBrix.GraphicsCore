@@ -1,0 +1,52 @@
+CodeBrix: let the WebGPU layer receive Dawn's own log messages instead of stdout/stderr.
+
+Why: Dawn writes dawn::DebugLog/InfoLog/WarningLog/ErrorLog messages straight to stdout/stderr (src/utils/log.cc),
+bypassing every logging callback - e.g. "Warning: maxDynamicStorageBuffersPerPipelineLayout artificially reduced
+from 1000000 to 16 ..." (dawn/native/Limits.cpp) once per adapter and device. A library must not print to the
+application's console. This adds one hidden extern "C" function, codebrix_dawn_set_log_sink, which the layer
+(graphicscore-native-tools/codebrix/webgpu/src/wrappers.cpp) calls when the library loads: every message then goes
+to wgpuSetLogCallback's callback at the level wgpuSetLogLevel allows, and is dropped when no callback is installed.
+Without the patch the layer's weak reference stays null and Dawn prints as before - nothing else changes.
+Apply from the Dawn root (skia/third_party/externals/dawn in the build scratch copy): patch -p1 < this file.
+
+--- a/src/utils/log.cc
++++ b/src/utils/log.cc
+@@ -27,6 +27,7 @@
+ 
+ #include "src/utils/log.h"
+ 
++#include <atomic>
+ #include <cstdio>
+ #include <string>
+ #include <tuple>
+@@ -42,6 +43,17 @@
+ #include "src/utils/windows_with_undefs.h"
+ #endif
+ 
++// CodeBrix: an optional sink for every LogMessage (see codebrix_dawn_set_log_sink below).
++using CodebrixDawnLogSink = void (*)(int severity, const char* message, size_t length);
++static std::atomic<CodebrixDawnLogSink> gCodebrixDawnLogSink{nullptr};
++
++// CodeBrix: installs (or, with nullptr, removes) a sink that receives every Dawn log message instead of
++// stdout/stderr. severity: 0 Debug, 1 Info, 2 Warning, 3 Error (dawn::LogSeverity). Hidden: called by the WebGPU
++// layer compiled into the same library.
++extern "C" __attribute__((visibility("hidden"))) void codebrix_dawn_set_log_sink(CodebrixDawnLogSink sink) {
++    gCodebrixDawnLogSink.store(sink);
++}
++
+ namespace dawn {
+ 
+ namespace {
+@@ -106,6 +118,12 @@
+         return;
+     }
+ 
++    // CodeBrix: the layer's sink, when installed, receives the message instead of stdout/stderr.
++    if (CodebrixDawnLogSink sink = gCodebrixDawnLogSink.load()) {
++        sink(static_cast<int>(mSeverity), fullMessage.data(), fullMessage.size());
++        return;
++    }
++
+     const char* severityName = SeverityName(mSeverity);
+ 
+ #if DAWN_PLATFORM_IS(ANDROID)

@@ -1,0 +1,57 @@
+# The CodeBrix WebGPU layer of libCodeBrixSkia: sources, include directories and defines for the native build
+# (imported by //codebrix/BUILD.gn; paths are source-absolute because an imported .gni resolves relative paths
+# against the importing file).
+#
+# What the layer is: every Dawn C entry point (wgpu*) exported by this library itself, forwarding through Dawn's
+# native proc table (dawn::native::GetProcs()), plus the wgpu.h and codebrix_wgpu.h extensions implemented on Dawn.
+# Because the layer defines every one of Dawn's C entry points, Dawn's own webgpu_dawn_native_proc objects are never
+# pulled from its archive, and Skia's webgpu_cpp.h calls resolve to these same functions (one Dawn per process).
+#
+# Requirements on the build:
+#   - C++20, -fno-exceptions and -fno-rtti are fine; the sources include Dawn's public and generated headers
+#     (dawn/native/DawnNative.h, dawn/native/VulkanBackend.h, webgpu/webgpu.h, dawn/dawn_proc_table.h, ...) and
+#     the Vulkan headers.
+#   - Dawn built with the Vulkan backend (src/vulkan.cpp links to dawn::native::vulkan::GetVkDevice, defined in
+#     Dawn's VulkanBackend.cpp) and with Tint's SPIR-V reader (TINT_BUILD_SPV_READER=ON) for
+#     wgpuDeviceCreateShaderModuleSpirV.
+#   - The exported names are exactly expected-exports.txt (one per line, '#' lines are comments).
+#   - Optional: dawn-patches/0001-codebrix-vk-texture-info.patch adds the accessor behind
+#     wgpuCodebrixTextureGetVulkanInfo; without it that function reports WGPUStatus_Error (and its proc status
+#     says Unsupported).
+#   - Optional: dawn-patches/0002-codebrix-log-sink.patch lets the layer receive Dawn's own dawn::*Log messages
+#     (routed to wgpuSetLogCallback at the wgpuSetLogLevel level, dropped without a callback); without it Dawn
+#     prints them to stdout/stderr itself.
+#   - Optional: set CODEBRIX_PATCHES (a string define) to the comma-separated names of the CodeBrix patches applied
+#     to the vendored sources; it is reported by wgpuCodebrixGetBuildInfo.
+
+codebrix_webgpu_sources = [
+  "//codebrix/webgpu/src/capabilities.cpp",
+  "//codebrix/webgpu/src/extensions.cpp",
+  "//codebrix/webgpu/src/forwarders.cpp",
+  "//codebrix/webgpu/src/layer.h",
+  "//codebrix/webgpu/src/vulkan.cpp",
+  "//codebrix/webgpu/src/wrappers.cpp",
+  "//codebrix/webgpu/include/codebrix_wgpu.h",
+  "//codebrix/webgpu/include/codebrix_wgpu_procs.h",
+  "//codebrix/webgpu/include/wgpu.h",
+]
+
+codebrix_webgpu_include_dirs = [
+  "//codebrix/webgpu/include",
+  "//third_party/externals/vulkan-headers/include",
+]
+
+codebrix_webgpu_defines = [
+  # WGPU_EXPORT in Dawn's webgpu.h becomes __attribute__((visibility("default"))) for the layer's definitions.
+  "WGPU_SHARED_LIBRARY",
+  "WGPU_IMPLEMENTATION",
+
+  # The Vulkan getters (src/vulkan.cpp); the backends reported by wgpuCodebrixGetBuildInfo.
+  "CODEBRIX_WEBGPU_VULKAN",
+  "CODEBRIX_WEBGPU_BACKENDS=\"vulkan\"",
+
+  # What the library is built from (vendor-pins.txt), reported by wgpuCodebrixGetBuildInfo / wgpuGetVersion.
+  "CODEBRIX_DAWN_COMMIT=\"72aee74975dac127091ec430b3403af941b2d084\"",
+  "CODEBRIX_SKIA_COMMIT=\"b2cfee470d3dd16c94fdc84e68184795aead852e\"",
+  "CODEBRIX_SKIA_MILESTONE=159",
+]

@@ -1,0 +1,39 @@
+CodeBrix.GraphicsCore patch 0004 - SPIRV-Tools and Vulkan-Utility-Libraries without their trimmed folders
+
+Why: revendor.sh leaves test material and generator scripts out of the vendored trees
+(SPIRV-Tools test/, Vulkan-Utility-Libraries scripts/). Both projects add those folders with an
+unconditional add_subdirectory(), so Dawn's CMake configure fails without them. Neither folder
+contributes anything to the libraries Dawn links (SPIRV-Tools' tests are skipped anyway with
+SPIRV_SKIP_TESTS; the scripts folder only defines code-generation helper targets), so each
+add_subdirectory() is made conditional on the folder existing.
+
+Applied by linux/container-build.sh to the scratch copy of skia/ (never to skia/ itself).
+
+--- a/third_party/externals/spirv-tools/CMakeLists.txt
++++ b/third_party/externals/spirv-tools/CMakeLists.txt
+@@ -357,7 +357,10 @@
+ add_subdirectory(source)
+ add_subdirectory(tools)
+ 
+-add_subdirectory(test)
++# CodeBrix: test/ is not vendored (revendor.sh trims it); build without it.
++if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test")
++  add_subdirectory(test)
++endif()
+ add_subdirectory(examples)
+ 
+ if(ENABLE_SPIRV_TOOLS_INSTALL)
+--- a/third_party/externals/vulkan-utility-libraries/CMakeLists.txt
++++ b/third_party/externals/vulkan-utility-libraries/CMakeLists.txt
+@@ -22,7 +22,10 @@
+ # variant (e.g. Vulkan SC)
+ set(API_TYPE "vulkan")
+ 
+-add_subdirectory(scripts)
++# CodeBrix: scripts/ (code generators, not used by the build) is not vendored.
++if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/scripts")
++  add_subdirectory(scripts)
++endif()
+ 
+ find_package(VulkanHeaders ${PROJECT_VERSION} CONFIG)
+ 

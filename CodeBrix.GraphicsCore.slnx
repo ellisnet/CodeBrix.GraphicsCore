@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="AGENT-README.txt" />
+    <File Path="EXTRAS-README.txt" />
+    <File Path="global.json" />
+    <File Path="icon-codebrix-128.png" />
+    <File Path="LICENSE" />
+    <File Path="MAINTAINER-README.txt" />
+    <File Path="nuget.config" />
+    <File Path="README-INDEX.txt" />
+    <File Path="README.md" />
+    <File Path="THIRD-PARTY-NOTICES.txt" />
+  </Folder>
+  <Folder Name="/Samples/">
+    <Project Path="samples/GraphicsCoreDemo/GraphicsCoreDemo.csproj" />
+    <Project Path="samples/HelloWorld/HelloWorld.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/CodeBrix.GraphicsCore.Graphics3D.Tests/CodeBrix.GraphicsCore.Graphics3D.Tests.csproj" />
+    <Project Path="tests/CodeBrix.GraphicsCore.Svg.Tests/CodeBrix.GraphicsCore.Svg.Tests.csproj" />
+    <Project Path="tests/CodeBrix.GraphicsCore.Tests/CodeBrix.GraphicsCore.Tests.csproj" />
+  </Folder>
+  <Project Path="src/CodeBrix.GraphicsCore.Graphics3D/CodeBrix.GraphicsCore.Graphics3D.csproj" />
+  <Project Path="src/CodeBrix.GraphicsCore.LinuxX64/CodeBrix.GraphicsCore.LinuxX64.csproj" />
+  <Project Path="src/CodeBrix.GraphicsCore.Svg/CodeBrix.GraphicsCore.Svg.csproj" />
+  <Project Path="src/CodeBrix.GraphicsCore/CodeBrix.GraphicsCore.csproj" />
+</Solution>

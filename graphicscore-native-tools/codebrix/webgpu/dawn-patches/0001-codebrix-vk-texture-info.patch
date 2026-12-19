@@ -1,0 +1,57 @@
+CodeBrix: add codebrix_dawn_vk_texture_info to Dawn's Vulkan backend (optional).
+
+Why: wgpuCodebrixTextureGetVulkanInfo (graphicscore-native-tools/codebrix/webgpu/src/vulkan.cpp) needs the
+VkImage, VkFormat and sample count behind a WGPUTexture. Dawn's public VulkanBackend.h has no such getter; the
+texture's VkImage lives in the internal dawn::native::vulkan::Texture. This adds one hidden extern "C" function
+next to Dawn's own Vulkan interop functions. Without the patch the layer's weak reference stays null and the
+C API reports WGPUStatus_Error / proc status Unsupported for that one function - nothing else changes.
+Apply from the Dawn root (skia/third_party/externals/dawn in the build scratch copy): patch -p1 < this file.
+
+--- a/src/dawn/native/vulkan/VulkanBackend.cpp
++++ b/src/dawn/native/vulkan/VulkanBackend.cpp
+@@ -28,6 +28,7 @@
+ // VulkanBackend.cpp: contains the definition of symbols exported by VulkanBackend.h so that they
+ // can be compiled twice: once export (shared library), once not exported (static library)
+ 
++#include <cstring>
+ #include <utility>
+ #include <vector>
+ 
+@@ -39,6 +40,7 @@
+ #include "dawn/native/VulkanBackend.h"
+ #include "src/dawn/native/vulkan/DeviceVk.h"
+ #include "src/dawn/native/vulkan/TextureVk.h"
++#include "src/dawn/native/PhysicalDevice.h"
+ 
+ namespace dawn::native::vulkan {
+ 
+@@ -173,3 +175,29 @@
+ }
+ 
+ }  // namespace dawn::native::vulkan
++
++// CodeBrix: the VkImage, VkFormat and VkSampleCountFlagBits of a texture on the Vulkan backend, for
++// wgpuCodebrixTextureGetVulkanInfo (graphicscore-native-tools/codebrix/webgpu/src/vulkan.cpp). Hidden: it is
++// called only from inside libCodeBrixSkia. Returns false for a null texture or one on another backend.
++extern "C" __attribute__((visibility("hidden"))) bool codebrix_dawn_vk_texture_info(WGPUTexture texture,
++                                                                                   uint64_t* image,
++                                                                                   uint32_t* format,
++                                                                                   uint32_t* sampleCount) {
++    using namespace dawn::native;
++    using namespace dawn::native::vulkan;
++    if (texture == nullptr || image == nullptr || format == nullptr || sampleCount == nullptr) {
++        return false;
++    }
++    TextureBase* base = FromAPI(texture);
++    if (base->GetDevice()->GetPhysicalDevice()->GetBackendType() != wgpu::BackendType::Vulkan) {
++        return false;
++    }
++    Texture* backendTexture = ToBackend(base);
++    Device* device = ToBackend(backendTexture->GetDevice());
++    ::VkImage handle = backendTexture->GetHandle();
++    static_assert(sizeof(handle) == sizeof(uint64_t), "64-bit non-dispatchable handle");
++    std::memcpy(image, &handle, sizeof(uint64_t));
++    *format = static_cast<uint32_t>(VulkanImageFormat(device, backendTexture->GetFormat().format));
++    *sampleCount = static_cast<uint32_t>(VulkanSampleCount(backendTexture->GetSampleCount()));
++    return true;
++}

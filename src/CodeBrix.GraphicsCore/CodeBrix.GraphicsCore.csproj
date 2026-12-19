@@ -1,0 +1,108 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>CodeBrix.GraphicsCore</AssemblyName>
+    <RootNamespace>CodeBrix.GraphicsCore</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <!--
+    Package / assembly version: date-stamped and auto-incrementing.
+
+    Format:  1.<x>.<y>.<z>   (every field is derived from UTC "now")
+
+      1  (major)     Always 1 for this library.
+      x  (minor)     Whole years since $(_VersionBaseYear).
+                     With base 2026: 2026=0, 2027=1, 2028=2, ...
+      y  (build)     Day of year, 1-based inclusive, UTC.
+                     Jan 1 = 1, Feb 1 = 32, Dec 31 = 365 (366 in a leap year).
+      z  (revision)  Minute of day, UTC, range 0 to 1439.
+                     00:00 = 0, 23:59 = 1439.
+
+    The version is always strictly increasing over time:
+      * within a day, z grows;
+      * at a day boundary, y increments and outranks z resetting to 0;
+      * at a (UTC) year boundary, x increments and outranks y and z resetting.
+
+    Notes / caveats:
+      * All fields read from System.DateTime.UtcNow, so a local dev build and a
+        UTC CI build agree on the value. Math.Floor on the minutes keeps z in
+        0..1439 (plain rounding could land on 1440 late in the day).
+      * Because the value depends on the clock, every build produces a NEW
+        version. With GeneratePackageOnBuild=true that means a fresh .nupkg on
+        each build, and two builds in the SAME UTC minute produce the SAME
+        version (so do not publish two packages from within one minute).
+      * This is date-stamp versioning, not SemVer: minor encodes the year and
+        major is pinned to 1, so major/minor do not signal API compatibility.
+      * To re-baseline the minor number, change _VersionBaseYear below.
+  -->
+  <PropertyGroup>
+    <_VersionBaseYear>2026</_VersionBaseYear>
+    <_VersionYears>$([MSBuild]::Subtract($([System.DateTime]::UtcNow.Year), $(_VersionBaseYear)))</_VersionYears>
+    <_VersionDayOfYear>$([System.DateTime]::UtcNow.DayOfYear)</_VersionDayOfYear>
+    <_VersionMinuteOfDay>$([System.Convert]::ToInt32($([System.Math]::Floor($([System.DateTime]::UtcNow.TimeOfDay.TotalMinutes)))))</_VersionMinuteOfDay>
+    <BuildVersion>1.$(_VersionYears).$(_VersionDayOfYear).$(_VersionMinuteOfDay)</BuildVersion>
+    <Version>$(BuildVersion)</Version>
+    <AssemblyVersion>$(BuildVersion)</AssemblyVersion>
+    <FileVersion>$(BuildVersion)</FileVersion>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>CodeBrix.GraphicsCore.ApacheLicenseForever</PackageId>
+    <Product>CodeBrix.GraphicsCore</Product>
+    <Title>CodeBrix.GraphicsCore</Title>
+    <Authors>Jeremy Ellis</Authors>
+    <Description>A GPU graphics stack for .NET: 2D drawing on a modern GPU renderer, text shaping, vector animation and a WebGPU API, all running on one GPU device in a window provided by CodeBrix.Sdl3. Add the platform package for each platform the application runs on, for example CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever.</Description>
+    <PackageLicenseExpression>Apache-2.0 AND BSD-3-Clause</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/ellisnet/CodeBrix.GraphicsCore</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ellisnet/CodeBrix.GraphicsCore</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageIcon>icon-codebrix-128.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Copyright>Copyright (c) 2026 Jeremy Ellis and contributors</Copyright>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+    <IsPackable>true</IsPackable>
+    <PackageTags>graphics;2d;gpu;webgpu;text-shaping;vector-animation;rendering;CodeBrix</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\icon-codebrix-128.png" Pack="true" PackagePath="" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="" />
+    <None Include="..\..\AGENT-README.txt" Pack="true" PackagePath="" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <!--
+    CodeBrix.Sdl3 provides the window. The pinned version is a TEMPORARY build from the local CodeBrix.Sdl3
+    repository, served by the local feed in nuget.config, because the version published on nuget.org predates
+    the SDL3 code this library is built against. See MAINTAINER-README.txt, LOCAL FEED.
+  -->
+  <ItemGroup>
+    <PackageReference Include="CodeBrix.Sdl3.ZlibLicenseForever" Version="1.0.349.1398" />
+  </ItemGroup>
+
+  <!--
+    The C ABI for native modules (see NATIVE MODULES in AGENT-README.txt): separately built C / C++ / Rust code
+    that uses the application's WebGPU device through the CodeBrixSkia library. Packed under include/ at the
+    package root - a folder NuGet hands to no consumer build and copies to no output. Dawn's public
+    webgpu/webgpu.h comes from the vendored Dawn tree; dawn/webgpu.h and dawn/dawn_version.h are Dawn's generated
+    headers for this Dawn pin (adopted by graphicscore-native-tools/linux/build.sh adopt); wgpu.h,
+    codebrix_wgpu.h and codebrix_wgpu_procs.h / .rs are the WebGPU layer's (tools/binding-regeneration/).
+    LICENSE-CodeBrixWebGpuHeaders.txt (graphicscore-native-tools/licenses/compose-headers-license.sh) covers them.
+    Check the package after any change to these lines.
+  -->
+  <ItemGroup>
+    <None Include="..\..\graphicscore-native-tools\skia\third_party\externals\dawn\include\webgpu\webgpu.h" Pack="true" PackagePath="include/webgpu" />
+    <None Include="..\..\graphicscore-native-tools\codebrix\webgpu\include-dawn\dawn\webgpu.h" Pack="true" PackagePath="include/dawn" />
+    <None Include="..\..\graphicscore-native-tools\codebrix\webgpu\include-dawn\dawn\dawn_version.h" Pack="true" PackagePath="include/dawn" />
+    <None Include="..\..\graphicscore-native-tools\codebrix\webgpu\include\wgpu.h" Pack="true" PackagePath="include" />
+    <None Include="..\..\graphicscore-native-tools\codebrix\webgpu\include\codebrix_wgpu.h" Pack="true" PackagePath="include" />
+    <None Include="..\..\graphicscore-native-tools\codebrix\webgpu\include\codebrix_wgpu_procs.h" Pack="true" PackagePath="include" />
+    <None Include="..\..\graphicscore-native-tools\codebrix\webgpu\include\codebrix_wgpu_procs.rs" Pack="true" PackagePath="include" />
+    <None Include="..\..\graphicscore-native-tools\licenses\LICENSE-CodeBrixWebGpuHeaders.txt" Pack="true" PackagePath="include" />
+  </ItemGroup>
+
+</Project>

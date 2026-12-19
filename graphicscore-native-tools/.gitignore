@@ -1,0 +1,7 @@
+# The repository-root .gitignore (the standard Visual Studio template) ignores folders such as bin/,
+# release/, win32/, arm/ and log/, and *.dsp project files - all of which occur inside the vendored
+# upstream trees and are part of them. Everything under skia/ is vendored source and is tracked.
+!skia/**
+
+# Build working folders of linux/build.sh (never committed).
+/build-scratch/
