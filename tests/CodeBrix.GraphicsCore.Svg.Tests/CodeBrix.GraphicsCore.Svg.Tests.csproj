@@ -25,7 +25,7 @@
     </PackageReference>
     <PackageReference Include="xunit.v3" Version="4.0.4" />
     <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
-    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.340.453" />
+    <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.354.1340" />
   </ItemGroup>
 
   <!--

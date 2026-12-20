@@ -100,7 +100,7 @@ public class PackageContentTests
 
         //Assert
         dependencies.Select(dependency => dependency.Id).Should().BeEquivalentTo(new[] { "CodeBrix.GraphicsCore.ApacheLicenseForever", "CodeBrix.Imaging.ApacheLicenseForever", "CodeBrix.Graphics3D.Gltf2.MitLicenseForever" });
-        dependencies.Single(dependency => dependency.Id == "CodeBrix.Imaging.ApacheLicenseForever").Version.Should().Be("1.0.340.453");
+        dependencies.Single(dependency => dependency.Id == "CodeBrix.Imaging.ApacheLicenseForever").Version.Should().Be("1.0.354.1340");
         dependencies.Single(dependency => dependency.Id == "CodeBrix.Graphics3D.Gltf2.MitLicenseForever").Version.Should().Be("1.0.340.1047");
     }
 
