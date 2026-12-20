@@ -87,14 +87,11 @@
 
   <!--
     The SVG document object model and parser (CodeBrix.SvgParse, MS-PL). It is the package's only dependency besides
-    CodeBrix.GraphicsCore.
-    TEMPORARY: pinned to a local-feed build (MAINTAINER-README.txt, LOCAL FEED). The published 1.0.340.461 grants its
-    internals (SvgElementAddress, used by the animation code) only to the assembly name CodeBrix.SkiaSvg; the local
-    CodeBrix.SvgParse repository now also grants them to CodeBrix.GraphicsCore.Svg, and this pin is a package built from it. Once a CodeBrix.SvgParse with that grant is on
-    nuget.org, pin the published version and delete this note.
+    CodeBrix.GraphicsCore. Its internals (SvgElementAddress, used by the animation code) are granted to
+    CodeBrix.GraphicsCore.Svg by InternalsVisibleTo, so this assembly's name must stay CodeBrix.GraphicsCore.Svg.
   -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.SvgParse.MsplLicenseForever" Version="1.0.350.274" />
+    <PackageReference Include="CodeBrix.SvgParse.MsplLicenseForever" Version="1.0.353.1380" />
   </ItemGroup>
 
 </Project>

@@ -350,7 +350,9 @@ WHAT IS NOT IN THE DRAWING API (and what to use instead)
     against SkiaSharp is unaffected. Members marked obsolete as a WARNING are
     included and still warn (CS0618): switch to the overload the message
     names (usually the SKSamplingOptions or SKTextAlign one).
-  * RAW / DNG camera images are not decoded (SKCodec returns null).
+  * RAW / DNG camera images are not decoded (SKCodec returns null) - the
+    same as current SkiaSharp, which dropped RAW decoding;
+    SKEncodedImageFormat.Dng stays for compatibility only.
   * SKDocument.CreateXps works on Windows only; it returns null elsewhere.
     PDF works everywhere.
 
@@ -1274,7 +1276,8 @@ WHAT THIS PACKAGE DOES NOT DO
     path (see "What is not in the drawing API").
   * No views or UI controls (no SkiaSharp.Views counterpart) and no window
     or event loop of its own - CodeBrix.Sdl3 (a dependency) opens windows.
-  * No RAW / DNG image decoding; no XPS documents outside Windows.
+  * No RAW / DNG image decoding (nor in current SkiaSharp); no XPS documents
+    outside Windows.
   * No native libraries for platforms other than Linux x64 yet:
     GetPlatformPackageId returns null for every other runtime identifier.
   * No Vulkan or Metal Graphite contexts (CreateVulkan / CreateMetal return

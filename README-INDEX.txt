@@ -26,7 +26,7 @@ AGENT-README FILES (consumer documentation, one per NuGet package)
 MAINTAINER AND EXTRAS
 ---------------------
   MAINTAINER-README.txt
-      Building, testing, the native build, the local feed, packaging,
+      Building, testing, the native build, packaging,
       versioning and provenance notes for maintainers.
   EXTRAS-README.txt
       The sample application, the native tools and the test projects.

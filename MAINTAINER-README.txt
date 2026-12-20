@@ -107,8 +107,7 @@ REPOSITORY LAYOUT
                                    Samples folder holds GraphicsCoreDemo.
       global.json                  selects the Microsoft.Testing.Platform test
                                    runner; pins no SDK.
-      nuget.config                 nuget.org plus the temporary local feed
-                                   (LOCAL FEED below).
+      nuget.config                 nuget.org only.
       .gitattributes               LF everywhere; vendored upstream trees and
                                    the shipped natives are never converted.
       icon-codebrix-128.png, LICENSE, README.md, AGENT-README.txt,
@@ -366,30 +365,6 @@ tests/CodeBrix.GraphicsCore.Svg.Tests/Externals/README.txt. Tests whose upstream
 ported; restoring them means adding an asset with a known licence first.
 
 
-LOCAL FEED
-==========
-src/CodeBrix.GraphicsCore.Svg pins CodeBrix.SvgParse.MsplLicenseForever to a
-TEMPORARY package from a local feed (1.0.350.274): the published 1.0.340.461
-grants its internals (SvgElementAddress, used by the SVG animation code) only
-to the assembly name CodeBrix.SkiaSvg. The local CodeBrix.SvgParse repository
-now also grants them to CodeBrix.GraphicsCore.Svg (one line in
-src/CodeBrix.SvgParse/InternalsVisibleTo.cs); the pinned package was built
-from that repository (dotnet build -c Release CodeBrix.SvgParse.slnx, the
-nupkg copied into the feed folder). nuget.config adds the feed folder
-~/ClaudeHome/local-feed-codebrix-graphicscore for it; that folder exists only
-on the development machine.
-
-Once that CodeBrix.SvgParse is published on nuget.org: pin the published
-version in src/CodeBrix.GraphicsCore.Svg/CodeBrix.GraphicsCore.Svg.csproj,
-delete the comment above that PackageReference, delete the local-feed line
-from nuget.config, and delete this section. The repository cannot be
-published while it pins the local build.
-
-CodeBrix.Sdl3.ZlibLicenseForever is pinned to its published nuget.org
-version in src/CodeBrix.GraphicsCore and in samples/GraphicsCoreDemo; bump
-the two together.
-
-
 PACKAGE-TO-PACKAGE REFERENCES
 =============================
 Graphics3D, Svg and LinuxX64 reference the main project by ProjectReference while
@@ -403,7 +378,12 @@ Graphics3D pins CodeBrix.Imaging.ApacheLicenseForever and
 CodeBrix.Graphics3D.Gltf2.MitLicenseForever; the sample pins the same
 versions, and the Svg tests the same CodeBrix.Imaging. Bump them together.
 Svg pins CodeBrix.SvgParse.MsplLicenseForever (its only dependency besides
-the main package; see LOCAL FEED).
+the main package). The animation code uses SvgParse internals
+(SvgElementAddress), granted to the assembly name CodeBrix.GraphicsCore.Svg
+by InternalsVisibleTo in CodeBrix.SvgParse (published from 1.0.353.1380).
+
+CodeBrix.Sdl3.ZlibLicenseForever is pinned in src/CodeBrix.GraphicsCore and
+in samples/GraphicsCoreDemo; bump the two together.
 
 
 PACKAGING AND PUBLISHING
