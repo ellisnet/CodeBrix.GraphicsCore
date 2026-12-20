@@ -75,13 +75,9 @@
     <None Include="..\..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" />
   </ItemGroup>
 
-  <!--
-    CodeBrix.Sdl3 provides the window. The pinned version is a TEMPORARY build from the local CodeBrix.Sdl3
-    repository, served by the local feed in nuget.config, because the version published on nuget.org predates
-    the SDL3 code this library is built against. See MAINTAINER-README.txt, LOCAL FEED.
-  -->
+  <!-- CodeBrix.Sdl3 provides the window. -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.Sdl3.ZlibLicenseForever" Version="1.0.349.1398" />
+    <PackageReference Include="CodeBrix.Sdl3.ZlibLicenseForever" Version="1.0.354.110" />
   </ItemGroup>
 
   <!--

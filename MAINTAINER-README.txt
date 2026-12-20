@@ -368,41 +368,26 @@ ported; restoring them means adding an asset with a known licence first.
 
 LOCAL FEED
 ==========
-CodeBrix.GraphicsCore depends on CodeBrix.Sdl3.ZlibLicenseForever, pinned to a
-TEMPORARY package built from the local CodeBrix.Sdl3 repository, because the
-version on nuget.org predates the SDL3 code this library is built against.
-nuget.config adds the feed folder ~/ClaudeHome/local-feed-codebrix-graphicscore
-for it; that folder exists only on the development machine. The sample pins
-the same version.
-
 src/CodeBrix.GraphicsCore.Svg pins CodeBrix.SvgParse.MsplLicenseForever to a
-TEMPORARY local-feed package too (1.0.350.274): the published 1.0.340.461
+TEMPORARY package from a local feed (1.0.350.274): the published 1.0.340.461
 grants its internals (SvgElementAddress, used by the SVG animation code) only
 to the assembly name CodeBrix.SkiaSvg. The local CodeBrix.SvgParse repository
 now also grants them to CodeBrix.GraphicsCore.Svg (one line in
 src/CodeBrix.SvgParse/InternalsVisibleTo.cs); the pinned package was built
 from that repository (dotnet build -c Release CodeBrix.SvgParse.slnx, the
-nupkg copied into the feed folder). Once that CodeBrix.SvgParse is published
-on nuget.org: pin the published version in
-src/CodeBrix.GraphicsCore.Svg/CodeBrix.GraphicsCore.Svg.csproj and delete the
-comment above that PackageReference and this paragraph.
+nupkg copied into the feed folder). nuget.config adds the feed folder
+~/ClaudeHome/local-feed-codebrix-graphicscore for it; that folder exists only
+on the development machine.
 
-The temporary Sdl3 package was built from a throwaway clone of the local
-CodeBrix.Sdl3 repository (so that repository gets no build output):
-
-    git clone ~/GitHome/CodeBrix.Sdl3 ~/ClaudeHome/build-codebrix-sdl3-for-graphicscore
-    cd ~/ClaudeHome/build-codebrix-sdl3-for-graphicscore
-    dotnet build -c Release src/CodeBrix.Sdl3/CodeBrix.Sdl3.csproj
-    cp src/CodeBrix.Sdl3/bin/Release/CodeBrix.Sdl3.ZlibLicenseForever.*.nupkg \
-       ~/ClaudeHome/local-feed-codebrix-graphicscore/
-
-Once a CodeBrix.Sdl3 package at least that new is on nuget.org: change the
-Version on the CodeBrix.Sdl3.ZlibLicenseForever PackageReference in
-src/CodeBrix.GraphicsCore/CodeBrix.GraphicsCore.csproj and in
-samples/GraphicsCoreDemo/GraphicsCoreDemo.csproj to the published version,
-delete the local-feed line from nuget.config, delete the comments above those
-PackageReferences, and delete this section. The repository cannot be
+Once that CodeBrix.SvgParse is published on nuget.org: pin the published
+version in src/CodeBrix.GraphicsCore.Svg/CodeBrix.GraphicsCore.Svg.csproj,
+delete the comment above that PackageReference, delete the local-feed line
+from nuget.config, and delete this section. The repository cannot be
 published while it pins the local build.
+
+CodeBrix.Sdl3.ZlibLicenseForever is pinned to its published nuget.org
+version in src/CodeBrix.GraphicsCore and in samples/GraphicsCoreDemo; bump
+the two together.
 
 
 PACKAGE-TO-PACKAGE REFERENCES

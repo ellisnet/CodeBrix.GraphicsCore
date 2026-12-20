@@ -21,11 +21,11 @@
   </ItemGroup>
 
   <!--
-    SDL3 opens the window (the same version CodeBrix.GraphicsCore pins, served by the local feed in nuget.config while
-    it is a TEMPORARY local build); glTF and Imaging at the versions CodeBrix.GraphicsCore.Graphics3D pins.
+    SDL3 opens the window (the same version CodeBrix.GraphicsCore pins); glTF and Imaging at the versions
+    CodeBrix.GraphicsCore.Graphics3D pins.
   -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.Sdl3.ZlibLicenseForever" Version="1.0.349.1398" />
+    <PackageReference Include="CodeBrix.Sdl3.ZlibLicenseForever" Version="1.0.354.110" />
     <PackageReference Include="CodeBrix.Graphics3D.Gltf2.MitLicenseForever" Version="1.0.340.1047" />
     <PackageReference Include="CodeBrix.Imaging.ApacheLicenseForever" Version="1.0.340.453" />
   </ItemGroup>
