@@ -29,7 +29,7 @@ MAINTAINER AND EXTRAS
       Building, testing, the native build, packaging,
       versioning and provenance notes for maintainers.
   EXTRAS-README.txt
-      The sample application, the native tools and the test projects.
+      The sample applications, the native tools and the test projects.
   graphicscore-native-tools/README.txt
       How the native libraries are built: what is built, layout, the build
       steps, updating pins.

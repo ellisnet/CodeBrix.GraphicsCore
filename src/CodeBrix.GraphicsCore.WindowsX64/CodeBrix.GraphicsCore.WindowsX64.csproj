@@ -81,11 +81,9 @@
   </ItemGroup>
 
   <!--
-    CodeBrix.GraphicsCore comes in as a ProjectReference while nothing from this repository has been published.
-    At pack time a ProjectReference becomes a package dependency on the version the referenced project computes in
-    that same run (its date-stamped minute). Before the first publish, follow MAINTAINER-README.txt
-    (PACKAGE-TO-PACKAGE REFERENCES): publish CodeBrix.GraphicsCore first and switch this to a PackageReference
-    pinned to the published version.
+    CodeBrix.GraphicsCore comes in as a ProjectReference, and stays one: the packages of this repository are published in
+    lockstep (one build, one version, all ten pushed together - MAINTAINER-README.txt, PACKAGE-TO-PACKAGE REFERENCES). At
+    pack time this becomes a dependency on the main package at the version of that same build.
   -->
   <ItemGroup>
     <ProjectReference Include="..\CodeBrix.GraphicsCore\CodeBrix.GraphicsCore.csproj" />

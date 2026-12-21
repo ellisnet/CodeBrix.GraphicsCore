@@ -216,16 +216,20 @@ the build works, updating) and graphicscore-native-tools/linux/README.txt
   (codebrix/BUILD.gn, dotfile.gn, tools/) are overlaid as //codebrix. The
   build stops when a patch no longer applies.
 
-  Gates (container-build.sh, every build): exported names == expected lists
+  Gates (every build, on every platform): exported names == expected lists
   (codebrix_* = every SK_C_API / SK_X_API function minus gr_*; wgpu* ==
   codebrix/webgpu/expected-exports.txt; codebrix_hb_* = every public hb_*);
   no gr_* code in the library at all; every EntryPoint the C# imports is
-  exported; NEEDED only glibc libraries + libfontconfig; glibc floor 2.28; no
-  C++ runtime symbol versions (static libstdc++/libgcc); no libvulkan link;
-  -Bsymbolic; coexistence with SkiaSharp's own natives in one process
-  (loaded first, RTLD_GLOBAL; both draw, both shape, ours creates a WebGPU
-  instance). The coexistence gate is SKIPPED when the SkiaSharp natives are
-  not in ~/.nuget/packages (see SKIASHARP_NATIVES in linux/README.txt).
+  exported; coexistence with SkiaSharp's own natives in one process (loaded
+  first; both draw, both shape, ours creates a WebGPU instance). Linux
+  (container-build.sh) adds: NEEDED only glibc libraries + libfontconfig;
+  glibc floor 2.28 (2.39 on riscv64); no C++ runtime symbol versions (static
+  libstdc++/libgcc); no libvulkan link; -Bsymbolic. macOS and Windows add
+  their own (system dependencies only, minimum macOS, code signature; static
+  C runtime, Direct3D 12 only, no DXC) - see their README.txt files. The
+  coexistence gate is SKIPPED when the SkiaSharp natives are not in the NuGet
+  package cache (see SKIASHARP_NATIVES in linux/README.txt), and on Windows
+  for win-arm64 when it is cross-compiled on an x64 machine.
 
   Licence composition: licenses/components.tsv lists every third-party
   component compiled into each library; licenses/compose-licenses.sh writes
@@ -287,9 +291,13 @@ THE WEBGPU LAYER (graphicscore-native-tools/codebrix/webgpu/)
                          DawnTogglesDescriptor wins); implicit device
                          synchronisation on every device; fault-listener
                          trampolines; the Dawn log sink
-    src/extensions.cpp, capabilities.cpp, vulkan.cpp
+    src/extensions.cpp, capabilities.cpp
                          the kept wgpu.h extensions (wgpu-native semantics)
                          and the codebrix extensions (contract version 5)
+    src/vulkan.cpp, d3d12.cpp, metal.cpp
+                         the native-handle getters of each backend (Vulkan on
+                         Linux, Direct3D 12 on Windows, Metal on macOS; each
+                         file compiles to stubs on the other platforms)
     include/             wgpu.h (the kept wgpu-native extension API, its
                          names, values and layouts), codebrix_wgpu.h,
                          codebrix_wgpu_procs.h (function table + hand-off
@@ -362,15 +370,16 @@ run summary:" block.
 
 Test dependencies: xunit.v3, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk
 and SilverAssertions.ApacheLicenseForever. No coverage collector is referenced.
-Every test project references the LinuxX64 project, so the committed native
-libraries are copied into the test output (the main test project references
-all seven platform projects; each copies its natives under
-runtimes/<rid>/native/, and the resolver picks the machine's own). The Svg tests also reference
+Every test project references all seven platform projects, so the committed
+native libraries are copied into the test output (each under
+runtimes/<rid>/native/; the resolver picks the machine's own). The Svg tests also reference
 CodeBrix.Imaging.ApacheLicenseForever (reading and comparing rendered PNGs;
 the Svg library itself does not use it).
 
-GPU tests need a Vulkan driver (the development laptop's Intel GPU is
-enough); the WebGPU and Graphics3D suites create real devices.
+GPU tests need a GPU adapter of the platform's backend (Vulkan on Linux,
+Direct3D 12 on Windows, Metal on macOS); the WebGPU and Graphics3D suites
+create real devices. Tests for one backend's native handles skip on the
+others.
 
 Render-path tests (WebGpuRenderPath: GpuAuto / GpuNoFallback / Cpu):
 RestrictedDriverScenarios.cs in CodeBrix.GraphicsCore.Tests and
@@ -397,8 +406,9 @@ TEST POLICY - natives and skips:
     (GpuRequirement: fail when the native is missing; skip only when it
     loads but no usable adapter exists).
   * The WebGpu tests in the main test project (NativeLibraryPresence) skip
-    only while libCodeBrixSkia.so is absent from the test output altogether;
-    once the file is there, a load failure fails them.
+    only while the native library (libCodeBrixSkia.so / .dylib,
+    CodeBrixSkia.dll) is absent from the test output altogether; once the
+    file is there, a load failure fails them.
   * The Svg tests need the natives for everything that draws: they FAIL
     (GraphicsCoreNativeLibraryException) when the natives are missing.
   * Every other skip is a platform or opt-in skip: Windows-only font paths
@@ -421,24 +431,27 @@ TEST POLICY - natives and skips:
 Test assets carry an identified licence each (licence file beside the asset
 or the licence in the font's name table); THIRD-PARTY-NOTICES.txt item 6
 lists them. CodeBrix.SkiaSvg's W3C SVG 1.1 pixel-comparison suite
-(W3CTestSuiteTests, 526 rows, run on macOS only) was not ported and its corpus
-not copied: its resources/ folder carries fonts under other licences (GNU FreeFont, GPL-3.0-or-later) - see
-tests/CodeBrix.GraphicsCore.Svg.Tests/Externals/README.txt. Tests whose upstream assets had no identifiable licence were not
-ported; restoring them means adding an asset with a known licence first.
+(W3CTestSuiteTests, 526 rows, run on macOS only) was not ported and its
+corpus not copied: its resources/ folder carries fonts under other licences
+(GNU FreeFont, GPL-3.0-or-later) - see
+tests/CodeBrix.GraphicsCore.Svg.Tests/Externals/README.txt. Tests whose
+upstream assets had no identifiable licence were not ported; restoring them
+means adding an asset with a known licence first.
 
 
 PACKAGE-TO-PACKAGE REFERENCES
 =============================
-Graphics3D, Svg and the seven platform projects reference the main project by
-ProjectReference while nothing from this repository is published. At pack time a ProjectReference
-becomes a package dependency on the version the referenced project computed
-in the same run. Before the first publish: publish
-CodeBrix.GraphicsCore.ApacheLicenseForever first, then switch those
-ProjectReferences to PackageReferences pinned to the published version.
+The ten packages are published in LOCKSTEP: one build, one version, all ten
+pushed together - never a subset. Graphics3D, Svg and the seven platform
+projects reference the main project by ProjectReference, and that stays so:
+at pack time a ProjectReference becomes a package dependency on the main
+package at the version of that same build, which is always one that is
+published with it. Do not switch these references to PackageReferences.
 
 Graphics3D pins CodeBrix.Imaging.ApacheLicenseForever and
 CodeBrix.Graphics3D.Gltf2.MitLicenseForever; the demo sample
-(samples/GraphicsCoreDemo/GraphicsCoreDemo.Core) pins the same versions, and the Svg tests the same CodeBrix.Imaging. Bump them together.
+(samples/GraphicsCoreDemo/GraphicsCoreDemo.Core) pins the same versions,
+and the Svg tests the same CodeBrix.Imaging. Bump them together.
 Svg pins CodeBrix.SvgParse.MsplLicenseForever (its only dependency besides
 the main package). The animation code uses SvgParse internals
 (SvgElementAddress), granted to the assembly name CodeBrix.GraphicsCore.Svg
@@ -453,7 +466,16 @@ PACKAGING AND PUBLISHING
 Every packable csproj carries the family's date-stamped version block
 (1.<years since 2026>.<UTC day of year>.<UTC minute of day>) and
 GeneratePackageOnBuild, so every build produces fresh packages under
-src/<project>/bin/<Configuration>/.
+src/<project>/bin/<Configuration>/, all ten at the same version.
+
+Publishing (lockstep, see PACKAGE-TO-PACKAGE REFERENCES):
+  1. Commit the natives of all seven platforms (each built from the same
+     source - every .provenance.txt lists the same patches).
+  2. Delete the old packages in src/*/bin/Release/ (each build adds ten more
+     beside the earlier ones).
+  3. dotnet build --configuration Release CodeBrix.GraphicsCore.slnx
+  4. Push the ten packages of that build: the main package first, then the
+     other nine.
 
 Each package contains its assembly and XML docs, icon-codebrix-128.png,
 README.md, AGENT-README.txt and THIRD-PARTY-NOTICES.txt (the main and

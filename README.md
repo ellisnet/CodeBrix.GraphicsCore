@@ -57,9 +57,9 @@ SVG loading and rendering on this library is the companion package `CodeBrix.Gra
 * **Text** - fonts from files, streams or the system's font configuration; variable and colour fonts; text blobs and glyph runs
 * **Text shaping** - the HarfBuzz API (buffers, faces, fonts, features, scripts) and `SKShaper` / `DrawShapedText` for ligatures, kerning and complex scripts
 * **Vector animation** - Lottie animations: loading, seeking and rendering, with a scene graph and resource providers
-* **WebGPU** - the complete WebGPU C API as a thin, unmarshalled .NET binding, plus device polling, submission indices, logging, Vulkan interop, fault listeners and contracts for sharing one device and one texture between libraries
-* **Windows** - WebGPU surfaces created from the native handles of an SDL3 window (X11 or Wayland)
-* **GPU or CPU** - `WebGpuDevice.Create()` gives a ready WebGPU device in one call. One setting, `WebGpuRenderPath`, chooses where it runs: `GpuAuto` (the default: a GPU, or the operating system's software adapter when there is no GPU), `GpuNoFallback` (a GPU or a clear error) or `Cpu` (the software adapter: WARP on Windows, Mesa's lavapipe on Linux)
+* **WebGPU** - the complete WebGPU C API as a thin, unmarshalled .NET binding, plus device polling, submission indices, logging, native-handle interop (Vulkan on Linux, Direct3D 12 on Windows, Metal on macOS), fault listeners and contracts for sharing one device and one texture between libraries
+* **Windows** - WebGPU surfaces created from the native handles of an SDL3 window (X11 or Wayland on Linux, Win32 on Windows, a Metal layer on macOS)
+* **GPU or CPU** - `WebGpuDevice.Create()` gives a ready WebGPU device in one call. One setting, `WebGpuRenderPath`, chooses where it runs: `GpuAuto` (the default: a GPU, or the operating system's software adapter when there is no GPU), `GpuNoFallback` (a GPU or a clear error) or `Cpu` (the software adapter: WARP on Windows, Mesa's lavapipe on Linux; macOS has none)
 * **One GPU device** - Graphite, your own WebGPU code and the CodeBrix.GraphicsCore.Graphics3D package draw on the same device and the same textures, in submission order, with no copies
 * **Side by side** - the native libraries use their own file and export names, so an application can also load SkiaSharp in the same process
 * **Start-up check** - `GraphicsCoreNativeLibraries` reports which platform package is missing

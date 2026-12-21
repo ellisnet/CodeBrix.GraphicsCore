@@ -74,7 +74,7 @@ binding call:
     copies, clears and uploads, immediates (push constants), debug groups,
     SPIR-V / trusted shaders, explicit pipeline layouts, finished
     command buffers submitted together, task-returning waits, wrappers for
-    every raw handle type, native Vulkan interop and engine diagnostics (see ADVANCED API REFERENCE).
+    every raw handle type, native-handle interop (Vulkan, Direct3D 12, Metal) and engine diagnostics (see ADVANCED API REFERENCE).
 
 Every raw handle stays reachable (`Handle` properties, `GraphicsContext.Device`,
 `RenderPass.Handle`, `GraphicsFrame.Encoder`), so raw CodeBrix.GraphicsCore.WebGpu.Native
@@ -2320,9 +2320,9 @@ Native device interop
 ---------------------
   TryGetVulkanInfo(out VulkanDeviceInfo)   instance, physical device, device,
         queue, family/index, API version, vkGetInstanceProcAddr (the extension
-        lists are empty on this engine)
+        lists are empty on this engine; Linux natives - false elsewhere)
   TryGetD3D12Info(out D3D12DeviceInfo)     adapter, device, queue (borrowed
-        COM pointers; on the Windows natives - false on the Linux natives)
+        COM pointers; Windows natives - false elsewhere)
   MetalDevice (IntPtr), MetalCommandQueue (IntPtr): the MTLDevice and the
         MTLCommandQueue the context submits to (borrowed, not retained; on the
         macOS natives - zero off Metal)
@@ -2331,7 +2331,8 @@ Native device interop
         [initialState,] label) -> GpuTexture with IsExternal = true. This
         engine cannot wrap a bare native image: they throw GraphicsException.
         Share the other way round (create the texture here and hand its
-        TryGetVulkanInfo image to the other renderer).
+        native image - TryGetVulkanInfo, TryGetD3D12Info or MetalTexture -
+        to the other renderer).
   GpuTexture: TryGetVulkanInfo(out VulkanTextureInfo) (Linux natives),
         TryGetD3D12Info(out D3D12TextureInfo) (Windows natives: the
         ID3D12Resource, DXGI_FORMAT and sample count), MetalTexture (macOS
@@ -2593,15 +2594,24 @@ A window from any toolkit (X11 shown; Wayland alike):
   // on a window size change: surface.Resize(newPixelWidth, newPixelHeight);
 
   On Wayland give the surface the wl_display and wl_surface
-  (NativeWindowSource.FromWayland). The Win32, Metal and Android sources exist
-  in the API for platforms whose native package supports them.
+  (NativeWindowSource.FromWayland), on Windows the HINSTANCE and HWND
+  (FromWin32), on macOS a CAMetalLayer (FromMetalLayer; SDL3 makes one with
+  SDL_Metal_CreateView / SDL_Metal_GetLayer). FromAndroid exists in the API,
+  but there is no Android platform package.
 
 
 PER-PLATFORM BACKENDS
 =====================
 
-  Linux x64    Vulkan (through Dawn; X11 and Wayland window surfaces)
-  Other platforms get their backends with their platform packages.
+  Linux (x64, arm64, riscv64)   Vulkan (through Dawn; X11 and Wayland
+                                window surfaces)
+  Windows (x64, arm64)          Direct3D 12 (through Dawn; Win32 window
+                                surfaces)
+  macOS (arm64, x64)            Metal (through Dawn; CAMetalLayer window
+                                surfaces)
+  Each comes with its platform package (CodeBrix.GraphicsCore.<Platform>
+  .ApacheLicenseForever); the software adapter of the Cpu render path is
+  Mesa's lavapipe on Linux and WARP on Windows; macOS has none.
 
 
 LIMITS

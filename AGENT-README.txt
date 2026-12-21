@@ -20,12 +20,14 @@ managed assembly:
     animations.
   * WEBGPU (CodeBrix.GraphicsCore.WebGpu.Native) - a thin, unmarshalled
     binding of the WebGPU C API plus extensions (polling, submission
-    indices, logging, Vulkan interop, fault listeners, sharing contracts).
+    indices, logging, native-handle interop - Vulkan on Linux, Direct3D 12
+    on Windows, Metal on macOS - fault listeners, sharing contracts).
   * One GPU device for all of it: Graphite, your WebGPU code and the
     CodeBrix.GraphicsCore.Graphics3D package draw on the same device, the
     same queue and the same textures. Windows come from CodeBrix.Sdl3 (a
     package dependency); WebGPU surfaces are created from the window's native
-    X11 or Wayland handles.
+    handles (X11 or Wayland on Linux, Win32 on Windows, a Metal layer on
+    macOS).
 
 The managed code is in this package. The native libraries (libCodeBrixSkia
 = the renderer + the WebGPU implementation, libcodebrix_harfbuzz = text
@@ -223,7 +225,8 @@ type and member ships with the assembly. Entry points:
     SKRuntimeEffect (runtime shaders), SKPath, SKPathMeasure, SKRegion,
     SKPicture / SKPictureRecorder, SKTextBlob, SKVertices, SKMesh, SKDrawable
     SKTypeface (FromFile / FromStream / FromData / FromFamilyName),
-    SKFontManager (system fonts through fontconfig), SKFont
+    SKFontManager (the system's fonts: fontconfig on Linux, DirectWrite on
+    Windows, CoreText on macOS), SKFont
     SKDocument.CreatePdf, SKSvgCanvas.Create(SKRect bounds, Stream)
     SKColorSpace, SKColorType, SKAlphaType, SKSamplingOptions
     SkiaSharpVersion.Native / NativeMinimum   (the renderer milestone of
@@ -764,8 +767,10 @@ NATIVE MODULES (C / C++ / Rust code on the same WebGPU objects)
   (IWebGpuDeviceSource), CodebrixFrameHandoff.Fill / From / BeginWebGpuPass
   (IWebGpuTextureTarget). Every handle is borrowed. The process must load the
   WebGPU implementation exactly once: a module never bundles its own WebGPU
-  implementation; it uses the table, or links to libCodeBrixSkia.so (SONAME
-  libCodeBrixSkia.so) after CodeBrixWebGpuNative.EnsureLoaded() has run.
+  implementation; it uses the table, or links to the library (Linux
+  libCodeBrixSkia.so, SONAME libCodeBrixSkia.so; macOS libCodeBrixSkia.dylib,
+  install name @rpath/libCodeBrixSkia.dylib; Windows CodeBrixSkia.dll) after
+  CodeBrixWebGpuNative.EnsureLoaded() has run.
 
   The package carries the module ABI under include/ (NuGet copies nothing
   from there into an application; read it from the package folder, e.g.
@@ -840,10 +845,11 @@ WEBGPU: WHAT IS NOT HERE
 
 COEXISTING WITH SKIASHARP IN ONE PROCESS
 -----------------------------------------
-The native libraries have their own file names (libCodeBrixSkia.so,
-libcodebrix_harfbuzz.so), export only codebrix_-prefixed names (plus the
-wgpu* WebGPU names), hide every third-party symbol and bind their own
-references (-Bsymbolic). An application may load SkiaSharp's and
+The native libraries have their own file names (libCodeBrixSkia /
+CodeBrixSkia and libcodebrix_harfbuzz / codebrix_harfbuzz, with the
+platform's extension), export only codebrix_-prefixed names (plus the wgpu*
+WebGPU names), hide every third-party symbol and bind their own references
+(on Linux through -Bsymbolic; macOS and Windows libraries do so by design). An application may load SkiaSharp's and
 HarfBuzzSharp's natives beside them, in either order. In C#, both define the
 same type names in different namespaces: alias the namespaces (COMPLETE
 EXAMPLES 7). Objects never cross between the two (an SKImage of one is not an

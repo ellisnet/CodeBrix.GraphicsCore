@@ -22,7 +22,8 @@ WHAT IS BUILT
       the composed licence of everything in each library (licenses/; per platform).
 
   Per platform (the C# loads "CodeBrixSkia" / "codebrix_harfbuzz"):
-    linux-x64             libCodeBrixSkia.so     libcodebrix_harfbuzz.so    Dawn: Vulkan    fonts: fontconfig
+    linux-x64, linux-arm64, linux-riscv64
+                          libCodeBrixSkia.so     libcodebrix_harfbuzz.so    Dawn: Vulkan    fonts: fontconfig
     osx-arm64, osx-x64    libCodeBrixSkia.dylib  libcodebrix_harfbuzz.dylib Dawn: Metal     fonts: CoreText
     win-x64, win-arm64    CodeBrixSkia.dll       codebrix_harfbuzz.dll      Dawn: D3D12     fonts: DirectWrite
   macOS: minimum macOS 11.0, ad-hoc signed, the system's libc++. Windows: static C runtime (/MT),
@@ -35,11 +36,14 @@ can execute the RID's code.
 
 QUICK START (Linux x86_64 host; podman or docker; nothing else)
 -----------------------------------------------------------------
-  linux/build.sh            build linux-x64 into build-scratch/output/linux-x64/ and run every gate
-  linux/build.sh adopt      copy the result + licence files into
+  linux/build.sh x64        build linux-x64 into build-scratch/output/linux-x64/ and run every gate
+                            (arm64 and riscv64 the same, under qemu-user emulation; all = the three)
+  linux/build.sh adopt x64  copy the result + licence files into
                             src/CodeBrix.GraphicsCore.LinuxX64/runtimes/linux-x64/native/
-The first build takes a few minutes on a many-core machine (Dawn/Tint dominate); later builds are
-incremental because build-scratch/ is kept. See linux/README.txt for options and details.
+                            (adopt arm64 / riscv64 / all likewise)
+The first x64 build takes a few minutes on a many-core machine (Dawn/Tint dominate; the emulated
+arm64 and riscv64 builds take much longer); later builds are incremental because build-scratch/
+is kept. See linux/README.txt for options and details.
 
 QUICK START (macOS: one Apple Silicon Mac builds both RIDs)
 -------------------------------------------------------------

@@ -5,12 +5,19 @@
   </PropertyGroup>
 
   <!--
-    The platform package project is referenced too, so the native libraries it carries (when present) are copied
-    into this test project's output and the tests run against them.
+    Every platform package project is referenced too: the native libraries they carry (when present) are copied into
+    this test project's output under runtimes/<rid>/native/, so the tests run against the ones for the machine running
+    them.
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.Svg\CodeBrix.GraphicsCore.Svg.csproj" />
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.LinuxArm64\CodeBrix.GraphicsCore.LinuxArm64.csproj" />
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.LinuxRiscv64\CodeBrix.GraphicsCore.LinuxRiscv64.csproj" />
     <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.LinuxX64\CodeBrix.GraphicsCore.LinuxX64.csproj" />
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.MacOSArm64\CodeBrix.GraphicsCore.MacOSArm64.csproj" />
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.MacOSX64\CodeBrix.GraphicsCore.MacOSX64.csproj" />
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.WindowsArm64\CodeBrix.GraphicsCore.WindowsArm64.csproj" />
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.WindowsX64\CodeBrix.GraphicsCore.WindowsX64.csproj" />
   </ItemGroup>
 
   <!--

@@ -5,10 +5,10 @@ package
 ================================================================================
 
 None of the content below is included in the CodeBrix.GraphicsCore,
-CodeBrix.GraphicsCore.Graphics3D, CodeBrix.GraphicsCore.Svg or
-CodeBrix.GraphicsCore.LinuxX64 packages
-(the LinuxX64 package ships the native libraries that
-graphicscore-native-tools/ builds, not the tools themselves).
+CodeBrix.GraphicsCore.Graphics3D or CodeBrix.GraphicsCore.Svg packages or
+in the seven platform packages (CodeBrix.GraphicsCore.<Platform>, which
+ship the native libraries that graphicscore-native-tools/ builds, not the
+tools themselves).
 
 For runnable, compilable usage of the libraries, read the test projects and
 the samples: the "WORKING EXAMPLES ON GITHUB" section of each AGENT-README file
@@ -155,11 +155,12 @@ NATIVE TOOLS
     graphicscore-native-tools/
 
 The vendored sources (skia/, made by revendor.sh from vendor-pins.txt), our
-patches, build files and WebGPU layer (patches/, codebrix/), the container
-build (linux/) and the licence composition (licenses/) that produce the
-native libraries the platform packages ship. See
-graphicscore-native-tools/README.txt, linux/README.txt and
-patches/codebrix/README.txt; MAINTAINER-README.txt (NATIVE LIBRARIES)
+patches, build files and WebGPU layer (patches/, codebrix/), the builds
+(linux/ - containers, run here; macos/ and windows/ - run on those
+machines) and the licence composition (licenses/) that produce the native
+libraries the platform packages ship. See
+graphicscore-native-tools/README.txt, the README.txt in linux/, macos/ and
+windows/, and patches/codebrix/README.txt; MAINTAINER-README.txt (NATIVE LIBRARIES)
 summarises them. build-scratch/ is a git-ignored working folder.
 
 
@@ -179,7 +180,8 @@ TEST PROJECTS
         WebGpu/                      the WebGPU binding on real devices
         Content/                     test fonts and animations (licences in
                                      THIRD-PARTY-NOTICES.txt)
-        GraphicsCoreNativeLibrariesTests.cs, LinuxX64RuntimeTests.cs
+        GraphicsCoreNativeLibrariesTests.cs, and <Platform>RuntimeTests.cs
+        for each of the seven platform packages
     tests/CodeBrix.GraphicsCore.Graphics3D.Tests/
         the Graphics3D library on real devices; Assets/ (fonts, models, an
         HDR environment - a licence file beside each set)
@@ -196,8 +198,8 @@ TEST PROJECTS
         skipped on Linux (Common/LinuxTestGate.cs), and upstream's
         not-yet-passing cases carry Skip = "TODO".
 
-xUnit v3; all three reference the LinuxX64 project, so the committed natives
-are in their output. Run them as described in MAINTAINER-README.txt (TESTING).
+xUnit v3; all three reference the seven platform projects, so the committed
+natives are in their output (the resolver picks the machine's own). Run them as described in MAINTAINER-README.txt (TESTING).
 
 RestrictedDriverScenarios.cs (in the first two) tests the render paths on a
 machine with only the software adapter, or with no adapter: each scenario
