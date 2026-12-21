@@ -1,0 +1,93 @@
+CodeBrix: add codebrix_dawn_metal_device / _command_queue / _texture to Dawn's Metal backend.
+
+Why: wgpuDeviceGetNativeMetalDevice, wgpuQueueGetNativeMetalCommandQueue and wgpuTextureGetNativeMetalTexture
+(graphicscore-native-tools/codebrix/webgpu/src/metal.cpp) hand out the MTLDevice, MTLCommandQueue and MTLTexture
+behind a WGPUDevice / WGPUQueue / WGPUTexture. Dawn's public MetalBackend.h has only GetMTLDevice, declared for
+Objective-C callers alone and without a backend check; the queue's MTLCommandQueue is a private member of the internal
+dawn::native::metal::Queue and the texture's MTLTexture lives in the internal dawn::native::metal::Texture. This
+adds one public getter to Queue (QueueMTL.h) and three hidden extern "C" functions next to Dawn's own Metal interop
+functions (the counterparts of 0001's codebrix_dawn_vk_texture_info and 0003's codebrix_dawn_d3d12_texture_info),
+callable from the layer's plain C++. They check the backend and refuse error objects and destroyed or
+multi-planar textures (a destroyed Metal texture has released its MTLTexture). macOS only in effect:
+MetalBackend.mm and QueueMTL.h are compiled only when Dawn's Metal backend is, so on Linux and Windows the patch
+changes no compiled code. The macOS layer references the functions directly, so the macOS build needs this patch.
+Apply from the Dawn root (skia/third_party/externals/dawn in the build scratch copy): patch -p1 < this file.
+
+--- a/src/dawn/native/metal/MetalBackend.mm
++++ b/src/dawn/native/metal/MetalBackend.mm
+@@ -30,6 +30,7 @@
+ 
+ #include "dawn/native/MetalBackend.h"
+ 
++#include "src/dawn/native/PhysicalDevice.h"
+ #include "src/dawn/native/metal/DeviceMTL.h"
+ #include "src/dawn/native/metal/QueueMTL.h"
+ #include "src/dawn/native/metal/TextureMTL.h"
+@@ -48,3 +49,54 @@
+ }
+ 
+ }  // namespace dawn::native::metal
++
++// CodeBrix: the Metal objects behind a device, a queue and a texture on the Metal backend, for
++// wgpuDeviceGetNativeMetalDevice, wgpuQueueGetNativeMetalCommandQueue and wgpuTextureGetNativeMetalTexture
++// (graphicscore-native-tools/codebrix/webgpu/src/metal.cpp). Hidden: they are called only from inside
++// libCodeBrixSkia. Each returns null for a null object, one on another backend, an error object, or (texture) one
++// that is destroyed or multi-planar (no single MTLTexture). The objects are owned by Dawn; no reference is added.
++namespace {
++
++bool CodebrixOnMetal(dawn::native::DeviceBase* device) {
++    return device != nullptr &&
++           device->GetPhysicalDevice()->GetBackendType() == wgpu::BackendType::Metal;
++}
++
++}  // namespace
++
++extern "C" __attribute__((visibility("hidden"))) void* codebrix_dawn_metal_device(WGPUDevice device) {
++    using namespace dawn::native;
++    if (device == nullptr) {
++        return nullptr;
++    }
++    DeviceBase* base = FromAPI(device);
++    if (!CodebrixOnMetal(base)) {
++        return nullptr;
++    }
++    return (__bridge void*)metal::ToBackend(base)->GetMTLDevice();
++}
++
++extern "C" __attribute__((visibility("hidden"))) void* codebrix_dawn_metal_command_queue(WGPUQueue queue) {
++    using namespace dawn::native;
++    if (queue == nullptr) {
++        return nullptr;
++    }
++    QueueBase* base = FromAPI(queue);
++    if (base->IsError() || !CodebrixOnMetal(base->GetDevice())) {
++        return nullptr;
++    }
++    return (__bridge void*)metal::ToBackend(base)->CodebrixGetMTLCommandQueue();
++}
++
++extern "C" __attribute__((visibility("hidden"))) void* codebrix_dawn_metal_texture(WGPUTexture texture) {
++    using namespace dawn::native;
++    if (texture == nullptr) {
++        return nullptr;
++    }
++    TextureBase* base = FromAPI(texture);
++    if (base->IsError() || !CodebrixOnMetal(base->GetDevice()) || base->IsDestroyed() ||
++        base->GetFormat().IsMultiPlanar()) {
++        return nullptr;
++    }
++    return (__bridge void*)metal::ToBackend(base)->GetMTLTexture(Aspect::Color);
++}
+--- a/src/dawn/native/metal/QueueMTL.h
++++ b/src/dawn/native/metal/QueueMTL.h
+@@ -61,6 +61,10 @@
+     id<MTLSharedEvent> GetMTLSharedEvent() const;
+     ResultOrUnknownError<Ref<SharedFence>> GetOrCreateSharedFence();
+ 
++    // CodeBrix: the MTLCommandQueue this queue submits to (nil once the queue is destroyed), for
++    // codebrix_dawn_metal_command_queue in MetalBackend.mm.
++    id<MTLCommandQueue> CodebrixGetMTLCommandQueue() const { return mCommandQueue.Get(); }
++
+   private:
+     Queue(Device* device, const QueueDescriptor* descriptor);
+     ~Queue() override;

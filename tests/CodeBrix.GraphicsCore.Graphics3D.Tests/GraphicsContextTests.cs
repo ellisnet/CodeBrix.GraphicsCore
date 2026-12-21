@@ -45,6 +45,9 @@ public class GraphicsContextTests : IClassFixture<GraphicsGpuFixture>
         //Arrange
         gpu.RequireDevice();
         GraphicsBackend missing = OperatingSystem.IsMacOS() ? GraphicsBackend.Direct3D12 : GraphicsBackend.Metal;
+        // The reason names the engine's BackendType: Metal is "Metal" in both enums, but Direct3D12 (asked for on
+        // macOS only) is BackendType.D3D12, so the reason there says "D3D12".
+        string missingName = OperatingSystem.IsMacOS() ? BackendType.D3D12.ToString() : missing.ToString();
 
         //Act
         bool created = GraphicsContext.TryCreate(new GraphicsContextOptions { Backend = missing }, out GraphicsContext context, out string reason);
@@ -52,7 +55,7 @@ public class GraphicsContextTests : IClassFixture<GraphicsGpuFixture>
         //Assert
         created.Should().BeFalse();
         context.Should().BeNull();
-        reason.Should().Contain(missing.ToString());
+        reason.Should().Contain(missingName);
     }
 
     [Fact]

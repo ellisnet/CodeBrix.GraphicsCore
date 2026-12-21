@@ -66,3 +66,10 @@ built. They are documented there.
       the HOST's SDK folder (the arm64 ones cannot run on x64); spaces escaped in Dawn's depfile;
       no /WHOLEARCHIVE:dawn_combined.lib (it would force Dawn's own wgpu* entry points in beside
       the WebGPU layer's - duplicate symbols). Applies after 0001, whose text it extends.
+
+  0011-skia-mac-link-without-malformed-version-flag.patch
+      gn/skia/BUILD.gn - macOS only (the line sits inside `if (is_mac)`). Skia passes every macOS
+      link "-Wl,macosx_version_min=<min>" (no leading dash, no comma); Xcode 27's linker
+      (ld-27200) reads the bare "macosx_version_min=11.0" as an input file and stops. The flag is
+      dropped: the "-target <arch>-apple-macos<min>" of the same block already sets the minimum
+      macOS, which the macOS gate checks (11.0 in both dylibs).

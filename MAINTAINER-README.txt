@@ -208,7 +208,10 @@ the build works, updating) and graphicscore-native-tools/linux/README.txt
   Vulkan texture info for wgpuCodebrixTextureGetVulkanInfo, 0002 = routes
   Dawn's log output into the layer's log callback instead of stdout/stderr,
   0003 = Direct3D 12 texture info for wgpuCodebrixTextureGetD3d12Info - it
-  compiles only on Windows, and the Windows build needs it).
+  compiles only on Windows, and the Windows build needs it, 0004 = the Metal
+  device, command queue and texture for wgpuDeviceGetNativeMetalDevice /
+  QueueGetNativeMetalCommandQueue / TextureGetNativeMetalTexture - it compiles
+  only on macOS, and the macOS build needs it).
   Both sets show up in BuildInfo.Patches. Our build files
   (codebrix/BUILD.gn, dotfile.gn, tools/) are overlaid as //codebrix. The
   build stops when a patch no longer applies.
@@ -419,8 +422,7 @@ Test assets carry an identified licence each (licence file beside the asset
 or the licence in the font's name table); THIRD-PARTY-NOTICES.txt item 6
 lists them. CodeBrix.SkiaSvg's W3C SVG 1.1 pixel-comparison suite
 (W3CTestSuiteTests, 526 rows, run on macOS only) was not ported and its corpus
-not copied: no macOS natives here, and its resources/ folder carries fonts
-under other licences (GNU FreeFont, GPL-3.0-or-later) - see
+not copied: its resources/ folder carries fonts under other licences (GNU FreeFont, GPL-3.0-or-later) - see
 tests/CodeBrix.GraphicsCore.Svg.Tests/Externals/README.txt. Tests whose upstream assets had no identifiable licence were not
 ported; restoring them means adding an asset with a known licence first.
 

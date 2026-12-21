@@ -61,8 +61,9 @@ FILES
 HOW THE BUILD WORKS
 -------------------
   1. ../codebrix/tools/prepare_source.py mirrors ../skia/ into ../build-scratch/skia/ and applies
-     ../patches/codebrix/ (0010 adapts Skia's Dawn build to macOS) and the WebGPU layer's Dawn
-     patches; ../codebrix/ is overlaid. gen_c_api_exports.py writes the codebrix_ rename header and
+     ../patches/codebrix/ (0010 adapts Skia's Dawn build to macOS; 0011 drops Skia's malformed
+     -Wl,macosx_version_min= link flag, which Xcode 27's linker refuses) and the WebGPU layer's
+     Dawn patches; ../codebrix/ is overlaid. gen_c_api_exports.py writes the codebrix_ rename header and
      the expected export list into ../build-scratch/gen-macos/.
   2. gn gen ../build-scratch/skia/out/<rid> with the Linux feature set and the macOS backends
      (target_os="mac", Dawn Metal only, skia_use_fonthost_mac, no fontconfig/FreeType - the args
@@ -72,7 +73,9 @@ HOW THE BUILD WORKS
      names (+ -u for every C API name, so libskia.a's members are loaded); HarfBuzz's public hb_*
      functions get codebrix_hb_* aliases (-alias_list) and only the aliases are exported.
   4. Strip, sign, gate, BUILD-INFO.txt. Nothing is fetched at any step (no git-sync-deps, no
-     fetch-gn, DAWN_FETCH_DEPENDENCIES=OFF).
+     fetch-gn, DAWN_FETCH_DEPENDENCIES=OFF). GIT_CEILING_DIRECTORIES stops git at build-scratch/,
+     so Dawn's version generator does not take this repository's commit for Dawn's (it writes the
+     all-zero kDawnVersion of the committed dawn_version.h, as the Linux and Windows builds do).
 
 OPTIONS (environment variables)
 -------------------------------

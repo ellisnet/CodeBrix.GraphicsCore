@@ -63,13 +63,23 @@ public class GpuQuerySetTests : IClassFixture<FeatureGpuFixture>
         using GpuQuerySet queries = context.CreateTimestampQuerySet(2);
         using GpuBuffer results = context.CreateQueryResolveBuffer(queries);
         using HeadlessRenderTarget target = context.CreateHeadlessTarget(64, 64, withDepth: false);
+        // Metal (Apple GPUs) samples a render pass's timestamps at stage boundaries - the start of its vertex stage and
+        // the end of its fragment stage - so a pass without a draw never writes its end timestamp (it resolves to 0).
+        // On macOS the pass draws one quad; elsewhere it stays empty.
+        using GpuShader shader = OperatingSystem.IsMacOS() ? context.CreateShader(TestShaders.LeftHalfRed) : null;
+        using GpuRenderPipeline pipeline = OperatingSystem.IsMacOS() ? context.CreateRenderPipeline(shader).WithColorTarget(TextureFormat.RGBA8Unorm).Build() : null;
 
         //Act
         using (GraphicsFrame frame = context.BeginFrame())
         {
             RenderPassOptions options = new RenderPassOptions { Timestamps = new PassTimestamps(queries, 0, 1), Label = "timed" };
-            using (frame.BeginRenderPass(target.View, Color4.Black, null, in options))
+            using (RenderPass pass = frame.BeginRenderPass(target.View, Color4.Black, null, in options))
             {
+                if (pipeline != null)
+                {
+                    pass.SetPipeline(pipeline);
+                    pass.Draw(6);
+                }
             }
 
             frame.ResolveQuerySet(queries, 0, 2, results);

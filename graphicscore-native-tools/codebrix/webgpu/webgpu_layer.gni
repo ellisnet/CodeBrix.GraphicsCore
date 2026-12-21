@@ -15,7 +15,9 @@
 #     defined in Dawn's VulkanBackend.cpp; on macOS and Windows src/vulkan.cpp compiles to its stubs). On Windows,
 #     Dawn built with the Direct3D 12 backend and dawn-patches/0003-codebrix-d3d12-texture-info.patch applied
 #     (src/d3d12.cpp links to Dawn's D3D12Backend.h / D3DBackend.h functions and to the patch's texture accessor;
-#     on Linux and macOS src/d3d12.cpp compiles to its stubs). On every
+#     on Linux and macOS src/d3d12.cpp compiles to its stubs). On macOS, Dawn built with the Metal backend and
+#     dawn-patches/0004-codebrix-metal-native-handles.patch applied (src/metal.cpp links to the patch's device, queue
+#     and texture accessors; on Linux and Windows src/metal.cpp compiles to its stubs). On every
 #     platform, Tint's SPIR-V reader (TINT_BUILD_SPV_READER=ON) for wgpuDeviceCreateShaderModuleSpirV (Linux: the
 #     Vulkan backend turns it on; macOS/Windows: patches/codebrix/0010).
 #   - The exported names are exactly expected-exports.txt (one per line, '#' lines are comments).
@@ -34,6 +36,7 @@ codebrix_webgpu_sources = [
   "//codebrix/webgpu/src/extensions.cpp",
   "//codebrix/webgpu/src/forwarders.cpp",
   "//codebrix/webgpu/src/layer.h",
+  "//codebrix/webgpu/src/metal.cpp",
   "//codebrix/webgpu/src/vulkan.cpp",
   "//codebrix/webgpu/src/wrappers.cpp",
   "//codebrix/webgpu/include/codebrix_wgpu.h",
@@ -54,10 +57,14 @@ codebrix_webgpu_defines = [
 ]
 
 # The Vulkan getters (src/vulkan.cpp; Linux only - Dawn's Vulkan backend), the Direct3D 12 getters (src/d3d12.cpp;
-# Windows only - Dawn's Direct3D 12 backend); the backends reported by
+# Windows only - Dawn's Direct3D 12 backend), the Metal getters (src/metal.cpp; macOS only - Dawn's Metal
+# backend); the backends reported by
 # wgpuCodebrixGetBuildInfo: Vulkan on Linux, Metal on macOS, Direct3D 12 on Windows.
 if (is_mac) {
-  codebrix_webgpu_defines += [ "CODEBRIX_WEBGPU_BACKENDS=\"metal\"" ]
+  codebrix_webgpu_defines += [
+    "CODEBRIX_WEBGPU_METAL",
+    "CODEBRIX_WEBGPU_BACKENDS=\"metal\"",
+  ]
 } else if (is_win) {
   codebrix_webgpu_defines += [
     "CODEBRIX_WEBGPU_D3D12",

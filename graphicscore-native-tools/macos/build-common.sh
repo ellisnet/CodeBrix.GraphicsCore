@@ -158,6 +158,11 @@ run_macos_build() {
     export MACOSX_DEPLOYMENT_TARGET="$MACOS_MIN"
     export SDKROOT; SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
     export PYTHONDONTWRITEBYTECODE=1
+    # Dawn's dawn_version_generator.py runs `git rev-parse HEAD` in the vendored Dawn folder, which
+    # is no git checkout; git would walk up into THIS repository and bake its commit into
+    # dawn_version.h (kDawnVersion). Stop git at build-scratch/: no repository is found, the hash is
+    # empty (all zero bytes) - what the Linux container and Windows builds produce.
+    export GIT_CEILING_DIRECTORIES="$SCRATCH"
     local clang_v sdk_v cmake_v ninja_v gn_v gn_sha py_v xcode_v
     clang_v="$(clang --version | first_line)"
     sdk_v="$(xcrun --sdk macosx --show-sdk-version 2>/dev/null || echo unknown)"

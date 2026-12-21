@@ -122,6 +122,12 @@ bool HasTextureVulkanAccessor();
 WGPUStatus DeviceD3d12Info(WGPUDevice device, WGPUCodebrixD3d12DeviceInfo* info);
 WGPUStatus TextureD3d12Info(WGPUTexture texture, WGPUCodebrixD3d12TextureInfo* info);
 
+// ---------------------------------------------------------------------------------------------- Metal
+
+void* DeviceMetalDevice(WGPUDevice device);
+void* QueueMetalCommandQueue(WGPUQueue queue);
+void* TextureMetalTexture(WGPUTexture texture);
+
 // ---------------------------------------------------------------------------------------------- helpers
 
 inline std::string_view ToStringView(WGPUStringView view) {

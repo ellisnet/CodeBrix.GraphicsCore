@@ -94,8 +94,10 @@ def header_names(headers_dir):
 # `nm -m` (Xcode's nm and llvm-nm alike) prints a defined default-visibility symbol as
 #   0000000000001234 (__TEXT,__text) external _hb_blob_create
 # and hidden ones as "private external", weak ones as "weak external", undefined ones as
-# "(undefined) external".
-MACHO_EXTERNAL = re.compile(r"\(__[A-Za-z0-9_]+,[^)]*\) external (_hb_[A-Za-z0-9_]+)\s*$")
+# "(undefined) external". Newer nm versions (Xcode 27) add bracketed attributes after "external",
+#   0000000000001234 (__TEXT,__text) external [cold func] _hb_buffer_create
+# (a function with outlined .cold parts); those are allowed, or such functions would go unexported.
+MACHO_EXTERNAL = re.compile(r"\(__[A-Za-z0-9_]+,[^)]*\) external (?:\[[^\]]*\] )*(_hb_[A-Za-z0-9_]+)\s*$")
 
 
 def harfbuzz(args):

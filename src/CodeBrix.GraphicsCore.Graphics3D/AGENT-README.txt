@@ -2195,7 +2195,9 @@ GpuTimer (CreateTimer(capacity = 16); needs FeatureName.TimestampQuery)
 
   Timestamps are not quantized on this engine (full timer resolution). A slot
   that was never written still reads 0.0 ms: treat 0.0 as "no measurement"
-  (leave it out of averages). See LIMITS, "GPU timing".
+  (leave it out of averages). On macOS (Metal) a render pass is timed from the
+  start of its vertex stage to the end of its fragment stage, so a pass with no
+  draw never writes its end timestamp and reads 0.0 ms. See LIMITS, "GPU timing".
 
 FrameTimer (CreateFrameTimer(FrameTimerOptions = null)): frame timings that
 NEVER WAIT for the GPU - CPU time per frame and GPU time per marked pass.
@@ -2321,8 +2323,9 @@ Native device interop
         lists are empty on this engine)
   TryGetD3D12Info(out D3D12DeviceInfo)     adapter, device, queue (borrowed
         COM pointers; on the Windows natives - false on the Linux natives)
-  MetalDevice (IntPtr), MetalCommandQueue (IntPtr; zero off Metal, and on the
-        Linux natives)
+  MetalDevice (IntPtr), MetalCommandQueue (IntPtr): the MTLDevice and the
+        MTLCommandQueue the context submits to (borrowed, not retained; on the
+        macOS natives - zero off Metal)
   CreateTextureFromVulkanImage / CreateTextureFromD3D12Resource /
   CreateTextureFromMetalTexture(handle, w, h, format, usage, mips, samples,
         [initialState,] label) -> GpuTexture with IsExternal = true. This
@@ -2331,7 +2334,8 @@ Native device interop
         TryGetVulkanInfo image to the other renderer).
   GpuTexture: TryGetVulkanInfo(out VulkanTextureInfo) (Linux natives),
         TryGetD3D12Info(out D3D12TextureInfo) (Windows natives: the
-        ID3D12Resource, DXGI_FORMAT and sample count), MetalTexture
+        ID3D12Resource, DXGI_FORMAT and sample count), MetalTexture (macOS
+        natives: the MTLTexture, borrowed; zero off Metal)
   GraphicsFrame.TransitionTexture(texture, CodebrixTextureState) -> bool
 
 Diagnostics (static GraphicsDiagnostics)

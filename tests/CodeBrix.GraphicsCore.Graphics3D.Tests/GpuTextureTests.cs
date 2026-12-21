@@ -314,6 +314,26 @@ public class GpuTextureTests : IClassFixture<GraphicsGpuFixture>
     }
 
     [Fact]
+    public void Metal_texture_is_the_textures_MTLTexture()
+    {
+        //Arrange
+        gpu.RequireDevice();
+        Assert.SkipUnless(gpu.Context.Backend == BackendType.Metal, "The device is not on Metal.");
+        using GpuTexture texture = gpu.Context.CreateRenderTexture(4, 4);
+
+        //Act
+        IntPtr metal = texture.MetalTexture;
+        bool vulkan = texture.TryGetVulkanInfo(out _);
+        bool d3d12 = texture.TryGetD3D12Info(out _);
+
+        //Assert
+        metal.Should().NotBe(IntPtr.Zero);
+        texture.MetalTexture.Should().Be(metal);
+        vulkan.Should().BeFalse();
+        d3d12.Should().BeFalse();
+    }
+
+    [Fact]
     public void Texture_over_an_external_Vulkan_image_is_refused_by_this_engine()
     {
         //Arrange - the current engine (Dawn) cannot wrap a bare VkImage, so the wrapper reports it instead of crashing

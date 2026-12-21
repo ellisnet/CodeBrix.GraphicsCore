@@ -49,7 +49,7 @@ CodeBrix.GraphicsCore.Graphics3D depends on CodeBrix.GraphicsCore (`CodeBrix.Gra
 * **Buffers and textures in depth** - mapping (synchronous or task-based) with spans over the mapped memory, mapped-at-creation buffers, buffer/texture/region copies, clears, in-frame uploads, region reads and writes, introspection and early destruction
 * **Immediates (push constants)**, blend constants, stencil references, explicit pipeline layouts, debug groups and markers, SPIR-V and trusted WGSL shaders
 * **Command buffers and synchronisation** - finish frames and submit them together, wait for one submission, or await the queue with a `Task`; invalid commands throw instead of reaching the GPU
-* **Interop** - wrap any raw WebGPU handle, and read the Vulkan objects behind a device or texture (the Direct3D 12 and Metal getters report nothing on the Linux build)
+* **Interop** - wrap any raw WebGPU handle, and read the native objects behind a device or texture on each platform's backend (Vulkan on Linux, Direct3D 12 on Windows, Metal on macOS)
 
 ## Sample Code
 

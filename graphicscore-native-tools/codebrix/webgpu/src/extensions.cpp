@@ -204,8 +204,14 @@ bool BackendCompiled(uint8_t backend) {
 #else
             return false;
 #endif
+        case 3:
+#if defined(CODEBRIX_WEBGPU_METAL)
+            return true;
+#else
+            return false;
+#endif
         default:
-            return false;  // this library is never built with Metal getters
+            return false;
     }
 }
 
@@ -331,16 +337,16 @@ WGPU_EXPORT uint32_t wgpuGetVersion(void) {
     return static_cast<uint32_t>(CODEBRIX_SKIA_MILESTONE) << 24;
 }
 
-WGPU_EXPORT void* wgpuDeviceGetNativeMetalDevice(WGPUDevice) {
-    return nullptr;
+WGPU_EXPORT void* wgpuDeviceGetNativeMetalDevice(WGPUDevice device) {
+    return DeviceMetalDevice(device);
 }
 
-WGPU_EXPORT void* wgpuQueueGetNativeMetalCommandQueue(WGPUQueue) {
-    return nullptr;
+WGPU_EXPORT void* wgpuQueueGetNativeMetalCommandQueue(WGPUQueue queue) {
+    return QueueMetalCommandQueue(queue);
 }
 
-WGPU_EXPORT void* wgpuTextureGetNativeMetalTexture(WGPUTexture) {
-    return nullptr;
+WGPU_EXPORT void* wgpuTextureGetNativeMetalTexture(WGPUTexture texture) {
+    return TextureMetalTexture(texture);
 }
 
 WGPU_EXPORT void wgpuCodebrixRenderPassEncoderMultiDrawIndirect(WGPURenderPassEncoder encoder, WGPUBuffer buffer, uint64_t offset, uint32_t count) {

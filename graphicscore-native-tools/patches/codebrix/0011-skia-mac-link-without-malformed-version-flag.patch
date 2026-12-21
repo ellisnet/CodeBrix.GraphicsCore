@@ -1,0 +1,27 @@
+CodeBrix.GraphicsCore patch 0011 - Skia's macOS link without the malformed version flag
+
+Why: gn/skia/BUILD.gn adds "-Wl,macosx_version_min=$min_macos_version" to every macOS link when
+an Xcode sysroot is set. The flag has no leading dash and no comma, so clang passes the linker the
+bare word "macosx_version_min=11.0". Older Apple linkers evidently let it through; the linker of
+Xcode 27 (ld-27200) reads it as an input file and stops ("file cannot be open()ed ...
+path=macosx_version_min=11.0"), so libcodebrix_harfbuzz.dylib and libCodeBrixSkia.dylib could not
+be linked. The flag is dropped: the "-target arm64-apple-macos$min_macos_version" /
+"-target x86_64-apple-macos$min_macos_version" that the same block passes to every link already
+sets the minimum macOS (clang hands the linker -platform_version macos 11.0 <sdk>), and the macOS
+build's gate checks that both dylibs carry minimum macOS 11.0. macOS only (the line is inside
+`if (is_mac)`): the Linux and Windows builds compile and link exactly what they did before.
+
+Applied by codebrix/tools/prepare_source.py to the scratch copy of skia/ (never to skia/ itself).
+
+--- a/gn/skia/BUILD.gn
++++ b/gn/skia/BUILD.gn
+@@ -349,7 +349,8 @@
+       ldflags += [
+         "-isysroot",
+         xcode_sysroot,
+-        "-Wl,macosx_version_min=$min_macos_version",
++        # CodeBrix: no "-Wl,macosx_version_min=$min_macos_version" (patches/codebrix/0011): the
++        # linker reads it as an input file name; the -target below sets the minimum macOS.
+       ]
+     }
+ 

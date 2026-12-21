@@ -624,7 +624,8 @@ WebGpu.PollDevice for a structured result.
 THE CODEBRIX EXTRAS
 
     BackendType WebGpu.CodebrixDeviceGetBackend(Device device);
-        // Vulkan on Linux, D3D12 on Windows; Undefined for a null device
+        // Vulkan on Linux, D3D12 on Windows, Metal on macOS; Undefined for
+        // a null device
 
   Vulkan:
     Status CodebrixDeviceGetVulkanInfo(Device, CodebrixVulkanDeviceInfo*);
@@ -644,11 +645,19 @@ THE CODEBRIX EXTRAS
         // one); valid while it lives.
     Status CodebrixTextureGetD3d12Info(Texture, CodebrixD3d12TextureInfo*);
         // ID3D12Resource* (owned by the texture), DXGI_FORMAT, sample count
+  Metal (the macOS natives; elsewhere null, proc status
+  NotAvailableOnBackend):
+    void* DeviceGetNativeMetalDevice(Device);        // id<MTLDevice>
+    void* QueueGetNativeMetalCommandQueue(Queue);    // id<MTLCommandQueue> -
+        // the queue the engine submits to
+    void* TextureGetNativeMetalTexture(Texture);     // id<MTLTexture>; null
+        // once the texture is destroyed, and for a multi-planar texture
+        // Objective-C objects owned by the device / texture, borrowed (not
+        // retained; retain to keep one); valid while their owner lives.
   Always unsupported here (return a null handle / Status.Error; proc status
   Unsupported or NotAvailableOnBackend): CodebrixDeviceCreateTextureFrom
   VulkanImage / D3d12Resource / MetalTexture (a bare native image cannot be
-  wrapped), DeviceGetNativeMetalDevice, QueueGetNativeMetalCommandQueue,
-  TextureGetNativeMetalTexture (null), CodebrixSetMetalPreciseMath,
+  wrapped), CodebrixSetMetalPreciseMath,
   DeviceStartGraphicsDebuggerCapture (false) / Stop... (no effect).
 
   Synchronisation with another renderer on the same device:
@@ -1340,10 +1349,11 @@ WHAT THIS PACKAGE DOES NOT DO
   * Native libraries only for the seven platforms above (no Android, no
     32-bit, no musl): GetPlatformPackageId returns null for every other
     runtime identifier.
-  * The native-handle interop functions are Vulkan and Direct3D 12 only:
-    wgpuCodebrixDeviceGetVulkanInfo / TextureGetVulkanInfo work on Linux,
-    wgpuCodebrixDeviceGetD3d12Info / TextureGetD3d12Info on Windows; the
-    Metal handle getters (wgpuDeviceGetNativeMetalDevice, ...) report "not
+  * The native-handle interop functions each work on their own platform
+    only: wgpuCodebrixDeviceGetVulkanInfo / TextureGetVulkanInfo on Linux,
+    wgpuCodebrixDeviceGetD3d12Info / TextureGetD3d12Info on Windows,
+    wgpuDeviceGetNativeMetalDevice / QueueGetNativeMetalCommandQueue /
+    TextureGetNativeMetalTexture on macOS; elsewhere they report "not
     available".
   * No Vulkan or Metal Graphite contexts (CreateVulkan / CreateMetal return
     null) - only CreateDawn.

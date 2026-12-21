@@ -21,10 +21,9 @@ TestPaths.cs), not copied to the output.
 
 The W3C SVG 1.1 test suite that CodeBrix.SkiaSvg also carries is NOT here: its
 pixel-comparison suite runs on macOS only (its reference images were made with
-the macOS text rasterizer) and this repository has native libraries for Linux
-x64 only, and its resources/ folder holds fonts under other licences (GNU
-FreeFont, GPL-3.0-or-later). The thirteen W3C documents that tests running on
-Linux use are in Assets/W3C with their notice.
+the macOS text rasterizer) and its resources/ folder holds fonts under other
+licences (GNU FreeFont, GPL-3.0-or-later). The thirteen W3C documents that
+tests running on Linux use are in Assets/W3C with their notice.
 
 Regenerating: copy the folders above from the upstream repository at the
 pinned commit to the same paths. Do not reformat or edit anything here.

@@ -1,0 +1,131 @@
+PROVENANCE of the native libraries in this folder (written by graphicscore-native-tools/macos/build-osx-arm64.sh adopt)
+adopted: 2026-12-21 17:21:05 UTC
+
+CodeBrix.GraphicsCore natives - osx-arm64 - BUILD-INFO
+built      : 2026-12-21 17:19:17 UTC (14s)
+by         : graphicscore-native-tools/macos/build-osx-arm64.sh (native (Apple Silicon))
+host       : macOS 27.3 (arm64)
+network    : not used - every source is in the repository (no fetch step exists in this build)
+webgpu     : codebrix/webgpu layer compiled in
+
+toolchain:
+  Apple clang version 21.0.0 (clang-2100.5.3.3)
+  developer dir: /Volumes/VideoWork/Applications/Xcode.app/Contents/Developer
+  macOS SDK 27.3 (/Volumes/VideoWork/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.3.sdk)
+  cmake version 4.5.1
+  ninja 1.13.2
+  gn 2599 (dc390672c2b7) (sha256 of the gn binary: e7b2def54c279c6312986010b8ab45203f771674d080780b8b7713dcef7288b6)
+  Python 3.15.3
+  MACOSX_DEPLOYMENT_TARGET=11.0
+
+sources (vendor-pins.txt):
+  .                                                b2cfee470d3dd16c94fdc84e68184795aead852e
+  third_party/externals/dawn                       72aee74975dac127091ec430b3403af941b2d084
+  third_party/externals/abseil-cpp                 34ede0d51ae535e13886d04e7bbb557fe34acdd5
+  third_party/externals/jinja2                     fde3c16799bd5937e4f15aedc9037c89f96236b9
+  third_party/externals/markupsafe                 4256084ae14175d38a3ff7d739dca83ae49ccec6
+  third_party/externals/spirv-headers              6efe5ae6b7c6ad29da3f2cc3f164b9c3d72b78b1
+  third_party/externals/spirv-tools                b570f00a782a7bf4006964e8284dd8c10c4c549b
+  third_party/externals/vulkan-headers             88487f687f3100ebe1d3559a8a34d971ee85b977
+  third_party/externals/vulkan-utility-libraries   5a873d3b75d38ef6a0833589ce3603d63f3f6a9c
+  third_party/externals/webgpu-headers             706853a9da45b8e89b7ea005aa267294d115f8ce
+  third_party/externals/brotli                     db24a98aed38a16de78cc05ca15cdd8dc2a0d92d
+  third_party/externals/expat                      bbdb35e85b68284cb20ad8876c56e9b80175babb
+  third_party/externals/freetype                   0a0221a1347e2f1e07c395263540026e9a0aa7c7
+  third_party/externals/harfbuzz                   35f656a1a2bab548ea7f54a6dd3fba2b09680d14
+  third_party/externals/libjpeg-turbo              9217719d3a58633923b096af4c1d50d304768a64
+  third_party/externals/libpng                     cd952f49f95bb27154ae77dbb103032d95f6e580
+  third_party/externals/libwebp                    4fa21912338357f89e4fd51cf2368325b59e9bd9
+  third_party/externals/wuffs                      e3f919ccfe3ef542cfc983a82146070258fb57f8
+  third_party/externals/zlib                       4133c30a16e0ab6865decda289e837cabc1cd5f6
+patches/skia:
+  0001-M159-graphite-Keep-scratch-textures-until-last-read.patch
+  0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-.patch
+  0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k.patch
+patches/codebrix:
+  0001-dawn-build-from-vendored-trees-only.patch
+  0002-c-api-without-ganesh-gr-context.patch
+  0003-skresources-without-experimental-ffmpeg.patch
+  0004-spirv-tools-vul-without-trimmed-folders.patch
+  0005-c-api-without-ganesh.patch
+  0006-core-depends-on-dawn-for-c-api.patch
+  0007-dawn-cmake-cpu-name-for-riscv64.patch
+  0010-dawn-build-for-macos-and-windows.patch
+  0011-skia-mac-link-without-malformed-version-flag.patch
+codebrix/webgpu/dawn-patches:
+  0001-codebrix-vk-texture-info.patch
+  0002-codebrix-log-sink.patch
+  0003-codebrix-d3d12-texture-info.patch
+  0004-codebrix-metal-native-handles.patch
+
+gn args:
+  target_os="mac" target_cpu="arm64" is_official_build=true is_debug=false
+  cc="clang" cxx="clang++"
+  skia_enable_ganesh=false skia_enable_graphite=true skia_use_dawn=true
+  skia_use_vulkan=false skia_use_gl=false skia_use_metal=false
+  dawn_enable_vulkan=false dawn_enable_opengles=false dawn_enable_d3d11=false dawn_enable_d3d12=false dawn_enable_metal=true
+  skia_use_icu=false skia_use_harfbuzz=false skia_use_partition_alloc=false
+  skia_use_system_expat=false skia_use_system_libjpeg_turbo=false
+  skia_use_system_libpng=false skia_use_system_libwebp=false skia_use_system_zlib=false
+  skia_enable_skottie=true skia_use_fontconfig=false skia_use_freetype=false skia_use_fonthost_mac=true
+  skia_use_dng_sdk=false skia_use_piex=false skia_enable_tools=false
+  extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "-DHAVE_ARC4RANDOM_BUF", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "-include", "/Volumes/VideoWork/GitHome/CodeBrix.GraphicsCore/graphicscore-native-tools/build-scratch/gen-macos/codebrix_c_api_rename.h" ] extra_ldflags=[]
+  codebrix_gen_dir="/Volumes/VideoWork/GitHome/CodeBrix.GraphicsCore/graphicscore-native-tools/build-scratch/gen-macos" codebrix_with_webgpu_layer=true codebrix_nm="/Volumes/VideoWork/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/nm"
+  codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn)"
+
+libCodeBrixSkia.dylib: 13000736 bytes (stripped + ad-hoc signed), sha256 38767c6d32d2191948d4bd3b5363e9de2c9d90b2b0a350339bf83dfb4559af1b
+  unstripped: 18495064 bytes, sha256 3e39c7394395831a17112f4cb24b95d429f5333d203d5469d546bb1bbbd11514
+  LC_UUID: 9EBFBF0D-2D76-39ED-A971-3870BCB03B8D
+libcodebrix_harfbuzz.dylib: 2880096 bytes (stripped + ad-hoc signed), sha256 922662e4f571cba0c1b187045fa38a0e1bcd5aece76999224546b113324296c2
+  unstripped: 3599688 bytes, sha256 4a618d4687b3447c615f488a03650668f7374a581e8208ef654de6876d684ed6
+  LC_UUID: 00D2AD5F-72E1-3538-91D3-C0B32CDE41A8
+  libCodeBrixSkia.dylib dependencies: /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation /System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface /System/Library/Frameworks/IOKit.framework/Versions/A/IOKit /System/Library/Frameworks/Metal.framework/Versions/A/Metal /System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore /System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit /System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices /System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL /usr/lib/libSystem.B.dylib /usr/lib/libc++.1.dylib /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation /System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics /System/Library/Frameworks/CoreText.framework/Versions/A/CoreText /usr/lib/libobjc.A.dylib 
+  libcodebrix_harfbuzz.dylib dependencies: /usr/lib/libc++.1.dylib /usr/lib/libSystem.B.dylib 
+  exports: libCodeBrixSkia.dylib 956 codebrix_* + 313 wgpu*; libcodebrix_harfbuzz.dylib 577 codebrix_hb_*
+  unguarded-availability warnings (Dawn, macOS 11.0): 1
+
+gates:
+  [ok] libCodeBrixSkia.dylib: thin Mach-O arm64
+  [ok] libcodebrix_harfbuzz.dylib: thin Mach-O arm64
+  [ok] libCodeBrixSkia.dylib codebrix_* exports == expected (956 = every SK_C_API/SK_X_API function minus gr_*)
+  [ok] libCodeBrixSkia.dylib wgpu* exports == codebrix/webgpu/expected-exports.txt (313)
+  [ok] libCodeBrixSkia.dylib exports nothing but codebrix_* and wgpu*
+  [ok] libCodeBrixSkia.dylib contains no Ganesh gr_* C API function
+  [ok] libcodebrix_harfbuzz.dylib exports == expected (577 codebrix_hb_*, every public hb_* function)
+  [ok] libcodebrix_harfbuzz.dylib exports nothing but codebrix_hb_*
+  [ok] every one of the C#'s 395 codebrix_hb_* imports is exported by libcodebrix_harfbuzz.dylib
+  [ok] every one of the C#'s 939 codebrix_* + 241 wgpu* imports is exported by libCodeBrixSkia.dylib
+  [ok] libCodeBrixSkia.dylib dependencies are macOS's own: /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation /System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface /System/Library/Frameworks/IOKit.framework/Versions/A/IOKit /System/Library/Frameworks/Metal.framework/Versions/A/Metal /System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore /System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit /System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices /System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL /usr/lib/libSystem.B.dylib /usr/lib/libc++.1.dylib /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation /System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics /System/Library/Frameworks/CoreText.framework/Versions/A/CoreText /usr/lib/libobjc.A.dylib 
+  [ok] libCodeBrixSkia.dylib install name @rpath/libCodeBrixSkia.dylib
+  [ok] libCodeBrixSkia.dylib has no LC_RPATH
+  [ok] libCodeBrixSkia.dylib minimum macOS 11.0
+  [ok] libCodeBrixSkia.dylib code signature valid (ad-hoc)
+  [ok] libcodebrix_harfbuzz.dylib dependencies are macOS's own: /usr/lib/libc++.1.dylib /usr/lib/libSystem.B.dylib 
+  [ok] libcodebrix_harfbuzz.dylib install name @rpath/libcodebrix_harfbuzz.dylib
+  [ok] libcodebrix_harfbuzz.dylib has no LC_RPATH
+  [ok] libcodebrix_harfbuzz.dylib minimum macOS 11.0
+  [ok] libcodebrix_harfbuzz.dylib code signature valid (ad-hoc)
+  [ok] every object of Dawn's archive (libdawn_combined.a) is built for macOS 11.0
+  [ok] Dawn configured Metal-only for macOS 11.0 arm64, SPIR-V reader on, no dependency fetching (cmake_dawn/CMakeCache.txt)
+  [ok] native-module headers (webgpu.h, wgpu.h, codebrix_wgpu.h, codebrix_wgpu_procs.h) compile as C11 and C++17
+  [ok] Dawn's generated dawn/webgpu.h == the committed codebrix/webgpu/include-dawn/dawn/webgpu.h
+  [ok] Dawn's generated dawn/dawn_version.h == the committed codebrix/webgpu/include-dawn/dawn/dawn_version.h
+    --- coexistence: SkiaSharp natives loaded first (RTLD_GLOBAL), then ours ---
+      loaded /Users/jeremy/.nuget/packages/skiasharp.nativeassets.macos/4.159.0/runtimes/osx/native/libSkiaSharp.dylib
+      loaded /Users/jeremy/.nuget/packages/harfbuzzsharp.nativeassets.macos/15.0.0.100/runtimes/osx/native/libHarfBuzzSharp.dylib
+      loaded /Volumes/VideoWork/GitHome/CodeBrix.GraphicsCore/graphicscore-native-tools/build-scratch/output/osx-arm64/libCodeBrixSkia.dylib
+      loaded /Volumes/VideoWork/GitHome/CodeBrix.GraphicsCore/graphicscore-native-tools/build-scratch/output/osx-arm64/libcodebrix_harfbuzz.dylib
+      [ok] sk_surface_new_raster (milestone 159)
+      [ok] sk_canvas_clear + sk_surface_read_pixels -> 0xff336699 (want 0xff336699)
+      [ok] codebrix_sk_surface_new_raster (milestone 159)
+      [ok] codebrix_sk_canvas_clear + codebrix_sk_surface_read_pixels -> 0xff996633 (want 0xff996633)
+      [ok] sk_surface_new_raster (milestone 159)
+      [ok] sk_canvas_clear + sk_surface_read_pixels -> 0xff123456 (want 0xff123456)
+      [ok] hb_version_string 15.0.0, buffer length 7
+      [ok] codebrix_hb_version_string 15.0.0, buffer length 7
+      [ok] wgpuCreateInstance (Dawn) in libCodeBrixSkia
+      [ok] libCodeBrixSkia exports no unprefixed sk_canvas_clear
+      [ok] libcodebrix_harfbuzz exports no unprefixed hb_buffer_create
+    --- coexistence: passed ---
+  [ok] coexistence with SkiaSharp 4.159.0 / HarfBuzzSharp 15.0.0.100 natives in one process (arm64)
+  [info] Dawn compile warnings about an API newer than macOS 11.0 used without an availability check (-Wunguarded-availability-new): 1 lines in the ninja log

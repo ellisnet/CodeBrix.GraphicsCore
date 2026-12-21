@@ -27,6 +27,7 @@ typedef struct {
     int     alphaType;
 } imageinfo_t;
 
+#define BGRA_8888_SK_COLORTYPE 6
 #define PREMUL_SK_ALPHATYPE 2
 
 static int failures = 0;
@@ -74,8 +75,10 @@ static void skia_round_trip(void* lib, const char* prefix, uint32_t color) {
     if (!surface) return;
     clear(get_canvas(surface), color);
     uint32_t px[16] = { 0 };
-    int ok = read_pixels(surface, &info, px, 16, 0, 0);
-    /* colour 0xAARRGGBB; the default 8888 type on Linux is BGRA, i.e. the same uint32 value */
+    /* read back as BGRA, whose uint32 value is the colour's 0xAARRGGBB on a little-endian CPU; the
+       default 8888 type is BGRA on Linux and Windows but RGBA on macOS (both SkiaSharp's and ours) */
+    imageinfo_t bgra = { NULL, 4, 4, BGRA_8888_SK_COLORTYPE, PREMUL_SK_ALPHATYPE };
+    int ok = read_pixels(surface, &bgra, px, 16, 0, 0);
     snprintf(what, sizeof what, "%ssk_canvas_clear + %ssk_surface_read_pixels -> 0x%08x (want 0x%08x)", prefix, prefix, px[5], color);
     check(ok && px[5] == color, what);
     unref(surface);
