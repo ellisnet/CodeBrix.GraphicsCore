@@ -45,6 +45,23 @@ revendor.sh and therefore part of the vendored tree.)
       depends on //third_party/dawn when skia_use_dawn is set, so Dawn's generated
       webgpu/webgpu_cpp.h is on its include path and built first.
 
+  0007-dawn-cmake-cpu-name-for-riscv64.patch
+      third_party/dawn/cmake_utils.py. The Linux table that maps GN's target_cpu to CMake's
+      processor name had no riscv64 entry (build_dawn.py stopped with KeyError: 'riscv64');
+      adds "riscv64". Nothing changes for the other architectures.
+
 The WebGPU layer may carry its own Dawn patches in codebrix/webgpu/dawn-patches/ (diff paths
 relative to third_party/externals/dawn); the build applies them after these when the layer is
 built. They are documented there.
+
+  0010-dawn-build-for-macos-and-windows.patch
+      third_party/dawn/build_dawn.py, cmake_utils.py, BUILD.gn - macOS and Windows only (every
+      change sits in a macOS-only or Windows-only branch; Linux runs the code it ran before).
+      macOS: Dawn built for MACOSX_DEPLOYMENT_TARGET (11.0) instead of Dawn's CMake default 12.0,
+      Tint's SPIR-V reader on (wgpuDeviceCreateShaderModuleSpirV, as on Linux), hidden visibility
+      and per-function sections (as on Linux), and only -Wunguarded-availability-new kept of the
+      warnings (counted into BUILD-INFO.txt). Windows: SPIR-V reader on; clang-cl given
+      --target=arm64-pc-windows-msvc for win-arm64 (cross-compiled on x64); rc.exe / mt.exe from
+      the HOST's SDK folder (the arm64 ones cannot run on x64); spaces escaped in Dawn's depfile;
+      no /WHOLEARCHIVE:dawn_combined.lib (it would force Dawn's own wgpu* entry points in beside
+      the WebGPU layer's - duplicate symbols). Applies after 0001, whose text it extends.

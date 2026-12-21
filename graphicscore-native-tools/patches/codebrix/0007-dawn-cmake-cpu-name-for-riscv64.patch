@@ -1,0 +1,21 @@
+CodeBrix.GraphicsCore patch 0007 - Dawn's CMake build for linux-riscv64
+
+Why: Skia's third_party/dawn/cmake_utils.py maps GN's target_cpu to CMake's processor name with a
+table per operating system; the Linux table knows arm, arm64, x64 and x86 only, so
+build_dawn.py stops with KeyError: 'riscv64' before Dawn is configured. This adds riscv64
+(CMake's CMAKE_SYSTEM_PROCESSOR name for 64-bit RISC-V is "riscv64"). Nothing changes for the
+other architectures.
+
+Applied by linux/container-build.sh to the scratch copy of skia/ (never to skia/ itself).
+
+--- a/third_party/dawn/cmake_utils.py
++++ b/third_party/dawn/cmake_utils.py
+@@ -224,6 +224,8 @@
+       "arm64": "aarch64",
+       "x64": "x86_64",
+       "x86": "i686",
++      # CodeBrix: 64-bit RISC-V (linux-riscv64), CMake's processor name for it.
++      "riscv64": "riscv64",
+     }
+     return "Linux", target_cpu_map[cpu]
+ 

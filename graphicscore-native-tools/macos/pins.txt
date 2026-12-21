@@ -1,0 +1,36 @@
+# ==============================================================================================
+# macos/pins.txt - the macOS-only pins of the CodeBrix.GraphicsCore native build
+# ==============================================================================================
+#
+# Sourced by build-common.sh (KEY=VALUE, bash syntax). The pins every platform shares - the gn
+# revision (GN_GIT_REVISION), the SkiaSharp versions the coexistence gate loads
+# (COEXIST_SKIASHARP_VERSION, COEXIST_HARFBUZZSHARP_VERSION) and the licence file names - are read
+# from ../linux/pins.env, which build-common.sh sources first. The SOURCE pins are
+# ../vendor-pins.txt (the vendored tree in ../skia/).
+# ==============================================================================================
+
+# --- floor ---------------------------------------------------------------------------------------
+# Minimum macOS for BOTH RIDs (as CodeBrix.WebGpu): MACOSX_DEPLOYMENT_TARGET for Dawn's CMake build
+# (patches/codebrix/0010), Skia's own min_macos_version (mono/skia's BUILDCONFIG default, the same
+# value); checked in the gate on both libraries and on every object of Dawn's archive.
+MACOS_DEPLOYMENT_TARGET=11.0
+
+# --- gn ------------------------------------------------------------------------------------------
+# The gn revision ../linux/pins.env pins (GN_GIT_REVISION), for this Mac's architecture, from Chrome
+# Infrastructure Package Deployment (CIPD) - what mono/skia's bin/fetch-gn downloads. The build
+# never downloads it: build-common.sh prints these steps when gn is missing. The sha256 values are
+# CIPD's own instance digests of the two zips (the package file /dl/ serves), read from CIPD's
+# ResolveVersion metadata API on 2026-12-20 - no binary was downloaded to obtain them. The same API
+# gives linux/pins.env's GN_ZIP_SHA256 for linux-amd64, which is how the method was checked.
+GN_CIPD_URL_MAC_ARM64=https://chrome-infra-packages.appspot.com/dl/gn/gn/mac-arm64/+/git_revision:dc390672c2b73f5bd3f72fff33a00bb12f88c1d6
+GN_ZIP_SHA256_MAC_ARM64=63712cd01b91b10c76e9fe46499f2598c630eacad28ad89f3bd6ef31e84591a0
+GN_CIPD_URL_MAC_AMD64=https://chrome-infra-packages.appspot.com/dl/gn/gn/mac-amd64/+/git_revision:dc390672c2b73f5bd3f72fff33a00bb12f88c1d6
+GN_ZIP_SHA256_MAC_AMD64=1e741dab2070aa28e21ab1cd4b4ff33b634b2a3b48850f2f43f7ddbd2d359827
+
+# --- tool floors (checked; newer is fine - BUILD-INFO.txt records what was used) ------------------
+CMAKE_VERSION_MIN=3.22
+PYTHON_VERSION_MIN=3.9
+
+# --- outputs ---------------------------------------------------------------------------------------
+SKIA_DYLIB_NAME=libCodeBrixSkia.dylib
+HB_DYLIB_NAME=libcodebrix_harfbuzz.dylib

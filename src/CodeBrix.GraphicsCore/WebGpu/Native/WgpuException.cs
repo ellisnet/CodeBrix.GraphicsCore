@@ -4,11 +4,13 @@ namespace CodeBrix.GraphicsCore.WebGpu.Native;
 
 /// <summary>
 /// The native CodeBrixSkia library could not be loaded, reports a contract version this binding was not
-/// generated for, or disagrees with the binding about a struct layout.
+/// generated for, or disagrees with the binding about a struct layout - or the hand-written helpers
+/// (<see cref="WebGpuDevice" />, <see cref="WebGpuAdapters" />) found no adapter or device for the requested
+/// <see cref="WebGpuRenderPath" />.
 /// </summary>
 /// <remarks>
-/// WebGPU errors themselves (validation errors, device loss, failed requests) are not exceptions: they
-/// arrive through the callbacks and status values of the API, exactly as in C.
+/// WebGPU errors themselves (validation errors, device loss, failed requests made through the binding) are not
+/// exceptions: they arrive through the callbacks and status values of the API, exactly as in C.
 /// </remarks>
 public sealed class WgpuException : Exception
 {

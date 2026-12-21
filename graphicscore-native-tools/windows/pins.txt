@@ -1,0 +1,56 @@
+# ==============================================================================================
+# windows/pins.txt - the Windows-only pins of the CodeBrix.GraphicsCore native build
+# ==============================================================================================
+#
+# Read by build-common.ps1 (KEY=VALUE; '#' lines are comments). The pins every platform shares -
+# the gn revision (GN_GIT_REVISION), the SkiaSharp versions the coexistence gate loads
+# (COEXIST_SKIASHARP_VERSION, COEXIST_HARFBUZZSHARP_VERSION) and the licence file names - are read
+# from ..\linux\pins.env. The SOURCE pins are ..\vendor-pins.txt (the vendored tree in ..\skia\).
+# ==============================================================================================
+
+# --- THE COMPILER ------------------------------------------------------------------------------
+# clang-cl = LLVM's clang-cl + lld-link (with the Visual Studio Build Tools' headers/libraries and
+# the Windows SDK) for Skia, Dawn and HarfBuzz - SkiaSharp's own Windows choice.
+# msvc     = Visual Studio's cl.exe + link.exe + lib.exe instead. LLVM stays a prerequisite either way
+#            (llvm-nm lists the HarfBuzz archive). NOTE: codebrix/webgpu/src (the WebGPU layer) and
+#            codebrix/webgpu/dawn-patches use GCC/clang __attribute__((weak / visibility)), which
+#            cl.exe does not accept - switching to msvc needs those spelled for MSVC first.
+WINDOWS_COMPILER=clang-cl
+
+# LLVM's install folder (clang-cl.exe, lld-link.exe, llvm-nm.exe); the LLVM_DIR environment
+# variable overrides it.
+LLVM_DIR_DEFAULT=C:\Program Files\LLVM
+
+# Short scratch root (the scratch copy of the Skia tree + gn/ninja/CMake build folders live here;
+# Dawn's CMake object paths are long and Windows tools stop at 260 characters). -BuildRoot overrides.
+BUILD_ROOT_DEFAULT=C:\cbgc
+
+# --- gn ----------------------------------------------------------------------------------------
+# The gn revision ..\linux\pins.env pins (GN_GIT_REVISION), Windows x64 build (runs on x64 and,
+# emulated, on ARM64 Windows), from Chrome Infrastructure Package Deployment (CIPD) - what
+# mono/skia's bin/fetch-gn downloads. The build never downloads it: build-common.ps1 prints these
+# steps when gn.exe is missing. The sha256 is CIPD's own instance digest of the zip (the package
+# file /dl/ serves), read from CIPD's ResolveVersion metadata API on 2026-12-20 - no binary was
+# downloaded to obtain it. The same API gives linux/pins.env's GN_ZIP_SHA256 for linux-amd64,
+# which is how the method was checked.
+GN_CIPD_URL_WINDOWS_AMD64=https://chrome-infra-packages.appspot.com/dl/gn/gn/windows-amd64/+/git_revision:dc390672c2b73f5bd3f72fff33a00bb12f88c1d6
+GN_ZIP_SHA256_WINDOWS_AMD64=a3d2113c2f56f3011e00e86a77f017318f2a7e341cafd98baac70b10eb2b3a44
+
+# --- tool floors (checked; newer is fine - BUILD-INFO.txt records what was used) ------------------
+CMAKE_VERSION_MIN=3.22
+PYTHON_VERSION_MIN=3.9
+# Skia's DirectWrite font manager needs IDWriteFontSet4 (gn/BUILDCONFIG.gn min_win_sdk_version).
+WINDOWS_SDK_VERSION_MIN=10.0.22621.0
+
+# --- outputs -------------------------------------------------------------------------------------
+SKIA_DLL_NAME=CodeBrixSkia.dll
+HB_DLL_NAME=codebrix_harfbuzz.dll
+
+# --- gates ---------------------------------------------------------------------------------------
+# DLLs a library may import (case-insensitive). Besides these, Windows API sets (api-ms-win-*,
+# ext-ms-*) are allowed - Dawn links onecore.lib, whose imports name API sets - EXCEPT api-ms-win-crt-*: that, vcruntime*, msvcp*, msvcr* or ucrtbase
+# means the C runtime is not static - always a failure; dxcompiler / dxil are always a failure
+# (FXC, d3dcompiler_47.dll, is the shader compiler; Dawn loads it - and d3d12.dll, dxgi.dll - at run
+# time from System32). Anything else fails the gate: look at it, and if it is a Windows system DLL,
+# add it here deliberately.
+WINDOWS_ALLOWED_IMPORTS="kernel32.dll user32.dll gdi32.dll advapi32.dll ole32.dll oleaut32.dll shell32.dll shlwapi.dll fontsub.dll usp10.dll dwrite.dll windowscodecs.dll d3d12.dll dxgi.dll d3dcompiler_47.dll dxcore.dll dcomp.dll version.dll bcrypt.dll bcryptprimitives.dll ntdll.dll cfgmgr32.dll setupapi.dll synchronization.dll winmm.dll"

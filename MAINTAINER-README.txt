@@ -12,7 +12,8 @@ tested, how it is packaged, and the conventions the source follows.
 
 PURPOSE AND SCOPE
 =================
-This repository produces four NuGet packages:
+This repository produces ten NuGet packages: three libraries and seven
+platform packages.
 
     PackageId:  CodeBrix.GraphicsCore.ApacheLicenseForever
     Assembly:   CodeBrix.GraphicsCore
@@ -29,10 +30,29 @@ This repository produces four NuGet packages:
     Project:    src/CodeBrix.GraphicsCore.Svg/CodeBrix.GraphicsCore.Svg.csproj
     Consumer documentation: src/CodeBrix.GraphicsCore.Svg/AGENT-README.txt
 
-    PackageId:  CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
-    Assembly:   CodeBrix.GraphicsCore.LinuxX64
-    Project:    src/CodeBrix.GraphicsCore.LinuxX64/CodeBrix.GraphicsCore.LinuxX64.csproj
+    The platform packages - one per runtime identifier, each carrying that
+    platform's two native libraries:
+
+    PackageId:  CodeBrix.GraphicsCore.<Platform>.ApacheLicenseForever
+    Assembly:   CodeBrix.GraphicsCore.<Platform>
+    Project:    src/CodeBrix.GraphicsCore.<Platform>/CodeBrix.GraphicsCore.<Platform>.csproj
     Consumer documentation: AGENT-README.txt (repo root)
+
+        <Platform>      RID             native libraries
+        LinuxX64        linux-x64       libCodeBrixSkia.so, libcodebrix_harfbuzz.so
+        LinuxArm64      linux-arm64     libCodeBrixSkia.so, libcodebrix_harfbuzz.so
+        LinuxRiscv64    linux-riscv64   libCodeBrixSkia.so, libcodebrix_harfbuzz.so
+        MacOSArm64      osx-arm64       libCodeBrixSkia.dylib, libcodebrix_harfbuzz.dylib
+        MacOSX64        osx-x64         libCodeBrixSkia.dylib, libcodebrix_harfbuzz.dylib
+        WindowsX64      win-x64         CodeBrixSkia.dll, codebrix_harfbuzz.dll
+        WindowsArm64    win-arm64       CodeBrixSkia.dll, codebrix_harfbuzz.dll
+
+    The platform names are the family's (the same as the
+    CodeBrix.VideoProcessing.OpenCV5 platform packages). One Linux library
+    serves both X11 and Wayland (Dawn loads the windowing libraries at run
+    time). The projects are identical apart from the RID, the file names and
+    the <Platform>Runtime constants class; a new platform is a copy of one of
+    them plus an entry in GraphicsCoreNativeLibraries' platform-package map.
 
     License:    Apache-2.0 (LICENSE); every package declares the expression
                 "Apache-2.0 AND BSD-3-Clause" because the native libraries
@@ -68,16 +88,18 @@ REPOSITORY LAYOUT
     src/CodeBrix.GraphicsCore.Svg/          the SVG library (CodeBrix.SkiaSvg on
                                             this repository's Skia API), with its
                                             own README.md and AGENT-README.txt
-    src/CodeBrix.GraphicsCore.LinuxX64/     the Linux x64 platform package: the
-                                            adopted native libraries under
-                                            runtimes/linux-x64/native/ (+ their
+    src/CodeBrix.GraphicsCore.<Platform>/   the seven platform packages (LinuxX64,
+                                            LinuxArm64, LinuxRiscv64, MacOSArm64,
+                                            MacOSX64, WindowsX64, WindowsArm64):
+                                            the adopted native libraries under
+                                            runtimes/<rid>/native/ (+ their
                                             licence files, .provenance.txt and
                                             a README.txt that is never packed)
-                                            and the LinuxX64Runtime constants
+                                            and the <Platform>Runtime constants
     tests/CodeBrix.GraphicsCore.Tests/      tests of the main library (Skia/,
                                             HarfBuzz/, Skottie/, WebGpu/,
                                             Content/ test assets) and of the
-                                            LinuxX64 package
+                                            seven platform packages' constants
     tests/CodeBrix.GraphicsCore.Graphics3D.Tests/
                                             tests of the Graphics3D library
                                             (Assets/ test assets)
@@ -87,8 +109,15 @@ REPOSITORY LAYOUT
                                             read in place; a nested
                                             .gitattributes keeps them byte for
                                             byte)
-    samples/GraphicsCoreDemo/               the sample application
-                                            (EXTRAS-README.txt)
+    samples/HelloWorld/                     the two sample applications
+    samples/GraphicsCoreDemo/               (EXTRAS-README.txt, and README.md in
+                                            each): each is a <Name>.Core library
+                                            holding the whole program plus three
+                                            one-line heads - <Name>.Linux,
+                                            <Name>.Windows, <Name>.MacOS - that
+                                            pick the SDL video driver / window
+                                            kind and reference that operating
+                                            system's platform projects
     graphicscore-native-tools/              everything that builds the native
                                             libraries (NATIVE LIBRARIES below,
                                             and its README.txt)
@@ -104,7 +133,8 @@ REPOSITORY LAYOUT
                                    nuget.config, README-INDEX.txt, README.md
                                    and THIRD-PARTY-NOTICES.txt; its Tests
                                    folder holds the three test projects; its
-                                   Samples folder holds GraphicsCoreDemo.
+                                   Samples folder holds the eight sample
+                                   projects (two Cores, six heads).
       global.json                  selects the Microsoft.Testing.Platform test
                                    runner; pins no SDK.
       nuget.config                 nuget.org only.
@@ -128,12 +158,13 @@ fixed by writing the doc comment - never with NoWarn.
 
 The native libraries are NOT built by dotnet; graphicscore-native-tools/
 builds them and they are adopted into
-src/CodeBrix.GraphicsCore.LinuxX64/runtimes/linux-x64/native/ and committed.
-The LinuxX64 project packs and copies them only when present, so the solution
-also builds without them (it prints a plain message, never a warning).
-Projects in this repository that reference the LinuxX64 project (the test
-projects, the sample) get the natives in their output under
-runtimes/linux-x64/native/, which the assembly's import resolver probes.
+src/CodeBrix.GraphicsCore.<Platform>/runtimes/<rid>/native/ and committed.
+Each platform project packs and copies them only when present, so the
+solution also builds without them (it prints a plain message, never a
+warning). Projects in this repository that reference a platform project (the
+test projects, the samples' heads) get its natives in their output under
+runtimes/<rid>/native/, which the assembly's import resolver probes for the
+machine's own RID.
 
 
 NATIVE LIBRARIES
@@ -142,17 +173,24 @@ Start with graphicscore-native-tools/README.txt (what is built, layout, how
 the build works, updating) and graphicscore-native-tools/linux/README.txt
 (the container, options, outputs, gates). In short:
 
-  Build (from the repo root; podman or docker; nothing installed on the host):
-      graphicscore-native-tools/linux/build.sh
-      graphicscore-native-tools/linux/build.sh adopt
-  The first command builds the image if needed (the ONLY networked step:
-  manylinux_2_28 base pinned by digest, clang/lld/llvm and headers from dnf,
-  cmake/ninja from the image's pip at pinned versions, gn from CIPD with a
-  pinned sha256 - all in linux/pins.env), then runs the build with the
-  network off in build-scratch/ (git-ignored, kept between runs so ninja
-  rebuilds incrementally) and runs every gate. "adopt" copies the gated
-  result, the composed licence files and .provenance.txt into the LinuxX64
-  project; it refuses a build with a failed gate.
+  Linux (from the repo root; podman or docker; nothing installed on the host;
+  arm64 and riscv64 run under qemu-user emulation on an x86_64 host):
+      graphicscore-native-tools/linux/build.sh x64       (or arm64, riscv64, all)
+      graphicscore-native-tools/linux/build.sh adopt x64 (or arm64, riscv64, all)
+  The first command builds the architecture's image if needed (the ONLY
+  networked step: manylinux base pinned by digest - manylinux_2_28 for x64
+  and arm64, manylinux_2_39 for riscv64 - clang/lld/llvm and headers from
+  dnf, cmake/ninja from the image's pip at pinned versions, gn from CIPD with
+  a pinned sha256 per architecture - all in linux/pins.env), then runs the
+  build with the network off in build-scratch/ (git-ignored, kept between
+  runs so ninja rebuilds incrementally; one out/<rid>/ folder per
+  architecture) and runs every gate. "adopt" copies the gated result, the
+  composed licence files and .provenance.txt into the architecture's
+  platform project; it refuses a build with a failed gate.
+
+  macOS and Windows: built on those machines with the scripts in
+  graphicscore-native-tools/macos/ and graphicscore-native-tools/windows/
+  (their README.txt files: prerequisites, commands, gates, adopt).
 
   Vendored sources: graphicscore-native-tools/skia/ is made by revendor.sh
   from vendor-pins.txt (mono/skia + Dawn + every dependency under
@@ -199,9 +237,9 @@ the build works, updating) and graphicscore-native-tools/linux/README.txt
   and BUILD-PROVENANCE.txt). Rebuilding the image later may bring a newer
   clang and different - still deterministic - bytes.
 
-  Only linux-x64 exists. Another runtime identifier needs its own container
-  or toolchain, a platform project like src/CodeBrix.GraphicsCore.LinuxX64,
-  and an entry in GraphicsCoreNativeLibraries' platform-package map.
+  Another runtime identifier needs its own container or toolchain, a
+  platform project like src/CodeBrix.GraphicsCore.LinuxX64, and an entry in
+  GraphicsCoreNativeLibraries' platform-package map.
 
 THE C API RENAME (codebrix_ prefix)
   Every function declared SK_C_API in include/c/*.h or SK_X_API in
@@ -320,12 +358,32 @@ run summary:" block.
 Test dependencies: xunit.v3, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk
 and SilverAssertions.ApacheLicenseForever. No coverage collector is referenced.
 Every test project references the LinuxX64 project, so the committed native
-libraries are copied into the test output. The Svg tests also reference
+libraries are copied into the test output (the main test project references
+all seven platform projects; each copies its natives under
+runtimes/<rid>/native/, and the resolver picks the machine's own). The Svg tests also reference
 CodeBrix.Imaging.ApacheLicenseForever (reading and comparing rendered PNGs;
 the Svg library itself does not use it).
 
 GPU tests need a Vulkan driver (the development laptop's Intel GPU is
 enough); the WebGPU and Graphics3D suites create real devices.
+
+Render-path tests (WebGpuRenderPath: GpuAuto / GpuNoFallback / Cpu):
+RestrictedDriverScenarios.cs in CodeBrix.GraphicsCore.Tests and
+CodeBrix.GraphicsCore.Graphics3D.Tests run each scenario in a child process -
+the test assembly again, through `dotnet exec` and xUnit's -method filter -
+with VK_DRIVER_FILES / VK_ICD_FILENAMES limited to Mesa's lavapipe manifest
+(/usr/share/vulkan/icd.d/lvp_icd.json) or to a file that does not exist. The
+Vulkan loader reads those variables when a process creates its Vulkan
+instance, so they cannot be set in-process. Linux only; the lavapipe
+scenarios skip unless mesa-vulkan-drivers is installed. The in-process
+render-path tests skip when the machine lacks a hardware or a software
+adapter.
+
+Dawn and the software adapter: Dawn's forceFallbackAdapter finds only
+SwiftShader on Vulkan (not built here) and nothing on D3D12, so
+WebGpuAdapters picks the software adapter (lavapipe, WARP) by
+AdapterType == CPU from the adapter list; WARP needs dawn_enable_d3d12 in the
+Windows native build. Dawn's Null backend is never chosen.
 
 TEST POLICY - natives and skips:
   * The natives are committed, so tests that need them FAIL when they are
@@ -367,23 +425,23 @@ ported; restoring them means adding an asset with a known licence first.
 
 PACKAGE-TO-PACKAGE REFERENCES
 =============================
-Graphics3D, Svg and LinuxX64 reference the main project by ProjectReference while
-nothing from this repository is published. At pack time a ProjectReference
+Graphics3D, Svg and the seven platform projects reference the main project by
+ProjectReference while nothing from this repository is published. At pack time a ProjectReference
 becomes a package dependency on the version the referenced project computed
 in the same run. Before the first publish: publish
 CodeBrix.GraphicsCore.ApacheLicenseForever first, then switch those
 ProjectReferences to PackageReferences pinned to the published version.
 
 Graphics3D pins CodeBrix.Imaging.ApacheLicenseForever and
-CodeBrix.Graphics3D.Gltf2.MitLicenseForever; the sample pins the same
-versions, and the Svg tests the same CodeBrix.Imaging. Bump them together.
+CodeBrix.Graphics3D.Gltf2.MitLicenseForever; the demo sample
+(samples/GraphicsCoreDemo/GraphicsCoreDemo.Core) pins the same versions, and the Svg tests the same CodeBrix.Imaging. Bump them together.
 Svg pins CodeBrix.SvgParse.MsplLicenseForever (its only dependency besides
 the main package). The animation code uses SvgParse internals
 (SvgElementAddress), granted to the assembly name CodeBrix.GraphicsCore.Svg
 by InternalsVisibleTo in CodeBrix.SvgParse (published from 1.0.353.1380).
 
 CodeBrix.Sdl3.ZlibLicenseForever is pinned in src/CodeBrix.GraphicsCore and
-in samples/GraphicsCoreDemo; bump the two together.
+in samples/GraphicsCoreDemo/GraphicsCoreDemo.Core; bump the two together.
 
 
 PACKAGING AND PUBLISHING
@@ -395,11 +453,13 @@ src/<project>/bin/<Configuration>/.
 
 Each package contains its assembly and XML docs, icon-codebrix-128.png,
 README.md, AGENT-README.txt and THIRD-PARTY-NOTICES.txt (the main and
-LinuxX64 packages share the root README.md / AGENT-README.txt; Graphics3D
-and Svg pack their own). The LinuxX64 package also contains
-runtimes/linux-x64/native/ with the native libraries and the licence text
+platform packages share the root README.md / AGENT-README.txt; Graphics3D
+and Svg pack their own). Each platform package also contains
+runtimes/<rid>/native/ with the native libraries and the licence text
 beside each (LICENSE-CodeBrixSkia.txt, LICENSE-CodeBrixHarfBuzz.txt) - unzip
-the package after any change to its pack lines. Graphics3D's
+the package after any change to its pack lines. The macOS and Windows
+natives are built on those machines and committed there (adopt), so all ten
+packages are packed together from one machine. Graphics3D's
 PackageContentTests check its package. The main package also carries the
 native-module headers under include/ (webgpu/webgpu.h from the vendored
 Dawn tree; dawn/webgpu.h and dawn/dawn_version.h - Dawn's generated headers
@@ -505,11 +565,13 @@ NOTES
   an application can load them beside the SkiaSharp and HarfBuzzSharp native
   libraries without conflict. Coexisting with another library that exports
   wgpu* (CodeBrix.WebGpu's libcodebrix_wgpu) is not a goal.
-- Not built (decisions open for Jeremy): RAW/DNG decoding (dng_sdk + piex
-  are not vendored) and -mretpoline (SkiaSharp's Linux build uses it).
-- The sample is the end-to-end check of Graphite and Graphics3D on one
-  device and of the X11 / Wayland window path; run it headless (--headless
-  <folder> --scene all) after native or layer changes and look at the PNGs.
+- Not built: RAW/DNG decoding (dng_sdk + piex are not vendored). SkiaSharp
+  itself dropped RAW/DNG decoding, so this is no gap in SkiaSharp parity.
+- The demo sample is the end-to-end check of Graphite and Graphics3D on one
+  device and of the window paths (X11 / Wayland through
+  GraphicsCoreDemo.Linux, Win32 and Metal through the .Windows / .MacOS
+  heads); run it headless after native or layer changes and look at the PNGs:
+      dotnet run --project samples/GraphicsCoreDemo/GraphicsCoreDemo.Linux -- --headless <folder> --scene all
 
 
 ================================================================================

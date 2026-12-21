@@ -16,7 +16,7 @@ dotnet add package CodeBrix.GraphicsCore.Svg.ApacheLicenseForever
 dotnet add package CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
 ```
 
-The second line adds the native libraries for Linux x64 (one CodeBrix.GraphicsCore platform package per platform; the application adds it itself). Without it the project compiles, and the first drawing call fails at run time with an exception naming the package to add.
+The second line adds the native libraries for Linux x64 (one CodeBrix.GraphicsCore platform package per platform - LinuxX64, LinuxArm64, LinuxRiscv64, MacOSArm64, MacOSX64, WindowsX64, WindowsArm64; the application adds one for each platform it runs on). Without it the project compiles, and the first drawing call fails at run time with an exception naming the package to add.
 
 Note that the NuGet package ID and the namespace are different:
 
@@ -118,7 +118,7 @@ Additional sample code and usage examples are available in the `CodeBrix.Graphic
 https://github.com/ellisnet/CodeBrix.GraphicsCore/tree/main/tests/CodeBrix.GraphicsCore.Svg.Tests
 
 and the `svg` scene of the repository's sample application draws SVG documents through Graphite onto a 3D frame:
-https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/Scenes/SvgScene.cs
+https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/GraphicsCoreDemo.Core/Scenes/SvgScene.cs
 
 ## License
 

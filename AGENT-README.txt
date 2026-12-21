@@ -52,7 +52,16 @@ INSTALLATION
 and, for each platform the application runs on, its platform package (the
 application adds it itself; nothing pulls it in):
 
-    Linux x64:   dotnet add package CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
+    Linux x64:            dotnet add package CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
+    Linux arm64:          dotnet add package CodeBrix.GraphicsCore.LinuxArm64.ApacheLicenseForever
+    Linux riscv64:        dotnet add package CodeBrix.GraphicsCore.LinuxRiscv64.ApacheLicenseForever
+    macOS Apple Silicon:  dotnet add package CodeBrix.GraphicsCore.MacOSArm64.ApacheLicenseForever
+    macOS Intel:          dotnet add package CodeBrix.GraphicsCore.MacOSX64.ApacheLicenseForever
+    Windows x64:          dotnet add package CodeBrix.GraphicsCore.WindowsX64.ApacheLicenseForever
+    Windows arm64:        dotnet add package CodeBrix.GraphicsCore.WindowsArm64.ApacheLicenseForever
+
+An application that runs on several platforms adds every one of them. On
+Linux one package serves both X11 and Wayland.
 
   Package id:        CodeBrix.GraphicsCore.ApacheLicenseForever
   Assembly:          CodeBrix.GraphicsCore.dll
@@ -60,17 +69,32 @@ application adds it itself; nothing pulls it in):
   License:           Apache-2.0 AND BSD-3-Clause
   Dependencies:      CodeBrix.Sdl3.ZlibLicenseForever (added by NuGet)
 
-  Platform package:  CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
-                     runtimes/linux-x64/native/libCodeBrixSkia.so
-                     runtimes/linux-x64/native/libcodebrix_harfbuzz.so
+  Platform packages: CodeBrix.GraphicsCore.<Platform>.ApacheLicenseForever,
+                     each with runtimes/<rid>/native/:
+                       LinuxX64 / LinuxArm64 / LinuxRiscv64 (linux-x64 /
+                         linux-arm64 / linux-riscv64): libCodeBrixSkia.so,
+                         libcodebrix_harfbuzz.so
+                       MacOSArm64 / MacOSX64 (osx-arm64 / osx-x64):
+                         libCodeBrixSkia.dylib, libcodebrix_harfbuzz.dylib
+                       WindowsX64 / WindowsArm64 (win-x64 / win-arm64):
+                         CodeBrixSkia.dll, codebrix_harfbuzz.dll
                      (+ LICENSE-CodeBrixSkia.txt, LICENSE-CodeBrixHarfBuzz.txt)
-                     It depends on the main package.
+                     Each depends on the main package.
 
-Requirements at run time (Linux x64): any current glibc-based distribution
-(the natives are built against an old glibc baseline), libfontconfig
-(for system fonts), and for anything on the GPU a Vulkan loader and driver
-(libvulkan.so.1 is opened at run time; without it, adapter requests find
-nothing - CPU drawing still works). Windows need an X11 or Wayland session.
+Requirements at run time:
+  Linux    a glibc-based distribution with glibc 2.28 or later (x64, arm64)
+           or 2.39 or later (riscv64), libfontconfig (for system fonts), and
+           for anything on the GPU a Vulkan loader and driver (libvulkan.so.1
+           is opened at run time). Without a GPU driver, Mesa's lavapipe
+           (Debian: mesa-vulkan-drivers) is the software adapter. A window
+           needs an X11 or Wayland session.
+  macOS    macOS 11 or later; the GPU path is Metal (every Mac that runs a
+           supported macOS has a Metal GPU; there is no software adapter).
+  Windows  Direct3D 12 (every Windows 11 PC); shaders are compiled with
+           d3dcompiler_47.dll, which is part of Windows, and the C runtime
+           is linked in (no Visual C++ redistributable). WARP, part of
+           Windows, is the software adapter.
+CPU (raster) drawing needs no GPU at all on any platform.
 
 Code that uses the WebGPU binding (pointers everywhere) needs
 
@@ -90,7 +114,8 @@ KEY NAMESPACES / USINGS
     using CodeBrix.GraphicsCore.Skottie;           // Animation, AnimationBuilder
     using CodeBrix.GraphicsCore.WebGpu.Native;     // WebGpu, handles, structs
     using CodeBrix.GraphicsCore.WebGpu.Native.Interop;  // FastMemory
-    using CodeBrix.GraphicsCore.LinuxX64;          // LinuxX64Runtime (names)
+    using CodeBrix.GraphicsCore.LinuxX64;          // LinuxX64Runtime (names; one
+                                                   // <Platform>Runtime per package)
 
 NAME CLASHES
   * CodeBrix.GraphicsCore.HarfBuzz has types named Buffer, Font, Face and
@@ -140,9 +165,11 @@ CORE API REFERENCE
 NATIVE LIBRARIES: static class GraphicsCoreNativeLibraries
 -----------------------------------------------------------
     const string SkiaLibraryName      = "CodeBrixSkia"
-        the renderer + WebGPU native library (libCodeBrixSkia.so on Linux)
+        the renderer + WebGPU native library (libCodeBrixSkia.so on Linux,
+        libCodeBrixSkia.dylib on macOS, CodeBrixSkia.dll on Windows)
     const string HarfBuzzLibraryName  = "codebrix_harfbuzz"
-        the text-shaping native library (libcodebrix_harfbuzz.so on Linux)
+        the text-shaping native library (libcodebrix_harfbuzz.so on Linux,
+        libcodebrix_harfbuzz.dylib on macOS, codebrix_harfbuzz.dll on Windows)
     static string CurrentRuntimeIdentifier { get; }   e.g. "linux-x64"
     static string GetPlatformPackageId(string runtimeIdentifier)
         package ID of the platform package for that runtime identifier, or
@@ -167,9 +194,12 @@ start-up for one clear message.
 Where the natives are found: the runtimes/<rid>/native/ folders under the
 application's folder (where a ProjectReference or a build for "any runtime"
 puts them), then the application's own folder (where a build or publish for
-linux-x64 puts them), then the operating system's normal search.
+the machine's RID puts them), then the operating system's normal search.
 
-static class CodeBrix.GraphicsCore.LinuxX64.LinuxX64Runtime (platform package)
+static class CodeBrix.GraphicsCore.LinuxX64.LinuxX64Runtime (platform package;
+every platform package has the same class for its platform: LinuxArm64Runtime,
+LinuxRiscv64Runtime, MacOSArm64Runtime, MacOSX64Runtime, WindowsX64Runtime,
+WindowsArm64Runtime, each with its RID and file names)
     const string RuntimeIdentifier = "linux-x64"
     const string SkiaLibraryFileName = "libCodeBrixSkia.so"
     const string SkiaLibraryLicenseFileName = "LICENSE-CodeBrixSkia.txt"
@@ -206,8 +236,9 @@ encoding PNG, JPEG, WebP. Fonts: TrueType / OpenType / variable / colour
 GPU DRAWING WITH GRAPHITE (namespace CodeBrix.GraphicsCore.Skia)
 -----------------------------------------------------------------
 Graphite records drawing on the CPU and submits it to a WebGPU queue. You
-give it the WebGPU instance, device and queue (any device created through
-CodeBrix.GraphicsCore.WebGpu.Native, or a Graphics3D GraphicsContext's).
+give it the WebGPU instance, device and queue (a WebGpuDevice's, any other
+device created through CodeBrix.GraphicsCore.WebGpu.Native, or a Graphics3D
+GraphicsContext's).
 
     class SKGraphiteDawnBackendContext : IDisposable
         SKGraphiteDawnBackendContext()
@@ -400,13 +431,90 @@ LOADING AND DIAGNOSTICS: static class CodeBrixWebGpuNative
     sealed record StructLayoutCheck(StructLayoutInfo Managed, StructLayoutInfo? Native)
         bool Matches { get; }
 
-    sealed class WgpuException : Exception    // load / contract / layout only
+    sealed class WgpuException : Exception
+        // load / contract / layout failures, and "no adapter fits the render
+        // path" from WebGpuDevice.Create and WebGpuAdapters.RequestAdapter
 
 WebGPU errors are NOT exceptions - they come back exactly as in C: status
 values, null handles, error scopes and the device's uncaptured-error
 callback. The imports install the library resolver themselves, so a call
 before EnsureLoaded still finds the native - but only EnsureLoaded checks the
 contract version and the layouts. Always call it.
+
+DEVICES: class WebGpuDevice, and GPU or CPU (enum WebGpuRenderPath)
+
+One call gives a ready instance, adapter, device and queue - the usual start
+of a program that draws with Graphite or uses the WebGPU API directly:
+
+    using WebGpuDevice gpu = WebGpuDevice.Create();      // GpuAuto
+    // gpu.Instance, gpu.Adapter, gpu.Device, gpu.Queue, gpu.Backend
+
+    enum WebGpuRenderPath          // where the work runs; ONE setting
+        GpuAuto = 0      a hardware GPU; when there is none, the software
+                         adapter, with ONE notice per process written to
+                         System.Diagnostics.Trace (information level). Fails
+                         only when there is neither. The default.
+        GpuNoFallback    a hardware GPU, or a WgpuException naming what is
+                         missing. A software (CPU-type) adapter is refused
+                         even when it is the only adapter.
+        Cpu              the software adapter, even beside a GPU; a
+                         WgpuException when there is none (always on macOS)
+    enum WebGpuActiveRenderPath { Gpu, Cpu }   what actually runs
+
+    The software adapter is the platform's WebGPU fallback adapter: WARP on
+    Windows (part of Windows, through the Direct3D 12 backend) and Mesa's
+    lavapipe on Linux (through Vulkan; Debian package mesa-vulkan-drivers).
+    macOS has none. It is MUCH slower than a GPU; it is there so a program
+    still runs (a server or container without a GPU, a virtual machine) or
+    renders the same way on every machine (Cpu).
+
+    sealed class WebGpuDevice : IWebGpuDeviceSource, IDisposable
+        static Create()                          GpuAuto
+        static Create(WebGpuRenderPath)
+        static Create(WebGpuDeviceOptions)       throws WgpuException with a
+                                                 clear message (what is
+                                                 missing, what to install or
+                                                 choose instead)
+        static bool TryCreate(WebGpuDeviceOptions, out WebGpuDevice,
+                              out string reason)
+        Instance, Adapter, Device, Queue, Backend   owned; reading takes no
+                                                 reference
+        WebGpuRenderPath RenderPath              what was asked for
+        WebGpuActiveRenderPath ActiveRenderPath  what runs (decided once)
+        WebGpuAdapterDescription AdapterInfo     Name, Vendor, Architecture,
+                                                 Description, Backend,
+                                                 AdapterType, VendorId,
+                                                 DeviceId, IsSoftware
+        bool HasUncapturedErrorHandler, IsLost, LostReason, IsDisposed
+        Dispose()      releases queue, device, adapter, instance (safe twice)
+
+    sealed class WebGpuDeviceOptions
+        RenderPath (default GpuAuto)
+        Backends (InstanceBackend; default Primary - the platform's own)
+        PowerPreference (default HighPerformance), Label
+        RequiredFeatures (IList<FeatureName>), RequiredLimits (Limits?)
+        UncapturedError (Action<ErrorType, string>; null = no callback, the
+            engine only logs) - runs on the failing call's thread under the
+            device's error lock: copy and return, never call WebGPU from it
+        DeviceLost (Action<DeviceLostReason, string>) - any thread
+
+    A WebGpuDevice is an IWebGpuDeviceSource: Graphics3D's
+    GraphicsContext.Wrap(gpu) shares it.
+
+    Your own instance: static class WebGpuAdapters makes the same choice on it.
+        static Adapter RequestAdapter(Instance, WebGpuRenderPath,
+            RequestAdapterOptions, out WebGpuActiveRenderPath)  throws WgpuException
+        static bool TryRequestAdapter(Instance, WebGpuRenderPath,
+            RequestAdapterOptions, out Adapter, out WebGpuActiveRenderPath,
+            out string reason)
+        static WebGpuActiveRenderPath GetActiveRenderPath(Adapter)
+        (BackendType, PowerPreference, FeatureLevel and CompatibleSurface
+        come from the options; ForceFallbackAdapter is ignored - the render
+        path decides. The adapter's TYPE decides what counts as software:
+        AdapterInfo.AdapterType == AdapterType.CPU. A plain
+        ForceFallbackAdapter request does not find lavapipe on Linux - the
+        engine counts only SwiftShader as Vulkan's fallback - so ask through
+        these methods, never through ForceFallbackAdapter yourself.)
 
 THE BINDING: static unsafe partial class WebGpu
 
@@ -627,8 +735,8 @@ GraphicsContext.BeginFrame(target, depth), GraphicsContext.WrapTexture(target)).
   / submit / release it yourself, and close your own passes before
   EndWebGpuPass, which finishes and submits it. Between passes no WebGPU work
   may touch the texture. Graphite drawing on the same texture goes BETWEEN
-  passes (it submits on its own): see samples/GraphicsCoreDemo
-  Rendering/FinalTarget.cs, a texture that is both an IWebGpuTextureTarget for
+  passes (it submits on its own): see samples/GraphicsCoreDemo/
+  GraphicsCoreDemo.Core/Rendering/FinalTarget.cs, a texture that is both an IWebGpuTextureTarget for
   Graphics3D and a Graphite surface.
 
 NATIVE MODULES (C / C++ / Rust code on the same WebGPU objects)
@@ -835,8 +943,8 @@ GraphicsContext and GpuTexture.)
     graphite.Submit();
     texture.SaveAsPng("graphite.png");
 
-4. The WebGPU API: a compute shader, and the Gpu helper used by 5 and 6
------------------------------------------------------------------------
+4. The WebGPU API: a compute shader on a WebGpuDevice
+-----------------------------------------------------
     using System;
     using System.Linq;
     using System.Runtime.CompilerServices;
@@ -847,12 +955,12 @@ GraphicsContext and GpuTexture.)
 
     unsafe
     {
-        CodeBrixWebGpuNative.EnsureLoaded();
-        InstanceDescriptor instanceDescriptor = default;
-        Instance instance = WebGpu.CreateInstance(&instanceDescriptor);
-        Adapter adapter = Gpu.RequestAdapter(instance);          // see below
-        Device device = Gpu.RequestDevice(instance, adapter);    // see below
-        Queue queue = WebGpu.DeviceGetQueue(device);
+        // A GPU when there is one, otherwise the software adapter (WebGpuRenderPath.GpuAuto).
+        using WebGpuDevice gpu = WebGpuDevice.Create(new WebGpuDeviceOptions
+            { UncapturedError = (type, message) => Console.Error.WriteLine(type + ": " + message) });
+        Device device = gpu.Device;
+        Queue queue = gpu.Queue;
+        Console.WriteLine(gpu.ActiveRenderPath + ": " + gpu.AdapterInfo);
 
         byte[] wgsl = Encoding.UTF8.GetBytes(
             "@group(0) @binding(0) var<storage, read_write> data: array<u32>;\n" +
@@ -903,14 +1011,15 @@ GraphicsContext and GpuTexture.)
 
         int done = 0;
         BufferMapCallbackInfo map = new BufferMapCallbackInfo
-            { Mode = CallbackMode.AllowProcessEvents, Callback = &Gpu.OnMapped, Userdata1 = &done };
+            { Mode = CallbackMode.AllowProcessEvents, Callback = &Callbacks.OnMapped, Userdata1 = &done };
         WebGpu.BufferMapAsync(readback, MapMode.Read, 0, (nuint)size, map);
         while (done == 0) WebGpu.DevicePoll(device, 1, null);
         uint* result = (uint*)WebGpu.BufferGetConstMappedRange(readback, 0, (nuint)size);
         Console.WriteLine(result[255]);                          // 510
         WebGpu.BufferUnmap(readback);
 
-        // Release everything you created, newest first (each Release drops one reference).
+        // Release everything you created, newest first (each Release drops one reference); disposing gpu
+        // releases the queue, device, adapter and instance.
         WebGpu.CommandBufferRelease(commands);
         WebGpu.ComputePassEncoderRelease(pass);
         WebGpu.CommandEncoderRelease(encoder);
@@ -920,51 +1029,10 @@ GraphicsContext and GpuTexture.)
         WebGpu.BufferRelease(readback);
         WebGpu.BufferRelease(storage);
         WebGpu.ShaderModuleRelease(module);
-        WebGpu.QueueRelease(queue);
-        WebGpu.DeviceRelease(device);
-        WebGpu.AdapterRelease(adapter);
-        WebGpu.InstanceRelease(instance);
     }
 
-    static unsafe class Gpu
+    static unsafe class Callbacks
     {
-        public static Adapter RequestAdapter(Instance instance)
-        {
-            nint result = 0;
-            RequestAdapterOptions options = default;
-            RequestAdapterCallbackInfo info = new RequestAdapterCallbackInfo
-                { Mode = CallbackMode.AllowProcessEvents, Callback = &OnAdapter, Userdata1 = &result };
-            WebGpu.InstanceRequestAdapter(instance, &options, info);
-            while (result == 0) WebGpu.InstanceProcessEvents(instance);
-            if (result == -1) throw new InvalidOperationException("No adapter.");
-            return new Adapter(result);
-        }
-
-        public static Device RequestDevice(Instance instance, Adapter adapter)
-        {
-            nint result = 0;
-            DeviceDescriptor descriptor = default;
-            descriptor.UncapturedErrorCallbackInfo.Callback = &OnError;
-            RequestDeviceCallbackInfo info = new RequestDeviceCallbackInfo
-                { Mode = CallbackMode.AllowProcessEvents, Callback = &OnDevice, Userdata1 = &result };
-            WebGpu.AdapterRequestDevice(adapter, &descriptor, info);
-            while (result == 0) WebGpu.InstanceProcessEvents(instance);
-            if (result == -1) throw new InvalidOperationException("No device.");
-            return new Device(result);
-        }
-
-        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-        private static void OnAdapter(RequestAdapterStatus status, Adapter adapter, StringView message, void* u1, void* u2)
-            => *(nint*)u1 = status == RequestAdapterStatus.Success ? adapter.Handle : -1;
-
-        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-        private static void OnDevice(RequestDeviceStatus status, Device device, StringView message, void* u1, void* u2)
-            => *(nint*)u1 = status == RequestDeviceStatus.Success ? device.Handle : -1;
-
-        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-        private static void OnError(Device* device, ErrorType type, StringView message, void* u1, void* u2)
-            => Console.Error.WriteLine(type + ": " + WgpuString.ToManaged(message));
-
         [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
         public static void OnMapped(MapAsyncStatus status, StringView message, void* u1, void* u2)
             => *(int*)u1 = status == MapAsyncStatus.Success ? 1 : -1;
@@ -972,24 +1040,18 @@ GraphicsContext and GpuTexture.)
 
 5. Graphite on a WebGPU device of your own, with pixel read-back
 ----------------------------------------------------------------
-(Gpu helper: example 4.)
-
     using System;
     using System.IO;
     using CodeBrix.GraphicsCore.Skia;
     using CodeBrix.GraphicsCore.WebGpu.Native;
 
-    unsafe
     {
-        CodeBrixWebGpuNative.EnsureLoaded();
-        InstanceDescriptor instanceDescriptor = default;
-        Instance instance = WebGpu.CreateInstance(&instanceDescriptor);
-        Adapter adapter = Gpu.RequestAdapter(instance);
-        Device device = Gpu.RequestDevice(instance, adapter);
-        Queue queue = WebGpu.DeviceGetQueue(device);
+        // WebGpuRenderPath.Cpu: the software adapter even beside a GPU (the same pixels on every machine
+        // with the same software adapter); GpuAuto (the default) would take the GPU.
+        using WebGpuDevice gpu = WebGpuDevice.Create(WebGpuRenderPath.Cpu);
 
         using (SKGraphiteDawnBackendContext backend = new SKGraphiteDawnBackendContext
-            { WgpuInstance = instance.Handle, WgpuDevice = device.Handle, WgpuQueue = queue.Handle })
+            { WgpuInstance = gpu.Instance.Handle, WgpuDevice = gpu.Device.Handle, WgpuQueue = gpu.Queue.Handle })
         using (SKGraphiteContext graphite = SKGraphiteContext.CreateDawn(backend))
         using (SKGraphiteRecorder recorder = graphite.CreateRecorder())
         {
@@ -1017,18 +1079,12 @@ GraphicsContext and GpuTexture.)
             using SKData png = image.Encode(SKEncodedImageFormat.Png, 100);
             File.WriteAllBytes("circle.png", png.ToArray());
         }
-
-        WebGpu.QueueRelease(queue);
-        WebGpu.DeviceRelease(device);
-        WebGpu.AdapterRelease(adapter);
-        WebGpu.InstanceRelease(instance);
     }
 
 6. An SDL3 window: WebGPU surface from X11 / Wayland handles, Graphite
    drawing straight into the window's texture
 ----------------------------------------------------------------------
-(Gpu helper: example 4. Runs for three seconds. Run it under Wayland with
-SDL_VIDEO_DRIVER=wayland.)
+(Runs for three seconds. Run it under Wayland with SDL_VIDEO_DRIVER=wayland.)
 
     using System;
     using CodeBrix.GraphicsCore.Skia;
@@ -1042,13 +1098,12 @@ SDL_VIDEO_DRIVER=wayland.)
         if (!SDL_Init(SDL_InitFlags.SDL_INIT_VIDEO)) throw new InvalidOperationException(SDL_GetError());
         SDL_Window* window = SDL_CreateWindow("CodeBrix.GraphicsCore", 800, 600, SDL_WindowFlags.SDL_WINDOW_RESIZABLE);
 
-        // 2. WebGPU: instance, adapter, device (Gpu helper: see the compute example).
-        CodeBrixWebGpuNative.EnsureLoaded();
-        InstanceDescriptor instanceDescriptor = default;
-        Instance instance = WebGpu.CreateInstance(&instanceDescriptor);
-        Adapter adapter = Gpu.RequestAdapter(instance);
-        Device device = Gpu.RequestDevice(instance, adapter);
-        Queue queue = WebGpu.DeviceGetQueue(device);
+        // 2. WebGPU: instance, adapter, device, queue (a GPU, or the software adapter when there is none).
+        using WebGpuDevice gpu = WebGpuDevice.Create();
+        Instance instance = gpu.Instance;
+        Adapter adapter = gpu.Adapter;
+        Device device = gpu.Device;
+        Queue queue = gpu.Queue;
 
         // 3. The WebGPU surface, from the native handles SDL reports for the window.
         SDL_PropertiesID properties = SDL_GetWindowProperties(window);
@@ -1138,10 +1193,6 @@ SDL_VIDEO_DRIVER=wayland.)
 
         WebGpu.SurfaceUnconfigure(surface);
         WebGpu.SurfaceRelease(surface);
-        WebGpu.QueueRelease(queue);
-        WebGpu.DeviceRelease(device);
-        WebGpu.AdapterRelease(adapter);
-        WebGpu.InstanceRelease(instance);
         SDL_DestroyWindow(window);
         SDL_Quit();
     }
@@ -1278,8 +1329,13 @@ WHAT THIS PACKAGE DOES NOT DO
     or event loop of its own - CodeBrix.Sdl3 (a dependency) opens windows.
   * No RAW / DNG image decoding (nor in current SkiaSharp); no XPS documents
     outside Windows.
-  * No native libraries for platforms other than Linux x64 yet:
-    GetPlatformPackageId returns null for every other runtime identifier.
+  * Native libraries only for the seven platforms above (no Android, no
+    32-bit, no musl): GetPlatformPackageId returns null for every other
+    runtime identifier.
+  * The native-handle interop functions are Vulkan only:
+    wgpuCodebrixDeviceGetVulkanInfo / TextureGetVulkanInfo work on Linux;
+    the Metal and Direct3D 12 handle getters (wgpuDeviceGetNativeMetalDevice,
+    wgpuCodebrixDeviceGetD3d12Info, ...) report "not available".
   * No Vulkan or Metal Graphite contexts (CreateVulkan / CreateMetal return
     null) - only CreateDawn.
   * The WebGPU features listed under "WebGPU: what is not here" (GLSL,
@@ -1312,12 +1368,12 @@ WORKING EXAMPLES ON GITHUB
     https://github.com/ellisnet/CodeBrix.GraphicsCore/tree/main/tests/CodeBrix.GraphicsCore.Tests/WebGpu
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Tests/WebGpu/WebGpuTests.cs
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Tests/WebGpu/GpuSession.cs
-  Graphite + Graphics3D on one device, an SDL3 window from X11 / Wayland
-  handles (the sample application):
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/Rendering/FinalTarget.cs
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/Rendering/DemoRenderer.cs
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/Scenes/SkiaGraphiteScene.cs
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/Hosting/SdlWindowHandles.cs
+  Graphite + Graphics3D on one device, an SDL3 window from X11 / Wayland /
+  Win32 handles or a macOS CAMetalLayer (the sample application):
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/GraphicsCoreDemo.Core/Rendering/FinalTarget.cs
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/GraphicsCoreDemo.Core/Rendering/DemoRenderer.cs
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/GraphicsCoreDemo.Core/Scenes/SkiaGraphiteScene.cs
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/GraphicsCoreDemo.Core/Hosting/SdlWindowHandles.cs
 
 
 QUICK REFERENCE CARD
@@ -1348,15 +1404,20 @@ QUICK REFERENCE CARD
   Async           FooCallbackInfo { Mode = AllowProcessEvents, Callback = &Static,
                   Userdata1 = &state } ; pump InstanceProcessEvents / DevicePoll
   Errors          DeviceDescriptor.UncapturedErrorCallbackInfo.Callback
-  Window surface  SurfaceSourceXlibWindow { Display, Window } or
-                  SurfaceSourceWaylandSurface { Display, Surface } chained on
+  Window surface  SurfaceSourceXlibWindow { Display, Window },
+                  SurfaceSourceWaylandSurface { Display, Surface },
+                  SurfaceSourceWindowsHWND { Hinstance, Hwnd } or
+                  SurfaceSourceMetalLayer { Layer } chained on
                   SurfaceDescriptor -> WebGpu.InstanceCreateSurface
   SDL handles     SDL_GetWindowProperties(window) + SDL_PROP_WINDOW_X11_* /
-                  SDL_PROP_WINDOW_WAYLAND_* properties
+                  SDL_PROP_WINDOW_WAYLAND_* / SDL_PROP_WINDOW_WIN32_*
+                  properties; macOS: SDL_WINDOW_METAL + SDL_Metal_CreateView
+                  + SDL_Metal_GetLayer
   Namespaces      SkiaSharp -> CodeBrix.GraphicsCore.Skia;
                   HarfBuzzSharp, SkiaSharp.HarfBuzz -> CodeBrix.GraphicsCore.HarfBuzz;
                   SkiaSharp.Skottie -> CodeBrix.GraphicsCore.Skottie
-  Target          .NET 10 or later; Linux x64 natives
+  Target          .NET 10 or later; natives for linux-x64/arm64/riscv64,
+                  osx-arm64/x64, win-x64/arm64 (one platform package each)
   License         Apache-2.0 AND BSD-3-Clause
 
 

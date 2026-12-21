@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using CodeBrix.GraphicsCore.Graphics3D.Interop;
 using CodeBrix.GraphicsCore.WebGpu.Native;
 
@@ -26,6 +28,7 @@ public sealed unsafe partial class GraphicsContext : IDisposable, IWebGpuDeviceS
     private readonly Dictionary<GraphicsResource, long> resources = new Dictionary<GraphicsResource, long>();
     private readonly ConcurrentQueue<GraphicsError> pendingErrors = new ConcurrentQueue<GraphicsError>();
     private readonly List<GraphicsError> undeliveredErrors = new List<GraphicsError>();
+    private static int selectorSoftwareNoticeWritten;
     private readonly long registryId;
     private long nextSequence;
     private long nextFrameId;
@@ -62,6 +65,13 @@ public sealed unsafe partial class GraphicsContext : IDisposable, IWebGpuDeviceS
     public string AdapterName { get; private set; }
 
     /// <summary>
+    /// What the device actually runs on: a hardware GPU, or the software (CPU) adapter - the outcome of
+    /// <see cref="GraphicsContextOptions.RenderPath" />, decided once at creation. For a wrapped device, read from the
+    /// device's adapter.
+    /// </summary>
+    public WebGpuActiveRenderPath ActiveRenderPath { get; private set; }
+
+    /// <summary>
     /// True when the device belongs to someone else (<see cref="Wrap(Device, Queue, Instance, Adapter)" />): the
     /// context holds its own reference and releases only that.
     /// </summary>
@@ -91,10 +101,16 @@ public sealed unsafe partial class GraphicsContext : IDisposable, IWebGpuDeviceS
     /// <summary>Raised once (from <see cref="Poll" /> and <see cref="GraphicsFrame.Submit" />) when the device is lost.</summary>
     public event Action<string> DeviceLost;
 
-    /// <summary>Creates a device on the platform's default backend.</summary>
+    /// <summary>Creates a device on the platform's default backend and the default render path (<see cref="WebGpuRenderPath.GpuAuto" />).</summary>
     /// <returns>The context.</returns>
     /// <exception cref="GraphicsException">No adapter or device could be created (the message says why).</exception>
-    public static GraphicsContext Create() => Create(null);
+    public static GraphicsContext Create() => Create((GraphicsContextOptions)null);
+
+    /// <summary>Creates a device on the platform's default backend and the given render path.</summary>
+    /// <param name="renderPath">Where the work should run.</param>
+    /// <returns>The context.</returns>
+    /// <exception cref="GraphicsException">No adapter fits the render path, or no device could be created (the message says why).</exception>
+    public static GraphicsContext Create(WebGpuRenderPath renderPath) => Create(new GraphicsContextOptions { RenderPath = renderPath });
 
     /// <summary>Creates a device as the options say.</summary>
     /// <param name="options">The options (null for defaults).</param>
@@ -115,6 +131,12 @@ public sealed unsafe partial class GraphicsContext : IDisposable, IWebGpuDeviceS
     {
         options ??= new GraphicsContextOptions();
         context = null;
+        if (!Enum.IsDefined(options.RenderPath))
+        {
+            reason = "Unknown render path " + (int)options.RenderPath + ".";
+            return false;
+        }
+
         if (!TryLoadNative(out reason)) return false;
 
         InstanceExtras extras = new InstanceExtras { Backends = InstanceBackends(options.Backend), Flags = options.InstanceFlags };
@@ -142,13 +164,33 @@ public sealed unsafe partial class GraphicsContext : IDisposable, IWebGpuDeviceS
         }
 
         Adapter adapter;
-        string adapterMessage;
-        if (options.AdapterSelector != null) adapter = SelectAdapter(instance, options, out adapterMessage);
-        else adapter = GpuRequests.RequestAdapter(instance, BackendTypeFor(options.Backend), options.PowerPreference, options.ForceFallbackAdapter, candidate.pendingSurface, out adapterMessage);
-        if (adapter.IsNull)
+        RequestAdapterOptions request = new RequestAdapterOptions
+        {
+            BackendType = BackendTypeFor(options.Backend),
+            PowerPreference = options.PowerPreference,
+            CompatibleSurface = candidate.pendingSurface,
+        };
+        if (options.AdapterSelector != null)
+        {
+            adapter = SelectAdapter(instance, options, out string adapterMessage, out bool noneAdmitted);
+            if (adapter.IsNull)
+            {
+                reason = "No WebGPU adapter for the " + options.Backend + " backend (" + Describe(adapterMessage) + ").";
+
+                // No adapter of the kind the render path admits exists at all: give the same clear reason as the request.
+                if (noneAdmitted)
+                {
+                    if (WebGpuAdapters.TryRequestAdapter(instance, options.RenderPath, request, out Adapter unexpected, out _, out string standard)) WebGpu.Native.WebGpu.AdapterRelease(unexpected);
+                    else reason = standard;
+                }
+
+                candidate.Dispose();
+                return false;
+            }
+        }
+        else if (!WebGpuAdapters.TryRequestAdapter(instance, options.RenderPath, request, out adapter, out _, out reason))
         {
             candidate.Dispose();
-            reason = "No WebGPU adapter for the " + options.Backend + " backend (" + Describe(adapterMessage) + ").";
             return false;
         }
 
@@ -389,6 +431,12 @@ public sealed unsafe partial class GraphicsContext : IDisposable, IWebGpuDeviceS
             AdapterName = WgpuString.ToManaged(info.Device);
             string driver = WgpuString.ToManaged(info.Description);
             if (!string.IsNullOrEmpty(driver)) AdapterName += " (" + driver + ")";
+            ActiveRenderPath = info.AdapterType == AdapterType.CPU ? WebGpuActiveRenderPath.Cpu : WebGpuActiveRenderPath.Gpu;
+            WebGpu.Native.WebGpu.AdapterInfoFreeMembers(info);
+        }
+        else if (WebGpu.Native.WebGpu.DeviceGetAdapterInfo(device, &info) == Status.Success)
+        {
+            ActiveRenderPath = info.AdapterType == AdapterType.CPU ? WebGpuActiveRenderPath.Cpu : WebGpuActiveRenderPath.Gpu;
             WebGpu.Native.WebGpu.AdapterInfoFreeMembers(info);
         }
     }
@@ -483,7 +531,9 @@ public sealed unsafe partial class GraphicsContext : IDisposable, IWebGpuDeviceS
         }
     }
 
-    private static Adapter SelectAdapter(Instance instance, GraphicsContextOptions options, out string message)
+    // The selector sees only the adapters the render path admits; GpuAuto offers the hardware adapters first, then the
+    // software ones.
+    private static Adapter SelectAdapter(Instance instance, GraphicsContextOptions options, out string message, out bool noneAdmitted)
     {
         InstanceEnumerateAdapterOptions enumerate = new InstanceEnumerateAdapterOptions { Backends = InstanceBackends(options.Backend) };
         int count = (int)WebGpu.Native.WebGpu.InstanceEnumerateAdapters(instance, &enumerate, null);
@@ -496,18 +546,64 @@ public sealed unsafe partial class GraphicsContext : IDisposable, IWebGpuDeviceS
             }
         }
 
-        Adapter chosen = Adapter.Null;
+        GraphicsAdapterInfo[] infos = new GraphicsAdapterInfo[adapters.Length];
         List<string> names = new List<string>();
         for (int index = 0; index < adapters.Length; index++)
         {
-            if (adapters[index].IsNull) continue;
-            GraphicsAdapterInfo info = index < count ? GraphicsAdapterInfo.Read(adapters[index], index) : null;
-            if (info != null) names.Add(info.ToString());
-            if (chosen.IsNull && info != null && options.AdapterSelector(info)) chosen = adapters[index];
-            else WebGpu.Native.WebGpu.AdapterRelease(adapters[index]);
+            if (adapters[index].IsNull || index >= count) continue;
+            infos[index] = GraphicsAdapterInfo.Read(adapters[index], index);
+            if (infos[index] != null && infos[index].Backend == BackendType.Null) infos[index] = null;
+            if (infos[index] != null) names.Add(infos[index].ToString());
         }
 
-        message = chosen.IsNull ? "the adapter selector matched none of " + (names.Count == 0 ? "(no adapters)" : string.Join("; ", names)) : null;
-        return chosen;
+        bool anyHardware = infos.Any(info => info != null && info.AdapterType != AdapterType.CPU);
+        bool anySoftware = infos.Any(info => info != null && info.AdapterType == AdapterType.CPU);
+        noneAdmitted = options.RenderPath switch
+        {
+            WebGpuRenderPath.Cpu => !anySoftware,
+            WebGpuRenderPath.GpuNoFallback => !anyHardware,
+            _ => !anyHardware && !anySoftware,
+        };
+        int chosen = -1;
+        if (options.RenderPath != WebGpuRenderPath.Cpu) chosen = FirstAccepted(infos, options.AdapterSelector, false);
+        if (chosen < 0 && options.RenderPath != WebGpuRenderPath.GpuNoFallback) chosen = FirstAccepted(infos, options.AdapterSelector, true);
+        for (int index = 0; index < adapters.Length; index++)
+        {
+            if (index != chosen && !adapters[index].IsNull) WebGpu.Native.WebGpu.AdapterRelease(adapters[index]);
+        }
+
+        if (chosen < 0)
+        {
+            string admitted = options.RenderPath switch
+            {
+                WebGpuRenderPath.Cpu => " (render path Cpu: only software adapters are offered to it)",
+                WebGpuRenderPath.GpuNoFallback => " (render path GpuNoFallback: only hardware adapters are offered to it)",
+                _ => string.Empty,
+            };
+            message = "the adapter selector matched none of " + (names.Count == 0 ? "(no adapters)" : string.Join("; ", names)) + admitted;
+            return Adapter.Null;
+        }
+
+        if (options.RenderPath == WebGpuRenderPath.GpuAuto && infos[chosen].AdapterType == AdapterType.CPU
+            && Interlocked.Exchange(ref selectorSoftwareNoticeWritten, 1) == 0)
+        {
+            Trace.TraceInformation(
+                "CodeBrix.GraphicsCore.Graphics3D: the adapter selector accepted no hardware GPU adapter, so the context runs on "
+                + "the software adapter " + infos[chosen] + " (render path GpuAuto). Expect it to be much slower than a GPU. "
+                + "Choose the render path GpuNoFallback if that should be an error instead. This notice is written once per process.");
+        }
+
+        message = null;
+        return adapters[chosen];
+    }
+
+    private static int FirstAccepted(GraphicsAdapterInfo[] infos, Func<GraphicsAdapterInfo, bool> selector, bool software)
+    {
+        for (int index = 0; index < infos.Length; index++)
+        {
+            if (infos[index] != null && (infos[index].AdapterType == AdapterType.CPU) == software && selector(infos[index])) return index;
+        }
+
+        return -1;
     }
 }

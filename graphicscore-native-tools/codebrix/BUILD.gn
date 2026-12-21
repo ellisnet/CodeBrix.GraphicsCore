@@ -5,22 +5,39 @@
 # This folder is copied into the scratch copy of the vendored Skia tree as //codebrix and is the
 # GN root (codebrix/dotfile.gn), so the vendored root BUILD.gn stays unchanged. It defines:
 #
-#   CodeBrixSkia       -> libCodeBrixSkia.so: Skia (Graphite + Dawn, no Ganesh) + Skottie/sksg/
-#                         skresources + mono/skia's C API with every export renamed codebrix_*
-#                         + Dawn (static, hidden) + the WebGPU layer (wgpu* exports) when present.
+#   CodeBrixSkia       -> libCodeBrixSkia.so / libCodeBrixSkia.dylib / CodeBrixSkia.dll: Skia
+#                         (Graphite + Dawn, no Ganesh) + Skottie/sksg/skresources + mono/skia's C API
+#                         with every export renamed codebrix_* + Dawn (static, hidden) + the WebGPU
+#                         layer (wgpu* exports) when present.
 #                         Modelled on mono/skia's "SkiaSharp" target (root BUILD.gn).
-#   codebrix_harfbuzz  -> libcodebrix_harfbuzz.so: HarfBuzz built exactly as mono/skia's
-#                         "HarfBuzzSharp" target, with every public hb_* function renamed
-#                         codebrix_hb_* in the object code (llvm-objcopy --redefine-syms).
+#   codebrix_harfbuzz  -> libcodebrix_harfbuzz.so / .dylib / codebrix_harfbuzz.dll: HarfBuzz built
+#                         exactly as mono/skia's "HarfBuzzSharp" target, every public hb_* function
+#                         exported as codebrix_hb_*.
 #
-# Arguments (set by linux/container-build.sh in args.gn):
+# The export control per platform (each library exports EXACTLY its expected list):
+#   Linux    a linker version script; the HarfBuzz rename is done in the object code
+#            (llvm-objcopy --redefine-syms, tools/rename_hb_archive.py).
+#   macOS    ld's -exported_symbols_list (+ -u for every C API name, so the archive members that
+#            define them are loaded); HarfBuzz: ld's -alias_list adds codebrix_hb_<name> for every
+#            public hb_<name> and only the aliases are exported (tools/export_lists.py).
+#   Windows  a module-definition (.def) file; HarfBuzz: "codebrix_hb_<name>=hb_<name>" entries
+#            export the public functions under the prefixed names only (tools/export_lists.py).
+#            The DLLs are named without the toolchain's "lib" prefix (CodeBrixSkia.dll,
+#            codebrix_harfbuzz.dll), as the C# loads them.
+#   On macOS and Windows a library binds its own symbols at link time (two-level namespace /
+#   per-DLL imports), so another Skia or HarfBuzz in the process can never interpose.
+#
+# Arguments (set by linux/container-build.sh, macos/build-common.sh, windows/build-common.ps1):
 #   codebrix_gen_dir            folder holding the files tools/gen_c_api_exports.py generated
-#                               (libCodeBrixSkia.map is used here; the rename header is passed
-#                               to every compile through extra_cflags as a forced include)
+#                               (libCodeBrixSkia.map / expected-exports-skia.txt are used here; the
+#                               rename header is passed to every compile through extra_cflags as
+#                               a forced include). On Windows in GN's "/C:/..." form.
 #   codebrix_with_webgpu_layer  true when //codebrix/webgpu/webgpu_layer.gni exists (lane C's
 #                               WebGPU layer); false links Dawn's own wgpu* entry points
-#                               (dawn_proc) and points them at dawn::native's proc table
-#   codebrix_llvm_objcopy       the llvm-objcopy used for the HarfBuzz rename
+#                               (dawn_proc) and points them at dawn::native's proc table (Linux only)
+#   codebrix_llvm_objcopy       the llvm-objcopy used for the HarfBuzz rename (Linux)
+#   codebrix_nm                 the nm that lists the HarfBuzz archive's symbols (macOS: Xcode's nm;
+#                               Windows: LLVM's llvm-nm.exe)
 #   codebrix_patch_names        comma-separated names of the patches applied to the vendored
 #                               sources (passed to the WebGPU layer as CODEBRIX_PATCHES, which
 #                               wgpuCodebrixGetBuildInfo reports)
@@ -32,12 +49,19 @@ declare_args() {
   codebrix_gen_dir = ""
   codebrix_with_webgpu_layer = false
   codebrix_llvm_objcopy = "llvm-objcopy"
+  codebrix_nm = "nm"
   codebrix_patch_names = ""
 }
 
 assert(codebrix_gen_dir != "", "codebrix_gen_dir must be set (linux/container-build.sh does)")
 assert(skia_use_dawn && skia_enable_graphite && !skia_enable_ganesh,
        "CodeBrix.GraphicsCore is Graphite + Dawn only")
+assert(is_linux || is_mac || is_win,
+       "CodeBrix.GraphicsCore's natives are built for Linux, macOS and Windows")
+if (!is_linux) {
+  assert(codebrix_with_webgpu_layer,
+         "the macOS and Windows builds need the WebGPU layer (codebrix/webgpu/)")
+}
 
 if (codebrix_with_webgpu_layer) {
   import("//codebrix/webgpu/webgpu_layer.gni")
@@ -51,26 +75,81 @@ group("codebrix") {
   ]
 }
 
-# Link flags shared by both libraries: everything third-party is static and hidden; the
-# library binds its own symbols first (-Bsymbolic) so another Skia/HarfBuzz in the same process
-# (SkiaSharp's libSkiaSharp.so / libHarfBuzzSharp.so) can never interpose; nothing may stay
-# undefined except what glibc / fontconfig provide.
+# Link flags shared by both libraries.
 config("codebrix_shared_library_link") {
-  ldflags = [
-    "-fuse-ld=lld",
-    "-static-libstdc++",
-    "-static-libgcc",
-    "-Wl,-Bsymbolic",
-    "-Wl,--no-undefined",
-    "-Wl,-z,noexecstack",
-    "-Wl,-z,relro",
-    "-Wl,-z,now",
-    "-Wl,--build-id=sha1",
-  ]
+  if (is_linux) {
+    # Everything third-party is static and hidden; the library binds its own symbols first
+    # (-Bsymbolic) so another Skia/HarfBuzz in the same process (SkiaSharp's libSkiaSharp.so /
+    # libHarfBuzzSharp.so) can never interpose; nothing may stay undefined except what glibc /
+    # fontconfig provide.
+    ldflags = [
+      "-fuse-ld=lld",
+      "-static-libstdc++",
+      "-static-libgcc",
+      "-Wl,-Bsymbolic",
+      "-Wl,--no-undefined",
+      "-Wl,-z,noexecstack",
+      "-Wl,-z,relro",
+      "-Wl,-z,now",
+      "-Wl,--build-id=sha1",
+    ]
+  } else if (is_win) {
+    # A PDB beside each DLL (public symbols only - an official build compiles without debug
+    # information; crash triage, never shipped), named in the DLL by file name only; a link map
+    # (the gate reads it: no Ganesh gr_* function is linked); no incremental linking; no time
+    # stamp (the same inputs give the same DLL). The C runtime is static (/MT, the compiler's
+    # default; Dawn: CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded).
+    ldflags = [
+      "/DEBUG",
+      "/PDBALTPATH:%_PDB%",
+      "/MAP",
+      "/INCREMENTAL:NO",
+      "/Brepro",
+    ]
+
+    # Named, not inferred: codebrix_harfbuzz.dll's only input is an archive (+ the .def file).
+    if (current_cpu == "arm64") {
+      ldflags += [ "/MACHINE:ARM64" ]
+    } else {
+      ldflags += [ "/MACHINE:X64" ]
+    }
+  }
 }
 
 # ----------------------------------------------------------------------------------------------
-# libCodeBrixSkia.so
+# The exported-symbol files of CodeBrixSkia on macOS and Windows, made from the expected list
+# tools/gen_c_api_exports.py wrote (every codebrix_* C API name + the WebGPU layer's wgpu* names).
+# ----------------------------------------------------------------------------------------------
+if (is_mac || is_win) {
+  _skia_expected = "$codebrix_gen_dir/expected-exports-skia.txt"
+  if (is_mac) {
+    _skia_export_files = [
+      "$target_gen_dir/libCodeBrixSkia.exported_symbols.txt",
+      "$target_gen_dir/libCodeBrixSkia.undefines.rsp",
+    ]
+  } else {
+    _skia_export_files = [ "$target_gen_dir/CodeBrixSkia.def" ]
+  }
+
+  action("codebrix_skia_exports") {
+    script = "tools/export_lists.py"
+    inputs = [ _skia_expected ]
+    outputs = _skia_export_files
+    args = [
+      "skia",
+      "--expected=" + rebase_path(_skia_expected, root_build_dir),
+      "--out-dir=" + rebase_path(target_gen_dir, root_build_dir),
+    ]
+    if (is_mac) {
+      args += [ "--format=macho" ]
+    } else {
+      args += [ "--format=coff" ]
+    }
+  }
+}
+
+# ----------------------------------------------------------------------------------------------
+# CodeBrixSkia
 # ----------------------------------------------------------------------------------------------
 shared_library("CodeBrixSkia") {
   public_configs = [ "//:skia_public" ]
@@ -93,7 +172,7 @@ shared_library("CodeBrixSkia") {
   # mono/skia's SkiaSharp target sources, minus src/xamarin/SkiaKeeper.c: that file only keeps
   # C API objects alive for static-library consumers (and references the Ganesh gr_* API, which
   # is not built). Here the linker is told to load every object that defines a codebrix_*
-  # function instead (--undefined-glob below).
+  # function instead (--undefined-glob / -u / the .def file below).
   sources = [
     "//src/xamarin/SkCompatPaint.cpp",
     "//src/xamarin/SkManagedDrawable.cpp",
@@ -120,73 +199,179 @@ shared_library("CodeBrixSkia") {
     sources += [ "interim/codebrix_dawn_procs_init.cpp" ]
   }
 
-  _map = "$codebrix_gen_dir/libCodeBrixSkia.map"
-  inputs = [ _map ]
-  ldflags = [
-    "-Wl,--version-script=" + rebase_path(_map, root_build_dir),
+  if (is_linux) {
+    _map = "$codebrix_gen_dir/libCodeBrixSkia.map"
+    inputs = [ _map ]
+    ldflags = [
+      "-Wl,--version-script=" + rebase_path(_map, root_build_dir),
 
-    # Load every archive member that defines an exported function (the C API objects live in
-    # libskia.a; the wgpu* ones in the WebGPU layer or, without it, Dawn's dawn_proc).
-    "-Wl,--undefined-glob=codebrix_*",
-    "-Wl,--undefined-glob=wgpu*",
-  ]
+      # Load every archive member that defines an exported function (the C API objects live in
+      # libskia.a; the wgpu* ones in the WebGPU layer or, without it, Dawn's dawn_proc).
+      "-Wl,--undefined-glob=codebrix_*",
+      "-Wl,--undefined-glob=wgpu*",
+    ]
+  } else if (is_mac) {
+    # Exactly the expected names are exported; the response file holds one -Wl,-u,_codebrix_<name>
+    # per C API function, so the members of libskia.a that define them are loaded (the wgpu* ones
+    # are the WebGPU layer's own objects).
+    deps += [ ":codebrix_skia_exports" ]
+    inputs = _skia_export_files
+    ldflags = [
+      "-Wl,-exported_symbols_list," + rebase_path(_skia_export_files[0], root_build_dir),
+      "@" + rebase_path(_skia_export_files[1], root_build_dir),
+    ]
+  } else if (is_win) {
+    # CodeBrixSkia.dll (no "lib" prefix). The .def file exports exactly the expected names, and
+    # naming them makes the linker load the members of skia.lib that define them.
+    output_prefix_override = true
+    deps += [ ":codebrix_skia_exports" ]
+    inputs = _skia_export_files
+    ldflags = [ "/DEF:" + rebase_path(_skia_export_files[0], root_build_dir) ]
+  }
 }
 
 # ----------------------------------------------------------------------------------------------
-# libcodebrix_harfbuzz.so
+# codebrix_harfbuzz
 # ----------------------------------------------------------------------------------------------
 
-# mono/skia's HarfBuzzSharp target, compiled into an archive first so its public hb_* symbols
-# can be renamed in the object code before the shared library is linked.
-static_library("codebrix_harfbuzz_objects") {
-  complete_static_lib = true
-  cflags = [ "-fno-threadsafe-statics" ]
-  defines = [
-    "HAVE_OT",
-    "HAVE_CONFIG_OVERRIDE_H",
-    "HB_NO_FALLBACK_SHAPE",
+if (is_linux) {
+  # mono/skia's HarfBuzzSharp target, compiled into an archive first so its public hb_* symbols
+  # can be renamed in the object code before the shared library is linked.
+  static_library("codebrix_harfbuzz_objects") {
+    complete_static_lib = true
+    cflags = [ "-fno-threadsafe-statics" ]
+    defines = [
+      "HAVE_OT",
+      "HAVE_CONFIG_OVERRIDE_H",
+      "HB_NO_FALLBACK_SHAPE",
 
-    # HB_EXTERN otherwise inherits Skia's hidden visibility on ELF.
-    "HB_EXTERN=extern __attribute__((visibility(\"default\")))",
-  ]
-  include_dirs = [ "//third_party/harfbuzz" ]
-  sources = [ "//third_party/externals/harfbuzz/src/harfbuzz-subset.cc" ]
-}
+      # HB_EXTERN otherwise inherits Skia's hidden visibility on ELF.
+      "HB_EXTERN=extern __attribute__((visibility(\"default\")))",
+    ]
+    include_dirs = [ "//third_party/harfbuzz" ]
+    sources = [ "//third_party/externals/harfbuzz/src/harfbuzz-subset.cc" ]
+  }
 
-_hb_renamed = "$target_out_dir/libcodebrix_harfbuzz_renamed.a"
-_hb_map = "$target_gen_dir/libcodebrix_harfbuzz.map"
-_hb_expected = "$target_gen_dir/expected-exports-harfbuzz.txt"
+  _hb_renamed = "$target_out_dir/libcodebrix_harfbuzz_renamed.a"
+  _hb_map = "$target_gen_dir/libcodebrix_harfbuzz.map"
+  _hb_expected = "$target_gen_dir/expected-exports-harfbuzz.txt"
 
-action("codebrix_harfbuzz_renamed") {
-  script = "tools/rename_hb_archive.py"
-  deps = [ ":codebrix_harfbuzz_objects" ]
-  _in = "$root_out_dir/libcodebrix_harfbuzz_objects.a"  # Skia's toolchain puts archives in root_out_dir
-  inputs = [ _in ]
-  outputs = [
-    _hb_renamed,
-    _hb_map,
-    _hb_expected,
-  ]
-  args = [
-    codebrix_llvm_objcopy,
-    rebase_path(_in, root_build_dir),
-    rebase_path(_hb_renamed, root_build_dir),
-    rebase_path(_hb_map, root_build_dir),
-    rebase_path(_hb_expected, root_build_dir),
-  ]
-}
+  action("codebrix_harfbuzz_renamed") {
+    script = "tools/rename_hb_archive.py"
+    deps = [ ":codebrix_harfbuzz_objects" ]
+    _in = "$root_out_dir/libcodebrix_harfbuzz_objects.a"  # Skia's toolchain puts archives in root_out_dir
+    inputs = [ _in ]
+    outputs = [
+      _hb_renamed,
+      _hb_map,
+      _hb_expected,
+    ]
+    args = [
+      codebrix_llvm_objcopy,
+      rebase_path(_in, root_build_dir),
+      rebase_path(_hb_renamed, root_build_dir),
+      rebase_path(_hb_map, root_build_dir),
+      rebase_path(_hb_expected, root_build_dir),
+    ]
+  }
 
-shared_library("codebrix_harfbuzz") {
-  configs += [ ":codebrix_shared_library_link" ]
-  deps = [ ":codebrix_harfbuzz_renamed" ]
-  inputs = [
-    _hb_renamed,
-    _hb_map,
-  ]
-  ldflags = [
-    "-Wl,--version-script=" + rebase_path(_hb_map, root_build_dir),
-    "-Wl,--whole-archive",
-    rebase_path(_hb_renamed, root_build_dir),
-    "-Wl,--no-whole-archive",
-  ]
+  shared_library("codebrix_harfbuzz") {
+    configs += [ ":codebrix_shared_library_link" ]
+    deps = [ ":codebrix_harfbuzz_renamed" ]
+    inputs = [
+      _hb_renamed,
+      _hb_map,
+    ]
+    ldflags = [
+      "-Wl,--version-script=" + rebase_path(_hb_map, root_build_dir),
+      "-Wl,--whole-archive",
+      rebase_path(_hb_renamed, root_build_dir),
+      "-Wl,--no-whole-archive",
+    ]
+  }
+} else {
+  # macOS and Windows: the same HarfBuzzSharp build into an archive; the public hb_* functions are
+  # listed from it (tools/export_lists.py) and exported under codebrix_hb_* names by the linker
+  # (macOS: -alias_list + -exported_symbols_list; Windows: "codebrix_hb_x=hb_x" in a .def file).
+  # Nothing of HarfBuzz is exported under its own name.
+  static_library("codebrix_harfbuzz_objects") {
+    complete_static_lib = true
+    if (is_win) {
+      cflags = [ "/Zc:threadSafeInit-" ]
+    } else {
+      cflags = [ "-fno-threadsafe-statics" ]
+    }
+    defines = [
+      "HAVE_OT",
+      "HAVE_CONFIG_OVERRIDE_H",
+      "HB_NO_FALLBACK_SHAPE",
+    ]
+    if (!is_win) {
+      # HB_EXTERN otherwise inherits Skia's hidden visibility on Mach-O (the export list is made
+      # from the default-visibility hb_* symbols, as on Linux).
+      defines += [ "HB_EXTERN=extern __attribute__((visibility(\"default\")))" ]
+    }
+    include_dirs = [ "//third_party/harfbuzz" ]
+    sources = [ "//third_party/externals/harfbuzz/src/harfbuzz-subset.cc" ]
+  }
+
+  # Skia's toolchains put archives in root_out_dir (libtool on macOS: lib<name>.a; lld-link /lib or
+  # lib.exe on Windows: <name>.lib).
+  if (is_win) {
+    _hb_objects = "$root_out_dir/codebrix_harfbuzz_objects.lib"
+    _hb_export_files = [ "$target_gen_dir/codebrix_harfbuzz.def" ]
+  } else {
+    _hb_objects = "$root_out_dir/libcodebrix_harfbuzz_objects.a"
+    _hb_export_files = [
+      "$target_gen_dir/libcodebrix_harfbuzz.alias_list.txt",
+      "$target_gen_dir/libcodebrix_harfbuzz.exported_symbols.txt",
+    ]
+  }
+  _hb_expected = "$target_gen_dir/expected-exports-harfbuzz.txt"
+
+  action("codebrix_harfbuzz_exports") {
+    script = "tools/export_lists.py"
+    deps = [ ":codebrix_harfbuzz_objects" ]
+    inputs = [ _hb_objects ]
+    outputs = _hb_export_files + [ _hb_expected ]
+    args = [
+      "harfbuzz",
+      "--nm=" + codebrix_nm,
+      "--archive=" + rebase_path(_hb_objects, root_build_dir),
+      "--headers=" +
+          rebase_path("//third_party/externals/harfbuzz/src", root_build_dir),
+      "--out-dir=" + rebase_path(target_gen_dir, root_build_dir),
+    ]
+    if (is_win) {
+      args += [ "--format=coff" ]
+    } else {
+      args += [ "--format=macho" ]
+    }
+  }
+
+  shared_library("codebrix_harfbuzz") {
+    configs += [ ":codebrix_shared_library_link" ]
+    deps = [ ":codebrix_harfbuzz_exports" ]
+
+    # The archive itself is passed below; it is not listed as an input (it is not produced by a
+    # dependency of this target as GN counts them), but every rebuild of it re-runs the action,
+    # whose rewritten outputs relink this library.
+    inputs = _hb_export_files
+    if (is_win) {
+      # codebrix_harfbuzz.dll (no "lib" prefix); the archive's members are loaded for the .def
+      # file's exports.
+      output_prefix_override = true
+      ldflags = [
+        rebase_path(_hb_objects, root_build_dir),
+        "/DEF:" + rebase_path(_hb_export_files[0], root_build_dir),
+      ]
+    } else {
+      ldflags = [
+        "-Wl,-force_load," + rebase_path(_hb_objects, root_build_dir),
+        "-Wl,-alias_list," + rebase_path(_hb_export_files[0], root_build_dir),
+        "-Wl,-exported_symbols_list," +
+            rebase_path(_hb_export_files[1], root_build_dir),
+      ]
+    }
+  }
 }

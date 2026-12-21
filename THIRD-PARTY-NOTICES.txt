@@ -1,25 +1,31 @@
 THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
 
-This repository produces four packages: CodeBrix.GraphicsCore (the managed
+This repository produces ten packages: CodeBrix.GraphicsCore (the managed
 graphics stack: 2D drawing, text shaping, vector animation and a WebGPU API),
 CodeBrix.GraphicsCore.Graphics3D (a 2D and 3D graphics layer over that WebGPU
 API), CodeBrix.GraphicsCore.Svg (SVG loading and rendering on that 2D API)
-and CodeBrix.GraphicsCore.LinuxX64 (the native libraries for Linux x64).
+and seven platform packages carrying the native libraries -
+CodeBrix.GraphicsCore.LinuxX64, .LinuxArm64, .LinuxRiscv64, .MacOSArm64,
+.MacOSX64, .WindowsX64 and .WindowsArm64.
 Several things in this repository and in the packages come from other people;
 all of them are covered below.
 
-  1. THE SHIPPED NATIVE LIBRARIES. The CodeBrix.GraphicsCore.LinuxX64
-     package's runtimes/linux-x64/native/ folder contains libCodeBrixSkia.so
-     and libcodebrix_harfbuzz.so, built from the vendored sources below by
-     graphicscore-native-tools/linux/build.sh. libCodeBrixSkia.so compiles in
-     Skia (with the C API of mono/skia, the Skia fork SkiaSharp uses), Dawn and
-     Tint, Abseil, SPIRV-Tools, SPIRV-Headers, Vulkan-Headers,
-     Vulkan-Utility-Libraries, FreeType, libpng, zlib, libjpeg-turbo, libwebp,
-     Expat, Wuffs and the RenderDoc in-application API header, plus this
-     repository's own WebGPU layer; libcodebrix_harfbuzz.so compiles in
-     HarfBuzz and one Skia configuration header. Both link the GCC C++ runtime
-     statically (GPL-3.0 with the GCC Runtime Library Exception, which asks for
-     no notice). Beside each library is its composed licence file -
+  1. THE SHIPPED NATIVE LIBRARIES. Each platform package's
+     runtimes/<rid>/native/ folder contains the two native libraries for its
+     platform - libCodeBrixSkia.so / .dylib / CodeBrixSkia.dll and
+     libcodebrix_harfbuzz.so / .dylib / codebrix_harfbuzz.dll - built from the
+     vendored sources below by graphicscore-native-tools/linux/build.sh (Linux)
+     and the scripts in graphicscore-native-tools/macos/ and windows/.
+     libCodeBrixSkia compiles in Skia (with the C API of mono/skia, the Skia
+     fork SkiaSharp uses), Dawn and Tint, Abseil, SPIRV-Tools, SPIRV-Headers,
+     libpng, zlib, libjpeg-turbo, libwebp, Expat, Wuffs and the RenderDoc
+     in-application API header, plus this repository's own WebGPU layer - and
+     on Linux also Vulkan-Headers, Vulkan-Utility-Libraries and FreeType;
+     libcodebrix_harfbuzz compiles in HarfBuzz and one Skia configuration
+     header. On Linux both link the GCC C++ runtime statically (GPL-3.0 with
+     the GCC Runtime Library Exception, which asks for no notice); on Windows
+     the Microsoft C/C++ runtime is linked statically; on macOS the system's
+     C++ library is used. Beside each library is its composed licence file -
      LICENSE-CodeBrixSkia.txt and LICENSE-CodeBrixHarfBuzz.txt, made by
      graphicscore-native-tools/licenses/compose-licenses.sh from
      graphicscore-native-tools/licenses/components.tsv - with this
@@ -159,7 +165,7 @@ all of them are covered below.
 
   7. THE SAMPLES. samples/ is not part of any package; each sample's README.md
      lists the credits and licences of its assets.
-       samples/GraphicsCoreDemo/Assets/ - each set carries its licence file:
+       samples/GraphicsCoreDemo/GraphicsCoreDemo.Core/Assets/ - each set carries its licence file:
          - cube-pets/: Kenney (www.kenney.nl) Cube Pets 3D models and colour
            map, CC0 1.0 (LICENSE-Kenney-cube-pets.txt);
          - survival-kit/: Kenney (www.kenney.nl) Survival Kit 3D models and

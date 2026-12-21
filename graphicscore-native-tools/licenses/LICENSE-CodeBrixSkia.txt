@@ -2003,7 +2003,7 @@ Legal Terms
    origin   : https://skia.googlesource.com/third_party/libpng
    commit   : cd952f49f95bb27154ae77dbb103032d95f6e580
    licence  : libpng-2.0
-   compiled : png*.c, intel/ (SSE)
+   compiled : png*.c, and the SIMD filters of the processor: intel/ (SSE) on x64, arm/ (NEON) on arm64
 
    --- libpng/LICENSE ---
 
@@ -2181,7 +2181,7 @@ Copyright notice:
    origin   : https://github.com/libjpeg-turbo/libjpeg-turbo
    commit   : 9217719d3a58633923b096af4c1d50d304768a64
    licence  : IJG AND BSD-3-Clause AND Zlib
-   compiled : src/ (decoder + encoder)
+   compiled : src/ (decoder + encoder), and simd/arm/ (NEON) on arm64 Linux and macOS
 
    --- libjpeg-turbo/LICENSE.md ---
 

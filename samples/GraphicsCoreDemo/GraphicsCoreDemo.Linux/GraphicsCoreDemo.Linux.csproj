@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>GraphicsCoreDemo.Linux</RootNamespace>
+  </PropertyGroup>
+
+  <!--
+    The Linux head: GraphicsCoreDemo.Core (all of the program) and the three Linux platform projects, whose native libraries
+    (libCodeBrixSkia.so, libcodebrix_harfbuzz.so) are copied to the output under runtimes/linux-x64/native/,
+    runtimes/linux-arm64/native/ and runtimes/linux-riscv64/native/ - CodeBrix.GraphicsCore loads the ones for the
+    machine it runs on. Under Wayland the program runs as a native Wayland client, under X11 on X11 (Program.cs).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\GraphicsCoreDemo.Core\GraphicsCoreDemo.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\CodeBrix.GraphicsCore.LinuxX64\CodeBrix.GraphicsCore.LinuxX64.csproj" />
+    <ProjectReference Include="..\..\..\src\CodeBrix.GraphicsCore.LinuxArm64\CodeBrix.GraphicsCore.LinuxArm64.csproj" />
+    <ProjectReference Include="..\..\..\src\CodeBrix.GraphicsCore.LinuxRiscv64\CodeBrix.GraphicsCore.LinuxRiscv64.csproj" />
+  </ItemGroup>
+
+</Project>

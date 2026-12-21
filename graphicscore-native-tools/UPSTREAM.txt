@@ -45,7 +45,8 @@ SOURCES (vendored under skia/; the exact list is vendor-pins.txt, applied by rev
                    (vendored with mono's pins; not compiled - FreeType is built without WOFF2)
   Not vendored, not built: Skia's dng_sdk and piex (RAW/DNG decoding: skia_use_dng_sdk=false,
   skia_use_piex=false - unlike SkiaSharp's Linux build), ICU, Ganesh's GL/Vulkan/D3D/Metal
-  interfaces, Dawn's OpenGL/GLES/D3D/Metal backends, SwiftShader, glslang, the egl/opengl registries.
+  interfaces, Dawn's OpenGL/GLES backends (and its Direct3D/Metal backends on Linux, Vulkan/Metal on
+  Windows, Vulkan/Direct3D on macOS), DXC, SwiftShader, glslang, the egl/opengl registries.
 
   What revendor.sh trims (tests, test data, docs, web/JS bindings, benchmarks) is in its
   excludes_for(); keeps_for() keeps licence texts that live in a trimmed folder
@@ -73,6 +74,26 @@ BUILD MACHINE (linux/pins.env; the image is built once, the only networked step)
                zip sha256 11eb4ae4e5382036d695bfe056e26c37020d0db0686c360647e05252d3d1007d
                gn  sha256 dad6c0496e6be784e526b8899768c1abb99a968e5d451ccecce1edbfb43b3a7b
                (gn --version: 2599 (dc390672c2b7))
+
+BUILD MACHINES: macOS AND WINDOWS (macos/pins.txt, windows/pins.txt; nothing is installed or downloaded by
+the scripts - the tools are the maintainer's own, recorded in every BUILD-INFO.txt)
+--------------------------------------------------------------------------------------------------
+  macOS        Xcode Command Line Tools (Apple clang, ld, libtool, the macOS SDK), python3 >= 3.9,
+               cmake >= 3.22, ninja; MACOSX_DEPLOYMENT_TARGET 11.0 for osx-arm64 and osx-x64 (both
+               built on one Apple Silicon Mac, osx-x64 cross-compiled)
+  Windows      Visual Studio 2022+ / Build Tools (MSVC x64 + ARM64 tools, Windows SDK >= 10.0.22621),
+               LLVM (clang-cl, lld-link, llvm-nm), Python >= 3.9, cmake >= 3.22, ninja, Git for
+               Windows (patch.exe, bash.exe); win-x64 and win-arm64 both built on one x64 machine
+               (win-arm64 cross-compiled); static C runtime (/MT); FXC only (no DXC)
+  gn           the same git_revision dc390672c2b73f5bd3f72fff33a00bb12f88c1d6, from CIPD:
+                 gn/gn/mac-arm64      zip sha256 63712cd01b91b10c76e9fe46499f2598c630eacad28ad89f3bd6ef31e84591a0
+                 gn/gn/mac-amd64      zip sha256 1e741dab2070aa28e21ab1cd4b4ff33b634b2a3b48850f2f43f7ddbd2d359827
+                 gn/gn/windows-amd64  zip sha256 a3d2113c2f56f3011e00e86a77f017318f2a7e341cafd98baac70b10eb2b3a44
+               (CIPD's own instance digests of the zips, read from its ResolveVersion metadata API
+               - which gives linux-amd64's 11eb4ae4... above too; the sha256 of the gn binary used
+               is recorded in BUILD-INFO.txt)
+  coexistence  SkiaSharp.NativeAssets.macOS / .Win32 and HarfBuzzSharp.NativeAssets.macOS / .Win32 at
+               the linux/pins.env versions, from the NuGet cache (read in place, never copied)
 
 BUILD RECIPE REFERENCE
 ----------------------

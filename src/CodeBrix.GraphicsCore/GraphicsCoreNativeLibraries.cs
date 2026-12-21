@@ -20,19 +20,26 @@ public static class GraphicsCoreNativeLibraries
 {
     /// <summary>
     /// The name the library loads the renderer and WebGPU native library by: <c>CodeBrixSkia</c>
-    /// (<c>libCodeBrixSkia.so</c> on Linux).
+    /// (<c>libCodeBrixSkia.so</c> on Linux, <c>libCodeBrixSkia.dylib</c> on macOS, <c>CodeBrixSkia.dll</c> on Windows).
     /// </summary>
     public const string SkiaLibraryName = "CodeBrixSkia";
 
     /// <summary>
     /// The name the library loads the text-shaping native library by: <c>codebrix_harfbuzz</c>
-    /// (<c>libcodebrix_harfbuzz.so</c> on Linux).
+    /// (<c>libcodebrix_harfbuzz.so</c> on Linux, <c>libcodebrix_harfbuzz.dylib</c> on macOS, <c>codebrix_harfbuzz.dll</c>
+    /// on Windows).
     /// </summary>
     public const string HarfBuzzLibraryName = "codebrix_harfbuzz";
 
     private static readonly IReadOnlyDictionary<string, string> PlatformPackages = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["linux-x64"] = "CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever",
+        ["linux-arm64"] = "CodeBrix.GraphicsCore.LinuxArm64.ApacheLicenseForever",
+        ["linux-riscv64"] = "CodeBrix.GraphicsCore.LinuxRiscv64.ApacheLicenseForever",
+        ["osx-arm64"] = "CodeBrix.GraphicsCore.MacOSArm64.ApacheLicenseForever",
+        ["osx-x64"] = "CodeBrix.GraphicsCore.MacOSX64.ApacheLicenseForever",
+        ["win-x64"] = "CodeBrix.GraphicsCore.WindowsX64.ApacheLicenseForever",
+        ["win-arm64"] = "CodeBrix.GraphicsCore.WindowsArm64.ApacheLicenseForever",
     };
 
     private static readonly object LoadLock = new object();

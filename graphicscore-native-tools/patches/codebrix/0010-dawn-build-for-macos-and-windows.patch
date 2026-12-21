@@ -1,0 +1,131 @@
+CodeBrix.GraphicsCore patch 0010 - Skia's Dawn build for macOS and Windows
+
+Why: the macOS and Windows builds (graphicscore-native-tools/macos/, windows/) build Dawn through
+the same third_party/dawn/build_dawn.py as Linux; four things that script and Skia's Dawn GN
+target do for those platforms do not fit a CodeBrix library. Every change is inside a macOS-only
+or Windows-only branch: the Linux build runs exactly the code it ran before.
+
+  third_party/dawn/build_dawn.py
+    macOS:   Dawn is configured for MACOSX_DEPLOYMENT_TARGET (11.0, the floor of the whole
+             library) instead of Dawn's own CMake default of 12.0; Tint's SPIR-V reader is built
+             (wgpuDeviceCreateShaderModuleSpirV; on Linux the Vulkan backend turns it on); Dawn is
+             compiled with hidden visibility and per-function sections, as on Linux; and instead
+             of silencing every warning (-w), only -Wunguarded-availability-new is kept, so an
+             API newer than the deployment target used without an availability check shows in
+             the build log (the macOS build counts it into BUILD-INFO.txt).
+    Windows: Tint's SPIR-V reader is built (as above); with clang-cl, an ARM64 build passes
+             --target=arm64-pc-windows-msvc (clang-cl otherwise compiles for the x64 host, and
+             win-arm64 is cross-compiled on an x64 machine).
+  third_party/dawn/cmake_utils.py (Windows only)
+    rc.exe and mt.exe come from the Windows SDK folder of the HOST architecture (CMake runs mt.exe
+    when it links its compiler-check programs; the arm64 tools cannot run on an x64 machine).
+    Paths in Dawn's depfile have their spaces escaped ("Program Files (x86)", "Windows Kits"),
+    so ninja does not split them.
+  third_party/dawn/BUILD.gn (Windows only)
+    no /WHOLEARCHIVE:dawn_combined.lib: forcing every member of Dawn's archive into the DLL also
+    forces Dawn's own wgpu* entry points (dawn_proc, webgpu_dawn_native_proc), which the CodeBrix
+    WebGPU layer defines itself (duplicate symbols). Members are pulled as needed, as on Linux.
+
+Applied after 0001 (whose build_dawn.py / cmake_utils.py text it extends) by
+codebrix/tools/prepare_source.py to the scratch copy of skia/ (never to skia/ itself).
+
+--- a/third_party/dawn/cmake_utils.py
++++ b/third_party/dawn/cmake_utils.py
+@@ -8,6 +8,7 @@
+ import argparse
+ import hashlib
+ import os
++import platform
+ import shutil
+ import subprocess
+ import sys
+@@ -179,7 +180,12 @@
+     # Make sure to use forward slashes for paths in the depfile, even on
+     # Windows, for consistency.
+     for dep in dependencies:
+-      f.write(" \\\n" + dep.replace("\\", "/"))
++      dep = dep.replace("\\", "/")
++      if sys.platform == "win32":
++        # CodeBrix: a Windows SDK / Visual Studio header path has spaces ("Program Files (x86)",
++        # "Windows Kits"); ninja reads an unescaped space as the end of a path.
++        dep = dep.replace(" ", "\\ ")
++      f.write(" \\\n" + dep)
+     f.write("\n")
+ 
+ 
+@@ -264,11 +270,15 @@
+       f"-DCMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION={args.win_sdk_version}")
+ 
+   # Explicitly tell CMake where to find the Resource Compiler, Manifest Tool, and Archiver.
++  # CodeBrix: rc.exe and mt.exe run on the BUILD machine (CMake's link step runs mt.exe), so they
++  # come from the SDK folder of the host's architecture, not the target's: the arm64 ones cannot
++  # run on the x64 machine that cross-compiles win-arm64. Both serve every target architecture.
++  _host_sdk_arch = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x64"
+   rc_exe_path = os.path.join(args.win_sdk, "bin", args.win_sdk_version,
+-                             args.target_cpu, "rc.exe")
++                             _host_sdk_arch, "rc.exe")
+   win_cfgs.append(f"-DCMAKE_RC_COMPILER={rc_exe_path.replace(os.sep, '/')}")
+   mt_exe_path = os.path.join(args.win_sdk, "bin", args.win_sdk_version,
+-                             args.target_cpu, "mt.exe")
++                             _host_sdk_arch, "mt.exe")
+   win_cfgs.append(f"-DCMAKE_MT={mt_exe_path.replace(os.sep, '/')}")
+ 
+   ar_exe_path = os.path.join(args.win_vc, "Tools", "MSVC",
+--- a/third_party/dawn/build_dawn.py
++++ b/third_party/dawn/build_dawn.py
+@@ -140,6 +140,27 @@
+     if target_cpu in ("x64", "x86_64"):
+       args.cxx_flags.append("-mretpoline")
+ 
++  if target_os == "Darwin":
++    # CodeBrix: the deployment target the rest of the library is built for (MACOSX_DEPLOYMENT_TARGET,
++    # set by graphicscore-native-tools/macos/build-common.sh) instead of Dawn's own CMake default
++    # (12.0); Tint's SPIR-V reader for wgpuDeviceCreateShaderModuleSpirV, as on Linux (where the
++    # Vulkan backend turns it on); and objects fit for a shared library that exports only its own
++    # API, as on Linux.
++    configure_cmd.append("-DCMAKE_OSX_DEPLOYMENT_TARGET=" + os.environ.get("MACOSX_DEPLOYMENT_TARGET", "11.0"))
++    configure_cmd.append("-DTINT_BUILD_SPV_READER=ON")
++    args.cxx_flags = (args.cxx_flags or []) + [
++        "-fvisibility=hidden", "-fvisibility-inlines-hidden",
++        "-ffunction-sections", "-fdata-sections",
++    ]
++
++  if target_os == "Windows":
++    # CodeBrix: Tint's SPIR-V reader for wgpuDeviceCreateShaderModuleSpirV, as on Linux (where the
++    # Vulkan backend turns it on). clang-cl compiles for the host unless told otherwise, so an ARM64
++    # build (cross-compiled on an x64 machine) names its target, as Skia's own GN flags do.
++    configure_cmd.append("-DTINT_BUILD_SPV_READER=ON")
++    if args.is_clang and target_cpu == "ARM64":
++      args.cxx_flags = (args.cxx_flags or []) + ["--target=arm64-pc-windows-msvc"]
++
+   cxx_flags = args.cxx_flags or []
+   ld_flags = args.ld_flags or []
+ 
+@@ -161,7 +182,12 @@
+       configure_cmd.append("-DDAWN_ALWAYS_ASSERT=ON")
+   else:
+     configure_cmd.append("-DTINT_BUILD_HLSL_WRITER=OFF")
+-    cxx_flags.append("-w") # Silence warnings
++    if target_os == "Darwin":
++      # CodeBrix: every warning off except the use of an API newer than the deployment target
++      # without an availability check, which the macOS build counts in its BUILD-INFO.txt.
++      cxx_flags += ["-Wno-everything", "-Wunguarded-availability-new"]
++    else:
++      cxx_flags.append("-w") # Silence warnings
+ 
+   if cxx_flags:
+     c_cxx_flags_str = " ".join(cxx_flags)
+--- a/third_party/dawn/BUILD.gn
++++ b/third_party/dawn/BUILD.gn
+@@ -143,7 +143,10 @@
+     include_dirs = []
+   }
+   if (is_win) {
+-    ldflags = [ "/WHOLEARCHIVE:dawn_combined.lib" ]
++    # CodeBrix: no /WHOLEARCHIVE:dawn_combined.lib. Forcing every member of Dawn's archive into the
++    # DLL would also force Dawn's own wgpu* entry points (dawn_proc, webgpu_dawn_native_proc), which
++    # the CodeBrix WebGPU layer defines itself - duplicate symbols. Members are pulled as needed, as
++    # on Linux and macOS.
+     libs = [
+       "onecore.lib",
+       "user32.lib",

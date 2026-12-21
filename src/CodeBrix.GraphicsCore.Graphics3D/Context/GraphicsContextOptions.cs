@@ -13,8 +13,13 @@ public sealed class GraphicsContextOptions
     /// <summary>The adapter power preference. Default <see cref="PowerPreference.HighPerformance" />.</summary>
     public PowerPreference PowerPreference { get; set; } = PowerPreference.HighPerformance;
 
-    /// <summary>Ask for the software (fallback) adapter, for example on a machine without a GPU. Default false.</summary>
-    public bool ForceFallbackAdapter { get; set; }
+    /// <summary>
+    /// Where the work should run: a hardware GPU, the software (CPU) adapter (WARP on Windows, Mesa's lavapipe on
+    /// Linux), or a GPU with the software adapter as the fallback. Default <see cref="WebGpuRenderPath.GpuAuto" />.
+    /// <see cref="GraphicsContext.ActiveRenderPath" /> reports what was chosen. With <see cref="AdapterSelector" /> set,
+    /// the selector only sees the adapters the render path admits.
+    /// </summary>
+    public WebGpuRenderPath RenderPath { get; set; } = WebGpuRenderPath.GpuAuto;
 
     /// <summary>
     /// A window the adapter must be able to present to, or null (the default). When set, the window's surface is
@@ -28,7 +33,9 @@ public sealed class GraphicsContextOptions
 
     /// <summary>
     /// Chooses the adapter explicitly: the first enumerated adapter (of <see cref="Backend" />) for which this returns
-    /// true is used, instead of the power-preference request. Null (the default) uses the request.
+    /// true is used, instead of the power-preference request. Null (the default) uses the request. It is offered only
+    /// the adapters <see cref="RenderPath" /> admits: hardware adapters for GpuNoFallback, software adapters for Cpu,
+    /// and for GpuAuto the hardware adapters first, then (when it accepts none of them) the software adapters.
     /// <see cref="GraphicsContext.EnumerateAdapters" /> lists the candidates; <c>info =&gt; info.Index == 1</c> picks by position.
     /// </summary>
     public Func<GraphicsAdapterInfo, bool> AdapterSelector { get; set; }

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>HelloWorld.MacOS</RootNamespace>
+  </PropertyGroup>
+
+  <!--
+    The macOS head: HelloWorld.Core (all of the program) and the two macOS platform projects, whose native libraries are
+    copied to the output under runtimes/osx-arm64/native/ and runtimes/osx-x64/native/ - CodeBrix.GraphicsCore loads
+    the ones for the machine it runs on. A plain net10.0 executable: no Mac workload, no app bundle.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\HelloWorld.Core\HelloWorld.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\CodeBrix.GraphicsCore.MacOSArm64\CodeBrix.GraphicsCore.MacOSArm64.csproj" />
+    <ProjectReference Include="..\..\..\src\CodeBrix.GraphicsCore.MacOSX64\CodeBrix.GraphicsCore.MacOSX64.csproj" />
+  </ItemGroup>
+
+</Project>

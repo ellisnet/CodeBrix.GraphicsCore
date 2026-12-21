@@ -28,10 +28,20 @@ The native libraries are not in this package. An application adds the platform p
 | Platform | Package |
 |---|---|
 | Linux x64 | `CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever` |
+| Linux arm64 | `CodeBrix.GraphicsCore.LinuxArm64.ApacheLicenseForever` |
+| Linux riscv64 | `CodeBrix.GraphicsCore.LinuxRiscv64.ApacheLicenseForever` |
+| macOS arm64 (Apple Silicon) | `CodeBrix.GraphicsCore.MacOSArm64.ApacheLicenseForever` |
+| macOS x64 (Intel) | `CodeBrix.GraphicsCore.MacOSX64.ApacheLicenseForever` |
+| Windows x64 | `CodeBrix.GraphicsCore.WindowsX64.ApacheLicenseForever` |
+| Windows arm64 | `CodeBrix.GraphicsCore.WindowsArm64.ApacheLicenseForever` |
+
+For example, for Linux x64:
 
 ```
 dotnet add package CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
 ```
+
+An application that runs on several platforms adds one platform package for each. On Linux, one package serves both X11 and Wayland.
 
 Without the matching package the project still compiles, and the first call into a native library fails with a `GraphicsCoreNativeLibraryException` that names the package to add. `GraphicsCoreNativeLibraries.EnsureAvailable()` makes that check at start-up.
 
@@ -49,6 +59,7 @@ SVG loading and rendering on this library is the companion package `CodeBrix.Gra
 * **Vector animation** - Lottie animations: loading, seeking and rendering, with a scene graph and resource providers
 * **WebGPU** - the complete WebGPU C API as a thin, unmarshalled .NET binding, plus device polling, submission indices, logging, Vulkan interop, fault listeners and contracts for sharing one device and one texture between libraries
 * **Windows** - WebGPU surfaces created from the native handles of an SDL3 window (X11 or Wayland)
+* **GPU or CPU** - `WebGpuDevice.Create()` gives a ready WebGPU device in one call. One setting, `WebGpuRenderPath`, chooses where it runs: `GpuAuto` (the default: a GPU, or the operating system's software adapter when there is no GPU), `GpuNoFallback` (a GPU or a clear error) or `Cpu` (the software adapter: WARP on Windows, Mesa's lavapipe on Linux)
 * **One GPU device** - Graphite, your own WebGPU code and the CodeBrix.GraphicsCore.Graphics3D package draw on the same device and the same textures, in submission order, with no copies
 * **Side by side** - the native libraries use their own file and export names, so an application can also load SkiaSharp in the same process
 * **Start-up check** - `GraphicsCoreNativeLibraries` reports which platform package is missing
@@ -130,7 +141,7 @@ The drawing API is SkiaSharp's - the same type and member names - so switching i
 2. `SkiaSharp.HarfBuzz` -> `CodeBrix.GraphicsCore.HarfBuzz`, then `HarfBuzzSharp` -> `CodeBrix.GraphicsCore.HarfBuzz`
 3. `SkiaSharp` -> `CodeBrix.GraphicsCore.Skia` (this also covers `SkiaSharp.SceneGraph` and `SkiaSharp.Resources`; type names such as `SkiaSharpVersion` keep their names)
 
-Then swap the packages: remove `SkiaSharp`, `HarfBuzzSharp`, `SkiaSharp.HarfBuzz`, `SkiaSharp.Skottie`, `SkiaSharp.SceneGraph`, `SkiaSharp.Resources` and their `NativeAssets` packages, and add `CodeBrix.GraphicsCore.ApacheLicenseForever` plus the platform package (`CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever`).
+Then swap the packages: remove `SkiaSharp`, `HarfBuzzSharp`, `SkiaSharp.HarfBuzz`, `SkiaSharp.Skottie`, `SkiaSharp.SceneGraph`, `SkiaSharp.Resources` and their `NativeAssets` packages, and add `CodeBrix.GraphicsCore.ApacheLicenseForever` plus the platform package for each platform the application runs on (for example `CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever`).
 
 The GPU API is the one difference: the Ganesh GPU backend and its `GR*` types (`GRContext`, `GRBackendRenderTarget`, `GRBackendTexture`, ...) and every member that takes them are not included. GPU drawing goes through Graphite instead: `SKGraphiteContext`, `SKGraphiteRecorder` and `SKSurface.Create(recorder, ...)`, on a WebGPU device - see the second sample above. CPU drawing needs no change.
 

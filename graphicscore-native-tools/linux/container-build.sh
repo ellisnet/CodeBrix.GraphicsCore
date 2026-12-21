@@ -5,7 +5,7 @@
 # ==============================================================================================
 #
 # Do not run this on your workstation. build.sh runs it inside the derived image
-# (codebrix-graphicscore-build-x86_64) WITH THE NETWORK DISABLED:
+# (codebrix-graphicscore-build-<x86_64|aarch64|riscv64>) WITH THE NETWORK DISABLED:
 #
 #     podman run --network none ... codebrix-graphicscore-build-x86_64 bash /work/linux/container-build.sh
 #
@@ -14,7 +14,9 @@
 #   /skiasharp       (optional, read-only) a folder holding SkiaSharp's own libSkiaSharp.so and
 #                    libHarfBuzzSharp.so for the coexistence gate (build.sh mounts them from the
 #                    NuGet cache); without it that one gate is reported as SKIPPED
-#   the pins         passed through the environment by build.sh, which sources pins.env
+#   the pins         passed through the environment by build.sh, which sources pins.env; TARGET_CPU
+#                    (x64 | arm64 | riscv64), RID (linux-<TARGET_CPU>) and GLIBC_MAX say which
+#                    architecture this image builds - always the architecture it runs as
 #
 # Everything it compiles is already in the repository: /work/skia is the vendored source (copied,
 # never modified), /work/codebrix our GN root + C++ + tools, /work/patches/codebrix our patches,
@@ -23,9 +25,11 @@
 # Working folders (all under the git-ignored /work/build-scratch/, kept between runs so ninja
 # rebuilds incrementally):
 #   skia/                 the scratch copy of the Skia tree (codebrix/tools/prepare_source.py)
-#   skia/out/linux-x64/   the GN/ninja build folder (Dawn's CMake build is inside it)
+#   skia/out/<rid>/       the GN/ninja build folder, one per architecture (Dawn's CMake build is
+#                         inside it)
 #   gen/                  the generated C API rename header, version script and export lists
-#   output/linux-x64/     the result: stripped libraries + BUILD-INFO.txt + unstripped/ twins
+#                         (architecture-independent)
+#   output/<rid>/         the result: stripped libraries + BUILD-INFO.txt + unstripped/ twins
 # ==============================================================================================
 
 set -euo pipefail
@@ -34,19 +38,27 @@ trap 'rc=$?; echo "ERROR: container-build.sh failed (exit $rc) at line $LINENO: 
 
 first_line() { sed -n '1p'; }
 
+TARGET_CPU="${TARGET_CPU:-x64}"
+RID="${RID:-linux-$TARGET_CPU}"
+GLIBC_MAX="${GLIBC_MAX:?GLIBC_MAX is passed by build.sh}"
+case "$TARGET_CPU:$(uname -m)" in
+    x64:x86_64|arm64:aarch64|riscv64:riscv64) ;;
+    *) echo "ERROR: TARGET_CPU=$TARGET_CPU but this container runs as $(uname -m); build.sh picks the image." >&2; exit 1 ;;
+esac
+
 WORK=/work
 SCRATCH="$WORK/build-scratch"
 SRC="$SCRATCH/skia"
-OUTDIR_REL="out/linux-x64"
+OUTDIR_REL="out/$RID"
 BUILD="$SRC/$OUTDIR_REL"
 GEN="$SCRATCH/gen"
-OUT="$SCRATCH/output/linux-x64"
+OUT="$SCRATCH/output/$RID"
 STARTED_AT="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 START_SECONDS="$SECONDS"
 JOBS="${JOBS:-$(nproc)}"
 
 echo "=============================================================================="
-echo " CodeBrix.GraphicsCore natives - linux-x64"
+echo " CodeBrix.GraphicsCore natives - $RID"
 echo "=============================================================================="
 echo " started   : $STARTED_AT"
 echo " container : $(grep PRETTY_NAME /etc/os-release | first_line | cut -d= -f2- | tr -d '"')"
@@ -71,7 +83,7 @@ fi
 echo
 
 # ----------------------------------------------------------------------------------------------
-# 1. Toolchain (installed by Containerfile.x86_64; nothing is installed now).
+# 1. Toolchain (installed by Containerfile.<arch>; nothing is installed now).
 # ----------------------------------------------------------------------------------------------
 echo "--- toolchain ---"
 for t in clang clang++ ld.lld llvm-ar llvm-objcopy llvm-readelf llvm-strip llvm-nm gn ninja cmake python3 patch readelf objdump; do
@@ -122,11 +134,13 @@ echo
 # ----------------------------------------------------------------------------------------------
 EXTRA_CFLAGS='"-DSKIA_C_DLL", "-DHAVE_SYSCALL_GETRANDOM", "-DXML_DEV_URANDOM", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING"'
 EXTRA_CFLAGS="$EXTRA_CFLAGS, \"-include\", \"$GEN/codebrix_c_api_rename.h\""
-# Spectre v2 mitigation (retpolines), as SkiaSharp's own x64 Linux build compiles its native code. Dawn gets the
-# same flag through patches/codebrix/0001 (build_dawn.py).
-EXTRA_CFLAGS="$EXTRA_CFLAGS, \"-mretpoline\""
+# Spectre v2 mitigation (retpolines), as SkiaSharp's own x64 Linux build compiles its native code - x64 only (an
+# x86 feature). Dawn gets the same flag through patches/codebrix/0001 (build_dawn.py).
+if [ "$TARGET_CPU" = x64 ]; then
+    EXTRA_CFLAGS="$EXTRA_CFLAGS, \"-mretpoline\""
+fi
 
-GN_ARGS="target_os=\"linux\" target_cpu=\"x64\" is_official_build=true is_debug=false
+GN_ARGS="target_os=\"linux\" target_cpu=\"$TARGET_CPU\" is_official_build=true is_debug=false
 cc=\"clang\" cxx=\"clang++\" ar=\"llvm-ar\"
 skia_enable_ganesh=false skia_enable_graphite=true skia_use_dawn=true
 skia_use_vulkan=false skia_use_gl=false
@@ -240,10 +254,10 @@ check_deps() {
     done
     if [ -z "$bad" ]; then gate ok "$lib NEEDED: $needed"; else gate FAIL "$lib has unexpected NEEDED:$bad (all: $needed)"; fi
     maxglibc="$(objdump -T "$OUT/$lib" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -uV | tail -n 1)"
-    if [ "$(printf '%s\n%s\n' "$maxglibc" "$GLIBC_MAX_X64" | sort -V | tail -n 1)" = "$GLIBC_MAX_X64" ]; then
-        gate ok "$lib max GLIBC_$maxglibc (floor $GLIBC_MAX_X64)"
+    if [ "$(printf '%s\n%s\n' "$maxglibc" "$GLIBC_MAX" | sort -V | tail -n 1)" = "$GLIBC_MAX" ]; then
+        gate ok "$lib max GLIBC_$maxglibc (floor $GLIBC_MAX)"
     else
-        gate FAIL "$lib needs GLIBC_$maxglibc > $GLIBC_MAX_X64"
+        gate FAIL "$lib needs GLIBC_$maxglibc > $GLIBC_MAX"
     fi
     cxx="$(objdump -T "$OUT/$lib" | { grep -o 'GLIBCXX_[0-9.]*\|CXXABI_[0-9.]*\|GCC_[0-9.]*' || true; } | sort -u | tr '\n' ' ')"
     if [ -z "$cxx" ]; then gate ok "$lib needs no libstdc++/libgcc_s symbol versions (static C++ runtime)"; else gate FAIL "$lib needs C++ runtime versions: $cxx"; fi
@@ -320,7 +334,7 @@ echo
 # 6. BUILD-INFO.txt
 # ----------------------------------------------------------------------------------------------
 {
-    echo "CodeBrix.GraphicsCore natives - linux-x64 - BUILD-INFO"
+    echo "CodeBrix.GraphicsCore natives - $RID - BUILD-INFO"
     echo "built      : $STARTED_AT ($(( SECONDS - START_SECONDS ))s)"
     echo "image      : ${DERIVED_IMAGE:-unknown}"
     echo "base       : ${BASE_IMAGE_REF:-unknown}"
@@ -348,7 +362,7 @@ echo
     echo "gates:"; cat "$GATE_LOG"
 } > "$OUT/BUILD-INFO.txt"
 
-echo "  outputs in build-scratch/output/linux-x64/ ($(( SECONDS - START_SECONDS ))s total)"
+echo "  outputs in build-scratch/output/$RID/ ($(( SECONDS - START_SECONDS ))s total)"
 if [ "$GATE_FAIL" != 0 ]; then
     echo "GATES FAILED - see $OUT/unstripped/gates.txt" >&2
     exit 1

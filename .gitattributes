@@ -57,5 +57,7 @@ graphicscore-native-tools/skia/**        -text
 # a package built on Windows ships the same bytes as one built on Linux. These
 # lines must stay BELOW the "*" rule, or that rule overrides them.
 # ------------------------------------------------------------------------------
-src/CodeBrix.GraphicsCore.LinuxX64/runtimes/**             -text
-src/CodeBrix.GraphicsCore.LinuxX64/runtimes/**/*.so        binary
+src/CodeBrix.GraphicsCore.*/runtimes/**            -text
+src/CodeBrix.GraphicsCore.*/runtimes/**/*.so       binary
+src/CodeBrix.GraphicsCore.*/runtimes/**/*.dylib    binary
+src/CodeBrix.GraphicsCore.*/runtimes/**/*.dll      binary

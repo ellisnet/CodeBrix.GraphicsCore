@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    All of HelloWorld's code, shared by its three heads (HelloWorld.Linux, HelloWorld.Windows, HelloWorld.MacOS). A head
+    is a two-file executable that names its platform and calls HelloWorldApp.Run; the head also brings the platform
+    projects whose native libraries the program needs on that operating system.
+  -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>HelloWorld</RootNamespace>
+  </PropertyGroup>
+
+  <!--
+    The minimum of the stack: CodeBrix.GraphicsCore (Skia, Graphite, the WebGPU binding on Dawn; CodeBrix.Sdl3 arrives
+    with it as its package dependency). The native libraries come from the platform projects the heads reference.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\CodeBrix.GraphicsCore\CodeBrix.GraphicsCore.csproj" />
+  </ItemGroup>
+
+  <!--
+    The font comes from the published CodeBrix.Platform.Fonts.Roboto package. The package has no managed API and a plain
+    .NET application does not get its font files in its output, so the two files this sample uses - Roboto Regular and
+    the package's OFL.txt - are copied from the restored package folder ($(PkgCodeBrix_Platform_Fonts_Roboto_OflLicenseForever),
+    made by GeneratePathProperty) to Fonts/ in the output. Items copied to the output flow on to the output of every
+    head that references this project.
+  -->
+  <ItemGroup>
+    <PackageReference Include="CodeBrix.Platform.Fonts.Roboto.OflLicenseForever" Version="1.0.248.1219" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(PkgCodeBrix_Platform_Fonts_Roboto_OflLicenseForever)/lib/net10.0/CodeBrix.Platform.Fonts.Roboto/Fonts/Roboto-Regular.ttf"
+          Link="Fonts/Roboto-Regular.ttf" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(PkgCodeBrix_Platform_Fonts_Roboto_OflLicenseForever)/OFL.txt"
+          Link="Fonts/OFL.txt" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>

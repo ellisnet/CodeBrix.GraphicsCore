@@ -8,45 +8,13 @@ using Buffer = CodeBrix.GraphicsCore.WebGpu.Native.Buffer;
 namespace CodeBrix.GraphicsCore.Graphics3D.Interop;
 
 /// <summary>
-/// The asynchronous WebGPU requests the library needs (adapter, device, buffer map, error scope), driven to
-/// completion synchronously with <see cref="CallbackMode.AllowProcessEvents" /> callbacks pumped by
-/// <c>wgpuInstanceProcessEvents</c> or <c>wgpuDevicePoll</c>.
+/// The asynchronous WebGPU requests the library needs (device, buffer map, error scope; adapters come from
+/// <see cref="WebGpuAdapters" />), driven to completion synchronously with <see cref="CallbackMode.AllowProcessEvents" />
+/// callbacks pumped by <c>wgpuInstanceProcessEvents</c> or <c>wgpuDevicePoll</c>.
 /// </summary>
 internal static unsafe class GpuRequests
 {
     private const int PumpAttempts = 5000;
-
-    /// <summary>Requests an adapter.</summary>
-    /// <param name="instance">The instance.</param>
-    /// <param name="backend">The backend type the adapter must have (<see cref="BackendType.Undefined" /> for any).</param>
-    /// <param name="power">The power preference.</param>
-    /// <param name="forceFallback">Ask for the fallback (software) adapter.</param>
-    /// <param name="compatibleSurface">A surface the adapter must be able to present to, or null.</param>
-    /// <param name="message">The callback's message (empty when none).</param>
-    /// <returns>The adapter, or null.</returns>
-    public static Adapter RequestAdapter(Instance instance, BackendType backend, PowerPreference power, bool forceFallback, Surface compatibleSurface, out string message)
-    {
-        RequestState result = default;
-        RequestAdapterOptions options = new RequestAdapterOptions
-        {
-            BackendType = backend,
-            PowerPreference = power,
-            ForceFallbackAdapter = forceFallback ? 1u : 0u,
-            CompatibleSurface = compatibleSurface,
-        };
-        RequestAdapterCallbackInfo info = new RequestAdapterCallbackInfo
-        {
-            Mode = CallbackMode.AllowProcessEvents,
-            Callback = &OnAdapter,
-            Userdata1 = &result,
-        };
-
-        WebGpu.Native.WebGpu.InstanceRequestAdapter(instance, &options, info);
-        Pump(instance, Device.Null, &result.Called);
-        message = TakeMessage(result.Message);
-        if (result.Called == 0) message = "the adapter request did not complete";
-        return result.Status == (uint)RequestAdapterStatus.Success ? new Adapter(result.Handle) : Adapter.Null;
-    }
 
     /// <summary>Requests a device with the uncaptured-error and device-lost callbacks pointed at a context.</summary>
     /// <param name="instance">The instance that owns the adapter.</param>
@@ -179,16 +147,6 @@ internal static unsafe class GpuRequests
         string text = (string)message.Target;
         message.Free();
         return text ?? string.Empty;
-    }
-
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static void OnAdapter(RequestAdapterStatus status, Adapter adapter, StringView message, void* userdata1, void* userdata2)
-    {
-        RequestState* result = (RequestState*)userdata1;
-        result->Status = (uint)status;
-        result->Handle = adapter.Handle;
-        result->Message = KeepMessage(message);
-        Volatile.Write(ref result->Called, 1);
     }
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]

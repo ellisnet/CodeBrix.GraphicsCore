@@ -34,7 +34,14 @@ MAINTAINER AND EXTRAS
       How the native libraries are built: what is built, layout, the build
       steps, updating pins.
   graphicscore-native-tools/linux/README.txt
-      The Linux x64 container build: prerequisites, options, outputs, gates.
+      The Linux container builds (x64, arm64, riscv64): prerequisites,
+      options, outputs, gates.
+  graphicscore-native-tools/macos/README.txt
+      The macOS builds (osx-arm64, osx-x64, both on one Apple Silicon Mac):
+      prerequisites, commands, outputs, gates, adopt.
+  graphicscore-native-tools/windows/README.txt
+      The Windows builds (win-x64, win-arm64, both on one Windows x64
+      machine): prerequisites, commands, outputs, gates, adopt.
   graphicscore-native-tools/patches/codebrix/README.txt
       Each of this repository's own patches to the vendored sources, and why.
   tools/binding-regeneration/README.txt
@@ -42,18 +49,22 @@ MAINTAINER AND EXTRAS
   tests/CodeBrix.GraphicsCore.Svg.Tests/Externals/README.txt
       The resvg test corpus the Svg tests compare against: origin, pin, what
       was copied.
-  src/CodeBrix.GraphicsCore.LinuxX64/runtimes/linux-x64/native/README.txt
-      The native files the Linux x64 platform package ships.
+  src/CodeBrix.GraphicsCore.<Platform>/runtimes/<rid>/native/README.txt
+      The native files each platform package ships (one per platform:
+      LinuxX64, LinuxArm64, LinuxRiscv64, MacOSArm64, MacOSX64, WindowsX64,
+      WindowsArm64).
 
 SAMPLES
 -------
   samples/GraphicsCoreDemo/README.md
       The GraphicsCoreDemo sample: what each scene shows, how Graphite and
-      Graphics3D share one device, running it live (X11 / Wayland) and
-      headless, credits.
+      Graphics3D share one device, its Core library and its Linux / Windows /
+      macOS heads, running it live (Wayland or X11 on Linux) and headless,
+      credits.
   samples/HelloWorld/README.md
       The HelloWorld sample: "Hello World" in a window with the minimum of
-      the stack (SDL3, WebGPU on Dawn, Graphite), timing its start-up.
+      the stack (SDL3, WebGPU on Dawn, Graphite), timing its start-up; its
+      Core library and its Linux / Windows / macOS heads.
 
 GENERAL
 -------

@@ -16,14 +16,22 @@ public class GraphicsCoreNativeLibrariesTests
     public void HarfBuzzLibraryName_is_codebrix_named()
         => GraphicsCoreNativeLibraries.HarfBuzzLibraryName.Should().Be("codebrix_harfbuzz");
 
-    [Fact]
-    public void GetPlatformPackageId_returns_linux_x64_package()
-        => GraphicsCoreNativeLibraries.GetPlatformPackageId("linux-x64").Should().Be("CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever");
+    [Theory]
+    [InlineData("linux-x64", "CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever")]
+    [InlineData("linux-arm64", "CodeBrix.GraphicsCore.LinuxArm64.ApacheLicenseForever")]
+    [InlineData("linux-riscv64", "CodeBrix.GraphicsCore.LinuxRiscv64.ApacheLicenseForever")]
+    [InlineData("osx-arm64", "CodeBrix.GraphicsCore.MacOSArm64.ApacheLicenseForever")]
+    [InlineData("osx-x64", "CodeBrix.GraphicsCore.MacOSX64.ApacheLicenseForever")]
+    [InlineData("win-x64", "CodeBrix.GraphicsCore.WindowsX64.ApacheLicenseForever")]
+    [InlineData("win-arm64", "CodeBrix.GraphicsCore.WindowsArm64.ApacheLicenseForever")]
+    public void GetPlatformPackageId_returns_the_platform_package(string runtimeIdentifier, string packageId)
+        => GraphicsCoreNativeLibraries.GetPlatformPackageId(runtimeIdentifier).Should().Be(packageId);
 
     [Theory]
-    [InlineData("win-x64")]
-    [InlineData("osx-arm64")]
-    [InlineData("linux-riscv64")]
+    [InlineData("win-x86")]
+    [InlineData("linux-arm")]
+    [InlineData("linux-musl-x64")]
+    [InlineData("android-arm64")]
     [InlineData("")]
     public void GetPlatformPackageId_returns_null_for_platforms_without_a_package(string runtimeIdentifier)
         => GraphicsCoreNativeLibraries.GetPlatformPackageId(runtimeIdentifier).Should().BeNull();
@@ -78,7 +86,7 @@ public class GraphicsCoreNativeLibrariesTests
 
     [Fact]
     public void BuildMissingLibraryMessage_says_when_no_platform_package_exists()
-        => GraphicsCoreNativeLibraries.BuildMissingLibraryMessage("CodeBrixSkia", "win-arm64", "not found").Should().Contain("no platform package for win-arm64");
+        => GraphicsCoreNativeLibraries.BuildMissingLibraryMessage("CodeBrixSkia", "linux-musl-x64", "not found").Should().Contain("no platform package for linux-musl-x64");
 
     [Fact]
     public void TryLoad_reports_a_reason_for_a_missing_library()

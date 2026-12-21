@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using CodeBrix.GraphicsCore.WebGpu.Native;
 using SilverAssertions;
@@ -422,5 +424,170 @@ public class GraphicsContextTests : IClassFixture<GraphicsGpuFixture>
         ((Action)(() => context.WrapCommandBuffer(CommandBuffer.Null))).Should().Throw<ArgumentException>();
         ((Action)(() => context.WrapWindowSurface(Surface.Null))).Should().Throw<ArgumentException>();
         ((Action)(() => context.WrapRenderBundleEncoder(RenderBundleEncoder.Null, new[] { TextureFormat.RGBA8Unorm }))).Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void ActiveRenderPath_is_Gpu_on_the_default_render_path_when_there_is_a_GPU()
+    {
+        //Arrange
+        gpu.RequireDevice();
+        RequireAdapterKind(false);
+
+        //Act
+        GraphicsContext context = gpu.Context;
+
+        //Assert
+        context.ActiveRenderPath.Should().Be(WebGpuActiveRenderPath.Gpu);
+        context.AdapterInfo.AdapterType.Should().NotBe(AdapterType.CPU);
+    }
+
+    [Fact]
+    public void Create_on_GpuNoFallback_runs_on_the_hardware_GPU()
+    {
+        //Arrange
+        RequireAdapterKind(false);
+
+        //Act
+        using GraphicsContext context = GraphicsContext.Create(WebGpuRenderPath.GpuNoFallback);
+
+        //Assert
+        context.ActiveRenderPath.Should().Be(WebGpuActiveRenderPath.Gpu);
+        context.AdapterInfo.AdapterType.Should().NotBe(AdapterType.CPU);
+    }
+
+    [Fact]
+    public void Create_on_Cpu_runs_on_the_software_adapter_and_renders()
+    {
+        //Arrange
+        RequireAdapterKind(true);
+        using GraphicsContext context = GraphicsContext.Create(WebGpuRenderPath.Cpu);
+        using HeadlessRenderTarget target = context.CreateHeadlessTarget(4, 4);
+
+        //Act
+        using (GraphicsFrame frame = context.BeginFrame())
+        {
+            using (RenderPass pass = frame.BeginRenderPass(target.View, new Color4(0f, 1f, 0f, 1f)))
+            {
+            }
+
+            frame.Submit();
+        }
+
+        byte[] pixels = target.Color.ReadRgba();
+
+        //Assert
+        context.ActiveRenderPath.Should().Be(WebGpuActiveRenderPath.Cpu);
+        context.AdapterInfo.AdapterType.Should().Be(AdapterType.CPU);
+        pixels[0].Should().Be(0);
+        pixels[1].Should().Be(255);
+        pixels[3].Should().Be(255);
+    }
+
+    [Fact]
+    public void TryCreate_reports_a_render_path_that_is_not_defined()
+    {
+        //Act
+        bool created = GraphicsContext.TryCreate(new GraphicsContextOptions { RenderPath = (WebGpuRenderPath)42 }, out GraphicsContext context, out string reason);
+
+        //Assert
+        created.Should().BeFalse();
+        context.Should().BeNull();
+        reason.Should().Contain("42");
+    }
+
+    [Fact]
+    public void AdapterSelector_is_offered_only_software_adapters_on_Cpu()
+    {
+        //Arrange
+        RequireAdapterKind(true);
+        List<AdapterType> offered = new List<AdapterType>();
+        GraphicsContextOptions options = new GraphicsContextOptions
+        {
+            RenderPath = WebGpuRenderPath.Cpu,
+            AdapterSelector = info =>
+            {
+                offered.Add(info.AdapterType);
+                return true;
+            },
+        };
+
+        //Act
+        using GraphicsContext context = GraphicsContext.Create(options);
+
+        //Assert
+        offered.Should().NotBeEmpty();
+        offered.Should().OnlyContain(type => type == AdapterType.CPU);
+        context.ActiveRenderPath.Should().Be(WebGpuActiveRenderPath.Cpu);
+    }
+
+    [Fact]
+    public void AdapterSelector_is_offered_only_hardware_adapters_on_GpuNoFallback()
+    {
+        //Arrange
+        RequireAdapterKind(false);
+        List<AdapterType> offered = new List<AdapterType>();
+        GraphicsContextOptions options = new GraphicsContextOptions
+        {
+            RenderPath = WebGpuRenderPath.GpuNoFallback,
+            AdapterSelector = info =>
+            {
+                offered.Add(info.AdapterType);
+                return false;
+            },
+        };
+
+        //Act
+        bool created = GraphicsContext.TryCreate(options, out GraphicsContext context, out string reason);
+
+        //Assert
+        created.Should().BeFalse();
+        context.Should().BeNull();
+        offered.Should().NotBeEmpty();
+        offered.Should().OnlyContain(type => type != AdapterType.CPU);
+        reason.Should().Contain("GpuNoFallback");
+    }
+
+    [Fact]
+    public void Wrap_reports_the_active_render_path_of_the_wrapped_device()
+    {
+        //Arrange
+        RequireAdapterKind(true);
+        using GraphicsContext owner = GraphicsContext.Create(WebGpuRenderPath.Cpu);
+
+        //Act
+        using GraphicsContext withAdapter = GraphicsContext.Wrap(owner.Device, owner.Queue, owner.Instance, owner.Adapter);
+        using GraphicsContext withoutAdapter = GraphicsContext.Wrap(owner.Device, owner.Queue);
+
+        //Assert
+        withAdapter.ActiveRenderPath.Should().Be(WebGpuActiveRenderPath.Cpu);
+        withoutAdapter.ActiveRenderPath.Should().Be(WebGpuActiveRenderPath.Cpu);
+    }
+
+    [Fact]
+    public void Wrap_accepts_a_WebGpuDevice_and_keeps_its_render_path()
+    {
+        //Arrange
+        RequireAdapterKind(true);
+        using WebGpuDevice device = WebGpuDevice.Create(WebGpuRenderPath.Cpu);
+
+        //Act
+        using GraphicsContext context = GraphicsContext.Wrap(device);
+        using GpuBuffer buffer = context.CreateStorageBuffer<int>(new[] { 7, 8 });
+
+        //Assert
+        context.ActiveRenderPath.Should().Be(device.ActiveRenderPath);
+        context.ActiveRenderPath.Should().Be(WebGpuActiveRenderPath.Cpu);
+        buffer.Read<int>().Should().Equal(7, 8);
+    }
+
+    // Skips the calling test unless the machine has a hardware (software: false) or software (true) adapter; fails it
+    // when the native library cannot be loaded.
+    private static void RequireAdapterKind(bool software)
+    {
+        Assert.True(GpuRequirement.NativeLoads(out string loadError), "The native CodeBrixSkia library could not be loaded: " + loadError);
+        bool present = GraphicsContext.EnumerateAdapters().Any(info => info.Backend != BackendType.Null && (info.AdapterType == AdapterType.CPU) == software);
+        Assert.SkipUnless(present, software
+            ? "This machine has no software adapter (on Debian, the package mesa-vulkan-drivers provides lavapipe)."
+            : "This machine has no hardware GPU adapter.");
     }
 }

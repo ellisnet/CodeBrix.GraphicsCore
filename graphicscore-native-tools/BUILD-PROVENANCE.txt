@@ -1,27 +1,39 @@
-BUILD-PROVENANCE.txt - the build that produced the committed linux-x64 native libraries
-========================================================================================
+BUILD-PROVENANCE.txt - the builds that produced the committed Linux native libraries
+=====================================================================================
 
-The files in src/CodeBrix.GraphicsCore.LinuxX64/runtimes/linux-x64/native/ were produced by
-graphicscore-native-tools/linux/build.sh (container build, network off) from this repository
-only, and adopted with `linux/build.sh adopt`. The adopted folder's .provenance.txt carries the
-same BUILD-INFO.txt. To check a binary: rebuild and compare the sha256 below - the build is
-deterministic (a from-scratch build and an incremental build of the same inputs gave
-byte-identical libraries on 2026-12-15).
+The files in src/CodeBrix.GraphicsCore.LinuxX64/runtimes/linux-x64/native/,
+src/CodeBrix.GraphicsCore.LinuxArm64/runtimes/linux-arm64/native/ and
+src/CodeBrix.GraphicsCore.LinuxRiscv64/runtimes/linux-riscv64/native/ were produced by
+graphicscore-native-tools/linux/build.sh x64 / arm64 / riscv64 (container builds, network off;
+arm64 and riscv64 under qemu-user emulation on an x86_64 host) from this repository only, and
+adopted with `linux/build.sh adopt <arch>`. Each adopted folder's .provenance.txt carries the
+same BUILD-INFO.txt as below. To check a binary: rebuild and compare the sha256 below - the
+build is deterministic (a from-scratch build and an incremental build of the same inputs gave
+byte-identical libraries on 2026-12-15; on 2026-12-20 an incremental x64 rebuild with only the
+patch-name list changed gave a byte-identical libcodebrix_harfbuzz.so).
 
-Inputs: the vendored tree at vendor-pins.txt (+ patches/skia/), patches/codebrix/0001-0006,
-codebrix/webgpu/dawn-patches/0001-codebrix-vk-texture-info.patch, codebrix/ (GN root, tools,
-WebGPU layer), linux/pins.env.
+Inputs: the vendored tree at vendor-pins.txt (+ patches/skia/), patches/codebrix/ (0001-0007 and
+0010 - 0010 changes only the macOS and Windows builds, 0007 only riscv64; every patch name is
+compiled into the WebGPU layer's build information), codebrix/webgpu/dawn-patches/, codebrix/ (GN
+root, tools, WebGPU layer), linux/pins.env.
 
-How the third-party component list (licenses/components.tsv) was checked against this build:
+How the third-party component list (licenses/components.tsv) was checked against these builds:
 every source file ninja compiled for codebrix:CodeBrixSkia and codebrix:codebrix_harfbuzz
 (`ninja -t commands`) and every source/header in Dawn's depfile
 (out/linux-x64/gen/third_party/dawn/libdawn_combined.a.d) was mapped to its vendored folder;
-every folder found is in components.tsv, and nothing in components.tsv is unused.
+every folder found is in components.tsv, and nothing in components.tsv is unused (2026-12-15,
+linux-x64). On 2026-12-20 the vendored folders referenced by the arm64 and riscv64 builds (their
+ninja files and Dawn depfiles) were compared with x64's: the same 15 folders for all three. What
+differs per processor is inside those folders (libpng intel/ or arm/, libjpeg-turbo simd/arm/,
+zlib's SIMD files), and components.tsv's "compiled" column names it.
 
-BUILD-INFO.txt of that build:
+The macOS and Windows natives are built on those machines by the scripts in macos/ and windows/;
+each adopted folder's .provenance.txt is the record of its build.
+
+BUILD-INFO.txt of the linux-x64 build:
 
   CodeBrix.GraphicsCore natives - linux-x64 - BUILD-INFO
-  built      : 2026-12-16 00:10:50 UTC (279s)
+  built      : 2026-12-21 07:01:17 UTC (114s)
   image      : codebrix-graphicscore-build-x86_64
   base       : quay.io/pypa/manylinux_2_28_x86_64@sha256:a61875a2f84cab7df8de222ff12cabc08ff86eb4ad402ac90ba7bdaed9600cca
   network    : none (interfaces: lo)
@@ -85,6 +97,8 @@ BUILD-INFO.txt of that build:
     0004-spirv-tools-vul-without-trimmed-folders.patch
     0005-c-api-without-ganesh.patch
     0006-core-depends-on-dawn-for-c-api.patch
+    0007-dawn-cmake-cpu-name-for-riscv64.patch
+    0010-dawn-build-for-macos-and-windows.patch
   
   gn args:
     target_os="linux" target_cpu="x64" is_official_build=true is_debug=false
@@ -96,15 +110,15 @@ BUILD-INFO.txt of that build:
     skia_use_system_expat=false skia_use_system_freetype2=false skia_use_system_libjpeg_turbo=false
     skia_use_system_libpng=false skia_use_system_libwebp=false skia_use_system_zlib=false
     skia_enable_skottie=true skia_use_fontconfig=true skia_use_dng_sdk=false skia_use_piex=false skia_enable_tools=false
-    extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "-DHAVE_SYSCALL_GETRANDOM", "-DXML_DEV_URANDOM", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "-include", "/work/build-scratch/gen/codebrix_c_api_rename.h" ] extra_ldflags=[]
+    extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "-DHAVE_SYSCALL_GETRANDOM", "-DXML_DEV_URANDOM", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "-include", "/work/build-scratch/gen/codebrix_c_api_rename.h", "-mretpoline" ] extra_ldflags=[]
     codebrix_gen_dir="/work/build-scratch/gen" codebrix_with_webgpu_layer=true codebrix_llvm_objcopy="/usr/bin/llvm-objcopy"
-    codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn)"
+    codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn)"
   
-  libCodeBrixSkia.so: 17567176 bytes, sha256 c7b151606f98544b612b2a998b1ddb7c2542cb05b6991619f2dff28c4401780a
-    unstripped: 21683416 bytes, sha256 1d9d31d1c5b0bc55a6b66d69311619cb5d44c5608a7929012f3bc79d11d511e6
+  libCodeBrixSkia.so: 17681288 bytes, sha256 70b98aeb9a0b52dfdc237109a0d46a361bd611317b8a392e2eee1329a9a91917
+    unstripped: 21815616 bytes, sha256 091888be0e6554ec9bb026bd4469259b8d42ffbf3f56b7efb46e77fecca8c385
     soname: libCodeBrixSkia.so
-  libcodebrix_harfbuzz.so: 3496536 bytes, sha256 c100cd0e55fb6a916ce492db140917c5fa399dbdac7b0c74a2b7e873cf198b43
-    unstripped: 4022744 bytes, sha256 6ae9bec8f5478a81430c55b38a86283fc6cc819c4fd4cea77e705aed3d8a92c0
+  libcodebrix_harfbuzz.so: 3485080 bytes, sha256 235bbee225de5d1276e1c256b34bfdaf64ea06a3d86e9e5292f8d42fd108f825
+    unstripped: 4011504 bytes, sha256 6c816c222ed03f33daceeeaf0974d5db5b07855691340545cc92f09e166f22f6
     soname: libcodebrix_harfbuzz.so
     libCodeBrixSkia NEEDED: libpthread.so.0 libfontconfig.so.1 libdl.so.2 libm.so.6 libc.so.6 ld-linux-x86-64.so.2 ; max GLIBC_2.27
     libcodebrix_harfbuzz NEEDED: libpthread.so.0 libm.so.6 libc.so.6 ld-linux-x86-64.so.2 ; max GLIBC_2.17
@@ -123,6 +137,7 @@ BUILD-INFO.txt of that build:
     [ok] libcodebrix_harfbuzz.so NEEDED: libpthread.so.0 libm.so.6 libc.so.6 ld-linux-x86-64.so.2
     [ok] libcodebrix_harfbuzz.so max GLIBC_2.17 (floor 2.28)
     [ok] libcodebrix_harfbuzz.so needs no libstdc++/libgcc_s symbol versions (static C++ runtime)
+    [ok] native-module headers (webgpu.h, wgpu.h, codebrix_wgpu.h, codebrix_wgpu_procs.h) compile as C11 and C++17
     [ok] libCodeBrixSkia does not link libvulkan (Dawn loads it at run time)
     [ok] libCodeBrixSkia is linked -Bsymbolic
     [ok] every one of the C#'s 395 codebrix_hb_* imports is exported by libcodebrix_harfbuzz
@@ -134,11 +149,275 @@ BUILD-INFO.txt of that build:
         loaded /work/build-scratch/output/linux-x64/libCodeBrixSkia.so
         loaded /work/build-scratch/output/linux-x64/libcodebrix_harfbuzz.so
         [ok] sk_surface_new_raster (milestone 159)
-        [ok] clear + read_pixels -> 0xff336699 (want 0xff336699)
+        [ok] sk_canvas_clear + sk_surface_read_pixels -> 0xff336699 (want 0xff336699)
         [ok] codebrix_sk_surface_new_raster (milestone 159)
-        [ok] codebrix_clear + read_pixels -> 0xff996633 (want 0xff996633)
+        [ok] codebrix_sk_canvas_clear + codebrix_sk_surface_read_pixels -> 0xff996633 (want 0xff996633)
         [ok] sk_surface_new_raster (milestone 159)
-        [ok] clear + read_pixels -> 0xff123456 (want 0xff123456)
+        [ok] sk_canvas_clear + sk_surface_read_pixels -> 0xff123456 (want 0xff123456)
+        [ok] hb_version_string 15.0.0, buffer length 7
+        [ok] codebrix_hb_version_string 15.0.0, buffer length 7
+        [ok] wgpuCreateInstance (Dawn) in libCodeBrixSkia
+        [ok] libCodeBrixSkia exports no unprefixed sk_canvas_clear
+        [ok] libcodebrix_harfbuzz exports no unprefixed hb_buffer_create
+      --- coexistence: passed ---
+    [ok] coexistence with SkiaSharp 4.159.0 / HarfBuzzSharp 15.0.0.100 natives in one process
+
+BUILD-INFO.txt of the linux-arm64 build:
+
+  CodeBrix.GraphicsCore natives - linux-arm64 - BUILD-INFO
+  built      : 2026-12-21 06:59:26 UTC (110s)
+  image      : codebrix-graphicscore-build-aarch64
+  base       : quay.io/pypa/manylinux_2_28_aarch64@sha256:162c81dfd3efc710732a571717d3c916a6945ebf279e879ddee3243af96fe46f
+  network    : none (interfaces: lo)
+  webgpu     : codebrix/webgpu layer compiled in
+  
+  toolchain:
+    PRETTY_NAME="AlmaLinux 8.10 (Cerulean Leopard)"
+    clang version 22.1.8 ( 22.1.8-2.module_el8.10.0+4359+f07421b9)
+    Selected GCC installation: /opt/rh/gcc-toolset-15/root//usr/lib/gcc/aarch64-redhat-linux/15
+    LLD 22.1.8 (compatible with GNU linkers)
+      LLVM version 22.1.8
+    ldd (GNU libc) 2.28
+    cmake cmake version 4.4.3
+    ninja 1.13.2.git.kitware.jobserver-pipe-1
+    gn 2599 (dc390672c2b7)
+    python3 Python 3.13.14
+  packages:
+    clang                    clang-22.1.8-2.module_el8.10.0+4359+f07421b9
+    lld                      lld-22.1.8-2.module_el8.10.0+4359+f07421b9
+    llvm                     llvm-22.1.8-2.module_el8.10.0+4359+f07421b9
+    fontconfig-devel         fontconfig-devel-2.13.1-4.el8
+    libX11-devel             libX11-devel-1.6.8-10.el8_10
+    libxcb-devel             libxcb-devel-1.13.1-1.el8
+    wayland-devel            wayland-devel-1.21.0-1.el8
+    libxkbcommon-devel       libxkbcommon-devel-0.9.1-1.el8
+    libdrm-devel             libdrm-devel-2.4.115-2.el8
+    file                     file-5.33-27.el8_10
+    xz                       xz-5.2.4-4.el8_6
+    patch                    patch-2.7.6-12.el8_10
+    pkgconf-pkg-config       pkgconf-pkg-config-1.4.2-1.el8
+    binutils                 binutils-2.30-128.el8_10
+  
+  sources (vendor-pins.txt):
+    .                                                b2cfee470d3dd16c94fdc84e68184795aead852e
+    third_party/externals/dawn                       72aee74975dac127091ec430b3403af941b2d084
+    third_party/externals/abseil-cpp                 34ede0d51ae535e13886d04e7bbb557fe34acdd5
+    third_party/externals/jinja2                     fde3c16799bd5937e4f15aedc9037c89f96236b9
+    third_party/externals/markupsafe                 4256084ae14175d38a3ff7d739dca83ae49ccec6
+    third_party/externals/spirv-headers              6efe5ae6b7c6ad29da3f2cc3f164b9c3d72b78b1
+    third_party/externals/spirv-tools                b570f00a782a7bf4006964e8284dd8c10c4c549b
+    third_party/externals/vulkan-headers             88487f687f3100ebe1d3559a8a34d971ee85b977
+    third_party/externals/vulkan-utility-libraries   5a873d3b75d38ef6a0833589ce3603d63f3f6a9c
+    third_party/externals/webgpu-headers             706853a9da45b8e89b7ea005aa267294d115f8ce
+    third_party/externals/brotli                     db24a98aed38a16de78cc05ca15cdd8dc2a0d92d
+    third_party/externals/expat                      bbdb35e85b68284cb20ad8876c56e9b80175babb
+    third_party/externals/freetype                   0a0221a1347e2f1e07c395263540026e9a0aa7c7
+    third_party/externals/harfbuzz                   35f656a1a2bab548ea7f54a6dd3fba2b09680d14
+    third_party/externals/libjpeg-turbo              9217719d3a58633923b096af4c1d50d304768a64
+    third_party/externals/libpng                     cd952f49f95bb27154ae77dbb103032d95f6e580
+    third_party/externals/libwebp                    4fa21912338357f89e4fd51cf2368325b59e9bd9
+    third_party/externals/wuffs                      e3f919ccfe3ef542cfc983a82146070258fb57f8
+    third_party/externals/zlib                       4133c30a16e0ab6865decda289e837cabc1cd5f6
+  patches/skia:
+    0001-M159-graphite-Keep-scratch-textures-until-last-read.patch
+    0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-.patch
+    0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k.patch
+  patches/codebrix:
+    0001-dawn-build-from-vendored-trees-only.patch
+    0002-c-api-without-ganesh-gr-context.patch
+    0003-skresources-without-experimental-ffmpeg.patch
+    0004-spirv-tools-vul-without-trimmed-folders.patch
+    0005-c-api-without-ganesh.patch
+    0006-core-depends-on-dawn-for-c-api.patch
+    0007-dawn-cmake-cpu-name-for-riscv64.patch
+    0010-dawn-build-for-macos-and-windows.patch
+  
+  gn args:
+    target_os="linux" target_cpu="arm64" is_official_build=true is_debug=false
+    cc="clang" cxx="clang++" ar="llvm-ar"
+    skia_enable_ganesh=false skia_enable_graphite=true skia_use_dawn=true
+    skia_use_vulkan=false skia_use_gl=false
+    dawn_enable_vulkan=true dawn_enable_opengles=false dawn_enable_d3d11=false dawn_enable_d3d12=false dawn_enable_metal=false
+    skia_use_icu=false skia_use_harfbuzz=false skia_use_partition_alloc=false
+    skia_use_system_expat=false skia_use_system_freetype2=false skia_use_system_libjpeg_turbo=false
+    skia_use_system_libpng=false skia_use_system_libwebp=false skia_use_system_zlib=false
+    skia_enable_skottie=true skia_use_fontconfig=true skia_use_dng_sdk=false skia_use_piex=false skia_enable_tools=false
+    extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "-DHAVE_SYSCALL_GETRANDOM", "-DXML_DEV_URANDOM", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "-include", "/work/build-scratch/gen/codebrix_c_api_rename.h" ] extra_ldflags=[]
+    codebrix_gen_dir="/work/build-scratch/gen" codebrix_with_webgpu_layer=true codebrix_llvm_objcopy="/usr/bin/llvm-objcopy"
+    codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn)"
+  
+  libCodeBrixSkia.so: 15983752 bytes, sha256 342ccdbdfe287f3d5ec6a2bb3dc3dfb5f51728e1765b127d9aa0294a786f2b79
+    unstripped: 21131368 bytes, sha256 fa31e65412e3991a8d9654fdbc88501d55b4a1956b9b3da7c671892248dbea87
+    soname: libCodeBrixSkia.so
+  libcodebrix_harfbuzz.so: 3262856 bytes, sha256 b0c77364447c47f82f6a3eb164e90c4a257f408b4cc84fa79a468f2781ededf1
+    unstripped: 3907904 bytes, sha256 2884504773d497afd9df29e3da8dfe2befda9b03ad04038ec7297a1c1b4cec08
+    soname: libcodebrix_harfbuzz.so
+    libCodeBrixSkia NEEDED: libpthread.so.0 libfontconfig.so.1 libdl.so.2 libm.so.6 libc.so.6 ld-linux-aarch64.so.1 ; max GLIBC_2.27
+    libcodebrix_harfbuzz NEEDED: libpthread.so.0 libm.so.6 libc.so.6 ld-linux-aarch64.so.1 ; max GLIBC_2.17
+    exports: libCodeBrixSkia 956 codebrix_* + 313 wgpu*; libcodebrix_harfbuzz 577 codebrix_hb_*
+  
+  gates:
+    [ok] libCodeBrixSkia codebrix_* exports == expected (956 = every SK_C_API/SK_X_API function minus gr_*)
+    [ok] libCodeBrixSkia exports nothing but codebrix_* and wgpu*
+    [ok] libCodeBrixSkia wgpu* exports == codebrix/webgpu/expected-exports.txt (313)
+    [ok] libCodeBrixSkia contains no Ganesh gr_* C API function
+    [ok] libcodebrix_harfbuzz exports == expected (577 codebrix_hb_*, every public hb_* function renamed)
+    [ok] libcodebrix_harfbuzz exports nothing but codebrix_hb_*
+    [ok] libCodeBrixSkia.so NEEDED: libpthread.so.0 libfontconfig.so.1 libdl.so.2 libm.so.6 libc.so.6 ld-linux-aarch64.so.1
+    [ok] libCodeBrixSkia.so max GLIBC_2.27 (floor 2.28)
+    [ok] libCodeBrixSkia.so needs no libstdc++/libgcc_s symbol versions (static C++ runtime)
+    [ok] libcodebrix_harfbuzz.so NEEDED: libpthread.so.0 libm.so.6 libc.so.6 ld-linux-aarch64.so.1
+    [ok] libcodebrix_harfbuzz.so max GLIBC_2.17 (floor 2.28)
+    [ok] libcodebrix_harfbuzz.so needs no libstdc++/libgcc_s symbol versions (static C++ runtime)
+    [ok] native-module headers (webgpu.h, wgpu.h, codebrix_wgpu.h, codebrix_wgpu_procs.h) compile as C11 and C++17
+    [ok] libCodeBrixSkia does not link libvulkan (Dawn loads it at run time)
+    [ok] libCodeBrixSkia is linked -Bsymbolic
+    [ok] every one of the C#'s 395 codebrix_hb_* imports is exported by libcodebrix_harfbuzz
+    [ok] every one of the C#'s 939 codebrix_* + 241 wgpu* imports is exported by libCodeBrixSkia
+    [info] exported but not imported by the C#: 17 codebrix_* (libCodeBrixSkia), 182 codebrix_hb_* (libcodebrix_harfbuzz)
+      --- coexistence: SkiaSharp natives loaded first (RTLD_GLOBAL), then ours ---
+        loaded /skiasharp/libSkiaSharp.so
+        loaded /skiasharp/libHarfBuzzSharp.so
+        loaded /work/build-scratch/output/linux-arm64/libCodeBrixSkia.so
+        loaded /work/build-scratch/output/linux-arm64/libcodebrix_harfbuzz.so
+        [ok] sk_surface_new_raster (milestone 159)
+        [ok] sk_canvas_clear + sk_surface_read_pixels -> 0xff336699 (want 0xff336699)
+        [ok] codebrix_sk_surface_new_raster (milestone 159)
+        [ok] codebrix_sk_canvas_clear + codebrix_sk_surface_read_pixels -> 0xff996633 (want 0xff996633)
+        [ok] sk_surface_new_raster (milestone 159)
+        [ok] sk_canvas_clear + sk_surface_read_pixels -> 0xff123456 (want 0xff123456)
+        [ok] hb_version_string 15.0.0, buffer length 7
+        [ok] codebrix_hb_version_string 15.0.0, buffer length 7
+        [ok] wgpuCreateInstance (Dawn) in libCodeBrixSkia
+        [ok] libCodeBrixSkia exports no unprefixed sk_canvas_clear
+        [ok] libcodebrix_harfbuzz exports no unprefixed hb_buffer_create
+      --- coexistence: passed ---
+    [ok] coexistence with SkiaSharp 4.159.0 / HarfBuzzSharp 15.0.0.100 natives in one process
+
+BUILD-INFO.txt of the linux-riscv64 build:
+
+  CodeBrix.GraphicsCore natives - linux-riscv64 - BUILD-INFO
+  built      : 2026-12-21 05:56:05 UTC (3787s)
+  image      : codebrix-graphicscore-build-riscv64
+  base       : quay.io/pypa/manylinux_2_39_riscv64@sha256:04b3acc69a6cebb10ac1252587d202acce6445d91c783d3f92229bb2b2483069
+  network    : none (interfaces: lo)
+  webgpu     : codebrix/webgpu layer compiled in
+  
+  toolchain:
+    PRETTY_NAME="Rocky Linux 10.2 (Red Quartz)"
+    clang version 22.1.8 (RESF 22.1.8-1.el10)
+    Selected GCC installation: /opt/rh/gcc-toolset-15/root//usr/lib/gcc/riscv64-redhat-linux/15
+    LLD 22.1.8 (compatible with GNU linkers)
+      LLVM version 22.1.8
+    ldd (GNU libc) 2.39
+    cmake cmake version 4.4.3
+    ninja 1.13.2.git.kitware.jobserver-pipe-1
+    gn 2599 (dc390672c2b7)
+    python3 Python 3.13.14
+  packages:
+    clang                    clang-22.1.8-1.el10
+    lld                      lld-22.1.8-1.el10
+    llvm                     llvm-22.1.8-1.el10
+    fontconfig-devel         fontconfig-devel-2.15.0-7.el10
+    libX11-devel             libX11-devel-1.8.13-1.el10_3.1
+    libxcb-devel             libxcb-devel-1.17.0-3.el10
+    wayland-devel            wayland-devel-1.25.0-1.el10
+    libxkbcommon-devel       libxkbcommon-devel-1.7.0-4.el10
+    libdrm-devel             libdrm-devel-2.4.128-1.el10
+    file                     file-5.45-12.el10
+    xz                       xz-5.6.2-5.el10
+    patch                    patch-2.7.6-26.el10_3.1
+    pkgconf-pkg-config       pkgconf-pkg-config-2.1.0-3.el10
+    binutils                 binutils-2.41-66.el10_3
+  
+  sources (vendor-pins.txt):
+    .                                                b2cfee470d3dd16c94fdc84e68184795aead852e
+    third_party/externals/dawn                       72aee74975dac127091ec430b3403af941b2d084
+    third_party/externals/abseil-cpp                 34ede0d51ae535e13886d04e7bbb557fe34acdd5
+    third_party/externals/jinja2                     fde3c16799bd5937e4f15aedc9037c89f96236b9
+    third_party/externals/markupsafe                 4256084ae14175d38a3ff7d739dca83ae49ccec6
+    third_party/externals/spirv-headers              6efe5ae6b7c6ad29da3f2cc3f164b9c3d72b78b1
+    third_party/externals/spirv-tools                b570f00a782a7bf4006964e8284dd8c10c4c549b
+    third_party/externals/vulkan-headers             88487f687f3100ebe1d3559a8a34d971ee85b977
+    third_party/externals/vulkan-utility-libraries   5a873d3b75d38ef6a0833589ce3603d63f3f6a9c
+    third_party/externals/webgpu-headers             706853a9da45b8e89b7ea005aa267294d115f8ce
+    third_party/externals/brotli                     db24a98aed38a16de78cc05ca15cdd8dc2a0d92d
+    third_party/externals/expat                      bbdb35e85b68284cb20ad8876c56e9b80175babb
+    third_party/externals/freetype                   0a0221a1347e2f1e07c395263540026e9a0aa7c7
+    third_party/externals/harfbuzz                   35f656a1a2bab548ea7f54a6dd3fba2b09680d14
+    third_party/externals/libjpeg-turbo              9217719d3a58633923b096af4c1d50d304768a64
+    third_party/externals/libpng                     cd952f49f95bb27154ae77dbb103032d95f6e580
+    third_party/externals/libwebp                    4fa21912338357f89e4fd51cf2368325b59e9bd9
+    third_party/externals/wuffs                      e3f919ccfe3ef542cfc983a82146070258fb57f8
+    third_party/externals/zlib                       4133c30a16e0ab6865decda289e837cabc1cd5f6
+  patches/skia:
+    0001-M159-graphite-Keep-scratch-textures-until-last-read.patch
+    0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-.patch
+    0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k.patch
+  patches/codebrix:
+    0001-dawn-build-from-vendored-trees-only.patch
+    0002-c-api-without-ganesh-gr-context.patch
+    0003-skresources-without-experimental-ffmpeg.patch
+    0004-spirv-tools-vul-without-trimmed-folders.patch
+    0005-c-api-without-ganesh.patch
+    0006-core-depends-on-dawn-for-c-api.patch
+    0007-dawn-cmake-cpu-name-for-riscv64.patch
+    0010-dawn-build-for-macos-and-windows.patch
+  
+  gn args:
+    target_os="linux" target_cpu="riscv64" is_official_build=true is_debug=false
+    cc="clang" cxx="clang++" ar="llvm-ar"
+    skia_enable_ganesh=false skia_enable_graphite=true skia_use_dawn=true
+    skia_use_vulkan=false skia_use_gl=false
+    dawn_enable_vulkan=true dawn_enable_opengles=false dawn_enable_d3d11=false dawn_enable_d3d12=false dawn_enable_metal=false
+    skia_use_icu=false skia_use_harfbuzz=false skia_use_partition_alloc=false
+    skia_use_system_expat=false skia_use_system_freetype2=false skia_use_system_libjpeg_turbo=false
+    skia_use_system_libpng=false skia_use_system_libwebp=false skia_use_system_zlib=false
+    skia_enable_skottie=true skia_use_fontconfig=true skia_use_dng_sdk=false skia_use_piex=false skia_enable_tools=false
+    extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "-DHAVE_SYSCALL_GETRANDOM", "-DXML_DEV_URANDOM", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "-include", "/work/build-scratch/gen/codebrix_c_api_rename.h" ] extra_ldflags=[]
+    codebrix_gen_dir="/work/build-scratch/gen" codebrix_with_webgpu_layer=true codebrix_llvm_objcopy="/usr/bin/llvm-objcopy"
+    codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn)"
+  
+  libCodeBrixSkia.so: 13618968 bytes, sha256 e76324326168dd6d9c54e5d3c64a2227f430f384542837ca9deff5d492dea517
+    unstripped: 18964312 bytes, sha256 c0266e80dbff3541b1a95530177aa1f2d55a5cbc3e13b957bcc6abe8813ed08c
+    soname: libCodeBrixSkia.so
+  libcodebrix_harfbuzz.so: 2886032 bytes, sha256 59fcb31825701832635d6c83e353a92f6c05bcd662fdabf6162645617a569d45
+    unstripped: 3576840 bytes, sha256 7c51902f0c23dbf0340b5bc0a9e1891abd191f2abff75c0262dd20a3e1df3cb6
+    soname: libcodebrix_harfbuzz.so
+    libCodeBrixSkia NEEDED: libfontconfig.so.1 libm.so.6 libc.so.6 ld-linux-riscv64-lp64d.so.1 ; max GLIBC_2.38
+    libcodebrix_harfbuzz NEEDED: libm.so.6 libc.so.6 ld-linux-riscv64-lp64d.so.1 ; max GLIBC_2.38
+    exports: libCodeBrixSkia 956 codebrix_* + 313 wgpu*; libcodebrix_harfbuzz 577 codebrix_hb_*
+  
+  gates:
+    [ok] libCodeBrixSkia codebrix_* exports == expected (956 = every SK_C_API/SK_X_API function minus gr_*)
+    [ok] libCodeBrixSkia exports nothing but codebrix_* and wgpu*
+    [ok] libCodeBrixSkia wgpu* exports == codebrix/webgpu/expected-exports.txt (313)
+    [ok] libCodeBrixSkia contains no Ganesh gr_* C API function
+    [ok] libcodebrix_harfbuzz exports == expected (577 codebrix_hb_*, every public hb_* function renamed)
+    [ok] libcodebrix_harfbuzz exports nothing but codebrix_hb_*
+    [ok] libCodeBrixSkia.so NEEDED: libfontconfig.so.1 libm.so.6 libc.so.6 ld-linux-riscv64-lp64d.so.1
+    [ok] libCodeBrixSkia.so max GLIBC_2.38 (floor 2.39)
+    [ok] libCodeBrixSkia.so needs no libstdc++/libgcc_s symbol versions (static C++ runtime)
+    [ok] libcodebrix_harfbuzz.so NEEDED: libm.so.6 libc.so.6 ld-linux-riscv64-lp64d.so.1
+    [ok] libcodebrix_harfbuzz.so max GLIBC_2.38 (floor 2.39)
+    [ok] libcodebrix_harfbuzz.so needs no libstdc++/libgcc_s symbol versions (static C++ runtime)
+    [ok] native-module headers (webgpu.h, wgpu.h, codebrix_wgpu.h, codebrix_wgpu_procs.h) compile as C11 and C++17
+    [ok] libCodeBrixSkia does not link libvulkan (Dawn loads it at run time)
+    [ok] libCodeBrixSkia is linked -Bsymbolic
+    [ok] every one of the C#'s 395 codebrix_hb_* imports is exported by libcodebrix_harfbuzz
+    [ok] every one of the C#'s 939 codebrix_* + 241 wgpu* imports is exported by libCodeBrixSkia
+    [info] exported but not imported by the C#: 17 codebrix_* (libCodeBrixSkia), 182 codebrix_hb_* (libcodebrix_harfbuzz)
+      --- coexistence: SkiaSharp natives loaded first (RTLD_GLOBAL), then ours ---
+        loaded /skiasharp/libSkiaSharp.so
+        loaded /skiasharp/libHarfBuzzSharp.so
+        loaded /work/build-scratch/output/linux-riscv64/libCodeBrixSkia.so
+        loaded /work/build-scratch/output/linux-riscv64/libcodebrix_harfbuzz.so
+        [ok] sk_surface_new_raster (milestone 159)
+        [ok] sk_canvas_clear + sk_surface_read_pixels -> 0xff336699 (want 0xff336699)
+        [ok] codebrix_sk_surface_new_raster (milestone 159)
+        [ok] codebrix_sk_canvas_clear + codebrix_sk_surface_read_pixels -> 0xff996633 (want 0xff996633)
+        [ok] sk_surface_new_raster (milestone 159)
+        [ok] sk_canvas_clear + sk_surface_read_pixels -> 0xff123456 (want 0xff123456)
         [ok] hb_version_string 15.0.0, buffer length 7
         [ok] codebrix_hb_version_string 15.0.0, buffer length 7
         [ok] wgpuCreateInstance (Dawn) in libCodeBrixSkia

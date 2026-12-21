@@ -14,8 +14,14 @@
     <File Path="THIRD-PARTY-NOTICES.txt" />
   </Folder>
   <Folder Name="/Samples/">
-    <Project Path="samples/GraphicsCoreDemo/GraphicsCoreDemo.csproj" />
-    <Project Path="samples/HelloWorld/HelloWorld.csproj" />
+    <Project Path="samples/GraphicsCoreDemo/GraphicsCoreDemo.Core/GraphicsCoreDemo.Core.csproj" />
+    <Project Path="samples/GraphicsCoreDemo/GraphicsCoreDemo.Linux/GraphicsCoreDemo.Linux.csproj" />
+    <Project Path="samples/GraphicsCoreDemo/GraphicsCoreDemo.MacOS/GraphicsCoreDemo.MacOS.csproj" />
+    <Project Path="samples/GraphicsCoreDemo/GraphicsCoreDemo.Windows/GraphicsCoreDemo.Windows.csproj" />
+    <Project Path="samples/HelloWorld/HelloWorld.Core/HelloWorld.Core.csproj" />
+    <Project Path="samples/HelloWorld/HelloWorld.Linux/HelloWorld.Linux.csproj" />
+    <Project Path="samples/HelloWorld/HelloWorld.MacOS/HelloWorld.MacOS.csproj" />
+    <Project Path="samples/HelloWorld/HelloWorld.Windows/HelloWorld.Windows.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/CodeBrix.GraphicsCore.Graphics3D.Tests/CodeBrix.GraphicsCore.Graphics3D.Tests.csproj" />
@@ -23,7 +29,13 @@
     <Project Path="tests/CodeBrix.GraphicsCore.Tests/CodeBrix.GraphicsCore.Tests.csproj" />
   </Folder>
   <Project Path="src/CodeBrix.GraphicsCore.Graphics3D/CodeBrix.GraphicsCore.Graphics3D.csproj" />
+  <Project Path="src/CodeBrix.GraphicsCore.LinuxArm64/CodeBrix.GraphicsCore.LinuxArm64.csproj" />
+  <Project Path="src/CodeBrix.GraphicsCore.LinuxRiscv64/CodeBrix.GraphicsCore.LinuxRiscv64.csproj" />
   <Project Path="src/CodeBrix.GraphicsCore.LinuxX64/CodeBrix.GraphicsCore.LinuxX64.csproj" />
+  <Project Path="src/CodeBrix.GraphicsCore.MacOSArm64/CodeBrix.GraphicsCore.MacOSArm64.csproj" />
+  <Project Path="src/CodeBrix.GraphicsCore.MacOSX64/CodeBrix.GraphicsCore.MacOSX64.csproj" />
   <Project Path="src/CodeBrix.GraphicsCore.Svg/CodeBrix.GraphicsCore.Svg.csproj" />
+  <Project Path="src/CodeBrix.GraphicsCore.WindowsArm64/CodeBrix.GraphicsCore.WindowsArm64.csproj" />
+  <Project Path="src/CodeBrix.GraphicsCore.WindowsX64/CodeBrix.GraphicsCore.WindowsX64.csproj" />
   <Project Path="src/CodeBrix.GraphicsCore/CodeBrix.GraphicsCore.csproj" />
 </Solution>

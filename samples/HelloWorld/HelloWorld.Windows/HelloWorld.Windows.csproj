@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>HelloWorld.Windows</RootNamespace>
+  </PropertyGroup>
+
+  <!--
+    The Windows head: HelloWorld.Core (all of the program) and the two Windows platform projects, whose native libraries
+    are copied to the output under runtimes/win-x64/native/ and runtimes/win-arm64/native/ - CodeBrix.GraphicsCore
+    loads the ones for the machine it runs on. A plain net10.0 executable: no Windows-specific target framework.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\HelloWorld.Core\HelloWorld.Core.csproj" />
+    <ProjectReference Include="..\..\..\src\CodeBrix.GraphicsCore.WindowsX64\CodeBrix.GraphicsCore.WindowsX64.csproj" />
+    <ProjectReference Include="..\..\..\src\CodeBrix.GraphicsCore.WindowsArm64\CodeBrix.GraphicsCore.WindowsArm64.csproj" />
+  </ItemGroup>
+
+</Project>

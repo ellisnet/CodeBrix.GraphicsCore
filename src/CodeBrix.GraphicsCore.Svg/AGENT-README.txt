@@ -1728,7 +1728,7 @@ Feature-to-test-file map:
 
   SVG documents drawn through Graphite onto a 3D frame on the GPU (the svg
   scene of the repository's sample application):
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/Scenes/SvgScene.cs
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/GraphicsCoreDemo.Core/Scenes/SvgScene.cs
 
 To read a file's source directly, fetch the raw URL:
     https://raw.githubusercontent.com/ellisnet/CodeBrix.GraphicsCore/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SKSvgTests.cs

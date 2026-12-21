@@ -11,9 +11,10 @@
 #   - C++20, -fno-exceptions and -fno-rtti are fine; the sources include Dawn's public and generated headers
 #     (dawn/native/DawnNative.h, dawn/native/VulkanBackend.h, webgpu/webgpu.h, dawn/dawn_proc_table.h, ...) and
 #     the Vulkan headers.
-#   - Dawn built with the Vulkan backend (src/vulkan.cpp links to dawn::native::vulkan::GetVkDevice, defined in
-#     Dawn's VulkanBackend.cpp) and with Tint's SPIR-V reader (TINT_BUILD_SPV_READER=ON) for
-#     wgpuDeviceCreateShaderModuleSpirV.
+#   - On Linux, Dawn built with the Vulkan backend (src/vulkan.cpp links to dawn::native::vulkan::GetVkDevice,
+#     defined in Dawn's VulkanBackend.cpp; on macOS and Windows src/vulkan.cpp compiles to its stubs). On every
+#     platform, Tint's SPIR-V reader (TINT_BUILD_SPV_READER=ON) for wgpuDeviceCreateShaderModuleSpirV (Linux: the
+#     Vulkan backend turns it on; macOS/Windows: patches/codebrix/0010).
 #   - The exported names are exactly expected-exports.txt (one per line, '#' lines are comments).
 #   - Optional: dawn-patches/0001-codebrix-vk-texture-info.patch adds the accessor behind
 #     wgpuCodebrixTextureGetVulkanInfo; without it that function reports WGPUStatus_Error (and its proc status
@@ -42,14 +43,26 @@ codebrix_webgpu_include_dirs = [
 ]
 
 codebrix_webgpu_defines = [
-  # WGPU_EXPORT in Dawn's webgpu.h becomes __attribute__((visibility("default"))) for the layer's definitions.
+  # WGPU_EXPORT in Dawn's webgpu.h becomes __attribute__((visibility("default"))) for the layer's definitions
+  # (__declspec(dllexport) on Windows).
   "WGPU_SHARED_LIBRARY",
   "WGPU_IMPLEMENTATION",
+]
 
-  # The Vulkan getters (src/vulkan.cpp); the backends reported by wgpuCodebrixGetBuildInfo.
-  "CODEBRIX_WEBGPU_VULKAN",
-  "CODEBRIX_WEBGPU_BACKENDS=\"vulkan\"",
+# The Vulkan getters (src/vulkan.cpp; Linux only - Dawn's Vulkan backend); the backends reported by
+# wgpuCodebrixGetBuildInfo: Vulkan on Linux, Metal on macOS, Direct3D 12 on Windows.
+if (is_mac) {
+  codebrix_webgpu_defines += [ "CODEBRIX_WEBGPU_BACKENDS=\"metal\"" ]
+} else if (is_win) {
+  codebrix_webgpu_defines += [ "CODEBRIX_WEBGPU_BACKENDS=\"d3d12\"" ]
+} else {
+  codebrix_webgpu_defines += [
+    "CODEBRIX_WEBGPU_VULKAN",
+    "CODEBRIX_WEBGPU_BACKENDS=\"vulkan\"",
+  ]
+}
 
+codebrix_webgpu_defines += [
   # What the library is built from (vendor-pins.txt), reported by wgpuCodebrixGetBuildInfo / wgpuGetVersion.
   "CODEBRIX_DAWN_COMMIT=\"72aee74975dac127091ec430b3403af941b2d084\"",
   "CODEBRIX_SKIA_COMMIT=\"b2cfee470d3dd16c94fdc84e68184795aead852e\"",

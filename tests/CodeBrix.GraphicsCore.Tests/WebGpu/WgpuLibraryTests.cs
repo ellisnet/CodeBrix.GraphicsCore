@@ -44,10 +44,10 @@ public class WgpuLibraryTests
     public void DescribeLoadFailure_says_when_no_platform_package_exists()
     {
         //Act
-        string message = WgpuLibrary.DescribeLoadFailure(new[] { Path.GetTempPath() }, "win-arm64", "CodeBrixSkia.dll");
+        string message = WgpuLibrary.DescribeLoadFailure(new[] { Path.GetTempPath() }, "linux-musl-x64", "libCodeBrixSkia.so");
 
         //Assert
-        message.Should().Contain("no platform package for win-arm64");
+        message.Should().Contain("no platform package for linux-musl-x64");
     }
 
     [Fact]

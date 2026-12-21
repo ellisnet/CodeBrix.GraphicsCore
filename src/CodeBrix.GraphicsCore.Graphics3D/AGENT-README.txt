@@ -94,12 +94,15 @@ INSTALLATION
   Install:      dotnet add package CodeBrix.GraphicsCore.Graphics3D.ApacheLicenseForever
   Namespace:    CodeBrix.GraphicsCore.Graphics3D
   Target:       net10.0, on a platform with a CodeBrix.GraphicsCore platform
-                package (today: Linux x64)
+                package (Linux x64 / arm64 / riscv64, macOS arm64 / x64,
+                Windows x64 / arm64)
   Brings:       CodeBrix.GraphicsCore.ApacheLicenseForever (managed),
                 CodeBrix.Imaging.ApacheLicenseForever (fully managed, Apache-2.0)
                 and CodeBrix.Graphics3D.Gltf2.MitLicenseForever. Nothing else.
   Natives:      add the platform package of each platform the application runs
-                on yourself; Linux x64:
+                on yourself (CodeBrix.GraphicsCore.<Platform>.ApacheLicenseForever,
+                <Platform> = LinuxX64, LinuxArm64, LinuxRiscv64, MacOSArm64,
+                MacOSX64, WindowsX64, WindowsArm64); for example Linux x64:
                 dotnet add package CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
   Licence:      Apache-2.0 AND BSD-3-Clause
   csproj:       nothing special for the wrapper API. Add
@@ -148,6 +151,8 @@ CORE API REFERENCE
 GraphicsContext : IDisposable, IWebGpuDeviceSource   (not thread-safe; one thread)
 -------------------------------------------------------------------------------
   static Create() / Create(GraphicsContextOptions)   -> throws GraphicsException
+  static Create(WebGpuRenderPath)       GpuAuto / GpuNoFallback / Cpu (see
+                                        GPU OR SOFTWARE ADAPTER below)
   static TryCreate(options, out context, out reason) -> bool, never throws
   static Wrap(Device, Queue, Instance = default, Adapter = default)
         Shares a device another library created. Takes its OWN reference on
@@ -158,6 +163,9 @@ GraphicsContext : IDisposable, IWebGpuDeviceSource   (not thread-safe; one threa
         owner implementing the contract (see SHARING A DEVICE ...)
   Instance, Adapter, Device, Queue      raw handles
   Backend (BackendType), AdapterName, Limits, IsWrapped, IsDisposed
+  ActiveRenderPath (WebGpuActiveRenderPath: Gpu or Cpu)   what the device
+                                        runs on, decided once (for a wrapped
+                                        device: read from its adapter)
   HasUncapturedErrorHandler             (IWebGpuDeviceSource)
   IsLost, LostReason
   event Action<GraphicsError> UncapturedError   raised from Poll / Submit
@@ -212,18 +220,44 @@ GraphicsContext : IDisposable, IWebGpuDeviceSource   (not thread-safe; one threa
 GraphicsContextOptions
   Backend (GraphicsBackend: Default, Vulkan, Direct3D12, Metal, OpenGL;
            the Linux x64 natives carry Vulkan only)
-  PowerPreference (default HighPerformance), ForceFallbackAdapter
+  PowerPreference (default HighPerformance)
+  RenderPath (WebGpuRenderPath; default GpuAuto)   GPU or software adapter
   CompatibleWindow (NativeWindowSource: ask for an adapter that can present to
                     it; pass the SAME object to CreateWindowSurface)
   Label
   AdapterSelector (Func<GraphicsAdapterInfo, bool>: the first enumerated
-                   adapter it accepts is used instead of the power request)
+                   adapter it accepts is used instead of the power request;
+                   it is offered only what RenderPath admits - hardware
+                   adapters for GpuNoFallback, software ones for Cpu, and
+                   for GpuAuto the hardware ones first, then the software
+                   ones)
   RequiredFeatures (IList<FeatureName>), RequiredNativeFeatures
                    (IList<NativeFeature>), RequestAllAdapterFeatures
                    (every adapter feature except the experimental ones)
   RequiredLimits (Limits?: start from GraphicsLimits.Undefined()),
   RequestAdapterLimits (the adapter's own limits, e.g. MaxImmediateSize)
   InstanceFlags (InstanceFlag; default Empty)
+
+GPU OR SOFTWARE ADAPTER (GraphicsContextOptions.RenderPath)
+  The enum WebGpuRenderPath is CodeBrix.GraphicsCore's (namespace
+  CodeBrix.GraphicsCore.WebGpu.Native), shared with its WebGpuDevice:
+    GpuAuto (default)  a hardware GPU; when there is none, the software
+                       adapter, with ONE notice per process written to
+                       System.Diagnostics.Trace (information level). Fails
+                       only when there is neither.
+    GpuNoFallback      a hardware GPU, or GraphicsException / TryCreate's
+                       reason naming what is missing; a software (CPU-type)
+                       adapter is refused even when it is the only one.
+    Cpu                the software adapter even beside a GPU; fails when
+                       there is none (always on macOS).
+  The software adapter: WARP on Windows (part of Windows, Direct3D 12),
+  Mesa's lavapipe on Linux (Vulkan; Debian package mesa-vulkan-drivers);
+  macOS has none. It runs everything a GPU does, much more slowly.
+  context.ActiveRenderPath (Gpu / Cpu) and context.AdapterInfo.AdapterType
+  say what was chosen. The failure messages say what is missing and what to
+  install or choose instead.
+
+    using GraphicsContext gpu = GraphicsContext.Create(WebGpuRenderPath.Cpu);
 
 GraphicsResource (abstract; every Gpu*, Mesh, LitMaterial, SpriteBatch,
 MeshRenderer, HeadlessRenderTarget and WindowSurface derives from it)
@@ -2338,7 +2372,10 @@ them, and this package takes them - neither package references the other:
                         HasUncapturedErrorHandler
                         (GraphicsContext implements it too - so a context can
                         be passed wherever a device source is taken, e.g.
-                        CodebrixDeviceHandoff for native modules)
+                        CodebrixDeviceHandoff for native modules; so does
+                        CodeBrix.GraphicsCore's WebGpuDevice, so
+                        GraphicsContext.Wrap(WebGpuDevice.Create(...)) shares
+                        its device and ActiveRenderPath)
   IWebGpuTextureTarget  Texture, TextureView, Format, Width, Height,
                         SampleCount, Usage, IsInWebGpuPass,
                         BeginWebGpuPass(), EndWebGpuPass()
