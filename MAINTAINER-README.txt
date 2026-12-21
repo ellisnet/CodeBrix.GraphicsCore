@@ -206,7 +206,9 @@ the build works, updating) and graphicscore-native-tools/linux/README.txt
   codebrix/tools/prepare_source.py to the scratch copy only, then the
   WebGPU layer's own Dawn patches (codebrix/webgpu/dawn-patches/: 0001 =
   Vulkan texture info for wgpuCodebrixTextureGetVulkanInfo, 0002 = routes
-  Dawn's log output into the layer's log callback instead of stdout/stderr).
+  Dawn's log output into the layer's log callback instead of stdout/stderr,
+  0003 = Direct3D 12 texture info for wgpuCodebrixTextureGetD3d12Info - it
+  compiles only on Windows, and the Windows build needs it).
   Both sets show up in BuildInfo.Patches. Our build files
   (codebrix/BUILD.gn, dotfile.gn, tools/) are overlaid as //codebrix. The
   build stops when a patch no longer applies.

@@ -293,6 +293,27 @@ public class GpuTextureTests : IClassFixture<GraphicsGpuFixture>
     }
 
     [Fact]
+    public void D3D12_texture_info_names_the_resource()
+    {
+        //Arrange
+        gpu.RequireDevice();
+        Assert.SkipUnless(gpu.Context.Backend == BackendType.D3D12, "The device is not on Direct3D 12.");
+        using GpuTexture texture = gpu.Context.CreateRenderTexture(4, 4);
+
+        //Act
+        bool d3d12 = texture.TryGetD3D12Info(out D3D12TextureInfo info);
+        bool vulkan = texture.TryGetVulkanInfo(out _);
+
+        //Assert
+        d3d12.Should().BeTrue();
+        info.Resource.Should().NotBe(IntPtr.Zero);
+        info.Format.Should().Be(28u);
+        info.SampleCount.Should().Be(1u);
+        vulkan.Should().BeFalse();
+        texture.MetalTexture.Should().Be(IntPtr.Zero);
+    }
+
+    [Fact]
     public void Texture_over_an_external_Vulkan_image_is_refused_by_this_engine()
     {
         //Arrange - the current engine (Dawn) cannot wrap a bare VkImage, so the wrapper reports it instead of crashing

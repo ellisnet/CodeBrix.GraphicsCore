@@ -340,6 +340,15 @@ public class GraphicsContextTests : IClassFixture<GraphicsGpuFixture>
             d3d12Info.Should().BeNull();
         }
 
+        if (d3d12)
+        {
+            d3d12Info.Adapter.Should().NotBe(IntPtr.Zero);
+            d3d12Info.Device.Should().NotBe(IntPtr.Zero);
+            d3d12Info.Queue.Should().NotBe(IntPtr.Zero);
+            d3d12Info.ToString().Should().StartWith("ID3D12Device 0x");
+            info.Should().BeNull();
+        }
+
         if (context.Backend == BackendType.Metal)
         {
             context.MetalDevice.Should().NotBe(IntPtr.Zero);

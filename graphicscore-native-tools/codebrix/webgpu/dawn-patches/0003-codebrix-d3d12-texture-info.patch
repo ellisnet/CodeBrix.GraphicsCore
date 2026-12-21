@@ -1,0 +1,58 @@
+CodeBrix: add codebrix_dawn_d3d12_texture_info to Dawn's Direct3D 12 backend.
+
+Why: wgpuCodebrixTextureGetD3d12Info (graphicscore-native-tools/codebrix/webgpu/src/d3d12.cpp) needs the
+ID3D12Resource, DXGI_FORMAT and sample count behind a WGPUTexture. Dawn's public D3D12Backend.h has no such getter;
+the texture's resource lives in the internal dawn::native::d3d12::Texture. This adds one extern "C" function next to
+Dawn's own Direct3D 12 interop functions (the counterpart of 0001's codebrix_dawn_vk_texture_info). It is not in the
+library's export list, so it stays internal to CodeBrixSkia.dll. Windows only in effect: D3D12Backend.cpp is
+compiled only when Dawn's Direct3D 12 backend is, so on Linux and macOS the patch changes no compiled code. The
+Windows layer references the function directly (COFF has no weak references), so the Windows build needs this patch.
+Apply from the Dawn root (skia/third_party/externals/dawn in the build scratch copy): patch -p1 < this file.
+
+--- a/src/dawn/native/d3d12/D3D12Backend.cpp
++++ b/src/dawn/native/d3d12/D3D12Backend.cpp
+@@ -30,10 +30,12 @@
+ 
+ #include "dawn/native/D3D12Backend.h"
+ 
++#include <cstdint>
+ #include <memory>
+ #include <utility>
+ 
+ #include "src/dawn/common/Math.h"
++#include "src/dawn/native/PhysicalDevice.h"
+ #include "src/dawn/native/d3d12/DeviceD3D12.h"
+ #include "src/dawn/native/d3d12/ResidencyManagerD3D12.h"
+ #include "src/dawn/native/d3d12/TextureD3D12.h"
+@@ -65,3 +67,31 @@
+ }
+ 
+ }  // namespace dawn::native::d3d12
++
++// CodeBrix: the ID3D12Resource, DXGI_FORMAT and sample count of a texture on the Direct3D 12 backend, for
++// wgpuCodebrixTextureGetD3d12Info (graphicscore-native-tools/codebrix/webgpu/src/d3d12.cpp). Not exported from the
++// library (it is not in the export list). Returns false for a null texture, one on another backend, or one without
++// a resource (destroyed). The resource is owned by the texture; no reference is added.
++extern "C" bool codebrix_dawn_d3d12_texture_info(WGPUTexture texture,
++                                                 void** resource,
++                                                 uint32_t* format,
++                                                 uint32_t* sampleCount) {
++    using namespace dawn::native;
++    using namespace dawn::native::d3d12;
++    if (texture == nullptr || resource == nullptr || format == nullptr || sampleCount == nullptr) {
++        return false;
++    }
++    TextureBase* base = FromAPI(texture);
++    if (base->GetDevice()->GetPhysicalDevice()->GetBackendType() != wgpu::BackendType::D3D12) {
++        return false;
++    }
++    Texture* backendTexture = ToBackend(base);
++    ID3D12Resource* handle = backendTexture->GetD3D12Resource();
++    if (handle == nullptr) {
++        return false;
++    }
++    *resource = handle;
++    *format = static_cast<uint32_t>(backendTexture->GetD3D12Format());
++    *sampleCount = backendTexture->GetSampleCount();
++    return true;
++}

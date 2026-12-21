@@ -15,7 +15,11 @@ or Windows-only branch: the Linux build runs exactly the code it ran before.
              the build log (the macOS build counts it into BUILD-INFO.txt).
     Windows: Tint's SPIR-V reader is built (as above); with clang-cl, an ARM64 build passes
              --target=arm64-pc-windows-msvc (clang-cl otherwise compiles for the x64 host, and
-             win-arm64 is cross-compiled on an x64 machine).
+             win-arm64 is cross-compiled on an x64 machine); DAWN_SUPPORTS_CXX_MODULES is preset
+             OFF - with clang-cl and clang-scan-deps beside it (both LLVM and Visual Studio's
+             bundled LLVM ship it) Dawn's check turns on its C++20 module target (dawncpp_module,
+             a module wrapper around webgpu_cpp.h that nothing here uses), and CMake (3.28 to
+             4.x) cannot scan modules for clang-cl, so the configure step failed.
   third_party/dawn/cmake_utils.py (Windows only)
     rc.exe and mt.exe come from the Windows SDK folder of the HOST architecture (CMake runs mt.exe
     when it links its compiler-check programs; the arm64 tools cannot run on an x64 machine).
@@ -73,7 +77,7 @@ codebrix/tools/prepare_source.py to the scratch copy of skia/ (never to skia/ it
    ar_exe_path = os.path.join(args.win_vc, "Tools", "MSVC",
 --- a/third_party/dawn/build_dawn.py
 +++ b/third_party/dawn/build_dawn.py
-@@ -140,6 +140,27 @@
+@@ -140,6 +140,31 @@
      if target_cpu in ("x64", "x86_64"):
        args.cxx_flags.append("-mretpoline")
  
@@ -95,13 +99,17 @@ codebrix/tools/prepare_source.py to the scratch copy of skia/ (never to skia/ it
 +    # Vulkan backend turns it on). clang-cl compiles for the host unless told otherwise, so an ARM64
 +    # build (cross-compiled on an x64 machine) names its target, as Skia's own GN flags do.
 +    configure_cmd.append("-DTINT_BUILD_SPV_READER=ON")
++    # CodeBrix: no C++20 module target. With clang-cl, Dawn's check enables it when clang-scan-deps
++    # is found, but CMake cannot scan modules for clang-cl and the configure step fails. Presetting
++    # the cached result skips the check; dawncpp_module (unused here) is then not defined.
++    configure_cmd.append("-DDAWN_SUPPORTS_CXX_MODULES=OFF")
 +    if args.is_clang and target_cpu == "ARM64":
 +      args.cxx_flags = (args.cxx_flags or []) + ["--target=arm64-pc-windows-msvc"]
 +
    cxx_flags = args.cxx_flags or []
    ld_flags = args.ld_flags or []
  
-@@ -161,7 +182,12 @@
+@@ -161,7 +186,12 @@
        configure_cmd.append("-DDAWN_ALWAYS_ASSERT=ON")
    else:
      configure_cmd.append("-DTINT_BUILD_HLSL_WRITER=OFF")

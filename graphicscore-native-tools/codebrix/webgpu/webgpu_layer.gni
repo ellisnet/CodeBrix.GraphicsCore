@@ -12,7 +12,10 @@
 #     (dawn/native/DawnNative.h, dawn/native/VulkanBackend.h, webgpu/webgpu.h, dawn/dawn_proc_table.h, ...) and
 #     the Vulkan headers.
 #   - On Linux, Dawn built with the Vulkan backend (src/vulkan.cpp links to dawn::native::vulkan::GetVkDevice,
-#     defined in Dawn's VulkanBackend.cpp; on macOS and Windows src/vulkan.cpp compiles to its stubs). On every
+#     defined in Dawn's VulkanBackend.cpp; on macOS and Windows src/vulkan.cpp compiles to its stubs). On Windows,
+#     Dawn built with the Direct3D 12 backend and dawn-patches/0003-codebrix-d3d12-texture-info.patch applied
+#     (src/d3d12.cpp links to Dawn's D3D12Backend.h / D3DBackend.h functions and to the patch's texture accessor;
+#     on Linux and macOS src/d3d12.cpp compiles to its stubs). On every
 #     platform, Tint's SPIR-V reader (TINT_BUILD_SPV_READER=ON) for wgpuDeviceCreateShaderModuleSpirV (Linux: the
 #     Vulkan backend turns it on; macOS/Windows: patches/codebrix/0010).
 #   - The exported names are exactly expected-exports.txt (one per line, '#' lines are comments).
@@ -27,6 +30,7 @@
 
 codebrix_webgpu_sources = [
   "//codebrix/webgpu/src/capabilities.cpp",
+  "//codebrix/webgpu/src/d3d12.cpp",
   "//codebrix/webgpu/src/extensions.cpp",
   "//codebrix/webgpu/src/forwarders.cpp",
   "//codebrix/webgpu/src/layer.h",
@@ -49,12 +53,16 @@ codebrix_webgpu_defines = [
   "WGPU_IMPLEMENTATION",
 ]
 
-# The Vulkan getters (src/vulkan.cpp; Linux only - Dawn's Vulkan backend); the backends reported by
+# The Vulkan getters (src/vulkan.cpp; Linux only - Dawn's Vulkan backend), the Direct3D 12 getters (src/d3d12.cpp;
+# Windows only - Dawn's Direct3D 12 backend); the backends reported by
 # wgpuCodebrixGetBuildInfo: Vulkan on Linux, Metal on macOS, Direct3D 12 on Windows.
 if (is_mac) {
   codebrix_webgpu_defines += [ "CODEBRIX_WEBGPU_BACKENDS=\"metal\"" ]
 } else if (is_win) {
-  codebrix_webgpu_defines += [ "CODEBRIX_WEBGPU_BACKENDS=\"d3d12\"" ]
+  codebrix_webgpu_defines += [
+    "CODEBRIX_WEBGPU_D3D12",
+    "CODEBRIX_WEBGPU_BACKENDS=\"d3d12\"",
+  ]
 } else {
   codebrix_webgpu_defines += [
     "CODEBRIX_WEBGPU_VULKAN",

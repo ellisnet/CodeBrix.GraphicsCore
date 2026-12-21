@@ -198,8 +198,14 @@ bool BackendCompiled(uint8_t backend) {
 #else
             return false;
 #endif
+        case 2:
+#if defined(CODEBRIX_WEBGPU_D3D12)
+            return true;
+#else
+            return false;
+#endif
         default:
-            return false;  // this library is built with neither Direct3D 12 nor Metal
+            return false;  // this library is never built with Metal getters
     }
 }
 
@@ -443,12 +449,12 @@ WGPU_EXPORT WGPUStatus wgpuCodebrixTextureGetVulkanInfo(WGPUTexture texture, WGP
     return TextureVulkanInfo(texture, info);
 }
 
-WGPU_EXPORT WGPUStatus wgpuCodebrixDeviceGetD3d12Info(WGPUDevice, WGPUCodebrixD3d12DeviceInfo*) {
-    return WGPUStatus_Error;
+WGPU_EXPORT WGPUStatus wgpuCodebrixDeviceGetD3d12Info(WGPUDevice device, WGPUCodebrixD3d12DeviceInfo* info) {
+    return DeviceD3d12Info(device, info);
 }
 
-WGPU_EXPORT WGPUStatus wgpuCodebrixTextureGetD3d12Info(WGPUTexture, WGPUCodebrixD3d12TextureInfo*) {
-    return WGPUStatus_Error;
+WGPU_EXPORT WGPUStatus wgpuCodebrixTextureGetD3d12Info(WGPUTexture texture, WGPUCodebrixD3d12TextureInfo* info) {
+    return TextureD3d12Info(texture, info);
 }
 
 WGPU_EXPORT WGPUTexture wgpuCodebrixDeviceCreateTextureFromVulkanImage(WGPUDevice, void*, WGPUTextureDescriptor const*, WGPUCodebrixTextureState) {

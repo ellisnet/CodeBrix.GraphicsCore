@@ -117,6 +117,11 @@ WGPUStatus DeviceVulkanInfo(WGPUDevice device, WGPUCodebrixVulkanDeviceInfo* inf
 WGPUStatus TextureVulkanInfo(WGPUTexture texture, WGPUCodebrixVulkanTextureInfo* info);
 bool HasTextureVulkanAccessor();
 
+// ---------------------------------------------------------------------------------------------- Direct3D 12
+
+WGPUStatus DeviceD3d12Info(WGPUDevice device, WGPUCodebrixD3d12DeviceInfo* info);
+WGPUStatus TextureD3d12Info(WGPUTexture texture, WGPUCodebrixD3d12TextureInfo* info);
+
 // ---------------------------------------------------------------------------------------------- helpers
 
 inline std::string_view ToStringView(WGPUStringView view) {

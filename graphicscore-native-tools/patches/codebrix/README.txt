@@ -61,7 +61,8 @@ built. They are documented there.
       Tint's SPIR-V reader on (wgpuDeviceCreateShaderModuleSpirV, as on Linux), hidden visibility
       and per-function sections (as on Linux), and only -Wunguarded-availability-new kept of the
       warnings (counted into BUILD-INFO.txt). Windows: SPIR-V reader on; clang-cl given
-      --target=arm64-pc-windows-msvc for win-arm64 (cross-compiled on x64); rc.exe / mt.exe from
+      --target=arm64-pc-windows-msvc for win-arm64 (cross-compiled on x64); DAWN_SUPPORTS_CXX_MODULES
+      preset OFF (CMake cannot scan C++20 modules for clang-cl); rc.exe / mt.exe from
       the HOST's SDK folder (the arm64 ones cannot run on x64); spaces escaped in Dawn's depfile;
       no /WHOLEARCHIVE:dawn_combined.lib (it would force Dawn's own wgpu* entry points in beside
       the WebGPU layer's - duplicate symbols). Applies after 0001, whose text it extends.

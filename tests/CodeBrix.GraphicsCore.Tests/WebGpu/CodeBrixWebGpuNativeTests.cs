@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using SilverAssertions;
 using Xunit;
 
@@ -182,7 +183,27 @@ public class CodeBrixWebGpuNativeTests
 
     [Fact]
     public void RuntimeIdentifier_names_this_platform()
-        => CodeBrixWebGpuNative.RuntimeIdentifier.Should().Be("linux-x64");
+    {
+        //Arrange
+        string operatingSystem = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : OperatingSystem.IsLinux() ? "linux" : null;
+        string architecture = RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.X64 => "x64",
+            Architecture.Arm64 => "arm64",
+            Architecture.RiscV64 => "riscv64",
+            _ => null,
+        };
+        string expected = operatingSystem + "-" + architecture;
+        string[] platformsWithPackages = { "linux-x64", "linux-arm64", "linux-riscv64", "osx-arm64", "osx-x64", "win-x64", "win-arm64" };
+        Assert.SkipUnless(operatingSystem != null && architecture != null && platformsWithPackages.Contains(expected),
+            "No platform package carries natives for " + RuntimeInformation.OSDescription + " / " + RuntimeInformation.ProcessArchitecture + ".");
+
+        //Act
+        string runtimeIdentifier = CodeBrixWebGpuNative.RuntimeIdentifier;
+
+        //Assert
+        runtimeIdentifier.Should().Be(expected);
+    }
 
     [Fact]
     public unsafe void CodebrixGetStructLayout_returns_error_for_an_unknown_name()
@@ -257,6 +278,20 @@ public class CodeBrixWebGpuNativeTests
         //Assert
         CodeBrixWebGpuNative.GetProcStatus("wgpuCodebrixDeviceGetVulkanInfo").Should().Be(CodebrixProcStatus.Implemented);
         CodeBrixWebGpuNative.GetProcStatus("wgpuCodebrixDeviceGetD3d12Info").Should().Be(CodebrixProcStatus.NotAvailableOnBackend);
+        CodeBrixWebGpuNative.GetProcStatus("wgpuDeviceGetNativeMetalDevice").Should().Be(CodebrixProcStatus.NotAvailableOnBackend);
+    }
+
+    [Fact]
+    public void GetProcStatus_resolves_the_backends_of_the_windows_build()
+    {
+        //Arrange
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The Windows native compiles Direct3D 12, not Vulkan or Metal.");
+        NativeLibraryPresence.RequireNative();
+
+        //Assert
+        CodeBrixWebGpuNative.GetProcStatus("wgpuCodebrixDeviceGetD3d12Info").Should().Be(CodebrixProcStatus.Implemented);
+        CodeBrixWebGpuNative.GetProcStatus("wgpuCodebrixTextureGetD3d12Info").Should().Be(CodebrixProcStatus.Implemented);
+        CodeBrixWebGpuNative.GetProcStatus("wgpuCodebrixDeviceGetVulkanInfo").Should().Be(CodebrixProcStatus.NotAvailableOnBackend);
         CodeBrixWebGpuNative.GetProcStatus("wgpuDeviceGetNativeMetalDevice").Should().Be(CodebrixProcStatus.NotAvailableOnBackend);
     }
 

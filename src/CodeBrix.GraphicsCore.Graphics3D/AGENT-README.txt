@@ -2319,8 +2319,8 @@ Native device interop
   TryGetVulkanInfo(out VulkanDeviceInfo)   instance, physical device, device,
         queue, family/index, API version, vkGetInstanceProcAddr (the extension
         lists are empty on this engine)
-  TryGetD3D12Info(out D3D12DeviceInfo)     adapter, device, queue (false on the
-        Linux natives)
+  TryGetD3D12Info(out D3D12DeviceInfo)     adapter, device, queue (borrowed
+        COM pointers; on the Windows natives - false on the Linux natives)
   MetalDevice (IntPtr), MetalCommandQueue (IntPtr; zero off Metal, and on the
         Linux natives)
   CreateTextureFromVulkanImage / CreateTextureFromD3D12Resource /
@@ -2329,8 +2329,9 @@ Native device interop
         engine cannot wrap a bare native image: they throw GraphicsException.
         Share the other way round (create the texture here and hand its
         TryGetVulkanInfo image to the other renderer).
-  GpuTexture: TryGetVulkanInfo(out VulkanTextureInfo), TryGetD3D12Info(out
-        D3D12TextureInfo), MetalTexture
+  GpuTexture: TryGetVulkanInfo(out VulkanTextureInfo) (Linux natives),
+        TryGetD3D12Info(out D3D12TextureInfo) (Windows natives: the
+        ID3D12Resource, DXGI_FORMAT and sample count), MetalTexture
   GraphicsFrame.TransitionTexture(texture, CodebrixTextureState) -> bool
 
 Diagnostics (static GraphicsDiagnostics)
