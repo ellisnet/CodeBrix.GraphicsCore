@@ -12,8 +12,10 @@ namespace HelloWorld;
 /// "Hello World" in a window, with the minimum of the stack: SDL3 opens the window, Dawn makes the WebGPU device (one
 /// <see cref="WebGpuDevice" />, on the render path asked for: a hardware GPU or the software adapter) and the window's
 /// surface, and Skia's Graphite renderer draws the text straight into the surface's texture. No Graphics3D, no
-/// SVG. It prints how long each start-up step took, measured from the moment the process started, up to the first
-/// frame presented. The program is shared by the three heads, which pass their platform:
+/// SVG. On Linux a small red label in the bottom-right corner says which window system the window is on (X11,
+/// Wayland, or X11 through XWayland), as SDL's video driver reports it. It prints how long each start-up step took,
+/// measured from the moment the process started, up to the first frame presented. The program is shared by the three
+/// heads, which pass their platform:
 /// <code>
 ///   dotnet run --project samples/HelloWorld/HelloWorld.Linux       the window, until it is closed (or Escape)
 ///   dotnet run --project samples/HelloWorld/HelloWorld.Linux -- --exit-after-first-frame
@@ -72,6 +74,7 @@ public static unsafe class HelloWorldApp
         }
 
         using SKPaint paint = new SKPaint { IsAntialias = true, Color = SKColors.White };
+        using SKPaint labelPaint = new SKPaint { IsAntialias = true, Color = SKColors.Red };
         Mark("font loaded (" + typeface.FamilyName + ")");
 
         // 2. SDL3 opens the window, on the video driver the head's platform calls for (SdlVideo); on macOS the window
@@ -79,6 +82,7 @@ public static unsafe class HelloWorldApp
         if (!SdlVideo.Init(platform)) return 1;
 
         Mark("SDL video initialised (" + SDL_GetCurrentVideoDriver() + ")");
+        string label = platform == HeadPlatform.Linux ? WindowSystemLabel() : null;
         SDL_Window* window = SDL_CreateWindow("Hello World", 800, 450,
             SDL_WindowFlags.SDL_WINDOW_RESIZABLE | SDL_WindowFlags.SDL_WINDOW_HIGH_PIXEL_DENSITY | SdlVideo.WindowFlags(platform));
         if (window == null)
@@ -147,7 +151,7 @@ public static unsafe class HelloWorldApp
         Mark("Graphite context and recorder");
 
         // 6. Draw once, then sleep in SDL_WaitEvent; draw again only when the window is resized or exposed.
-        if (!Draw(surface, graphite, recorder, colorType, typeface, paint, width, height))
+        if (!Draw(surface, graphite, recorder, colorType, typeface, paint, label, labelPaint, width, height))
             Console.Error.WriteLine("The first frame could not be drawn.");
         Mark("first frame presented");
 
@@ -168,10 +172,10 @@ public static unsafe class HelloWorldApp
                 case SDL_EventType.SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
                     SDL_GetWindowSizeInPixels(window, &width, &height);
                     Configure(surface, device, format, width, height);
-                    Draw(surface, graphite, recorder, colorType, typeface, paint, width, height);
+                    Draw(surface, graphite, recorder, colorType, typeface, paint, label, labelPaint, width, height);
                     break;
                 case SDL_EventType.SDL_EVENT_WINDOW_EXPOSED:
-                    Draw(surface, graphite, recorder, colorType, typeface, paint, width, height);
+                    Draw(surface, graphite, recorder, colorType, typeface, paint, label, labelPaint, width, height);
                     break;
             }
         }
@@ -204,9 +208,26 @@ public static unsafe class HelloWorldApp
         }
     }
 
-    /// <summary>Draws "Hello World" centred in the window's current texture and presents it.</summary>
+    /// <summary>
+    /// The Linux head's window-system label, from the video driver SDL runs on: "Wayland", "X11", or "X11 (XWayland)"
+    /// when the x11 driver runs inside a Wayland session (SDL_VIDEO_DRIVER=x11 there).
+    /// </summary>
+    private static string WindowSystemLabel()
+    {
+        string driver = SDL_GetCurrentVideoDriver() ?? string.Empty;
+        if (driver == "wayland") return "Wayland";
+        if (driver != "x11") return driver;
+        bool waylandSession = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"))
+            || string.Equals(Environment.GetEnvironmentVariable("XDG_SESSION_TYPE"), "wayland", StringComparison.OrdinalIgnoreCase);
+        return waylandSession ? "X11 (XWayland)" : "X11";
+    }
+
+    /// <summary>
+    /// Draws "Hello World" centred in the window's current texture, and the window-system label (when there is one)
+    /// small in the bottom-right corner, and presents it.
+    /// </summary>
     private static bool Draw(Surface surface, SKGraphiteContext graphite, SKGraphiteRecorder recorder, SKColorType colorType,
-        SKTypeface typeface, SKPaint paint, int width, int height)
+        SKTypeface typeface, SKPaint paint, string label, SKPaint labelPaint, int width, int height)
     {
         if (width <= 0 || height <= 0) return false;
 
@@ -228,6 +249,13 @@ public static unsafe class HelloWorldApp
             SKFontMetrics metrics = font.Metrics;
             float baseline = height / 2f - (metrics.Ascent + metrics.Descent) / 2f;
             canvas.DrawText("Hello World", width / 2f, baseline, SKTextAlign.Center, font, paint);
+            if (label != null)
+            {
+                using SKFont labelFont = new SKFont(typeface, Math.Max(12f, height / 30f));
+                float margin = labelFont.Size * 0.6f;
+                canvas.DrawText(label, width - margin, height - margin - labelFont.Metrics.Descent, SKTextAlign.Right, labelFont, labelPaint);
+            }
+
             using SKGraphiteRecording recording = recorder.Snap();
             graphite.InsertRecording(recording);
             graphite.Submit();
