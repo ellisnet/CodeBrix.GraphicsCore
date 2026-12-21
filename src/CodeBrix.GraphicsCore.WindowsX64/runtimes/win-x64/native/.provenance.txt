@@ -1,8 +1,8 @@
 PROVENANCE of the native libraries in this folder (written by graphicscore-native-tools/windows/build-win-x64.ps1 adopt)
-adopted: 2026-12-21 16:05:51 UTC
+adopted: 2026-12-21 17:52:29 UTC
 
 CodeBrix.GraphicsCore natives - win-x64 - BUILD-INFO
-built      : 2026-12-21 16:03:12 UTC (90s)
+built      : 2026-12-21 17:51:47 UTC (19s)
 by         : graphicscore-native-tools/windows/build-win-x64.ps1 (native (x64 host))
 host       : Microsoft Windows 11 Pro 10.0.26300.0 (AMD64)
 network    : not used - every source is in the repository (no fetch step exists in this build)
@@ -52,9 +52,11 @@ patches (skia, codebrix, dawn):
   0006-core-depends-on-dawn-for-c-api
   0007-dawn-cmake-cpu-name-for-riscv64
   0010-dawn-build-for-macos-and-windows
+  0011-skia-mac-link-without-malformed-version-flag
   0001-codebrix-vk-texture-info(dawn)
   0002-codebrix-log-sink(dawn)
   0003-codebrix-d3d12-texture-info(dawn)
+  0004-codebrix-metal-native-handles(dawn)
 
 gn args:
   target_os="win" target_cpu="x64" is_official_build=true is_debug=false
@@ -71,10 +73,10 @@ gn args:
   skia_use_dng_sdk=false skia_use_piex=false skia_enable_tools=false
   extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "/MT", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "/FIC:/cbgc/gen/codebrix_c_api_rename.h" ] extra_ldflags=[]
   codebrix_gen_dir="/C:/cbgc/gen" codebrix_with_webgpu_layer=true codebrix_nm="C:/Program Files/Microsoft Visual Studio/18/Professional/VC/Tools/Llvm/x64/bin/llvm-nm.exe"
-  codebrix_patch_names="0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn)"
+  codebrix_patch_names="0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn)"
 
-CodeBrixSkia.dll: 18026496 bytes, sha256 84209a07b1393c7ea04afd92984609674299a34091700404df83f66c886c4514
-  PDB (unstripped/, never shipped): 25153536 bytes, sha256 091bddc7e283b274a4850306b439a64db2d627b9e8843595cdde2a596449c1b6
+CodeBrixSkia.dll: 18026496 bytes, sha256 46bac532614ef91d0b15628960bd296e7e6752db4ef7b759b8a5c424b3e7be0c
+  PDB (unstripped/, never shipped): 25157632 bytes, sha256 783d6e41ff6bb193024df965b60950236bdce7717101751d4db7427517f0e728
   imports: KERNEL32.dll ole32.dll USER32.dll FONTSUB.dll api-ms-win-core-synch-l1-2-0.dll ADVAPI32.dll api-ms-win-core-handle-l1-1-0.dll
 codebrix_harfbuzz.dll: 3146752 bytes, sha256 c49bef1d221727752dad45d15d08b2d8a6295d44f888111e0c697a6416563c06
   PDB (unstripped/, never shipped): 7639040 bytes, sha256 7fe24ac6c6d49861cda4e1d3d11d98e6c658d8c9a17b9cccb0a9d3238fa57c27
