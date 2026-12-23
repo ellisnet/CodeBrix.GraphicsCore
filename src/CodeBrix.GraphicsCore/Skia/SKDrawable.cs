@@ -154,7 +154,7 @@ public unsafe class SKDrawable : SKObject, ISKReferenceCounted
 	}
 
 	/// <summary>Implemented by derived <see cref="T:CodeBrix.GraphicsCore.Skia.SKDrawable" /> types to draw the drawable to the canvas.</summary>
-	/// <param name="canvas">The canvas to draw on.</param>
+	/// <param name="canvas">The canvas to draw on. Do not keep it: it may be valid only until this method returns.</param>
 	/// <remarks>If the generation ID is the same, then the resulting image must be the same.</remarks>
 	protected internal virtual void OnDraw (SKCanvas canvas)
 	{

@@ -333,6 +333,17 @@ THE WEBGPU LAYER (graphicscore-native-tools/codebrix/webgpu/)
   native == managed at load time; the proc-status column of the C# table ==
   the layer's table; every EntryPoint exported - the native import gate).
 
+  Hand-written beside the generated binding, and never touched by the
+  generator: WebGpu/Native/DawnExtensions/ (Dawn structs and feature values
+  the specifications do not have). They are not in ManagedStructLayouts(),
+  because the native layer does not report their layouts;
+  DawnExtensionsTests checks them against include-dawn/dawn/webgpu.h, so look
+  at that header again after a Dawn update.
+  WebGpu.GetTextureFormatFeatures (C#) clears flags that the native table
+  (src/capabilities.cpp) promises and Dawn refuses. It only clears, so it
+  stays right when the table is corrected; TextureFormatFeaturesTests compares
+  the answers with what Dawn accepts.
+
 NATIVE LOADING (managed side)
   One DllImportResolver for the whole assembly
   (WebGpu/Native/Interop/WgpuLibrary.cs, installed by the static

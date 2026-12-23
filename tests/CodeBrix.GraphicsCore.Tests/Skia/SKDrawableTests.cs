@@ -1,3 +1,4 @@
+using System;
 using CodeBrix.GraphicsCore.Skia;
 using SilverAssertions;
 using Xunit;
@@ -103,10 +104,47 @@ public class SKDrawableTests : SKTest
 			bmp.GetPixel(50, 50).Should().Be(SKColors.Blue);
 		}
 	}
+
+	[Fact]
+	public void canvas_the_application_has_is_passed_to_on_draw()
+	{
+		//Arrange
+		using var drawable = new TestDrawable();
+		using var bmp = new SKBitmap(100, 100);
+		using var canvas = new SKCanvas(bmp);
+
+		//Act
+		drawable.Draw(canvas, 0, 0);
+
+		//Assert
+		drawable.LastCanvas.Should().BeSameAs(canvas);
+		canvas.IsDisposed.Should().BeFalse();
+	}
+
+	[Fact]
+	public unsafe void lent_canvas_ends_with_on_draw()
+	{
+		//Arrange
+		using var drawable = new TestDrawable();
+		using var bmp = new SKBitmap(100, 100);
+		var native = SkiaApi.sk_canvas_new_from_bitmap(bmp.Handle);
+
+		//Act
+		SkiaApi.sk_drawable_draw(drawable.Handle, native, null);
+		var isRegistered = HandleDictionary.GetInstance<SKCanvas>(native, out _);
+		SkiaApi.sk_canvas_destroy(native);
+		Action use = () => drawable.LastCanvas.Clear();
+
+		//Assert
+		bmp.GetPixel(50, 50).Should().Be(SKColors.Blue);
+		isRegistered.Should().BeFalse();
+		use.Should().Throw<ObjectDisposedException>();
+	}
 }
 
 class TestDrawable : SKDrawable
 {
+	public SKCanvas LastCanvas;
 	public int DrawFireCount;
 	public int BoundsFireCount;
 	public int SnapshotFireCount;
@@ -115,6 +153,7 @@ class TestDrawable : SKDrawable
 	protected internal override void OnDraw(SKCanvas canvas)
 	{
 		DrawFireCount++;
+		LastCanvas = canvas;
 
 		canvas.DrawColor(SKColors.Blue);
 	}

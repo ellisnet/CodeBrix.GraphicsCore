@@ -1651,10 +1651,17 @@ public unsafe class SKCanvas : SKObject
 #nullable enable
 	/// <summary>Gets the surface associated with this canvas.</summary>
 	/// <value>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSurface" /> that owns this canvas, or <see langword="null" /> if none.</value>
-	/// <remarks />
+	/// <remarks>When the application has an <see cref="T:CodeBrix.GraphicsCore.Skia.SKSurface" /> of its own for the surface, that object is returned: do not dispose it unless you are done with the surface itself. Otherwise, for example for a canvas that <see cref="M:CodeBrix.GraphicsCore.Skia.SKDrawable.OnDraw(CodeBrix.GraphicsCore.Skia.SKCanvas)" /> was given by native code, the returned object keeps the surface alive until it is disposed or collected.</remarks>
 	public SKSurface? Surface {
 		get {
-			var result = SKSurface.GetObject (SkiaApi.sk_get_surface (Handle), owns: false, unrefExisting: false);
+			var surface = SkiaApi.sk_get_surface (Handle);
+			// The native call lends the surface. Take a reference to go with the object: an object that owns nothing
+			// would stay registered after the surface is freed, and SKSurface.GetObject would take it for the object of
+			// a later surface at the same address and release the only reference to that one. When there already is an
+			// object, GetObject drops the reference again.
+			//was previously: SKSurface.GetObject (surface, owns: false, unrefExisting: false);
+			SkiaApi.sk_refcnt_safe_ref (surface);
+			var result = SKSurface.GetObject (surface);
 			GC.KeepAlive (this);
 			return result;
 		}

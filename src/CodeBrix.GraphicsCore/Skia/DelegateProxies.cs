@@ -47,7 +47,7 @@ public delegate void SKGraphiteReleaseDelegate ();
 /// <summary>Represents a callback method that receives the path and transformation matrix for each glyph when enumerating glyph paths.</summary>
 /// <param name="path">The path of the glyph, or <see langword="null" /> if the glyph has no path.</param>
 /// <param name="matrix">The transformation matrix to position the glyph.</param>
-/// <remarks />
+/// <remarks>The path is a copy that belongs to the callback, which may keep or change it. Dispose it when it is no longer needed.</remarks>
 public delegate void SKGlyphPathDelegate (SKPath path, SKMatrix matrix);
 
 internal static unsafe partial class DelegateProxies
@@ -134,7 +134,10 @@ internal static unsafe partial class DelegateProxies
 	private static partial void SKGlyphPathProxyImplementation (IntPtr pathOrNull, SKMatrix* matrix, void* context)
 	{
 		var del = Get<SKGlyphPathDelegate> ((IntPtr)context, out _);
-		var path = SKPath.GetObject (pathOrNull, false);
+		// Skia lends a path of its glyph cache, for this call only. The callback gets a copy of its own: one that is
+		// kept stays valid, and changing it neither frees nor changes the glyph Skia draws.
+		//was previously: SKPath.GetObject (pathOrNull, false);
+		var path = pathOrNull == IntPtr.Zero ? null : SKPath.GetObject (SkiaApi.sk_path_clone (pathOrNull));
 		del.Invoke (path, *matrix);
 	}
 

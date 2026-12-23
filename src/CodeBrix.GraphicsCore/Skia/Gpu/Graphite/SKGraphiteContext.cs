@@ -193,9 +193,13 @@ public unsafe class SKGraphiteContext : SKObject
 	public SKGraphiteBackend Backend =>
 		SkiaApi.sk_graphite_context_get_backend (Handle);
 
-	/// <summary>Gets a value indicating whether the underlying GPU device has been lost.</summary>
-	/// <value><see langword="true" /> if the device has been lost; otherwise, <see langword="false" />.</value>
-	/// <remarks />
+	/// <summary>Gets a value indicating whether Skia has seen the underlying GPU device being lost.</summary>
+	/// <value><see langword="true" /> if Skia knows that the device has been lost; otherwise, <see langword="false" />.</value>
+	/// <remarks>
+	/// On the Dawn backend, which is the only one this library offers, Skia does not track the loss of the device: this
+	/// property is always <see langword="false" /> there, also after the device has been lost. To learn about a loss,
+	/// use the device-lost callback given when the WebGPU device is requested.
+	/// </remarks>
 	public bool IsDeviceLost =>
 		SkiaApi.sk_graphite_context_is_device_lost (Handle);
 
@@ -243,7 +247,7 @@ public unsafe class SKGraphiteContext : SKObject
 	/// <param name="findOrCreate">The callback that finds or uploads a Graphite-backed image for a source image, or <see langword="null" /> for none.</param>
 	/// <param name="findOrCreateDispose">An optional cleanup action invoked before the recorder is destroyed, or <see langword="null" /> for none.</param>
 	/// <returns>A new <see cref="T:CodeBrix.GraphicsCore.Skia.SKGraphiteRecorder" />, which the caller must dispose before disposing this context, or <see langword="null" /> if it could not be created.</returns>
-	/// <remarks />
+	/// <remarks>The source image is only lent to <paramref name="findOrCreate" />: do not keep it after the callback has returned (see <see cref="T:CodeBrix.GraphicsCore.Skia.SKGraphiteFindOrCreateImageDelegate" />). <see cref="T:CodeBrix.GraphicsCore.Skia.SKGraphiteImageCache" /> is a ready-made callback that uploads each image once.</remarks>
 	public SKGraphiteRecorder CreateRecorder (
 		long recorderBudgetBytes,
 		SKGraphiteFindOrCreateImageDelegate findOrCreate,
@@ -289,18 +293,37 @@ public unsafe class SKGraphiteContext : SKObject
 	{
 		if (recorderHandle == IntPtr.Zero || imageHandle == IntPtr.Zero)
 			return IntPtr.Zero;
-		// Wrap the handles in non-owning managed views. unrefExisting:false because
-		// these are borrowed handles owned by Skia for the duration of this call —
-		// decrementing on dispose would crash later.
+		// Both handles are borrowed: Skia owns them for the duration of this call. unrefExisting:false because
+		// no reference comes with them.
 		var recorder = SKObject.GetOrAddObject<SKGraphiteRecorder> (recorderHandle, false, false, (h, o) => new SKGraphiteRecorder (h, o));
-		var image    = SKObject.GetOrAddObject<SKImage>            (imageHandle,    false, false, (h, o) => new SKImage (h, o));
-		var result   = callback (recorder, image, mipmapped);
-		if (result == null) return IntPtr.Zero;
-		// Skia consumes the +1 ref on `result`. Detach the managed wrapper so Dispose
-		// doesn't decrement the reference Skia just took.
-		var raw = result.Handle;
-		result.RevokeOwnership (null);
-		return raw;
+		// The application's own object for the image, when it still has one, is passed on and left as it is.
+		// Otherwise the image is lent for this call only. A non-owning object must not stay registered: once the
+		// native image is freed and a new one gets its address, SKImage.GetObject would take it for the new
+		// image's object and release the only reference to the new image.
+		//was previously: SKObject.GetOrAddObject<SKImage> (imageHandle, false, false, (h, o) => new SKImage (h, o)), never disposed;
+		SKBorrowedImage borrowed = null;
+		if (!SKObject.GetInstance<SKImage> (imageHandle, out var image))
+			image = borrowed = new SKBorrowedImage (imageHandle);
+		try {
+			var result = callback (recorder, image, mipmapped);
+			if (result == null) return IntPtr.Zero;
+			if (ReferenceEquals (result, image)) {
+				// The source image itself: there is no reference to hand over, so Skia gets one of its own.
+				//was previously: ownership was revoked, which gave away a reference nobody had;
+				SkiaApi.sk_refcnt_safe_ref (imageHandle);
+				return imageHandle;
+			}
+			// Skia consumes the +1 ref on `result`. Detach the managed wrapper so Dispose
+			// doesn't decrement the reference Skia just took.
+			var raw = result.Handle;
+			result.RevokeOwnership (null);
+			return raw;
+		} finally {
+			borrowed?.DisposeInternal ();
+			// Only when the recorder has no live object of its own, which is while it is being destroyed.
+			if (!recorder.OwnsHandle)
+				recorder.DisposeInternal ();
+		}
 	}
 
 	/// <summary>Inserts a recording into the context so its commands are executed on the next submit.</summary>

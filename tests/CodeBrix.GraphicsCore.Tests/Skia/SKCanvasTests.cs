@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Xml.Linq;
 using CodeBrix.GraphicsCore.Skia;
 using SilverAssertions;
@@ -22,6 +24,95 @@ public class SKCanvasTests : SKTest
 		//Assert
 		canvasSurface.Should().NotBeNull();
 		canvasSurface.Should().BeSameAs(surface);
+	}
+
+	[Fact]
+	public void surface_the_application_has_gains_no_reference()
+	{
+		//Arrange
+		using var surface = SKSurface.Create(new SKImageInfo(16, 16));
+		var references = surface.GetReferenceCount();
+
+		//Act
+		_ = surface.Canvas.Surface;
+		_ = surface.Canvas.Surface;
+
+		//Assert
+		surface.GetReferenceCount().Should().Be(references);
+		surface.OwnsHandle.Should().BeTrue();
+		surface.IsDisposed.Should().BeFalse();
+	}
+
+	[Fact]
+	public void canvas_without_a_surface_has_none()
+	{
+		//Arrange
+		using var recorder = new SKPictureRecorder();
+
+		//Act
+		var canvas = recorder.BeginRecording(SKRect.Create(16, 16));
+
+		//Assert
+		canvas.Surface.Should().BeNull();
+	}
+
+	[Fact]
+	public void surface_only_native_code_has_lives_as_long_as_the_object_for_it()
+	{
+		//Arrange
+		var native = CreateNativeSurface();
+		using var canvas = SKCanvas.GetObject(SkiaApi.sk_surface_get_canvas(native), owns: false, unrefExisting: false);
+
+		//Act
+		using var surface = canvas.Surface;
+		var references = surface.GetReferenceCount();
+		var again = canvas.Surface;
+
+		//Assert
+		surface.OwnsHandle.Should().BeTrue();
+		references.Should().Be(2);
+		again.Should().BeSameAs(surface);
+		surface.GetReferenceCount().Should().Be(2);
+
+		SkiaApi.sk_surface_unref(native);
+		surface.GetReferenceCount().Should().Be(1);
+		using var snapshot = surface.Snapshot();
+		snapshot.Width.Should().Be(16);
+	}
+
+	[Fact]
+	public void new_surface_never_gets_the_object_of_a_freed_surface()
+	{
+		//Arrange
+		var given = new List<SKSurface>();
+		var wrong = 0;
+
+		//Act
+		for (var i = 0; i < 50 && wrong == 0; i++)
+		{
+			var native = CreateNativeSurface();
+			using (var canvas = SKCanvas.GetObject(SkiaApi.sk_surface_get_canvas(native), owns: false, unrefExisting: false))
+				given.Add(canvas.Surface);
+			SkiaApi.sk_surface_unref(native);
+
+			// Without a reference of the object's own, the native surface is gone here and its address free.
+			var next = SKSurface.Create(new SKImageInfo(16, 16));
+			if (given.Any(surface => ReferenceEquals(surface, next)))
+				wrong++;
+			else
+				next.Dispose();
+		}
+
+		//Assert
+		wrong.Should().Be(0);
+		given.ForEach(surface => surface.Dispose());
+	}
+
+	private static unsafe IntPtr CreateNativeSurface()
+	{
+		var info = new SKImageInfo(16, 16);
+		var native = SKImageInfoNative.FromManaged(ref info);
+		return SkiaApi.sk_surface_new_raster(&native, IntPtr.Zero, IntPtr.Zero);
 	}
 
 	[Theory]

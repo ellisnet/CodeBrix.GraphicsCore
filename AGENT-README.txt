@@ -265,7 +265,9 @@ GraphicsContext's).
                                Action<SKImageReadPixelsResult> callback)
             (+ an overload with rescale gamma / mode); the result is valid
             only inside the callback: GetPlaneData(0), GetPlaneRowBytes(0)
-        SKGraphiteBackend Backend; bool IsDeviceLost; int MaxTextureSize;
+        SKGraphiteBackend Backend; int MaxTextureSize;
+        bool IsDeviceLost      always false on Dawn: Skia does not track the
+                               loss there; use the WebGPU device-lost callback
         long CurrentBudgetedBytes; long MaxBudgetedBytes { get; set; }
         void FreeGpuResources(); void PerformDeferredCleanup(TimeSpan)
         void DeleteBackendTexture(SKGraphiteBackendTexture)
@@ -679,7 +681,14 @@ THE CODEBRIX EXTRAS
     CodebrixTextureFormatFeatures WebGpu.GetTextureFormatFeatures(Adapter, TextureFormat);
         // AllowedUsages + Flags (Filterable, MultisampleX2..X16,
         // MultisampleResolve, Storage*, Blendable); both throw WgpuException
-        // for a null adapter / unknown format
+        // for a null adapter / unknown format. The answer is the ADAPTER's:
+        // the device must be created with the features a format needs (for
+        // the 16-bit normalised formats FeatureName.TextureFormatsTier1,
+        // DawnFeatures.Unorm16TextureFormats, DawnFeatures.Unorm16Filterable).
+        // Use this method, not the raw CodebrixAdapterGetTextureFormatFeatures
+        // (nor its entry in the function table): the raw answer promises
+        // multisampling of R32Uint / R32Sint and resolving, blending and
+        // filtering of 16-bit normalised formats that the engine refuses.
 
   Bounded poll that never fails hard:
     CodebrixPollResult WebGpu.PollDevice(Device, bool wait, TimeSpan timeout,
@@ -828,6 +837,26 @@ WEBGPU ON THIS IMPLEMENTATION (behaviour to know)
     SurfaceSourceWaylandSurface (Wayland). The first format a surface offers
     can be an sRGB one: pick BGRA8Unorm / RGBA8Unorm when Graphite draws into
     it.
+  * A surface on a WinUI SwapChainPanel (Windows): chain
+    SurfaceDescriptorFromWindowsWinUISwapChainPanel { SwapChainPanel } (a COM
+    pointer to the panel). SurfaceSourceSwapChainPanel does not work on this
+    engine.
+
+DAWN'S OWN EXTENSIONS (WebGpu/Native/DawnExtensions)
+  Structs to chain and feature values of the engine that the generated
+  binding does not have. Set Chain.SType to the struct's StructType.
+    DawnFeatures.HostMappedPointer / Unorm16TextureFormats /
+        Unorm16Filterable            FeatureName values: ask with
+        AdapterHasFeature, request them in the DeviceDescriptor
+    BufferHostMappedPointer { Pointer, DisposeCallback, Userdata }
+        in BufferDescriptor: a buffer over your own memory; needs
+        DawnFeatures.HostMappedPointer; pointer and size aligned to
+    DawnHostMappedPointerLimits { HostMappedPointerAlignment }
+        in Limits, for AdapterGetLimits / DeviceGetLimits
+    DawnShaderModuleSPIRVOptionsDescriptor { AllowNonUniformDerivatives }
+        in ShaderModuleDescriptor, beside the SPIR-V source
+    SurfaceDescriptorFromWindowsWinUISwapChainPanel { SwapChainPanel }
+        in SurfaceDescriptor
 
 WEBGPU: WHAT IS NOT HERE
 ------------------------
@@ -1287,6 +1316,11 @@ PERFORMANCE TIPS
     or upload per draw: graphite.CreateRecorder(-1, (r, image, mipmapped) =>
     image.ToTextureImage(r, mipmapped)). Images you upload yourself with
     SKImage.ToTextureImage(recorder) draw with any recorder.
+    A callback of your own must not keep the image it is given: that image
+    may be valid only during the call, and using it later then throws an
+    ObjectDisposedException. Key your own bookkeeping by image.UniqueId. The
+    image the callback returns is handed over to Skia (its SKImage is
+    disposed), so keep uploaded images in an SKGraphiteImageCache.
   * Graphite read-back (RequestReadPixels) is asynchronous: request it AFTER
     InsertRecording (a request made before the insert reads the surface
     without that drawing), keep going, and pick up the result with
@@ -1342,6 +1376,12 @@ COMMON PITFALLS TO AVOID
   * Callbacks must be static [UnmanagedCallersOnly(CallConvs = new[] {
     typeof(CallConvCdecl) })] methods matching the callback-info field's
     function pointer type exactly; no exception may escape them.
+  * LOSING A DEVICE WHILE BUFFERS OVER YOUR OWN MEMORY ARE ALIVE. If a device
+    is lost while buffers made with BufferHostMappedPointer still exist,
+    releasing that device can abort the whole process, and the buffers'
+    dispose callbacks never come. It is a defect in Dawn, and no order of
+    calls avoids it. Without such buffers, losing and releasing a device is
+    clean, for Graphite too.
 
 
 WHAT THIS PACKAGE DOES NOT DO

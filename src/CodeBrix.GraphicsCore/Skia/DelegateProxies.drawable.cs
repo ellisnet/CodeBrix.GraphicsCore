@@ -26,7 +26,19 @@ internal static unsafe partial class DelegateProxies
 	private static partial void SKManagedDrawableDrawProxyImplementation (IntPtr d, void* context, IntPtr ccanvas)
 	{
 		var drawable = GetUserData<SKDrawable> ((IntPtr)context, out _);
-		drawable.OnDraw (SKCanvas.GetObject (ccanvas, false));
+		// The application's own object for the canvas, when it has one; otherwise the canvas is lent for this call
+		// only. A non-owning object must not stay registered: a later canvas at the same address would get it.
+		//was previously: drawable.OnDraw (SKCanvas.GetObject (ccanvas, false));
+		if (SKObject.GetInstance<SKCanvas> (ccanvas, out var canvas)) {
+			drawable.OnDraw (canvas);
+			return;
+		}
+		var borrowed = new SKBorrowedCanvas (ccanvas);
+		try {
+			drawable.OnDraw (borrowed);
+		} finally {
+			borrowed.DisposeInternal ();
+		}
 	}
 
 	private static partial void SKManagedDrawableGetBoundsProxyImplementation (IntPtr d, void* context, SKRect* rect)

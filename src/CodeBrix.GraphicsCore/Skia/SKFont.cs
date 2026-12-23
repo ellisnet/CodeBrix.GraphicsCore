@@ -1441,7 +1441,7 @@ public unsafe class SKFont : SKObject
 	/// <summary>Gets the outline paths for multiple glyphs by invoking a delegate for each.</summary>
 	/// <param name="glyphs">The array of glyph IDs.</param>
 	/// <param name="glyphPathDelegate">A delegate called for each glyph path.</param>
-	/// <remarks />
+	/// <remarks>The delegate gets a copy of each path that belongs to it: it may keep or change the path, and should dispose it when it is no longer needed.</remarks>
 	public void GetGlyphPaths (ReadOnlySpan<ushort> glyphs, SKGlyphPathDelegate glyphPathDelegate)
 	{
 		DelegateProxies.Create (glyphPathDelegate, out var gch, out var ctx);

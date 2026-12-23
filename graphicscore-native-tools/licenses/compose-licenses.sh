@@ -26,7 +26,8 @@
 # The C++ runtime is named, not reproduced: Linux links the GCC C++ runtime (libstdc++, libgcc)
 # statically, covered by the GCC Runtime Library Exception, which places no condition on the
 # library; macOS uses the operating system's libc++ (not in the library); Windows links the
-# Microsoft C/C++ runtime statically (/MT).
+# Microsoft C/C++ runtime statically (/MT), and its paragraph names the three Microsoft components
+# and quotes the terms each is redistributed under.
 #
 # Deterministic: no dates, no paths of this machine; LC_ALL=C. Reads only this repository.
 # Modelled on CodeBrix.WebGpu.VR's hmd-native-tools/licenses/compose-license-codebrixhmd.sh.
@@ -67,12 +68,53 @@ runtime_paragraph() {
             echo "The library uses the C++ runtime of macOS (libc++), which is part of the"
             echo "operating system and is not contained in the library." ;;
         windows)
-            echo "The library also contains the Microsoft C/C++ runtime (the Universal CRT,"
-            echo "vcruntime and the Microsoft C++ Standard Library), linked statically from the"
-            echo "Visual Studio Build Tools and the Windows SDK: the C++ Standard Library is"
-            echo "licensed under the Apache-2.0 with the LLVM Exception, which places no conditions"
-            echo "on compiled code; the C runtime is distributable code under the Visual Studio"
-            echo "and Windows SDK licence terms." ;;
+            # Microsoft's own words, with where each is published. Checked against those pages on
+            # 2026-12-23; look at them again when the toolset or the Windows SDK changes.
+            # THIRD-PARTY-NOTICES.txt, section 10, repeats this text: change both together.
+            cat <<'MICROSOFT_RUNTIME'
+The library also contains parts of the Microsoft C/C++ runtime, linked in
+statically (compiler option /MT) from the Visual Studio 2022+ C++ toolset and
+the Windows SDK. No Microsoft file is shipped on its own. Three components,
+under three sets of terms:
+
+1. The Microsoft C++ Standard Library (libcpmt.lib)
+   Licence: Apache License v2.0 with LLVM Exception
+   (https://github.com/microsoft/STL/blob/main/LICENSE.txt). The exception:
+     "As an exception, if, as a result of your compiling your source code,
+     portions of this Software are embedded into an Object form of such
+     source code, you may redistribute such embedded portions in such Object
+     form without complying with the conditions of Sections 4(a), 4(b) and
+     4(d) of the License."
+
+2. The Universal C Runtime (libucrt.lib, from the Windows SDK)
+   Terms: Microsoft Software License Terms for the Windows SDK, section
+   "Distributable Code" (https://learn.microsoft.com/legal/windows-sdk/license)
+   and its REDIST list (https://learn.microsoft.com/legal/windows-sdk/redist),
+   which says under "Static LIB files":
+     "the .lib files under the following directories may be distributed
+     unmodified when built as part of your program", naming the SDK's
+     Lib\<version>\ucrt directories for x86, x64, arm and arm64.
+   Among the conditions of that section: "For any Distributable Code having a
+   filename extension of .lib, distribute only the results of running such
+   Distributable Code through a linker with your program"; "Require
+   distributors and external end users to agree to terms that protect it at
+   least as much as this agreement"; and you may not "Distribute Distributable
+   Code to run on a platform other than the Microsoft operating system
+   platform".
+
+3. The Visual C++ runtime and start-up code (libvcruntime.lib, libcmt.lib,
+   from the Visual Studio 2022+ C++ toolset)
+   Terms: Microsoft Software License Terms for Visual Studio 2022+
+   (https://visualstudio.microsoft.com/license-terms/), section
+   "Distributable Code". In the terms for Visual Studio 2022 it reads: "You
+   may copy and distribute the object code form of code listed on the
+   Distributable List located at https://aka.ms/vs/17/redistribution",
+   provided you "add significant primary functionality to it in your
+   applications" and "require distributors and external end users to agree to
+   terms that protect the Distributable Code at least as much as this
+   agreement".
+MICROSOFT_RUNTIME
+            ;;
     esac
 }
 

@@ -31,7 +31,9 @@ all of them are covered below.
      graphicscore-native-tools/licenses/components.tsv - with this
      repository's licence and the full licence text, origin and commit of
      EVERY component compiled into that library. Those two files are the
-     complete notice for the native libraries; they are not repeated here.
+     complete notice for the native libraries; they are not repeated here,
+     except the terms of the Microsoft C/C++ runtime in the two Windows
+     libraries, which section 10 below gives as well.
 
   2. THE VENDORED SOURCE. graphicscore-native-tools/skia/ is made by
      graphicscore-native-tools/revendor.sh from the exact commits listed in
@@ -1085,6 +1087,62 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+================================================================================
+10. Microsoft C/C++ runtime in the Windows native libraries
+    THIS SECTION APPLIES ONLY TO THE SKIA AND HARFBUZZ BINARIES THAT RUN ON THE
+    MICROSOFT WINDOWS OPERATING SYSTEM: CodeBrixSkia.dll and
+    codebrix_harfbuzz.dll in the packages CodeBrix.GraphicsCore.WindowsX64 and
+    CodeBrix.GraphicsCore.WindowsArm64. Nothing in it applies to the Linux or
+    macOS libraries, or to any managed assembly.
+================================================================================
+
+The text below stands, word for word, in LICENSE-CodeBrixSkia.txt and
+LICENSE-CodeBrixHarfBuzz.txt beside each of those two libraries ("the
+library" in it); it is written there by
+graphicscore-native-tools/licenses/compose-licenses.sh.
+
+The library also contains parts of the Microsoft C/C++ runtime, linked in
+statically (compiler option /MT) from the Visual Studio 2022+ C++ toolset and
+the Windows SDK. No Microsoft file is shipped on its own. Three components,
+under three sets of terms:
+
+1. The Microsoft C++ Standard Library (libcpmt.lib)
+   Licence: Apache License v2.0 with LLVM Exception
+   (https://github.com/microsoft/STL/blob/main/LICENSE.txt). The exception:
+     "As an exception, if, as a result of your compiling your source code,
+     portions of this Software are embedded into an Object form of such
+     source code, you may redistribute such embedded portions in such Object
+     form without complying with the conditions of Sections 4(a), 4(b) and
+     4(d) of the License."
+
+2. The Universal C Runtime (libucrt.lib, from the Windows SDK)
+   Terms: Microsoft Software License Terms for the Windows SDK, section
+   "Distributable Code" (https://learn.microsoft.com/legal/windows-sdk/license)
+   and its REDIST list (https://learn.microsoft.com/legal/windows-sdk/redist),
+   which says under "Static LIB files":
+     "the .lib files under the following directories may be distributed
+     unmodified when built as part of your program", naming the SDK's
+     Lib\<version>\ucrt directories for x86, x64, arm and arm64.
+   Among the conditions of that section: "For any Distributable Code having a
+   filename extension of .lib, distribute only the results of running such
+   Distributable Code through a linker with your program"; "Require
+   distributors and external end users to agree to terms that protect it at
+   least as much as this agreement"; and you may not "Distribute Distributable
+   Code to run on a platform other than the Microsoft operating system
+   platform".
+
+3. The Visual C++ runtime and start-up code (libvcruntime.lib, libcmt.lib,
+   from the Visual Studio 2022+ C++ toolset)
+   Terms: Microsoft Software License Terms for Visual Studio 2022+
+   (https://visualstudio.microsoft.com/license-terms/), section
+   "Distributable Code". In the terms for Visual Studio 2022 it reads: "You
+   may copy and distribute the object code form of code listed on the
+   Distributable List located at https://aka.ms/vs/17/redistribution",
+   provided you "add significant primary functionality to it in your
+   applications" and "require distributors and external end users to agree to
+   terms that protect the Distributable Code at least as much as this
+   agreement".
 
 ================================================================================
 

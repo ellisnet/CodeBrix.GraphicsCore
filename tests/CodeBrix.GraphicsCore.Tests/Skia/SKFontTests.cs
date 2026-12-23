@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using CodeBrix.GraphicsCore.Skia;
@@ -846,5 +847,54 @@ public class SKFontTests : SKTest
 		var width = font.MeasureText("Hello World!");
 		//Assert
 		(width > 0).Should().BeTrue();
+	}
+
+	[Fact]
+	public void glyph_paths_given_to_the_callback_stay_valid()
+	{
+		//Arrange
+		using var typeface = SKTypeface.FromFile(Path.Combine(PathToFonts, "InterVariable.ttf"));
+		using var font = new SKFont(typeface, 40);
+		var glyphs = font.GetGlyphs("ABC");
+		var kept = new List<(SKPath Path, SKMatrix Matrix)>();
+
+		//Act
+		font.GetGlyphPaths(glyphs, (path, matrix) => kept.Add((path, matrix)));
+
+		//Assert
+		kept.Should().HaveCount(3);
+		kept.All(glyph => glyph.Path.OwnsHandle).Should().BeTrue();
+		for (var i = 0; i < glyphs.Length; i++)
+		{
+			using var expected = font.GetGlyphPath(glyphs[i]);
+			expected.IsEmpty.Should().BeFalse();
+			using var path = kept[i].Path;
+			path.Transform(kept[i].Matrix);
+			path.ToSvgPathData().Should().Be(expected.ToSvgPathData());
+		}
+	}
+
+	[Fact]
+	public void changing_a_glyph_path_in_the_callback_leaves_the_glyph_alone()
+	{
+		//Arrange
+		using var typeface = SKTypeface.FromFile(Path.Combine(PathToFonts, "InterVariable.ttf"));
+		using var font = new SKFont(typeface, 40);
+		var glyphs = font.GetGlyphs("A");
+		using var before = font.GetGlyphPath(glyphs[0]);
+
+		//Act
+		font.GetGlyphPaths(glyphs, (path, _) =>
+		{
+			path.Transform(SKMatrix.CreateScale(3, 3));
+			path.FillType = SKPathFillType.InverseEvenOdd;
+			path.Dispose();
+		});
+
+		//Assert
+		using var after = font.GetGlyphPath(glyphs[0]);
+		before.IsEmpty.Should().BeFalse();
+		after.ToSvgPathData().Should().Be(before.ToSvgPathData());
+		after.FillType.Should().Be(before.FillType);
 	}
 }
