@@ -167,8 +167,138 @@ runtimes/<rid>/native/, which the assembly's import resolver probes for the
 machine's own RID.
 
 
+NATIVE FIX LIST - DO THESE AT THE NEXT NATIVE REBUILD
+=====================================================
+Known faults that can only be fixed in the native libraries. READ THIS LIST
+BEFORE STARTING ANY WORK THAT REBUILDS THE BINARIES: the code is shared, so
+each fix needs all seven platforms rebuilt and adopted, and should not miss
+the next one. Last checked against the source on 2026-12-23. Delete an entry
+when its fix is in the adopted binaries of all seven platforms. "G" numbers
+are those of the GraphicsCore FIXLIST of 2026-12-21 / 2026-12-22 (its G2 was
+C# only and is done).
+
+    1  DevicePoll accepts another device's submission index    our layer
+    2  Texture format table promises what Dawn refuses (G3)    our layer
+    3  Releasing a lost device can abort the process (G4)      Dawn
+    4  Some SPIR-V shaders end the process (G1)                Dawn
+
+  "Our layer" is graphicscore-native-tools/codebrix/webgpu/src/: edit it
+  directly. A Dawn fix is a new patch in codebrix/webgpu/dawn-patches/ (never
+  an edit of the vendored tree); first check whether a newer Dawn has it.
+
+1. A NEW DEVICE CAN INHERIT A FREED DEVICE'S SUBMISSION COUNT
+   Where:   extensions.cpp, StateOf(). It keeps one QueueState per WGPUQueue
+            ADDRESS and never removes one.
+   Fault:   when a device is released and a later device's queue gets the
+            same address, the new queue starts with the old queue's counts.
+            wgpuDevicePoll and wgpuCodebrixDevicePoll then accept a submission
+            index the device never returned (instead of the Validation error /
+            InvalidSubmissionIndex), and the device's first own index is not
+            1. Waiting on a device's own submissions should be unaffected: its
+            indices still only grow.
+   Seen:    macOS arm64, 2026-12-23: 150 devices made and released in turn;
+            every reused address (148 of 150) accepted a bad index. The code
+            is the same on every platform.
+   Test:    DevicePollTests.DevicePoll_with_a_foreign_submission_index_and_
+            no_scope_reaches_the_uncaptured_error_callback fails now and then
+            because of this (5 of 21 parallel runs of the WebGpu tests alone;
+            never when run by itself or with -parallel none). Until the
+            rebuild, that failure is this fault, not a regression.
+   Fix:     give every new device's queue a fresh QueueState, for example by
+            replacing the map entry where wrappers.cpp creates the device
+            (wgpuAdapterRequestDevice AND wgpuAdapterCreateDevice). Do not
+            free the old state: a late work-done callback may still use it.
+   After:   add a test that makes and releases devices until a queue address
+            repeats, then checks that a foreign index is refused.
+
+2. THE TEXTURE FORMAT TABLE PROMISES WHAT DAWN REFUSES (G3)
+   Where:   capabilities.cpp, the fixed table behind
+            wgpuCodebrixAdapterGetTextureFormatFeatures.
+   Fault:   it sets flags for which Dawn then reports a validation error:
+              R32Uint, R32Sint            MultisampleX4: never valid
+              R16/RG16/RGBA16 Snorm       MultisampleResolve: never valid
+              R16/RG16/RGBA16 Unorm       MultisampleResolve: only with
+                                          Unorm16TextureFormats
+              R16/RG16/RGBA16 Unorm       Blendable: only with
+                                          TextureFormatsTier1
+              all six 16-bit norm formats Filterable: only with
+                                          Unorm16TextureFormats or
+                                          Unorm16Filterable
+            Dawn's rules: ComputeFormatCapabilities() and
+            sampleTypeForNorm16Formats in its src/dawn/native/Format.cpp.
+   Now:     WebGpu.GetTextureFormatFeatures (C#) clears these flags. The raw
+            CodebrixAdapterGetTextureFormatFeatures call and native modules
+            that use the function table still get the wrong answer.
+   Fix:     put the same rules in the table. wgpuAdapterGetFormatCapabilities
+            is no help: it can only return Linux DRM data.
+   After:   the C# correction (RefusedFormatFeatures) only clears flags, so
+            it may stay; remove the "raw call is uncorrected" remarks from
+            its XML docs and AGENT-README.txt.
+
+3. RELEASING A LOST DEVICE CAN ABORT THE PROCESS (G4)
+   Where:   Dawn, src/dawn/native/Queue.cpp, ~QueueBase():
+            DAWN_CHECK(mTasksInFlight->Empty()).
+   Fault:   if a device is lost while a buffer made with
+            BufferHostMappedPointer is alive, the buffer's dispose callback is
+            queued (vulkan/BufferVk.cpp) after the queue has stopped running
+            tasks. The callback never comes, and releasing the device aborts.
+            No correct order of calls avoids it. Losing and releasing a device
+            without such buffers is clean.
+   Seen:    Linux, Vulkan, on an Intel GPU and on lavapipe, with a forced
+            loss: make the buffer, lose the device, poll, release the buffer,
+            release the device. d3d12/BufferD3D12.cpp queues its callback the
+            same way (not run). Metal uses another path, the callback task
+            manager (metal/BufferMTL.mm; not run). Dawn's main branch of
+            2026-12-22 still had the fault.
+   Fix:     run the dispose callback at once when the device is already
+            disconnected, or empty the queue once more when the device is
+            destroyed. Removing the check alone is not enough: the callback
+            would still never come.
+   After:   remove the pitfall from AGENT-README.txt (COMMON PITFALLS TO
+            AVOID) and the sentence on BufferHostMappedPointer.
+
+4. SOME SPIR-V SHADERS END THE PROCESS, VALID ONES INCLUDED (G1)
+   Where:   Dawn's shader compiler (Tint), reached by DeviceCreateShaderModule
+            with ShaderSourceSPIRV. On an internal error it never returns:
+            ~InternalCompilerError() in src/tint/utils/ice/ice.cc reports the
+            error and then traps.
+   Fault:   the process ends instead of the module failing. Seen with:
+              - a comparison read at a level of detail other than constant 0
+              - a loop header with a phi and more than one way in (segfault)
+              - atomic exchange / load / store on floats; signed min / max on
+                unsigned integers, and the reverse
+              - a sampler used with a separate multisampled texture
+              - constructing a structure with an array of row-major matrices
+              - infinite or NaN float constants
+              - gaps over 64 KiB between block members (takes all memory)
+              - ArrayStride on a non-array; an entry point without a name;
+                types larger than 1 GiB
+            The list is not proven complete.
+   Now:     consumers avoid it by sending WGSL (CodeBrix.GraphicsCore.Shader
+            translates SPIR-V to WGSL).
+   Fix:     the hardest of the four, and there may be no small patch: an
+            internal error would have to come back as a compile error, and the
+            segfault and the memory case are separate faults. At least re-test
+            these cases whenever the Dawn pin moves.
+
+Not faults, but they also need a rebuild - decide on each at that time:
+  - Surface acquire has no time limit: Dawn calls vkAcquireNextImageKHR with
+    an endless timeout (vulkan/SwapChainVk.cpp), so SurfaceGetCurrentTexture
+    can block the calling thread (about 1 s per frame was measured on X11
+    with the monitor off).
+  - SKGraphiteContext.IsDeviceLost is always false: Skia's Dawn shared
+    context does not override isDeviceLost(). Documented; use the device-lost
+    callback.
+  - SurfaceSourceSwapChainPanel (WinUI) is not translated for Dawn. The C#
+    struct SurfaceDescriptorFromWindowsWinUISwapChainPanel is the way that
+    should work; neither has been tried in a real WinUI window.
+
+
 NATIVE LIBRARIES
 ================
+Before rebuilding, read NATIVE FIX LIST above: known faults wait there for the
+next rebuild.
+
 Start with graphicscore-native-tools/README.txt (what is built, layout, how
 the build works, updating) and graphicscore-native-tools/linux/README.txt
 (the container, options, outputs, gates). In short:
@@ -372,7 +502,7 @@ or, for a reliable exit code, build and execute the test assemblies directly:
 One namespace only (example):
 
     dotnet tests/CodeBrix.GraphicsCore.Tests/bin/Debug/net10.0/CodeBrix.GraphicsCore.Tests.dll \
-        --filter-namespace CodeBrix.GraphicsCore.WebGpu.Native.Tests
+        -namespace CodeBrix.GraphicsCore.WebGpu.Native.Tests
 
 THE TEST RUNNER IS Microsoft.Testing.Platform (MTP), selected by global.json at
 the repo root. Do not delete that file: without it `dotnet test` falls back to
