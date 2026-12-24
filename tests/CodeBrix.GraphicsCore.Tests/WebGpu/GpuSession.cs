@@ -8,7 +8,7 @@ using System.Threading;
 namespace CodeBrix.GraphicsCore.WebGpu.Native.Tests;
 
 /// <summary>
-/// Test helper: one WebGPU instance on one backend (<see cref="PlatformBackend" />: Vulkan, or Metal on macOS),
+/// Test helper: one WebGPU instance on one backend (<see cref="PlatformBackend" />: Vulkan on Linux, Direct3D 12 on Windows, Metal on macOS),
 /// its first adapter and a device with uncaptured-error and device-lost callbacks, created through the raw
 /// binding exactly as an application would. When the native library is not in the test output or no adapter is
 /// available, <see cref="SkipReason" /> says why and every GPU test skips.
@@ -107,14 +107,17 @@ public sealed unsafe class GpuSession : IDisposable
     public DeviceLostReason LastDeviceLostReason => (DeviceLostReason)state->DeviceLostReason;
 
     /// <summary>
-    /// The backend the GPU tests use on this platform: Metal on macOS (the only backend the osx natives
-    /// compile), Vulkan everywhere else (the Linux development box and Windows), so a run on Linux or Windows
-    /// behaves exactly as before macOS was added.
+    /// The backend the GPU tests use on this platform, the only one its natives compile: Metal on macOS,
+    /// Direct3D 12 on Windows, Vulkan on Linux.
     /// </summary>
-    public static InstanceBackend PlatformBackend => OperatingSystem.IsMacOS() ? InstanceBackend.Metal : InstanceBackend.Vulkan;
+    public static InstanceBackend PlatformBackend => OperatingSystem.IsMacOS() ? InstanceBackend.Metal
+        : OperatingSystem.IsWindows() ? InstanceBackend.DX12
+        : InstanceBackend.Vulkan;
 
     /// <summary>The <see cref="BackendType" /> an adapter of <see cref="PlatformBackend" /> reports.</summary>
-    public static BackendType ExpectedBackendType => OperatingSystem.IsMacOS() ? BackendType.Metal : BackendType.Vulkan;
+    public static BackendType ExpectedBackendType => OperatingSystem.IsMacOS() ? BackendType.Metal
+        : OperatingSystem.IsWindows() ? BackendType.D3D12
+        : BackendType.Vulkan;
 
     /// <summary>Creates a session on <see cref="PlatformBackend" />.</summary>
     /// <returns>The session (check <see cref="SkipReason" />).</returns>
