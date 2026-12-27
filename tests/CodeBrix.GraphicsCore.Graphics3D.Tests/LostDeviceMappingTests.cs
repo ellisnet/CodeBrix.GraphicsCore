@@ -125,9 +125,10 @@ public unsafe class LostDeviceMappingTests : IClassFixture<GraphicsGpuFixture>
         }
 
         //Assert
-        if (aborted == null) return;    // the desktop's engine maps a buffer the GPU does not use at once
+        if (aborted == null) return;    // the desktop's engine can map a buffer the GPU does not use at once
         aborted.Should().BeOfType<GraphicsException>();
-        aborted.Message.Should().Contain("Aborted").And.Contain("lost");
+        // The engine words it by what it notices first: the lost device, or (Direct3D 12) the buffer destroyed with it.
+        aborted.Message.Should().Contain("Aborted").And.ContainAny("lost", "destroyed");
     }
 
     [Fact]
