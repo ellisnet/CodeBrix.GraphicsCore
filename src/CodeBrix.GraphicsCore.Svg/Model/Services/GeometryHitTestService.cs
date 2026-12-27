@@ -19,18 +19,18 @@ internal static class GeometryHitTestService
 
     private sealed class FlattenedContour
     {
-        public FlattenedContour(List<SKPoint> points, bool closed)
+        public FlattenedContour(List<GfxPoint> points, bool closed)
         {
             Points = points;
             Closed = closed;
         }
 
-        public List<SKPoint> Points { get; }
+        public List<GfxPoint> Points { get; }
 
         public bool Closed { get; }
     }
 
-    public static bool ContainsFill(SKPath path, SKPoint point, SKMatrix transform)
+    public static bool ContainsFill(GfxPath path, GfxPoint point, GfxMatrix transform)
     {
         if (!TryMapToLocal(point, transform, out var localPoint))
         {
@@ -40,7 +40,7 @@ internal static class GeometryHitTestService
         return ContainsFillLocal(path, localPoint);
     }
 
-    public static bool ContainsStroke(SKPath path, SKPoint point, SKMatrix transform, float strokeWidth)
+    public static bool ContainsStroke(GfxPath path, GfxPoint point, GfxMatrix transform, float strokeWidth)
     {
         if (strokeWidth <= 0f || !TryMapToLocal(point, transform, out var localPoint))
         {
@@ -50,12 +50,12 @@ internal static class GeometryHitTestService
         return ContainsStrokeLocal(path, localPoint, Math.Max(strokeWidth / 2f, MinStrokeTolerance));
     }
 
-    public static bool Contains(ClipPath clipPath, SKPoint point)
+    public static bool Contains(ClipPath clipPath, GfxPoint point)
     {
         return ContainsClipPath(clipPath, point);
     }
 
-    private static bool TryMapToLocal(SKPoint point, SKMatrix transform, out SKPoint localPoint)
+    private static bool TryMapToLocal(GfxPoint point, GfxMatrix transform, out GfxPoint localPoint)
     {
         if (transform.IsIdentity)
         {
@@ -73,7 +73,7 @@ internal static class GeometryHitTestService
         return true;
     }
 
-    private static bool ContainsClipPath(ClipPath clipPath, SKPoint point)
+    private static bool ContainsClipPath(ClipPath clipPath, GfxPoint point)
     {
         if (clipPath is null)
         {
@@ -118,7 +118,7 @@ internal static class GeometryHitTestService
         return false;
     }
 
-    private static bool ContainsPathClip(PathClip clip, SKPoint point)
+    private static bool ContainsPathClip(PathClip clip, GfxPoint point)
     {
         if (clip is null)
         {
@@ -148,7 +148,7 @@ internal static class GeometryHitTestService
         return ContainsFillLocal(clip.Path, localPoint);
     }
 
-    private static bool ContainsFillLocal(SKPath path, SKPoint point)
+    private static bool ContainsFillLocal(GfxPath path, GfxPoint point)
     {
         var contours = FlattenPath(path);
         if (contours.Count == 0)
@@ -158,12 +158,12 @@ internal static class GeometryHitTestService
 
         return path.FillType switch
         {
-            SKPathFillType.EvenOdd => ContainsEvenOdd(contours, point),
+            GfxPathFillType.EvenOdd => ContainsEvenOdd(contours, point),
             _ => ContainsWinding(contours, point)
         };
     }
 
-    private static bool ContainsStrokeLocal(SKPath path, SKPoint point, float tolerance)
+    private static bool ContainsStrokeLocal(GfxPath path, GfxPoint point, float tolerance)
     {
         var contours = FlattenPath(path);
         if (contours.Count == 0)
@@ -206,7 +206,7 @@ internal static class GeometryHitTestService
         return false;
     }
 
-    private static bool ContainsEvenOdd(List<FlattenedContour> contours, SKPoint point)
+    private static bool ContainsEvenOdd(List<FlattenedContour> contours, GfxPoint point)
     {
         var inside = false;
         foreach (var contour in contours)
@@ -225,7 +225,7 @@ internal static class GeometryHitTestService
         return inside;
     }
 
-    private static bool ContainsWinding(List<FlattenedContour> contours, SKPoint point)
+    private static bool ContainsWinding(List<FlattenedContour> contours, GfxPoint point)
     {
         var winding = 0;
         foreach (var contour in contours)
@@ -241,7 +241,7 @@ internal static class GeometryHitTestService
         return winding != 0;
     }
 
-    private static int CrossingCount(List<SKPoint> points, SKPoint point)
+    private static int CrossingCount(List<GfxPoint> points, GfxPoint point)
     {
         var crossings = 0;
         for (var i = 0; i < points.Count; i++)
@@ -258,7 +258,7 @@ internal static class GeometryHitTestService
         return crossings;
     }
 
-    private static int WindingNumber(List<SKPoint> points, SKPoint point)
+    private static int WindingNumber(List<GfxPoint> points, GfxPoint point)
     {
         var winding = 0;
         for (var i = 0; i < points.Count; i++)
@@ -282,7 +282,7 @@ internal static class GeometryHitTestService
         return winding;
     }
 
-    private static float IsLeft(SKPoint a, SKPoint b, SKPoint point)
+    private static float IsLeft(GfxPoint a, GfxPoint b, GfxPoint point)
     {
         return ((b.X - a.X) * (point.Y - a.Y)) - ((point.X - a.X) * (b.Y - a.Y));
     }
@@ -335,7 +335,7 @@ internal static class GeometryHitTestService
         return HasClipGeometry(clip.Clip);
     }
 
-    private static List<FlattenedContour> FlattenPath(SKPath path)
+    private static List<FlattenedContour> FlattenPath(GfxPath path)
     {
         var contours = new List<FlattenedContour>();
         if (path.Commands is null || path.Commands.Count == 0)
@@ -343,9 +343,9 @@ internal static class GeometryHitTestService
             return contours;
         }
 
-        List<SKPoint> currentContour = null;
-        var current = default(SKPoint);
-        var contourStart = default(SKPoint);
+        List<GfxPoint> currentContour = null;
+        var current = default(GfxPoint);
+        var contourStart = default(GfxPoint);
         var haveCurrent = false;
 
         void FinalizeContour(bool closed)
@@ -358,9 +358,9 @@ internal static class GeometryHitTestService
             currentContour = null;
         }
 
-        void BeginContour(SKPoint start)
+        void BeginContour(GfxPoint start)
         {
-            currentContour = new List<SKPoint> { start };
+            currentContour = new List<GfxPoint> { start };
             contourStart = start;
             current = start;
             haveCurrent = true;
@@ -373,10 +373,10 @@ internal static class GeometryHitTestService
                 return;
             }
 
-            currentContour ??= new List<SKPoint> { current };
+            currentContour ??= new List<GfxPoint> { current };
         }
 
-        void AddPoint(SKPoint point)
+        void AddPoint(GfxPoint point)
         {
             EnsureContour();
 
@@ -390,7 +390,7 @@ internal static class GeometryHitTestService
             }
             else
             {
-                currentContour = new List<SKPoint> { point };
+                currentContour = new List<GfxPoint> { point };
             }
 
             current = point;
@@ -403,36 +403,36 @@ internal static class GeometryHitTestService
             {
                 case MoveToPathCommand moveTo:
                     FinalizeContour(false);
-                    BeginContour(new SKPoint(moveTo.X, moveTo.Y));
+                    BeginContour(new GfxPoint(moveTo.X, moveTo.Y));
                     break;
                 case LineToPathCommand lineTo:
                     if (!haveCurrent)
                     {
-                        BeginContour(new SKPoint(lineTo.X, lineTo.Y));
+                        BeginContour(new GfxPoint(lineTo.X, lineTo.Y));
                         break;
                     }
 
-                    AddPoint(new SKPoint(lineTo.X, lineTo.Y));
+                    AddPoint(new GfxPoint(lineTo.X, lineTo.Y));
                     break;
                 case QuadToPathCommand quadTo:
                     if (!haveCurrent)
                     {
-                        BeginContour(new SKPoint(quadTo.X1, quadTo.Y1));
+                        BeginContour(new GfxPoint(quadTo.X1, quadTo.Y1));
                         break;
                     }
 
                     EnsureContour();
                     if (currentContour is { })
                     {
-                        AppendQuadratic(currentContour, current, new SKPoint(quadTo.X0, quadTo.Y0), new SKPoint(quadTo.X1, quadTo.Y1));
+                        AppendQuadratic(currentContour, current, new GfxPoint(quadTo.X0, quadTo.Y0), new GfxPoint(quadTo.X1, quadTo.Y1));
                     }
 
-                    current = new SKPoint(quadTo.X1, quadTo.Y1);
+                    current = new GfxPoint(quadTo.X1, quadTo.Y1);
                     break;
                 case CubicToPathCommand cubicTo:
                     if (!haveCurrent)
                     {
-                        BeginContour(new SKPoint(cubicTo.X2, cubicTo.Y2));
+                        BeginContour(new GfxPoint(cubicTo.X2, cubicTo.Y2));
                         break;
                     }
 
@@ -442,17 +442,17 @@ internal static class GeometryHitTestService
                         AppendCubic(
                             currentContour,
                             current,
-                            new SKPoint(cubicTo.X0, cubicTo.Y0),
-                            new SKPoint(cubicTo.X1, cubicTo.Y1),
-                            new SKPoint(cubicTo.X2, cubicTo.Y2));
+                            new GfxPoint(cubicTo.X0, cubicTo.Y0),
+                            new GfxPoint(cubicTo.X1, cubicTo.Y1),
+                            new GfxPoint(cubicTo.X2, cubicTo.Y2));
                     }
 
-                    current = new SKPoint(cubicTo.X2, cubicTo.Y2);
+                    current = new GfxPoint(cubicTo.X2, cubicTo.Y2);
                     break;
                 case ArcToPathCommand arcTo:
                     if (!haveCurrent)
                     {
-                        BeginContour(new SKPoint(arcTo.X, arcTo.Y));
+                        BeginContour(new GfxPoint(arcTo.X, arcTo.Y));
                         break;
                     }
 
@@ -462,7 +462,7 @@ internal static class GeometryHitTestService
                         AppendArc(
                             currentContour,
                             current,
-                            new SKPoint(arcTo.X, arcTo.Y),
+                            new GfxPoint(arcTo.X, arcTo.Y),
                             arcTo.Rx,
                             arcTo.Ry,
                             arcTo.XAxisRotate,
@@ -470,7 +470,7 @@ internal static class GeometryHitTestService
                             arcTo.Sweep);
                     }
 
-                    current = new SKPoint(arcTo.X, arcTo.Y);
+                    current = new GfxPoint(arcTo.X, arcTo.Y);
                     break;
                 case ClosePathCommand:
                     if (currentContour is { })
@@ -503,13 +503,13 @@ internal static class GeometryHitTestService
                     break;
                 case AddCirclePathCommand addCircle:
                     FinalizeContour(false);
-                    contours.Add(CreateEllipseContour(SKRect.Create(
+                    contours.Add(CreateEllipseContour(GfxRect.Create(
                         addCircle.X - addCircle.Radius,
                         addCircle.Y - addCircle.Radius,
                         addCircle.Radius * 2f,
                         addCircle.Radius * 2f)));
-                    current = new SKPoint(addCircle.X + addCircle.Radius, addCircle.Y);
-                    contourStart = new SKPoint(addCircle.X + addCircle.Radius, addCircle.Y);
+                    current = new GfxPoint(addCircle.X + addCircle.Radius, addCircle.Y);
+                    contourStart = new GfxPoint(addCircle.X + addCircle.Radius, addCircle.Y);
                     haveCurrent = true;
                     break;
                 case AddPolyPathCommand addPoly when addPoly.Points is { Count: > 0 } points:
@@ -527,9 +527,9 @@ internal static class GeometryHitTestService
         return contours;
     }
 
-    private static FlattenedContour CreateRectangleContour(SKRect rect)
+    private static FlattenedContour CreateRectangleContour(GfxRect rect)
     {
-        var points = new List<SKPoint>
+        var points = new List<GfxPoint>
         {
             rect.TopLeft,
             rect.TopRight,
@@ -540,9 +540,9 @@ internal static class GeometryHitTestService
         return new FlattenedContour(points, closed: true);
     }
 
-    private static FlattenedContour CreatePolygonContour(IList<SKPoint> points, bool closed)
+    private static FlattenedContour CreatePolygonContour(IList<GfxPoint> points, bool closed)
     {
-        var contourPoints = new List<SKPoint>(points.Count);
+        var contourPoints = new List<GfxPoint>(points.Count);
         for (var i = 0; i < points.Count; i++)
         {
             contourPoints.Add(points[i]);
@@ -551,7 +551,7 @@ internal static class GeometryHitTestService
         return new FlattenedContour(contourPoints, closed);
     }
 
-    private static FlattenedContour CreateRoundRectContour(SKRect rect, float rx, float ry)
+    private static FlattenedContour CreateRoundRectContour(GfxRect rect, float rx, float ry)
     {
         rx = Math.Min(Math.Abs(rx), rect.Width / 2f);
         ry = Math.Min(Math.Abs(ry), rect.Height / 2f);
@@ -561,36 +561,36 @@ internal static class GeometryHitTestService
             return CreateRectangleContour(rect);
         }
 
-        var points = new List<SKPoint>
+        var points = new List<GfxPoint>
         {
             new(rect.Left + rx, rect.Top),
             new(rect.Right - rx, rect.Top)
         };
 
         AppendEllipseArc(points, rect.Right - rx, rect.Top + ry, rx, ry, -(float)Math.PI / 2f, (float)Math.PI / 2f);
-        points.Add(new SKPoint(rect.Right, rect.Bottom - ry));
+        points.Add(new GfxPoint(rect.Right, rect.Bottom - ry));
         AppendEllipseArc(points, rect.Right - rx, rect.Bottom - ry, rx, ry, 0f, (float)Math.PI / 2f);
-        points.Add(new SKPoint(rect.Left + rx, rect.Bottom));
+        points.Add(new GfxPoint(rect.Left + rx, rect.Bottom));
         AppendEllipseArc(points, rect.Left + rx, rect.Bottom - ry, rx, ry, (float)Math.PI / 2f, (float)Math.PI / 2f);
-        points.Add(new SKPoint(rect.Left, rect.Top + ry));
+        points.Add(new GfxPoint(rect.Left, rect.Top + ry));
         AppendEllipseArc(points, rect.Left + rx, rect.Top + ry, rx, ry, (float)Math.PI, (float)Math.PI / 2f);
 
         return new FlattenedContour(points, closed: true);
     }
 
-    private static FlattenedContour CreateEllipseContour(SKRect rect)
+    private static FlattenedContour CreateEllipseContour(GfxRect rect)
     {
         var rx = rect.Width / 2f;
         var ry = rect.Height / 2f;
         var cx = rect.Left + rx;
         var cy = rect.Top + ry;
         var steps = ClampSteps((int)Math.Ceiling(ApproximateEllipseCircumference(rx, ry) / 6f), MinEllipseSteps, MaxEllipseSteps);
-        var points = new List<SKPoint>(steps);
+        var points = new List<GfxPoint>(steps);
 
         for (var i = 0; i < steps; i++)
         {
             var angle = FullCircleRadians * i / steps;
-            points.Add(new SKPoint(
+            points.Add(new GfxPoint(
                 cx + rx * (float)Math.Cos(angle),
                 cy + ry * (float)Math.Sin(angle)));
         }
@@ -598,7 +598,7 @@ internal static class GeometryHitTestService
         return new FlattenedContour(points, closed: true);
     }
 
-    private static void AppendQuadratic(List<SKPoint> points, SKPoint p0, SKPoint p1, SKPoint p2)
+    private static void AppendQuadratic(List<GfxPoint> points, GfxPoint p0, GfxPoint p1, GfxPoint p2)
     {
         var steps = ClampSteps((int)Math.Ceiling((Distance(p0, p1) + Distance(p1, p2)) / 4f), MinCurveSteps, MaxCurveSteps);
         for (var i = 1; i <= steps; i++)
@@ -608,7 +608,7 @@ internal static class GeometryHitTestService
         }
     }
 
-    private static void AppendCubic(List<SKPoint> points, SKPoint p0, SKPoint p1, SKPoint p2, SKPoint p3)
+    private static void AppendCubic(List<GfxPoint> points, GfxPoint p0, GfxPoint p1, GfxPoint p2, GfxPoint p3)
     {
         var approxLength = Distance(p0, p1) + Distance(p1, p2) + Distance(p2, p3);
         var steps = ClampSteps((int)Math.Ceiling(approxLength / 4f), MinCurveSteps, MaxCurveSteps);
@@ -620,14 +620,14 @@ internal static class GeometryHitTestService
     }
 
     private static void AppendArc(
-        List<SKPoint> points,
-        SKPoint start,
-        SKPoint end,
+        List<GfxPoint> points,
+        GfxPoint start,
+        GfxPoint end,
         float rx,
         float ry,
         float angle,
-        SKPathArcSize largeArc,
-        SKPathDirection sweep)
+        GfxPathArcSize largeArc,
+        GfxPathDirection sweep)
     {
         if (!TryGetArcParameters(start, end, rx, ry, angle, largeArc, sweep, out var parameters))
         {
@@ -642,20 +642,20 @@ internal static class GeometryHitTestService
             var theta = parameters.StartAngle + parameters.DeltaAngle * i / steps;
             var cosTheta = (float)Math.Cos(theta);
             var sinTheta = (float)Math.Sin(theta);
-            points.Add(new SKPoint(
+            points.Add(new GfxPoint(
                 parameters.CosPhi * parameters.Rx * cosTheta - parameters.SinPhi * parameters.Ry * sinTheta + parameters.Center.X,
                 parameters.SinPhi * parameters.Rx * cosTheta + parameters.CosPhi * parameters.Ry * sinTheta + parameters.Center.Y));
         }
     }
 
-    private static void AppendEllipseArc(List<SKPoint> points, float cx, float cy, float rx, float ry, float startAngle, float sweepAngle)
+    private static void AppendEllipseArc(List<GfxPoint> points, float cx, float cy, float rx, float ry, float startAngle, float sweepAngle)
     {
         var approxLength = Math.Abs(sweepAngle) * Math.Max(rx, ry);
         var steps = ClampSteps((int)Math.Ceiling(approxLength / 4f), 4, MaxEllipseSteps);
         for (var i = 1; i <= steps; i++)
         {
             var theta = startAngle + sweepAngle * i / steps;
-            var point = new SKPoint(
+            var point = new GfxPoint(
                 cx + rx * (float)Math.Cos(theta),
                 cy + ry * (float)Math.Sin(theta));
 
@@ -666,32 +666,32 @@ internal static class GeometryHitTestService
         }
     }
 
-    private static SKPoint EvaluateQuadratic(SKPoint p0, SKPoint p1, SKPoint p2, float t)
+    private static GfxPoint EvaluateQuadratic(GfxPoint p0, GfxPoint p1, GfxPoint p2, float t)
     {
         var mt = 1f - t;
-        return new SKPoint(
+        return new GfxPoint(
             mt * mt * p0.X + 2f * mt * t * p1.X + t * t * p2.X,
             mt * mt * p0.Y + 2f * mt * t * p1.Y + t * t * p2.Y);
     }
 
-    private static SKPoint EvaluateCubic(SKPoint p0, SKPoint p1, SKPoint p2, SKPoint p3, float t)
+    private static GfxPoint EvaluateCubic(GfxPoint p0, GfxPoint p1, GfxPoint p2, GfxPoint p3, float t)
     {
         var mt = 1f - t;
         var mt2 = mt * mt;
         var t2 = t * t;
-        return new SKPoint(
+        return new GfxPoint(
             mt2 * mt * p0.X + 3f * mt2 * t * p1.X + 3f * mt * t2 * p2.X + t2 * t * p3.X,
             mt2 * mt * p0.Y + 3f * mt2 * t * p1.Y + 3f * mt * t2 * p2.Y + t2 * t * p3.Y);
     }
 
     private static bool TryGetArcParameters(
-        SKPoint start,
-        SKPoint end,
+        GfxPoint start,
+        GfxPoint end,
         float rx,
         float ry,
         float angle,
-        SKPathArcSize largeArc,
-        SKPathDirection sweep,
+        GfxPathArcSize largeArc,
+        GfxPathDirection sweep,
         out ArcParameters parameters)
     {
         parameters = default;
@@ -734,25 +734,25 @@ internal static class GeometryHitTestService
             return false;
         }
 
-        var sign = (largeArc == SKPathArcSize.Large) == (sweep == SKPathDirection.Clockwise) ? -1f : 1f;
+        var sign = (largeArc == GfxPathArcSize.Large) == (sweep == GfxPathDirection.Clockwise) ? -1f : 1f;
         var sq = (rxsq * rysq - rxsq * y1psq - rysq * x1psq) / denominator;
         sq = Math.Max(sq, 0f);
         var coef = sign * (float)Math.Sqrt(sq);
         var cxp = coef * (rx * y1p / ry);
         var cyp = coef * (-ry * x1p / rx);
 
-        var center = new SKPoint(
+        var center = new GfxPoint(
             cosPhi * cxp - sinPhi * cyp + (start.X + end.X) / 2f,
             sinPhi * cxp + cosPhi * cyp + (start.Y + end.Y) / 2f);
 
         var startAngle = (float)Math.Atan2((y1p - cyp) / ry, (x1p - cxp) / rx);
         var endAngle = (float)Math.Atan2((-y1p - cyp) / ry, (-x1p - cxp) / rx);
         var deltaAngle = endAngle - startAngle;
-        if (sweep != SKPathDirection.Clockwise && deltaAngle > 0f)
+        if (sweep != GfxPathDirection.Clockwise && deltaAngle > 0f)
         {
             deltaAngle -= FullCircleRadians;
         }
-        else if (sweep == SKPathDirection.Clockwise && deltaAngle < 0f)
+        else if (sweep == GfxPathDirection.Clockwise && deltaAngle < 0f)
         {
             deltaAngle += FullCircleRadians;
         }
@@ -782,14 +782,14 @@ internal static class GeometryHitTestService
         return value;
     }
 
-    private static float Distance(SKPoint a, SKPoint b)
+    private static float Distance(GfxPoint a, GfxPoint b)
     {
         var dx = b.X - a.X;
         var dy = b.Y - a.Y;
         return (float)Math.Sqrt(dx * dx + dy * dy);
     }
 
-    private static float DistanceToSegment(SKPoint point, SKPoint a, SKPoint b)
+    private static float DistanceToSegment(GfxPoint point, GfxPoint a, GfxPoint b)
     {
         var vx = b.X - a.X;
         var vy = b.Y - a.Y;
@@ -818,14 +818,14 @@ internal static class GeometryHitTestService
         return (float)Math.Sqrt(dx * dx + dy * dy);
     }
 
-    private static bool NearlyEquals(SKPoint a, SKPoint b)
+    private static bool NearlyEquals(GfxPoint a, GfxPoint b)
     {
         return Math.Abs(a.X - b.X) <= 0.001f &&
                Math.Abs(a.Y - b.Y) <= 0.001f;
     }
 
     private readonly record struct ArcParameters(
-        SKPoint Center,
+        GfxPoint Center,
         float Rx,
         float Ry,
         float StartAngle,

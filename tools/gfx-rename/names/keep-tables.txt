@@ -1,0 +1,5 @@
+# Rename tables in the docs, such as "SKCanvas -> GfxCanvas". One regular expression per line; a line of a file in which
+# one of them is found is not changed. Written by hand.
+
+-> +`?\w*(Gfx|WebGpu)
+\bDawn\w+ +-> +\w+

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Compile Include="..\Skia\**\*.cs" Exclude="..\Skia\bin\**" LinkBase="Shared" />
+  <PackageReference Include="CodeBrix.GraphicsCore.ApacheLicenseForever" Version="1" />
+</Project>

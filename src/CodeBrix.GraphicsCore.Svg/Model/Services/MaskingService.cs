@@ -48,7 +48,7 @@ internal static class MaskingService
         };
     }
 
-    internal static void GetClipPath(SvgVisualElement svgVisualElement, SKRect skBounds, HashSet<Uri> uris, ClipPath clipPath, SvgClipRule? svgClipPathClipRule)
+    internal static void GetClipPath(SvgVisualElement svgVisualElement, GfxRect skBounds, HashSet<Uri> uris, ClipPath clipPath, SvgClipRule? svgClipPathClipRule)
     {
         if (clipPath is null)
         {
@@ -265,7 +265,7 @@ internal static class MaskingService
 
             case SvgText svgText:
                 {
-                    var skPath = new SKPath();
+                    var skPath = new GfxPath();
                     skPath.AddRect(skBounds);
 
                     var pathClip = new PathClip
@@ -285,7 +285,7 @@ internal static class MaskingService
         }
     }
 
-    private static void GetClipPath(SvgElementCollection svgElementCollection, SKRect skBounds, HashSet<Uri> uris, ClipPath clipPath, SvgClipRule? svgClipPathClipRule)
+    private static void GetClipPath(SvgElementCollection svgElementCollection, GfxRect skBounds, HashSet<Uri> uris, ClipPath clipPath, SvgClipRule? svgClipPathClipRule)
     {
         foreach (var svgElement in svgElementCollection)
         {
@@ -300,7 +300,7 @@ internal static class MaskingService
         }
     }
 
-    internal static void GetClipPathClipPath(SvgClipPath svgClipPath, SKRect skBounds, HashSet<Uri> uris, ClipPath clipPath)
+    internal static void GetClipPathClipPath(SvgClipPath svgClipPath, GfxRect skBounds, HashSet<Uri> uris, ClipPath clipPath)
     {
         if (clipPath is null)
         {
@@ -315,14 +315,14 @@ internal static class MaskingService
 
         GetClipPath(svgClipPathRef, skBounds, uris, clipPath);
 
-        var skMatrix = SKMatrix.CreateIdentity();
+        var skMatrix = GfxMatrix.CreateIdentity();
 
         if (svgClipPathRef.ClipPathUnits == SvgCoordinateUnits.ObjectBoundingBox)
         {
-            var skScaleMatrix = SKMatrix.CreateScale(skBounds.Width, skBounds.Height);
+            var skScaleMatrix = GfxMatrix.CreateScale(skBounds.Width, skBounds.Height);
             skMatrix = skMatrix.PostConcat(skScaleMatrix);
 
-            var skTranslateMatrix = SKMatrix.CreateTranslation(skBounds.Left, skBounds.Top);
+            var skTranslateMatrix = GfxMatrix.CreateTranslation(skBounds.Left, skBounds.Top);
             skMatrix = skMatrix.PostConcat(skTranslateMatrix);
         }
 
@@ -333,7 +333,7 @@ internal static class MaskingService
         clipPath.Transform = skMatrix;
     }
 
-    internal static void GetClipPath(SvgClipPath svgClipPath, SKRect skBounds, HashSet<Uri> uris, ClipPath clipPath)
+    internal static void GetClipPath(SvgClipPath svgClipPath, GfxRect skBounds, HashSet<Uri> uris, ClipPath clipPath)
     {
         if (clipPath is null)
         {
@@ -346,14 +346,14 @@ internal static class MaskingService
 
         GetClipPath(svgClipPath.Children, skBounds, uris, clipPath, clipPathClipRule);
 
-        var skMatrix = SKMatrix.CreateIdentity();
+        var skMatrix = GfxMatrix.CreateIdentity();
 
         if (svgClipPath.ClipPathUnits == SvgCoordinateUnits.ObjectBoundingBox)
         {
-            var skScaleMatrix = SKMatrix.CreateScale(skBounds.Width, skBounds.Height);
+            var skScaleMatrix = GfxMatrix.CreateScale(skBounds.Width, skBounds.Height);
             skMatrix = skMatrix.PostConcat(skScaleMatrix);
 
-            var skTranslateMatrix = SKMatrix.CreateTranslation(skBounds.Left, skBounds.Top);
+            var skTranslateMatrix = GfxMatrix.CreateTranslation(skBounds.Left, skBounds.Top);
             skMatrix = skMatrix.PostConcat(skTranslateMatrix);
         }
 
@@ -367,15 +367,15 @@ internal static class MaskingService
         {
             var pathClip = new PathClip
             {
-                Path = new SKPath(),
-                Transform = SKMatrix.CreateIdentity(),
+                Path = new GfxPath(),
+                Transform = GfxMatrix.CreateIdentity(),
                 Clip = default
             };
             clipPath.Clips.Add(pathClip);
         }
     }
 
-    internal static void GetSvgVisualElementClipPath(SvgVisualElement svgVisualElement, SKRect skBounds, HashSet<Uri> uris, ClipPath clipPath)
+    internal static void GetSvgVisualElementClipPath(SvgVisualElement svgVisualElement, GfxRect skBounds, HashSet<Uri> uris, ClipPath clipPath)
     {
         if (svgVisualElement?.ClipPath is null)
         {
@@ -396,7 +396,7 @@ internal static class MaskingService
         GetClipPath(svgClipPath, skBounds, uris, clipPath);
     }
 
-    internal static SKRect? GetClipRect(string clip, SKRect skRectBounds)
+    internal static GfxRect? GetClipRect(string clip, GfxRect skRectBounds)
     {
         if (!string.IsNullOrEmpty(clip) && clip.StartsWith("rect(", StringComparison.Ordinal))
         {
@@ -407,7 +407,7 @@ internal static class MaskingService
                 offsets.Add(float.Parse(o.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture));
             }
 
-            var skClipRect = SKRect.Create(
+            var skClipRect = GfxRect.Create(
                 skRectBounds.Left + offsets[3],
                 skRectBounds.Top + offsets[0],
                 skRectBounds.Width - (offsets[3] + offsets[1]),

@@ -115,7 +115,7 @@ public sealed unsafe partial class GpuTexture
     /// <param name="destination">At least width x height x bytes-per-texel bytes.</param>
     /// <exception cref="InvalidOperationException">The texture cannot be copied (usage or format).</exception>
     /// <exception cref="ArgumentException"><paramref name="destination" /> is too small.</exception>
-    /// <exception cref="GraphicsException">The staging buffer could not be mapped.</exception>
+    /// <exception cref="GraphicsException">The staging buffer could not be mapped, or the device was lost while the call waited (nothing is copied).</exception>
     public void ReadRegion(TextureRegion region, Span<byte> destination)
     {
         ThrowIfDisposed();
@@ -146,8 +146,7 @@ public sealed unsafe partial class GpuTexture
             WebGpu.Native.WebGpu.QueueSubmit(Context.Queue, 1, &commands);
             WebGpu.Native.WebGpu.CommandBufferRelease(commands);
             WebGpu.Native.WebGpu.CommandEncoderRelease(encoder);
-            if (!GpuRequests.MapRead(Context.Device, staging, (nuint)size, out string message)) throw new GraphicsException("The readback buffer could not be mapped: " + message);
-            byte* mapped = (byte*)WebGpu.Native.WebGpu.BufferGetConstMappedRange(staging, 0, (nuint)size);
+            byte* mapped = GpuRequests.MapReadback(Context, staging, (nuint)size);
             fixed (byte* pixels = destination)
             {
                 WebGpu.Native.Interop.FastMemory.CopyRows(mapped, (nuint)alignedRow, pixels, (nuint)tightRow, (nuint)tightRow, (nuint)region.Height);

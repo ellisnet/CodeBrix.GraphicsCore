@@ -33,7 +33,7 @@ public sealed class WebGpuDeviceOptions
 
     /// <summary>
     /// Called for every WebGPU error that no error scope catches, with its type and message, or null (the default:
-    /// no callback is installed and the engine only logs such errors). It runs on whichever thread made the failing
+    /// such errors go to the callback of <see cref="WebGpu.SetLogCallback" />, or without one to <see cref="System.Diagnostics.Trace" />). It runs on whichever thread made the failing
     /// call, while the engine holds the device's error lock: copy what you need and return - never call WebGPU from it.
     /// An exception it throws is swallowed.
     /// </summary>

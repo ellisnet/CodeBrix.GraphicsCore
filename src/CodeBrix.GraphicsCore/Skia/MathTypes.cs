@@ -4,18 +4,18 @@ using System.Numerics;
 namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 
 /// <summary>Represents an ordered pair of floating-point x- and y-coordinates that defines a point in a two-dimensional plane.</summary>
-/// <remarks>To convert a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />, use <see cref="M:CodeBrix.GraphicsCore.Skia.SKPointI.Round(CodeBrix.GraphicsCore.Skia.SKPoint)" /> or <see cref="M:CodeBrix.GraphicsCore.Skia.SKPointI.Truncate(CodeBrix.GraphicsCore.Skia.SKPoint)" />.</remarks>
-public partial struct SKPoint
+/// <remarks>To convert a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />, use <see cref="M:CodeBrix.GraphicsCore.Skia.GfxPointI.Round(CodeBrix.GraphicsCore.Skia.GfxPoint)" /> or <see cref="M:CodeBrix.GraphicsCore.Skia.GfxPointI.Truncate(CodeBrix.GraphicsCore.Skia.GfxPoint)" />.</remarks>
+public partial struct GfxPoint
 {
-	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> class with member data left uninitialized.</summary>
+	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> class with member data left uninitialized.</summary>
 	/// <remarks />
-	public static readonly SKPoint Empty;
+	public static readonly GfxPoint Empty;
 
-	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> struct with the specified coordinates.</summary>
+	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> struct with the specified coordinates.</summary>
 	/// <param name="x">The horizontal position of the point.</param>
 	/// <param name="y">The vertical position of the point.</param>
 	/// <remarks />
-	public SKPoint (float x, float y)
+	public GfxPoint (float x, float y)
 	{
 		this.x = x;
 		this.y = y;
@@ -39,7 +39,7 @@ public partial struct SKPoint
 	/// <summary>Translates a given point by a specified offset.</summary>
 	/// <param name="p">The offset value.</param>
 	/// <remarks />
-	public void Offset (SKPoint p)
+	public void Offset (GfxPoint p)
 	{
 		x += p.x;
 		y += p.y;
@@ -55,8 +55,8 @@ public partial struct SKPoint
 		y += dy;
 	}
 
-	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to a human readable string.</summary>
-	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</returns>
+	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to a human readable string.</summary>
+	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</returns>
 	/// <remarks />
 	public readonly override string ToString () => $"{{X={x}, Y={y}}}";
 
@@ -64,11 +64,11 @@ public partial struct SKPoint
 	/// <param name="point">The point to normalize.</param>
 	/// <returns>Returns a point with a length of one.</returns>
 	/// <remarks />
-	public static SKPoint Normalize (SKPoint point)
+	public static GfxPoint Normalize (GfxPoint point)
 	{
 		var ls = point.x * point.x + point.y * point.y;
 		var invNorm = 1.0 / Math.Sqrt (ls);
-		return new SKPoint ((float)(point.x * invNorm), (float)(point.y * invNorm));
+		return new GfxPoint ((float)(point.x * invNorm), (float)(point.y * invNorm));
 	}
 
 	/// <summary>Calculate the Euclidean distance between two points.</summary>
@@ -76,7 +76,7 @@ public partial struct SKPoint
 	/// <param name="other">The second point.</param>
 	/// <returns>Returns the Euclidean distance between two points.</returns>
 	/// <remarks />
-	public static float Distance (SKPoint point, SKPoint other)
+	public static float Distance (GfxPoint point, GfxPoint other)
 	{
 		var dx = point.x - other.x;
 		var dy = point.y - other.y;
@@ -89,7 +89,7 @@ public partial struct SKPoint
 	/// <param name="other">The second point.</param>
 	/// <returns>Returns the Euclidean distance squared between two points.</returns>
 	/// <remarks />
-	public static float DistanceSquared (SKPoint point, SKPoint other)
+	public static float DistanceSquared (GfxPoint point, GfxPoint other)
 	{
 		var dx = point.x - other.x;
 		var dy = point.y - other.y;
@@ -101,10 +101,10 @@ public partial struct SKPoint
 	/// <param name="normal">The normal.</param>
 	/// <returns>Returns the reflection of a point.</returns>
 	/// <remarks />
-	public static SKPoint Reflect (SKPoint point, SKPoint normal)
+	public static GfxPoint Reflect (GfxPoint point, GfxPoint normal)
 	{
 		var dot = point.x * point.x + point.y * point.y;
-		return new SKPoint (
+		return new GfxPoint (
 			point.x - 2.0f * dot * normal.x,
 			point.y - 2.0f * dot * normal.y);
 	}
@@ -114,152 +114,152 @@ public partial struct SKPoint
 	/// <param name="sz">The offset size.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint Add (SKPoint pt, SKSizeI sz) => pt + sz;
+	public static GfxPoint Add (GfxPoint pt, GfxSizeI sz) => pt + sz;
 	/// <summary>Translates a given point by a specified size.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The offset size.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint Add (SKPoint pt, SKSize sz) => pt + sz;
+	public static GfxPoint Add (GfxPoint pt, GfxSize sz) => pt + sz;
 	/// <summary>Translates a given point by a specified offset.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The offset value.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint Add (SKPoint pt, SKPointI sz) => pt + sz;
+	public static GfxPoint Add (GfxPoint pt, GfxPointI sz) => pt + sz;
 	/// <summary>Translates a given point by a specified offset.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The offset value.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint Add (SKPoint pt, SKPoint sz) => pt + sz;
+	public static GfxPoint Add (GfxPoint pt, GfxPoint sz) => pt + sz;
 
-	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> by the negative of a specified size.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to translate.</param>
-	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
-	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</returns>
+	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> by the negative of a specified size.</summary>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to translate.</param>
+	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
+	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</returns>
 	/// <remarks />
-	public static SKPoint Subtract (SKPoint pt, SKSizeI sz) => pt - sz;
-	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> by the negative of a specified size.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to translate.</param>
-	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
-	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</returns>
+	public static GfxPoint Subtract (GfxPoint pt, GfxSizeI sz) => pt - sz;
+	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> by the negative of a specified size.</summary>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to translate.</param>
+	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
+	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</returns>
 	/// <remarks />
-	public static SKPoint Subtract (SKPoint pt, SKSize sz) => pt - sz;
+	public static GfxPoint Subtract (GfxPoint pt, GfxSize sz) => pt - sz;
 	/// <summary>Translates a given point by the negative of a specified offset.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to translate.</param>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to translate.</param>
 	/// <param name="sz">The offset that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
-	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</returns>
+	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</returns>
 	/// <remarks />
-	public static SKPoint Subtract (SKPoint pt, SKPointI sz) => pt - sz;
+	public static GfxPoint Subtract (GfxPoint pt, GfxPointI sz) => pt - sz;
 	/// <summary>Translates a given point by the negative of a specified offset.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to translate.</param>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to translate.</param>
 	/// <param name="sz">The offset that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
-	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</returns>
+	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</returns>
 	/// <remarks />
-	public static SKPoint Subtract (SKPoint pt, SKPoint sz) => pt - sz;
+	public static GfxPoint Subtract (GfxPoint pt, GfxPoint sz) => pt - sz;
 
 	/// <summary>Translates a given point by a specified size.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The offset size.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint operator + (SKPoint pt, SKSizeI sz) =>
-		new SKPoint (pt.x + sz.Width, pt.y + sz.Height);
+	public static GfxPoint operator + (GfxPoint pt, GfxSizeI sz) =>
+		new GfxPoint (pt.x + sz.Width, pt.y + sz.Height);
 	/// <summary>Translates a given point by a specified size.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The offset size.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint operator + (SKPoint pt, SKSize sz) =>
-		new SKPoint (pt.x + sz.Width, pt.y + sz.Height);
+	public static GfxPoint operator + (GfxPoint pt, GfxSize sz) =>
+		new GfxPoint (pt.x + sz.Width, pt.y + sz.Height);
 	/// <summary>Translates a given point by a specified offset.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The offset value.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint operator + (SKPoint pt, SKPointI sz) =>
-		new SKPoint (pt.x + sz.X, pt.y + sz.Y);
+	public static GfxPoint operator + (GfxPoint pt, GfxPointI sz) =>
+		new GfxPoint (pt.x + sz.X, pt.y + sz.Y);
 	/// <summary>Translates a given point by a specified offset.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The offset value.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint operator + (SKPoint pt, SKPoint sz) =>
-		new SKPoint (pt.x + sz.X, pt.y + sz.Y);
+	public static GfxPoint operator + (GfxPoint pt, GfxPoint sz) =>
+		new GfxPoint (pt.x + sz.X, pt.y + sz.Y);
 
-	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> by the negative of a given <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" />.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to translate.</param>
-	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
-	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</returns>
+	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> by the negative of a given <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" />.</summary>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to translate.</param>
+	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
+	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</returns>
 	/// <remarks />
-	public static SKPoint operator - (SKPoint pt, SKSizeI sz) =>
-		new SKPoint (pt.X - sz.Width, pt.Y - sz.Height);
-	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> by the negative of a given <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" />.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to translate.</param>
-	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
-	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</returns>
+	public static GfxPoint operator - (GfxPoint pt, GfxSizeI sz) =>
+		new GfxPoint (pt.X - sz.Width, pt.Y - sz.Height);
+	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> by the negative of a given <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" />.</summary>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to translate.</param>
+	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
+	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</returns>
 	/// <remarks />
-	public static SKPoint operator - (SKPoint pt, SKSize sz) =>
-		new SKPoint (pt.X - sz.Width, pt.Y - sz.Height);
+	public static GfxPoint operator - (GfxPoint pt, GfxSize sz) =>
+		new GfxPoint (pt.X - sz.Width, pt.Y - sz.Height);
 	/// <summary>Translates a given point by the negative of a specified offset.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to translate.</param>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to translate.</param>
 	/// <param name="sz">The point that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
-	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</returns>
+	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</returns>
 	/// <remarks />
-	public static SKPoint operator - (SKPoint pt, SKPointI sz) =>
-		new SKPoint (pt.X - sz.X, pt.Y - sz.Y);
+	public static GfxPoint operator - (GfxPoint pt, GfxPointI sz) =>
+		new GfxPoint (pt.X - sz.X, pt.Y - sz.Y);
 	/// <summary>Translates a given point by the negative of a specified offset.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to translate.</param>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to translate.</param>
 	/// <param name="sz">The point that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
-	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</returns>
+	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</returns>
 	/// <remarks />
-	public static SKPoint operator - (SKPoint pt, SKPoint sz) =>
-		new SKPoint (pt.X - sz.X, pt.Y - sz.Y);
+	public static GfxPoint operator - (GfxPoint pt, GfxPoint sz) =>
+		new GfxPoint (pt.X - sz.X, pt.Y - sz.Y);
 
-	/// <summary>Converts a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to a <see cref="T:System.Numerics.Vector2" />.</summary>
+	/// <summary>Converts a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to a <see cref="T:System.Numerics.Vector2" />.</summary>
 	/// <param name="point">The point to convert.</param>
-	/// <returns>The <see cref="T:System.Numerics.Vector2" /> equivalent of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</returns>
+	/// <returns>The <see cref="T:System.Numerics.Vector2" /> equivalent of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</returns>
 	/// <remarks />
-	public static implicit operator Vector2 (SKPoint point) =>
+	public static implicit operator Vector2 (GfxPoint point) =>
 		new Vector2 (point.x, point.y);
 
-	/// <summary>Converts a <see cref="T:System.Numerics.Vector2" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</summary>
+	/// <summary>Converts a <see cref="T:System.Numerics.Vector2" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</summary>
 	/// <param name="vector">The vector to convert.</param>
-	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> equivalent of the <see cref="T:System.Numerics.Vector2" />.</returns>
+	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> equivalent of the <see cref="T:System.Numerics.Vector2" />.</returns>
 	/// <remarks />
-	public static implicit operator SKPoint (Vector2 vector) =>
-		new SKPoint (vector.X, vector.Y);
+	public static implicit operator GfxPoint (Vector2 vector) =>
+		new GfxPoint (vector.X, vector.Y);
 }
 
 /// <summary>Represents an ordered pair of integer x- and y-coordinates that defines a point in a two-dimensional plane.</summary>
 /// <remarks />
-public partial struct SKPointI
+public partial struct GfxPointI
 {
-	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> class with member data left uninitialized.</summary>
+	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> class with member data left uninitialized.</summary>
 	/// <remarks />
-	public static readonly SKPointI Empty;
+	public static readonly GfxPointI Empty;
 
-	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> class from a <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" />.</summary>
-	/// <param name="sz">A <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> that specifies the coordinates for the new <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</param>
+	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> class from a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" />.</summary>
+	/// <param name="sz">A <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> that specifies the coordinates for the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</param>
 	/// <remarks />
-	public SKPointI (SKSizeI sz)
+	public GfxPointI (GfxSizeI sz)
 	{
 		x = sz.Width;
 		y = sz.Height;
 	}
 
-	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> struct with the specified coordinates.</summary>
+	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> struct with the specified coordinates.</summary>
 	/// <param name="x">The horizontal position of the point.</param>
 	/// <param name="y">The vertical position of the point.</param>
 	/// <remarks />
-	public SKPointI (int x, int y)
+	public GfxPointI (int x, int y)
 	{
 		this.x = x;
 		this.y = y;
 	}
 
-	/// <summary>Gets a value indicating whether this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> is empty.</summary>
+	/// <summary>Gets a value indicating whether this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> is empty.</summary>
 	/// <value><see langword="true" /> if both X and Y are 0; otherwise, <see langword="false" />.</value>
 	/// <remarks />
 	public readonly bool IsEmpty => this == Empty;
@@ -274,16 +274,16 @@ public partial struct SKPointI
 	/// <remarks />
 	public readonly int LengthSquared => x * x + y * y;
 
-	/// <summary>Translates this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> by the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</summary>
-	/// <param name="p">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> used to offset this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</param>
-	/// <remarks>This method adjusts the <see cref="P:CodeBrix.GraphicsCore.Skia.SKPointI.X" /> and <see cref="P:CodeBrix.GraphicsCore.Skia.SKPointI.Y" /> values of this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> to the sum of the <see cref="P:CodeBrix.GraphicsCore.Skia.SKPointI.X" /> and <see cref="P:CodeBrix.GraphicsCore.Skia.SKPointI.Y" /> values of this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> and <paramref name="p" />.</remarks>
-	public void Offset (SKPointI p)
+	/// <summary>Translates this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> by the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</summary>
+	/// <param name="p">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> used to offset this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</param>
+	/// <remarks>This method adjusts the <see cref="P:CodeBrix.GraphicsCore.Skia.GfxPointI.X" /> and <see cref="P:CodeBrix.GraphicsCore.Skia.GfxPointI.Y" /> values of this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> to the sum of the <see cref="P:CodeBrix.GraphicsCore.Skia.GfxPointI.X" /> and <see cref="P:CodeBrix.GraphicsCore.Skia.GfxPointI.Y" /> values of this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> and <paramref name="p" />.</remarks>
+	public void Offset (GfxPointI p)
 	{
 		x += p.X;
 		y += p.Y;
 	}
 
-	/// <summary>Translates this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> by the specified amount.</summary>
+	/// <summary>Translates this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> by the specified amount.</summary>
 	/// <param name="dx">The amount to offset the x-coordinate.</param>
 	/// <param name="dy">The amount to offset the y-coordinate.</param>
 	/// <remarks />
@@ -293,8 +293,8 @@ public partial struct SKPointI
 		y += dy;
 	}
 
-	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> to a human readable string.</summary>
-	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</returns>
+	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> to a human readable string.</summary>
+	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</returns>
 	/// <remarks />
 	public readonly override string ToString () => $"{{X={x},Y={y}}}";
 
@@ -302,11 +302,11 @@ public partial struct SKPointI
 	/// <param name="point">The point to normalize.</param>
 	/// <returns>Returns a point with a length of one.</returns>
 	/// <remarks />
-	public static SKPointI Normalize (SKPointI point)
+	public static GfxPointI Normalize (GfxPointI point)
 	{
 		var ls = point.x * point.x + point.y * point.y;
 		var invNorm = 1.0 / Math.Sqrt (ls);
-		return new SKPointI ((int)(point.x * invNorm), (int)(point.y * invNorm));
+		return new GfxPointI ((int)(point.x * invNorm), (int)(point.y * invNorm));
 	}
 
 	/// <summary>Calculate the Euclidean distance between two points.</summary>
@@ -314,7 +314,7 @@ public partial struct SKPointI
 	/// <param name="other">The second point.</param>
 	/// <returns>Returns the Euclidean distance between two points.</returns>
 	/// <remarks />
-	public static float Distance (SKPointI point, SKPointI other)
+	public static float Distance (GfxPointI point, GfxPointI other)
 	{
 		var dx = point.x - other.x;
 		var dy = point.y - other.y;
@@ -327,7 +327,7 @@ public partial struct SKPointI
 	/// <param name="other">The second point.</param>
 	/// <returns>Returns the Euclidean distance squared between two points.</returns>
 	/// <remarks />
-	public static float DistanceSquared (SKPointI point, SKPointI other)
+	public static float DistanceSquared (GfxPointI point, GfxPointI other)
 	{
 		var dx = point.x - other.x;
 		var dy = point.y - other.y;
@@ -339,19 +339,19 @@ public partial struct SKPointI
 	/// <param name="normal">The normal.</param>
 	/// <returns>Returns the reflection of a point.</returns>
 	/// <remarks />
-	public static SKPointI Reflect (SKPointI point, SKPointI normal)
+	public static GfxPointI Reflect (GfxPointI point, GfxPointI normal)
 	{
 		var dot = point.x * point.x + point.y * point.y;
-		return new SKPointI (
+		return new GfxPointI (
 			(int)(point.x - 2.0f * dot * normal.x),
 			(int)(point.y - 2.0f * dot * normal.y));
 	}
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> by rounding the values of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to the next higher integer values.</summary>
-	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to convert.</param>
-	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> this method converts to.</returns>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> by rounding the values of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to the next higher integer values.</summary>
+	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to convert.</param>
+	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> this method converts to.</returns>
 	/// <remarks />
-	public static SKPointI Ceiling (SKPoint value)
+	public static GfxPointI Ceiling (GfxPoint value)
 	{
 		int x, y;
 		checked {
@@ -359,14 +359,14 @@ public partial struct SKPointI
 			y = (int)Math.Ceiling (value.Y);
 		}
 
-		return new SKPointI (x, y);
+		return new GfxPointI (x, y);
 	}
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> object by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> values to the nearest integer.</summary>
-	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to convert.</param>
-	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> this method converts to.</returns>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> object by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> values to the nearest integer.</summary>
+	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to convert.</param>
+	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> this method converts to.</returns>
 	/// <remarks />
-	public static SKPointI Round (SKPoint value)
+	public static GfxPointI Round (GfxPoint value)
 	{
 		int x, y;
 		checked {
@@ -374,14 +374,14 @@ public partial struct SKPointI
 			y = (int)Math.Round (value.Y);
 		}
 
-		return new SKPointI (x, y);
+		return new GfxPointI (x, y);
 	}
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> by truncating the values of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</summary>
-	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> to convert.</param>
-	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> this method converts to.</returns>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> by truncating the values of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</summary>
+	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> to convert.</param>
+	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> this method converts to.</returns>
 	/// <remarks />
-	public static SKPointI Truncate (SKPoint value)
+	public static GfxPointI Truncate (GfxPoint value)
 	{
 		int x, y;
 		checked {
@@ -389,113 +389,113 @@ public partial struct SKPointI
 			y = (int)value.Y;
 		}
 
-		return new SKPointI (x, y);
+		return new GfxPointI (x, y);
 	}
 
-	/// <summary>Translates a given <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> by the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" />.</summary>
+	/// <summary>Translates a given <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> by the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" />.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The size that specifies the number to add to the coordinates of <paramref name="pt" />.</param>
 	/// <returns>The translated point.</returns>
 	/// <remarks />
-	public static SKPointI Add (SKPointI pt, SKSizeI sz) => pt + sz;
-	/// <summary>Translates a given <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> by the specified point.</summary>
+	public static GfxPointI Add (GfxPointI pt, GfxSizeI sz) => pt + sz;
+	/// <summary>Translates a given <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> by the specified point.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The point that specifies the number to add to the coordinates of <paramref name="pt" />.</param>
 	/// <returns>The translated point.</returns>
 	/// <remarks />
-	public static SKPointI Add (SKPointI pt, SKPointI sz) => pt + sz;
+	public static GfxPointI Add (GfxPointI pt, GfxPointI sz) => pt + sz;
 
-	/// <summary>Returns the result of subtracting specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> from the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> to be subtracted from.</param>
-	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> to subtract from the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</param>
-	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> that is the result of the subtraction operation.</returns>
+	/// <summary>Returns the result of subtracting specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> from the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</summary>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> to be subtracted from.</param>
+	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> to subtract from the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</param>
+	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> that is the result of the subtraction operation.</returns>
 	/// <remarks />
-	public static SKPointI Subtract (SKPointI pt, SKSizeI sz) => pt - sz;
-	/// <summary>Returns the result of subtracting specified point from the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> to be subtracted from.</param>
-	/// <param name="sz">The point to subtract from the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</param>
-	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> that is the result of the subtraction operation.</returns>
+	public static GfxPointI Subtract (GfxPointI pt, GfxSizeI sz) => pt - sz;
+	/// <summary>Returns the result of subtracting specified point from the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</summary>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> to be subtracted from.</param>
+	/// <param name="sz">The point to subtract from the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</param>
+	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> that is the result of the subtraction operation.</returns>
 	/// <remarks />
-	public static SKPointI Subtract (SKPointI pt, SKPointI sz) => pt - sz;
+	public static GfxPointI Subtract (GfxPointI pt, GfxPointI sz) => pt - sz;
 
-	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> by a given <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" />.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> to translate.</param>
-	/// <param name="sz">A <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> that specifies the pair of numbers to add to the coordinates of <paramref name="pt" />.</param>
-	/// <returns>Returns the translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</returns>
+	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> by a given <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" />.</summary>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> to translate.</param>
+	/// <param name="sz">A <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> that specifies the pair of numbers to add to the coordinates of <paramref name="pt" />.</param>
+	/// <returns>Returns the translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</returns>
 	/// <remarks />
-	public static SKPointI operator + (SKPointI pt, SKSizeI sz) =>
-		new SKPointI (pt.X + sz.Width, pt.Y + sz.Height);
-	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> by a given offset.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> to translate.</param>
+	public static GfxPointI operator + (GfxPointI pt, GfxSizeI sz) =>
+		new GfxPointI (pt.X + sz.Width, pt.Y + sz.Height);
+	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> by a given offset.</summary>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> to translate.</param>
 	/// <param name="sz">A point that specifies the pair of numbers to add to the coordinates of <paramref name="pt" />.</param>
-	/// <returns>Returns the translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</returns>
+	/// <returns>Returns the translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</returns>
 	/// <remarks />
-	public static SKPointI operator + (SKPointI pt, SKPointI sz) =>
-		new SKPointI (pt.X + sz.X, pt.Y + sz.Y);
+	public static GfxPointI operator + (GfxPointI pt, GfxPointI sz) =>
+		new GfxPointI (pt.X + sz.X, pt.Y + sz.Y);
 
-	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> by the negative of a given <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" />.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> to translate.</param>
-	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
-	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</returns>
+	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> by the negative of a given <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" />.</summary>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> to translate.</param>
+	/// <param name="sz">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
+	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</returns>
 	/// <remarks />
-	public static SKPointI operator - (SKPointI pt, SKSizeI sz) =>
-		new SKPointI (pt.X - sz.Width, pt.Y - sz.Height);
-	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> by the negative of a given point.</summary>
-	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> to translate.</param>
+	public static GfxPointI operator - (GfxPointI pt, GfxSizeI sz) =>
+		new GfxPointI (pt.X - sz.Width, pt.Y - sz.Height);
+	/// <summary>Translates a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> by the negative of a given point.</summary>
+	/// <param name="pt">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> to translate.</param>
 	/// <param name="sz">The point that specifies the numbers to subtract from the coordinates of <paramref name="pt" />.</param>
-	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" />.</returns>
+	/// <returns>The translated <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" />.</returns>
 	/// <remarks />
-	public static SKPointI operator - (SKPointI pt, SKPointI sz) =>
-		new SKPointI (pt.X - sz.X, pt.Y - sz.Y);
+	public static GfxPointI operator - (GfxPointI pt, GfxPointI sz) =>
+		new GfxPointI (pt.X - sz.X, pt.Y - sz.Y);
 
-	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> into an <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" />.</summary>
-	/// <param name="p">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> to convert.</param>
-	/// <returns>The new <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" />.</returns>
+	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> into an <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" />.</summary>
+	/// <param name="p">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> to convert.</param>
+	/// <returns>The new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" />.</returns>
 	/// <remarks />
-	public static explicit operator SKSizeI (SKPointI p) =>
-		new SKSizeI (p.X, p.Y);
-	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> into an <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</summary>
-	/// <param name="p">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> to convert.</param>
-	/// <returns>The new <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" />.</returns>
+	public static explicit operator GfxSizeI (GfxPointI p) =>
+		new GfxSizeI (p.X, p.Y);
+	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> into an <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</summary>
+	/// <param name="p">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> to convert.</param>
+	/// <returns>The new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" />.</returns>
 	/// <remarks />
-	public static implicit operator SKPoint (SKPointI p) =>
-		new SKPoint (p.X, p.Y);
+	public static implicit operator GfxPoint (GfxPointI p) =>
+		new GfxPoint (p.X, p.Y);
 
-	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> to a <see cref="T:System.Numerics.Vector2" />.</summary>
+	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> to a <see cref="T:System.Numerics.Vector2" />.</summary>
 	/// <param name="point">The integer point to convert.</param>
 	/// <returns>A new <see cref="T:System.Numerics.Vector2" /> with the same coordinates as the point.</returns>
 	/// <remarks />
-	public static implicit operator Vector2 (SKPointI point) =>
+	public static implicit operator Vector2 (GfxPointI point) =>
 		new Vector2 (point.x, point.y);
 }
 
 /// <summary>Represents an ordered pair of floating-point x-, y- and z-coordinates that defines a point in a three-dimensional plane.</summary>
 /// <remarks />
-public partial struct SKPoint3
+public partial struct GfxPoint3
 {
-	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint3" /> class with member data left uninitialized.</summary>
+	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint3" /> class with member data left uninitialized.</summary>
 	/// <remarks />
-	public static readonly SKPoint3 Empty;
+	public static readonly GfxPoint3 Empty;
 
-	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint3" /> struct with the specified coordinates.</summary>
+	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint3" /> struct with the specified coordinates.</summary>
 	/// <param name="x">The x-coordinate of the point.</param>
 	/// <param name="y">The y-coordinate of the point.</param>
 	/// <param name="z">The z-coordinate of the point.</param>
 	/// <remarks />
-	public SKPoint3 (float x, float y, float z)
+	public GfxPoint3 (float x, float y, float z)
 	{
 		this.x = x;
 		this.y = y;
 		this.z = z;
 	}
 
-	/// <summary>Gets a value indicating whether this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint3" /> is empty.</summary>
+	/// <summary>Gets a value indicating whether this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint3" /> is empty.</summary>
 	/// <value><see langword="true" /> if the x-, y-, and z-coordinates are all zero; otherwise, <see langword="false" />.</value>
 	/// <remarks />
 	public readonly bool IsEmpty => this == Empty;
 
-	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint3" /> to a human readable string.</summary>
-	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint3" />.</returns>
+	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint3" /> to a human readable string.</summary>
+	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint3" />.</returns>
 	/// <remarks />
 	public readonly override string ToString () => $"{{X={x}, Y={y}, Z={z}}}";
 
@@ -504,88 +504,88 @@ public partial struct SKPoint3
 	/// <param name="sz">The offset value.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint3 Add (SKPoint3 pt, SKPoint3 sz) => pt + sz;
+	public static GfxPoint3 Add (GfxPoint3 pt, GfxPoint3 sz) => pt + sz;
 
 	/// <summary>Translates a given point by the negative of a specified offset.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The offset value.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint3 Subtract (SKPoint3 pt, SKPoint3 sz) => pt - sz;
+	public static GfxPoint3 Subtract (GfxPoint3 pt, GfxPoint3 sz) => pt - sz;
 
 	/// <summary>Translates a given point by a specified offset.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The offset value.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint3 operator + (SKPoint3 pt, SKPoint3 sz) =>
-		new SKPoint3 (pt.X + sz.X, pt.Y + sz.Y, pt.Z + sz.Z);
+	public static GfxPoint3 operator + (GfxPoint3 pt, GfxPoint3 sz) =>
+		new GfxPoint3 (pt.X + sz.X, pt.Y + sz.Y, pt.Z + sz.Z);
 
 	/// <summary>Translates a given point by the negative of a specified offset.</summary>
 	/// <param name="pt">The point to translate.</param>
 	/// <param name="sz">The offset value.</param>
 	/// <returns>Returns the translated point.</returns>
 	/// <remarks />
-	public static SKPoint3 operator - (SKPoint3 pt, SKPoint3 sz) =>
-		new SKPoint3 (pt.X - sz.X, pt.Y - sz.Y, pt.Z - sz.Z);
+	public static GfxPoint3 operator - (GfxPoint3 pt, GfxPoint3 sz) =>
+		new GfxPoint3 (pt.X - sz.X, pt.Y - sz.Y, pt.Z - sz.Z);
 
-	/// <summary>Converts a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint3" /> to a <see cref="T:System.Numerics.Vector3" />.</summary>
+	/// <summary>Converts a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint3" /> to a <see cref="T:System.Numerics.Vector3" />.</summary>
 	/// <param name="point">The point to convert.</param>
-	/// <returns>The <see cref="T:System.Numerics.Vector3" /> equivalent of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint3" />.</returns>
+	/// <returns>The <see cref="T:System.Numerics.Vector3" /> equivalent of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint3" />.</returns>
 	/// <remarks />
-	public static implicit operator Vector3 (SKPoint3 point) =>
+	public static implicit operator Vector3 (GfxPoint3 point) =>
 		new Vector3 (point.x, point.y, point.z);
 
-	/// <summary>Converts a <see cref="T:System.Numerics.Vector3" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint3" />.</summary>
+	/// <summary>Converts a <see cref="T:System.Numerics.Vector3" /> to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint3" />.</summary>
 	/// <param name="vector">The vector to convert.</param>
-	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint3" /> equivalent of the <see cref="T:System.Numerics.Vector3" />.</returns>
+	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint3" /> equivalent of the <see cref="T:System.Numerics.Vector3" />.</returns>
 	/// <remarks />
-	public static implicit operator SKPoint3 (Vector3 vector) =>
-		new SKPoint3 (vector.X, vector.Y, vector.Z);
+	public static implicit operator GfxPoint3 (Vector3 vector) =>
+		new GfxPoint3 (vector.X, vector.Y, vector.Z);
 }
 
 /// <summary>Stores an ordered pair of floating-point numbers describing the width and height of a rectangle.</summary>
 /// <remarks />
-public partial struct SKSize
+public partial struct GfxSize
 {
-	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> class with member data left uninitialized.</summary>
+	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> class with member data left uninitialized.</summary>
 	/// <remarks />
-	public static readonly SKSize Empty;
+	public static readonly GfxSize Empty;
 
-	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> struct with a given width and height.</summary>
+	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> struct with a given width and height.</summary>
 	/// <param name="width">The width.</param>
 	/// <param name="height">The height.</param>
 	/// <remarks />
-	public SKSize (float width, float height)
+	public GfxSize (float width, float height)
 	{
 		w = width;
 		h = height;
 	}
 
-	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> struct from the offset of a point.</summary>
+	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> struct from the offset of a point.</summary>
 	/// <param name="pt">The offset to use as the dimensions of the new point.</param>
 	/// <remarks />
-	public SKSize (SKPoint pt)
+	public GfxSize (GfxPoint pt)
 	{
 		w = pt.X;
 		h = pt.Y;
 	}
 
-	/// <summary>Gets a value that indicates whether this <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure has zero width and height.</summary>
+	/// <summary>Gets a value that indicates whether this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure has zero width and height.</summary>
 	/// <value><see langword="true" /> if both width and height are 0; otherwise, <see langword="false" />.</value>
 	/// <remarks />
 	public readonly bool IsEmpty => this == Empty;
 
-	/// <summary>Converts a <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> structure.</summary>
-	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> structure.</returns>
+	/// <summary>Converts a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> structure.</summary>
+	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> structure.</returns>
 	/// <remarks />
-	public readonly SKPoint ToPoint () =>
-		new SKPoint (w, h);
+	public readonly GfxPoint ToPoint () =>
+		new GfxPoint (w, h);
 
-	/// <summary>Converts a <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure.</summary>
-	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure.</returns>
+	/// <summary>Converts a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure.</summary>
+	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure.</returns>
 	/// <remarks />
-	public readonly SKSizeI ToSizeI ()
+	public readonly GfxSizeI ToSizeI ()
 	{
 		int w, h;
 		checked {
@@ -593,155 +593,155 @@ public partial struct SKSize
 			h = (int)this.h;
 		}
 
-		return new SKSizeI (w, h);
+		return new GfxSizeI (w, h);
 	}
 
-	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> to a human readable string.</summary>
-	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" />.</returns>
+	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> to a human readable string.</summary>
+	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" />.</returns>
 	/// <remarks />
 	public readonly override string ToString () =>
 		$"{{Width={w}, Height={h}}}";
 
-	/// <summary>Adds the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure to the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure.</summary>
-	/// <param name="sz1">The first <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure to add.</param>
-	/// <param name="sz2">The second <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure to add.</param>
-	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure that is the result of the addition operation.</returns>
+	/// <summary>Adds the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure to the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure.</summary>
+	/// <param name="sz1">The first <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure to add.</param>
+	/// <param name="sz2">The second <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure to add.</param>
+	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure that is the result of the addition operation.</returns>
 	/// <remarks />
-	public static SKSize Add (SKSize sz1, SKSize sz2) => sz1 + sz2;
+	public static GfxSize Add (GfxSize sz1, GfxSize sz2) => sz1 + sz2;
 
-	/// <summary>Subtracts the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure from the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure.</summary>
-	/// <param name="sz1">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure on the left side of the subtraction operator.</param>
-	/// <param name="sz2">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure on the right side of the subtraction operator.</param>
-	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> that is the result of the subtraction operation.</returns>
+	/// <summary>Subtracts the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure from the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure.</summary>
+	/// <param name="sz1">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure on the left side of the subtraction operator.</param>
+	/// <param name="sz2">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure on the right side of the subtraction operator.</param>
+	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> that is the result of the subtraction operation.</returns>
 	/// <remarks />
-	public static SKSize Subtract (SKSize sz1, SKSize sz2) => sz1 - sz2;
+	public static GfxSize Subtract (GfxSize sz1, GfxSize sz2) => sz1 - sz2;
 
-	/// <summary>Adds the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure to the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure.</summary>
-	/// <param name="sz1">The first <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure to add.</param>
-	/// <param name="sz2">The second <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure to add.</param>
-	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure that is the result of the addition operation.</returns>
+	/// <summary>Adds the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure to the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure.</summary>
+	/// <param name="sz1">The first <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure to add.</param>
+	/// <param name="sz2">The second <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure to add.</param>
+	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure that is the result of the addition operation.</returns>
 	/// <remarks />
-	public static SKSize operator + (SKSize sz1, SKSize sz2) =>
-		new SKSize (sz1.Width + sz2.Width, sz1.Height + sz2.Height);
+	public static GfxSize operator + (GfxSize sz1, GfxSize sz2) =>
+		new GfxSize (sz1.Width + sz2.Width, sz1.Height + sz2.Height);
 
-	/// <summary>Subtracts the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure from the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure.</summary>
-	/// <param name="sz1">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure on the left side of the subtraction operator.</param>
-	/// <param name="sz2">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure on the right side of the subtraction operator.</param>
-	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> that is the result of the subtraction operation.</returns>
+	/// <summary>Subtracts the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure from the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure.</summary>
+	/// <param name="sz1">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure on the left side of the subtraction operator.</param>
+	/// <param name="sz2">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure on the right side of the subtraction operator.</param>
+	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> that is the result of the subtraction operation.</returns>
 	/// <remarks />
-	public static SKSize operator - (SKSize sz1, SKSize sz2) =>
-		new SKSize (sz1.Width - sz2.Width, sz1.Height - sz2.Height);
+	public static GfxSize operator - (GfxSize sz1, GfxSize sz2) =>
+		new GfxSize (sz1.Width - sz2.Width, sz1.Height - sz2.Height);
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> structure.</summary>
-	/// <param name="size">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure to be converted.</param>
-	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPoint" /> structure to which this operator converts.</returns>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> structure.</summary>
+	/// <param name="size">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure to be converted.</param>
+	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPoint" /> structure to which this operator converts.</returns>
 	/// <remarks />
-	public static explicit operator SKPoint (SKSize size) =>
-		new SKPoint (size.Width, size.Height);
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure.</summary>
-	/// <param name="size">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure to be converted.</param>
-	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSize" /> structure to which this operator converts.</returns>
+	public static explicit operator GfxPoint (GfxSize size) =>
+		new GfxPoint (size.Width, size.Height);
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure.</summary>
+	/// <param name="size">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure to be converted.</param>
+	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSize" /> structure to which this operator converts.</returns>
 	/// <remarks />
-	public static implicit operator SKSize (SKSizeI size) =>
-		new SKSize (size.Width, size.Height);
+	public static implicit operator GfxSize (GfxSizeI size) =>
+		new GfxSize (size.Width, size.Height);
 }
 
 /// <summary>Stores an ordered pair of integers describing the width and height of a rectangle.</summary>
 /// <remarks />
-public partial struct SKSizeI
+public partial struct GfxSizeI
 {
-	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> class with member data left uninitialized.</summary>
+	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> class with member data left uninitialized.</summary>
 	/// <remarks />
-	public static readonly SKSizeI Empty;
+	public static readonly GfxSizeI Empty;
 
-	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> struct with a given width and height.</summary>
+	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> struct with a given width and height.</summary>
 	/// <param name="width">The width.</param>
 	/// <param name="height">The height.</param>
 	/// <remarks />
-	public SKSizeI (int width, int height)
+	public GfxSizeI (int width, int height)
 	{
 		w = width;
 		h = height;
 	}
 
-	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> struct from the offset of a point.</summary>
+	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> struct from the offset of a point.</summary>
 	/// <param name="pt">The offset to use as the dimensions of the new point.</param>
 	/// <remarks />
-	public SKSizeI (SKPointI pt)
+	public GfxSizeI (GfxPointI pt)
 	{
 		w = pt.X;
 		h = pt.Y;
 	}
 
-	/// <summary>Gets a value that indicates whether this <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure has zero width and height.</summary>
+	/// <summary>Gets a value that indicates whether this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure has zero width and height.</summary>
 	/// <value><see langword="true" /> if both width and height are 0; otherwise, <see langword="false" />.</value>
 	/// <remarks />
 	public readonly bool IsEmpty => this == Empty;
 
-	/// <summary>Converts a <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> structure.</summary>
-	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> structure.</returns>
+	/// <summary>Converts a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> structure.</summary>
+	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> structure.</returns>
 	/// <remarks />
-	public readonly SKPointI ToPointI () => new SKPointI (w, h);
+	public readonly GfxPointI ToPointI () => new GfxPointI (w, h);
 
-	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> to a human readable string.</summary>
-	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" />.</returns>
+	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> to a human readable string.</summary>
+	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" />.</returns>
 	/// <remarks />
 	public readonly override string ToString () =>
 		$"{{Width={w}, Height={h}}}";
 
-	/// <summary>Adds the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure to the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure.</summary>
-	/// <param name="sz1">The first <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure to add.</param>
-	/// <param name="sz2">The second <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure to add.</param>
-	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure that is the result of the addition operation.</returns>
+	/// <summary>Adds the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure to the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure.</summary>
+	/// <param name="sz1">The first <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure to add.</param>
+	/// <param name="sz2">The second <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure to add.</param>
+	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure that is the result of the addition operation.</returns>
 	/// <remarks />
-	public static SKSizeI Add (SKSizeI sz1, SKSizeI sz2) => sz1 + sz2;
+	public static GfxSizeI Add (GfxSizeI sz1, GfxSizeI sz2) => sz1 + sz2;
 
-	/// <summary>Subtracts the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure from the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure.</summary>
-	/// <param name="sz1">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure on the left side of the subtraction operator.</param>
-	/// <param name="sz2">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure on the right side of the subtraction operator.</param>
-	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> that is the result of the subtraction operation.</returns>
+	/// <summary>Subtracts the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure from the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure.</summary>
+	/// <param name="sz1">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure on the left side of the subtraction operator.</param>
+	/// <param name="sz2">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure on the right side of the subtraction operator.</param>
+	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> that is the result of the subtraction operation.</returns>
 	/// <remarks />
-	public static SKSizeI Subtract (SKSizeI sz1, SKSizeI sz2) => sz1 - sz2;
+	public static GfxSizeI Subtract (GfxSizeI sz1, GfxSizeI sz2) => sz1 - sz2;
 
-	/// <summary>Adds the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure to the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure.</summary>
-	/// <param name="sz1">The first <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure to add.</param>
-	/// <param name="sz2">The second <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure to add.</param>
-	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure that is the result of the addition operation.</returns>
+	/// <summary>Adds the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure to the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure.</summary>
+	/// <param name="sz1">The first <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure to add.</param>
+	/// <param name="sz2">The second <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure to add.</param>
+	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure that is the result of the addition operation.</returns>
 	/// <remarks />
-	public static SKSizeI operator + (SKSizeI sz1, SKSizeI sz2) =>
-		new SKSizeI (sz1.Width + sz2.Width, sz1.Height + sz2.Height);
+	public static GfxSizeI operator + (GfxSizeI sz1, GfxSizeI sz2) =>
+		new GfxSizeI (sz1.Width + sz2.Width, sz1.Height + sz2.Height);
 
-	/// <summary>Subtracts the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure from the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure.</summary>
-	/// <param name="sz1">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure on the left side of the subtraction operator.</param>
-	/// <param name="sz2">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure on the right side of the subtraction operator.</param>
-	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> that is the result of the subtraction operation.</returns>
+	/// <summary>Subtracts the width and height of one <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure from the width and height of another <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure.</summary>
+	/// <param name="sz1">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure on the left side of the subtraction operator.</param>
+	/// <param name="sz2">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure on the right side of the subtraction operator.</param>
+	/// <returns>A <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> that is the result of the subtraction operation.</returns>
 	/// <remarks />
-	public static SKSizeI operator - (SKSizeI sz1, SKSizeI sz2) =>
-		new SKSizeI (sz1.Width - sz2.Width, sz1.Height - sz2.Height);
+	public static GfxSizeI operator - (GfxSizeI sz1, GfxSizeI sz2) =>
+		new GfxSizeI (sz1.Width - sz2.Width, sz1.Height - sz2.Height);
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> structure.</summary>
-	/// <param name="size">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKSizeI" /> structure to be converted.</param>
-	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKPointI" /> structure to which this operator converts.</returns>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> structure.</summary>
+	/// <param name="size">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxSizeI" /> structure to be converted.</param>
+	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPointI" /> structure to which this operator converts.</returns>
 	/// <remarks />
-	public static explicit operator SKPointI (SKSizeI size) =>
-		new SKPointI (size.Width, size.Height);
+	public static explicit operator GfxPointI (GfxSizeI size) =>
+		new GfxPointI (size.Width, size.Height);
 }
 
 /// <summary>Stores a set of four floating-point numbers that represent the upper-left corner and lower-right corner of a rectangle.</summary>
 /// <remarks />
-public partial struct SKRect
+public partial struct GfxRect
 {
-	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> class with member data left uninitialized.</summary>
+	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> class with member data left uninitialized.</summary>
 	/// <remarks />
-	public static readonly SKRect Empty;
+	public static readonly GfxRect Empty;
 
-	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> class with the specified upper-left corner and lower-right corner.</summary>
+	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> class with the specified upper-left corner and lower-right corner.</summary>
 	/// <param name="left">The left coordinate.</param>
 	/// <param name="top">The top coordinate.</param>
 	/// <param name="right">The right coordinate.</param>
 	/// <param name="bottom">The bottom coordinate.</param>
 	/// <remarks />
-	public SKRect (float left, float top, float right, float bottom)
+	public GfxRect (float left, float top, float right, float bottom)
 	{
 		this.left = left;
 		this.right = right;
@@ -764,7 +764,7 @@ public partial struct SKRect
 	/// <remarks />
 	public readonly float Width => right - left;
 
-	/// <summary>Gets the height of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" />.</summary>
+	/// <summary>Gets the height of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" />.</summary>
 	/// <value>The height of the rectangle.</value>
 	/// <remarks />
 	public readonly float Height => bottom - top;
@@ -777,8 +777,8 @@ public partial struct SKRect
 	/// <summary>Gets or sets the size of the rectangle.</summary>
 	/// <value>The size of the rectangle.</value>
 	/// <remarks />
-	public SKSize Size {
-		readonly get => new SKSize (Width, Height);
+	public GfxSize Size {
+		readonly get => new GfxSize (Width, Height);
 		set {
 			right = left + value.Width;
 			bottom = top + value.Height;
@@ -788,27 +788,27 @@ public partial struct SKRect
 	/// <summary>Gets or sets the offset of the rectangle.</summary>
 	/// <value>The offset of the rectangle.</value>
 	/// <remarks />
-	public SKPoint Location {
-		readonly get => new SKPoint (left, top);
-		set => this = SKRect.Create (value, Size);
+	public GfxPoint Location {
+		readonly get => new GfxPoint (left, top);
+		set => this = GfxRect.Create (value, Size);
 	}
 
 	/// <summary>Gets this rectangle and a new rectangle with a positive width and height.</summary>
 	/// <value>The standardized rectangle.</value>
 	/// <remarks />
-	public readonly SKRect Standardized {
+	public readonly GfxRect Standardized {
 		get {
 			if (left > right) {
 				if (top > bottom) {
-					return new SKRect (right, bottom, left, top);
+					return new GfxRect (right, bottom, left, top);
 				} else {
-					return new SKRect (right, top, left, bottom);
+					return new GfxRect (right, top, left, bottom);
 				}
 			} else {
 				if (top > bottom) {
-					return new SKRect (left, bottom, right, top);
+					return new GfxRect (left, bottom, right, top);
 				} else {
-					return new SKRect (left, top, right, bottom);
+					return new GfxRect (left, top, right, bottom);
 				}
 			}
 		}
@@ -818,15 +818,15 @@ public partial struct SKRect
 	/// <param name="size">The size of the existing rectangle.</param>
 	/// <returns>Returns the largest rectangle that will fit inside the current rectangle.</returns>
 	/// <remarks />
-	public readonly SKRect AspectFit (SKSize size) => AspectResize (size, true);
+	public readonly GfxRect AspectFit (GfxSize size) => AspectResize (size, true);
 
 	/// <summary>Calculates the smallest rectangle that will fill the current rectangle using the specified size.</summary>
 	/// <param name="size">The size of the existing rectangle.</param>
 	/// <returns>Returns the smallest rectangle that will fill the current rectangle.</returns>
 	/// <remarks />
-	public readonly SKRect AspectFill (SKSize size) => AspectResize (size, false);
+	public readonly GfxRect AspectFill (GfxSize size) => AspectResize (size, false);
 
-	private readonly SKRect AspectResize (SKSize size, bool fit)
+	private readonly GfxRect AspectResize (GfxSize size, bool fit)
 	{
 		if (size.Width == 0 || size.Height == 0 || Width == 0 || Height == 0)
 			return Create (MidX, MidY, 0, 0);
@@ -850,28 +850,28 @@ public partial struct SKRect
 		return Create (aspectLeft, aspectTop, aspectWidth, aspectHeight);
 	}
 
-	/// <summary>Creates and returns an enlarged copy of the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure. The copy is enlarged by the specified amount and the original rectangle remains unmodified.</summary>
-	/// <param name="rect">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> to be copied. This rectangle is not modified.</param>
+	/// <summary>Creates and returns an enlarged copy of the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure. The copy is enlarged by the specified amount and the original rectangle remains unmodified.</summary>
+	/// <param name="rect">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> to be copied. This rectangle is not modified.</param>
 	/// <param name="x">The amount to enlarge the copy of the rectangle horizontally.</param>
 	/// <param name="y">The amount to enlarge the copy of the rectangle vertically.</param>
-	/// <returns>The enlarged <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" />.</returns>
+	/// <returns>The enlarged <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" />.</returns>
 	/// <remarks />
-	public static SKRect Inflate (SKRect rect, float x, float y)
+	public static GfxRect Inflate (GfxRect rect, float x, float y)
 	{
-		var r = new SKRect (rect.left, rect.top, rect.right, rect.bottom);
+		var r = new GfxRect (rect.left, rect.top, rect.right, rect.bottom);
 		r.Inflate (x, y);
 		return r;
 	}
 
-	/// <summary>Enlarges this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure by the specified amount.</summary>
-	/// <param name="size">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" />.</param>
+	/// <summary>Enlarges this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure by the specified amount.</summary>
+	/// <param name="size">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" />.</param>
 	/// <remarks />
-	public void Inflate (SKSize size) =>
+	public void Inflate (GfxSize size) =>
 		Inflate (size.Width, size.Height);
 
-	/// <summary>Enlarges this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure by the specified amount.</summary>
-	/// <param name="x">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure horizontally.</param>
-	/// <param name="y">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure vertically.</param>
+	/// <summary>Enlarges this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure by the specified amount.</summary>
+	/// <param name="x">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure horizontally.</param>
+	/// <param name="y">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure vertically.</param>
 	/// <remarks />
 	public void Inflate (float x, float y)
 	{
@@ -881,53 +881,53 @@ public partial struct SKRect
 		bottom += y;
 	}
 
-	/// <summary>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure that represents the intersection of two rectangles. If there is no intersection, and empty <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> is returned.</summary>
+	/// <summary>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure that represents the intersection of two rectangles. If there is no intersection, and empty <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> is returned.</summary>
 	/// <param name="a">A rectangle to intersect.</param>
 	/// <param name="b">A rectangle to intersect.</param>
-	/// <returns>A third <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure the size of which represents the overlapped area of the two specified rectangles.</returns>
+	/// <returns>A third <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure the size of which represents the overlapped area of the two specified rectangles.</returns>
 	/// <remarks />
-	public static SKRect Intersect (SKRect a, SKRect b)
+	public static GfxRect Intersect (GfxRect a, GfxRect b)
 	{
 		if (!a.IntersectsWithInclusive (b)) {
 			return Empty;
 		}
-		return new SKRect (
+		return new GfxRect (
 			Math.Max (a.left, b.left),
 			Math.Max (a.top, b.top),
 			Math.Min (a.right, b.right),
 			Math.Min (a.bottom, b.bottom));
 	}
 
-	/// <summary>Replaces this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure with the intersection of itself and the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure.</summary>
+	/// <summary>Replaces this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure with the intersection of itself and the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure.</summary>
 	/// <param name="rect">The rectangle to intersect.</param>
 	/// <remarks />
-	public void Intersect (SKRect rect) =>
+	public void Intersect (GfxRect rect) =>
 		this = Intersect (this, rect);
 
 	/// <summary>Creates the smallest possible third rectangle that can contain both of two rectangles that form a union.</summary>
 	/// <param name="a">A rectangle to union.</param>
 	/// <param name="b">A rectangle to union.</param>
-	/// <returns>A third <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure that contains both of the two rectangles that form the union.</returns>
+	/// <returns>A third <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure that contains both of the two rectangles that form the union.</returns>
 	/// <remarks />
-	public static SKRect Union (SKRect a, SKRect b) =>
-		new SKRect (
+	public static GfxRect Union (GfxRect a, GfxRect b) =>
+		new GfxRect (
 			Math.Min (a.left, b.left),
 			Math.Min (a.top, b.top),
 			Math.Max (a.right, b.right),
 			Math.Max (a.bottom, b.bottom));
 
-	/// <summary>Replaces this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure with the union of itself and the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure.</summary>
+	/// <summary>Replaces this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure with the union of itself and the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure.</summary>
 	/// <param name="rect">A rectangle to union.</param>
 	/// <remarks />
-	public void Union (SKRect rect) =>
+	public void Union (GfxRect rect) =>
 		this = Union (this, rect);
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure.</summary>
-	/// <param name="r">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure to convert.</param>
-	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure that is converted from the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure.</returns>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure.</summary>
+	/// <param name="r">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure to convert.</param>
+	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure that is converted from the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure.</returns>
 	/// <remarks />
-	public static implicit operator SKRect (SKRectI r) =>
-		new SKRect (r.Left, r.Top, r.Right, r.Bottom);
+	public static implicit operator GfxRect (GfxRectI r) =>
+		new GfxRect (r.Left, r.Top, r.Right, r.Bottom);
 
 	/// <summary>Determines whether the specified coordinates are inside this rectangle.</summary>
 	/// <param name="x">The x-coordinate.</param>
@@ -941,14 +941,14 @@ public partial struct SKRect
 	/// <param name="pt">The point to test.</param>
 	/// <returns><see langword="true" /> if the point is inside this rectangle; otherwise, <see langword="false" />.</returns>
 	/// <remarks />
-	public readonly bool Contains (SKPoint pt) =>
+	public readonly bool Contains (GfxPoint pt) =>
 		Contains (pt.X, pt.Y);
 
 	/// <summary>Determines whether the specified rectangle is inside this rectangle.</summary>
 	/// <param name="rect">The rectangle to test.</param>
 	/// <returns><see langword="true" /> if the rectangle is inside this rectangle; otherwise, <see langword="false" />.</returns>
 	/// <remarks />
-	public readonly bool Contains (SKRect rect) =>
+	public readonly bool Contains (GfxRect rect) =>
 		(left <= rect.left) && (right >= rect.right) &&
 		(top <= rect.top) && (bottom >= rect.bottom);
 
@@ -956,14 +956,14 @@ public partial struct SKRect
 	/// <param name="rect">The rectangle to test.</param>
 	/// <returns><see langword="true" /> if there is any intersection; otherwise, <see langword="false" />.</returns>
 	/// <remarks />
-	public readonly bool IntersectsWith (SKRect rect) =>
+	public readonly bool IntersectsWith (GfxRect rect) =>
 		(left < rect.right) && (right > rect.left) && (top < rect.bottom) && (bottom > rect.top);
 
 	/// <summary>Determines if this rectangle intersects with another rectangle.</summary>
 	/// <param name="rect">The rectangle to test.</param>
 	/// <returns><see langword="true" /> if there is any intersection; otherwise, <see langword="false" />.</returns>
 	/// <remarks />
-	public readonly bool IntersectsWithInclusive (SKRect rect) =>
+	public readonly bool IntersectsWithInclusive (GfxRect rect) =>
 		(left <= rect.right) && (right >= rect.left) && (top <= rect.bottom) && (bottom >= rect.top);
 
 	/// <summary>Translates the this rectangle by the specified amount.</summary>
@@ -981,10 +981,10 @@ public partial struct SKRect
 	/// <summary>Translates the this rectangle by the specified amount.</summary>
 	/// <param name="pos">The amount to offset the rectangle.</param>
 	/// <remarks />
-	public void Offset (SKPoint pos) => Offset (pos.X, pos.Y);
+	public void Offset (GfxPoint pos) => Offset (pos.X, pos.Y);
 
-	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> to a human readable string.</summary>
-	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" />.</returns>
+	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> to a human readable string.</summary>
+	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" />.</returns>
 	/// <remarks />
 	public readonly override string ToString () =>
 		$"{{Left={Left},Top={Top},Width={Width},Height={Height}}}";
@@ -994,23 +994,23 @@ public partial struct SKRect
 	/// <param name="size">The rectangle size.</param>
 	/// <returns>Returns the new rectangle.</returns>
 	/// <remarks />
-	public static SKRect Create (SKPoint location, SKSize size) =>
+	public static GfxRect Create (GfxPoint location, GfxSize size) =>
 		Create (location.X, location.Y, size.Width, size.Height);
 
 	/// <summary>Creates a new rectangle with the specified size.</summary>
 	/// <param name="size">The rectangle size.</param>
 	/// <returns>Returns the new rectangle.</returns>
 	/// <remarks />
-	public static SKRect Create (SKSize size) =>
-		Create (SKPoint.Empty, size);
+	public static GfxRect Create (GfxSize size) =>
+		Create (GfxPoint.Empty, size);
 
 	/// <summary>Creates a new rectangle with the specified size.</summary>
 	/// <param name="width">The rectangle width.</param>
 	/// <param name="height">The rectangle height.</param>
 	/// <returns>Returns the new rectangle.</returns>
 	/// <remarks />
-	public static SKRect Create (float width, float height) =>
-		new SKRect (SKPoint.Empty.X, SKPoint.Empty.Y, width, height);
+	public static GfxRect Create (float width, float height) =>
+		new GfxRect (GfxPoint.Empty.X, GfxPoint.Empty.Y, width, height);
 
 	/// <summary>Creates a new rectangle with the specified location and size.</summary>
 	/// <param name="x">The x-coordinate.</param>
@@ -1019,25 +1019,25 @@ public partial struct SKRect
 	/// <param name="height">The rectangle height.</param>
 	/// <returns>Returns the new rectangle.</returns>
 	/// <remarks />
-	public static SKRect Create (float x, float y, float width, float height) =>
-		new SKRect (x, y, x + width, y + height);
+	public static GfxRect Create (float x, float y, float width, float height) =>
+		new GfxRect (x, y, x + width, y + height);
 }
 
 /// <summary>Stores a set of four integers that represent the upper-left corner and lower-right corner of a rectangle.</summary>
 /// <remarks />
-public partial struct SKRectI
+public partial struct GfxRectI
 {
-	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> class with member data left uninitialized.</summary>
+	/// <summary>Represents a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> class with member data left uninitialized.</summary>
 	/// <remarks />
-	public static readonly SKRectI Empty;
+	public static readonly GfxRectI Empty;
 
-	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> class with the specified upper-left corner and lower-right corner.</summary>
+	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> class with the specified upper-left corner and lower-right corner.</summary>
 	/// <param name="left">The left coordinate.</param>
 	/// <param name="top">The top coordinate.</param>
 	/// <param name="right">The right coordinate.</param>
 	/// <param name="bottom">The bottom coordinate.</param>
 	/// <remarks />
-	public SKRectI (int left, int top, int right, int bottom)
+	public GfxRectI (int left, int top, int right, int bottom)
 	{
 		this.left = left;
 		this.right = right;
@@ -1055,12 +1055,12 @@ public partial struct SKRectI
 	/// <remarks />
 	public readonly int MidY => top + (Height / 2);
 
-	/// <summary>Gets the width of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</summary>
+	/// <summary>Gets the width of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</summary>
 	/// <value>The width of the rectangle.</value>
 	/// <remarks />
 	public readonly int Width => right - left;
 
-	/// <summary>Gets the height of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</summary>
+	/// <summary>Gets the height of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</summary>
 	/// <value>The height of the rectangle.</value>
 	/// <remarks />
 	public readonly int Height => bottom - top;
@@ -1070,11 +1070,11 @@ public partial struct SKRectI
 	/// <remarks />
 	public readonly bool IsEmpty => this == Empty;
 
-	/// <summary>Gets or sets the size of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</summary>
+	/// <summary>Gets or sets the size of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</summary>
 	/// <value>The size of the rectangle.</value>
 	/// <remarks />
-	public SKSizeI Size {
-		readonly get => new SKSizeI (Width, Height);
+	public GfxSizeI Size {
+		readonly get => new GfxSizeI (Width, Height);
 		set {
 			right = left + value.Width;
 			bottom = top + value.Height;
@@ -1084,27 +1084,27 @@ public partial struct SKRectI
 	/// <summary>Gets or sets the offset of the rectangle.</summary>
 	/// <value>The offset of the rectangle.</value>
 	/// <remarks />
-	public SKPointI Location {
-		readonly get => new SKPointI (left, top);
-		set => this = SKRectI.Create (value, Size);
+	public GfxPointI Location {
+		readonly get => new GfxPointI (left, top);
+		set => this = GfxRectI.Create (value, Size);
 	}
 
 	/// <summary>Gets this rectangle and a new rectangle with a positive width and height.</summary>
 	/// <value>The standardized rectangle.</value>
 	/// <remarks />
-	public readonly SKRectI Standardized {
+	public readonly GfxRectI Standardized {
 		get {
 			if (left > right) {
 				if (top > bottom) {
-					return new SKRectI (right, bottom, left, top);
+					return new GfxRectI (right, bottom, left, top);
 				} else {
-					return new SKRectI (right, top, left, bottom);
+					return new GfxRectI (right, top, left, bottom);
 				}
 			} else {
 				if (top > bottom) {
-					return new SKRectI (left, bottom, right, top);
+					return new GfxRectI (left, bottom, right, top);
 				} else {
-					return new SKRectI (left, top, right, bottom);
+					return new GfxRectI (left, top, right, bottom);
 				}
 			}
 		}
@@ -1114,29 +1114,29 @@ public partial struct SKRectI
 	/// <param name="size">The size of the existing rectangle.</param>
 	/// <returns>Returns the largest rectangle that will fit inside the current rectangle.</returns>
 	/// <remarks />
-	public readonly SKRectI AspectFit (SKSizeI size) =>
-		Floor (((SKRect)this).AspectFit (size));
+	public readonly GfxRectI AspectFit (GfxSizeI size) =>
+		Floor (((GfxRect)this).AspectFit (size));
 
 	/// <summary>Calculates the smallest rectangle that will fill the current rectangle using the specified size.</summary>
 	/// <param name="size">The size of the existing rectangle.</param>
 	/// <returns>Returns the smallest rectangle that will fill the current rectangle.</returns>
 	/// <remarks />
-	public readonly SKRectI AspectFill (SKSizeI size) =>
-		Floor (((SKRect)this).AspectFill (size));
+	public readonly GfxRectI AspectFill (GfxSizeI size) =>
+		Floor (((GfxRect)this).AspectFill (size));
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> values to the next higher integer values.</summary>
-	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure to be converted.</param>
-	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</returns>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> values to the next higher integer values.</summary>
+	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure to be converted.</param>
+	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</returns>
 	/// <remarks />
-	public static SKRectI Ceiling (SKRect value) =>
+	public static GfxRectI Ceiling (GfxRect value) =>
 		Ceiling (value, false);
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> values to the next higher integer values.</summary>
-	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure to be converted.</param>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> values to the next higher integer values.</summary>
+	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure to be converted.</param>
 	/// <param name="outwards"><see langword="true" /> to round outwards (away from center); otherwise, <see langword="false" />.</param>
-	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</returns>
+	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</returns>
 	/// <remarks />
-	public static SKRectI Ceiling (SKRect value, bool outwards)
+	public static GfxRectI Ceiling (GfxRect value, bool outwards)
 	{
 		int x, y, r, b;
 		checked {
@@ -1146,31 +1146,31 @@ public partial struct SKRectI
 			b = (int)(outwards && value.Height < 0 ? Math.Floor (value.Bottom) : Math.Ceiling (value.Bottom));
 		}
 
-		return new SKRectI (x, y, r, b);
+		return new GfxRectI (x, y, r, b);
 	}
 
-	/// <summary>Creates and returns an enlarged copy of the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure. The copy is enlarged by the specified amount and the original rectangle remains unmodified.</summary>
-	/// <param name="rect">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> to be copied. This rectangle is not modified.</param>
+	/// <summary>Creates and returns an enlarged copy of the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure. The copy is enlarged by the specified amount and the original rectangle remains unmodified.</summary>
+	/// <param name="rect">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> to be copied. This rectangle is not modified.</param>
 	/// <param name="x">The amount to enlarge the copy of the rectangle horizontally.</param>
 	/// <param name="y">The amount to enlarge the copy of the rectangle vertically.</param>
-	/// <returns>The enlarged <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</returns>
+	/// <returns>The enlarged <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</returns>
 	/// <remarks />
-	public static SKRectI Inflate (SKRectI rect, int x, int y)
+	public static GfxRectI Inflate (GfxRectI rect, int x, int y)
 	{
-		var r = new SKRectI (rect.left, rect.top, rect.right, rect.bottom);
+		var r = new GfxRectI (rect.left, rect.top, rect.right, rect.bottom);
 		r.Inflate (x, y);
 		return r;
 	}
 
-	/// <summary>Enlarges this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure by the specified amount.</summary>
-	/// <param name="size">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</param>
+	/// <summary>Enlarges this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure by the specified amount.</summary>
+	/// <param name="size">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</param>
 	/// <remarks />
-	public void Inflate (SKSizeI size) =>
+	public void Inflate (GfxSizeI size) =>
 		Inflate (size.Width, size.Height);
 
-	/// <summary>Enlarges this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure by the specified amount.</summary>
-	/// <param name="width">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure horizontally.</param>
-	/// <param name="height">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure vertically.</param>
+	/// <summary>Enlarges this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure by the specified amount.</summary>
+	/// <param name="width">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure horizontally.</param>
+	/// <param name="height">The amount to inflate this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure vertically.</param>
 	/// <remarks />
 	public void Inflate (int width, int height)
 	{
@@ -1180,34 +1180,34 @@ public partial struct SKRectI
 		bottom += height;
 	}
 
-	/// <summary>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure that represents the intersection of two rectangles. If there is no intersection, and empty <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> is returned.</summary>
+	/// <summary>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure that represents the intersection of two rectangles. If there is no intersection, and empty <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> is returned.</summary>
 	/// <param name="a">A rectangle to intersect.</param>
 	/// <param name="b">A rectangle to intersect.</param>
-	/// <returns>A third <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure the size of which represents the overlapped area of the two specified rectangles.</returns>
+	/// <returns>A third <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure the size of which represents the overlapped area of the two specified rectangles.</returns>
 	/// <remarks />
-	public static SKRectI Intersect (SKRectI a, SKRectI b)
+	public static GfxRectI Intersect (GfxRectI a, GfxRectI b)
 	{
 		if (!a.IntersectsWithInclusive (b))
 			return Empty;
 
-		return new SKRectI (
+		return new GfxRectI (
 			Math.Max (a.left, b.left),
 			Math.Max (a.top, b.top),
 			Math.Min (a.right, b.right),
 			Math.Min (a.bottom, b.bottom));
 	}
 
-	/// <summary>Replaces this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure with the intersection of itself and the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure.</summary>
+	/// <summary>Replaces this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure with the intersection of itself and the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure.</summary>
 	/// <param name="rect">The rectangle to intersect.</param>
 	/// <remarks />
-	public void Intersect (SKRectI rect) =>
+	public void Intersect (GfxRectI rect) =>
 		this = Intersect (this, rect);
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> values to the nearest integer values.</summary>
-	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure to be converted.</param>
-	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</returns>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> values to the nearest integer values.</summary>
+	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure to be converted.</param>
+	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</returns>
 	/// <remarks />
-	public static SKRectI Round (SKRect value)
+	public static GfxRectI Round (GfxRect value)
 	{
 		int x, y, r, b;
 		checked {
@@ -1217,21 +1217,21 @@ public partial struct SKRectI
 			b = (int)Math.Round (value.Bottom);
 		}
 
-		return new SKRectI (x, y, r, b);
+		return new GfxRectI (x, y, r, b);
 	}
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> values to the closest lower integer values.</summary>
-	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure to be converted.</param>
-	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</returns>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> values to the closest lower integer values.</summary>
+	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure to be converted.</param>
+	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</returns>
 	/// <remarks />
-	public static SKRectI Floor (SKRect value) => Floor (value, false);
+	public static GfxRectI Floor (GfxRect value) => Floor (value, false);
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> values to the closest lower integer values.</summary>
-	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure to be converted.</param>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure by rounding the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> values to the closest lower integer values.</summary>
+	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure to be converted.</param>
 	/// <param name="inwards"><see langword="true" /> to round inwards (towards center); otherwise, <see langword="false" />.</param>
-	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</returns>
+	/// <returns>Returns a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</returns>
 	/// <remarks />
-	public static SKRectI Floor (SKRect value, bool inwards)
+	public static GfxRectI Floor (GfxRect value, bool inwards)
 	{
 		int x, y, r, b;
 		checked {
@@ -1241,14 +1241,14 @@ public partial struct SKRectI
 			b = (int)(inwards && value.Height < 0 ? Math.Ceiling (value.Bottom) : Math.Floor (value.Bottom));
 		}
 
-		return new SKRectI (x, y, r, b);
+		return new GfxRectI (x, y, r, b);
 	}
 
-	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure by truncating the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> values.</summary>
-	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKRect" /> to be converted.</param>
-	/// <returns>The truncated value of the <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</returns>
+	/// <summary>Converts the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> structure to a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure by truncating the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> values.</summary>
+	/// <param name="value">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRect" /> to be converted.</param>
+	/// <returns>The truncated value of the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</returns>
 	/// <remarks />
-	public static SKRectI Truncate (SKRect value)
+	public static GfxRectI Truncate (GfxRect value)
 	{
 		int x, y, r, b;
 		checked {
@@ -1258,25 +1258,25 @@ public partial struct SKRectI
 			b = (int)value.Bottom;
 		}
 
-		return new SKRectI (x, y, r, b);
+		return new GfxRectI (x, y, r, b);
 	}
 
 	/// <summary>Creates the smallest possible third rectangle that can contain both of two rectangles that form a union.</summary>
 	/// <param name="a">A rectangle to union.</param>
 	/// <param name="b">A rectangle to union.</param>
-	/// <returns>A third <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure that contains both of the two rectangles that form the union.</returns>
+	/// <returns>A third <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure that contains both of the two rectangles that form the union.</returns>
 	/// <remarks />
-	public static SKRectI Union (SKRectI a, SKRectI b) =>
-		new SKRectI (
+	public static GfxRectI Union (GfxRectI a, GfxRectI b) =>
+		new GfxRectI (
 			Math.Min (a.Left, b.Left),
 			Math.Min (a.Top, b.Top),
 			Math.Max (a.Right, b.Right),
 			Math.Max (a.Bottom, b.Bottom));
 
-	/// <summary>Replaces this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure with the union of itself and the specified <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> structure.</summary>
+	/// <summary>Replaces this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure with the union of itself and the specified <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> structure.</summary>
 	/// <param name="rect">A rectangle to union.</param>
 	/// <remarks />
-	public void Union (SKRectI rect) =>
+	public void Union (GfxRectI rect) =>
 		this = Union (this, rect);
 
 	/// <summary>Determines whether the specified coordinates are inside this rectangle.</summary>
@@ -1291,14 +1291,14 @@ public partial struct SKRectI
 	/// <param name="pt">The point to test.</param>
 	/// <returns><see langword="true" /> if the point is inside this rectangle; otherwise, <see langword="false" />.</returns>
 	/// <remarks />
-	public readonly bool Contains (SKPointI pt) =>
+	public readonly bool Contains (GfxPointI pt) =>
 		Contains (pt.X, pt.Y);
 
 	/// <summary>Determines whether the specified rectangle is inside this rectangle.</summary>
 	/// <param name="rect">The rectangle to test.</param>
 	/// <returns><see langword="true" /> if the rectangle is inside this rectangle; otherwise, <see langword="false" />.</returns>
 	/// <remarks />
-	public readonly bool Contains (SKRectI rect) =>
+	public readonly bool Contains (GfxRectI rect) =>
 		(left <= rect.left) && (right >= rect.right) &&
 		(top <= rect.top) && (bottom >= rect.bottom);
 
@@ -1306,14 +1306,14 @@ public partial struct SKRectI
 	/// <param name="rect">The rectangle to test.</param>
 	/// <returns><see langword="true" /> if there is any intersection; otherwise, <see langword="false" />.</returns>
 	/// <remarks />
-	public readonly bool IntersectsWith (SKRectI rect) =>
+	public readonly bool IntersectsWith (GfxRectI rect) =>
 		(left < rect.right) && (right > rect.left) && (top < rect.bottom) && (bottom > rect.top);
 
 	/// <summary>Determines if this rectangle intersects with another rectangle.</summary>
 	/// <param name="rect">The rectangle to test.</param>
 	/// <returns><see langword="true" /> if there is any intersection; otherwise, <see langword="false" />.</returns>
 	/// <remarks />
-	public readonly bool IntersectsWithInclusive (SKRectI rect) =>
+	public readonly bool IntersectsWithInclusive (GfxRectI rect) =>
 		(left <= rect.right) && (right >= rect.left) && (top <= rect.bottom) && (bottom >= rect.top);
 
 	/// <summary>Translates the this rectangle by the specified amount.</summary>
@@ -1331,10 +1331,10 @@ public partial struct SKRectI
 	/// <summary>Translates the this rectangle by the specified amount.</summary>
 	/// <param name="pos">The amount to offset the rectangle.</param>
 	/// <remarks />
-	public void Offset (SKPointI pos) => Offset (pos.X, pos.Y);
+	public void Offset (GfxPointI pos) => Offset (pos.X, pos.Y);
 
-	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" /> to a human readable string.</summary>
-	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.SKRectI" />.</returns>
+	/// <summary>Converts this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" /> to a human readable string.</summary>
+	/// <returns>A string that represents this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxRectI" />.</returns>
 	/// <remarks />
 	public readonly override string ToString () =>
 		$"{{Left={Left},Top={Top},Width={Width},Height={Height}}}";
@@ -1343,15 +1343,15 @@ public partial struct SKRectI
 	/// <param name="size">The rectangle size.</param>
 	/// <returns>Returns the new rectangle.</returns>
 	/// <remarks />
-	public static SKRectI Create (SKSizeI size) =>
-		Create (SKPointI.Empty.X, SKPointI.Empty.Y, size.Width, size.Height);
+	public static GfxRectI Create (GfxSizeI size) =>
+		Create (GfxPointI.Empty.X, GfxPointI.Empty.Y, size.Width, size.Height);
 
 	/// <summary>Creates a new rectangle with the specified location and size.</summary>
 	/// <param name="location">The rectangle location.</param>
 	/// <param name="size">The rectangle size.</param>
 	/// <returns>Returns the new rectangle.</returns>
 	/// <remarks />
-	public static SKRectI Create (SKPointI location, SKSizeI size) =>
+	public static GfxRectI Create (GfxPointI location, GfxSizeI size) =>
 		Create (location.X, location.Y, size.Width, size.Height);
 
 	/// <summary>Creates a new rectangle with the specified width and height.</summary>
@@ -1359,8 +1359,8 @@ public partial struct SKRectI
 	/// <param name="height">The rectangle height.</param>
 	/// <returns>Returns the new rectangle.</returns>
 	/// <remarks />
-	public static SKRectI Create (int width, int height) =>
-		new SKRectI (SKPointI.Empty.X, SKPointI.Empty.X, width, height);
+	public static GfxRectI Create (int width, int height) =>
+		new GfxRectI (GfxPointI.Empty.X, GfxPointI.Empty.X, width, height);
 
 	/// <summary>Creates a new rectangle with the specified location and size.</summary>
 	/// <param name="x">The x-coordinate.</param>
@@ -1369,6 +1369,6 @@ public partial struct SKRectI
 	/// <param name="height">The rectangle height.</param>
 	/// <returns>Returns the new rectangle.</returns>
 	/// <remarks />
-	public static SKRectI Create (int x, int y, int width, int height) =>
-		new SKRectI (x, y, x + width, y + height);
+	public static GfxRectI Create (int x, int y, int width, int height) =>
+		new GfxRectI (x, y, x + width, y + height);
 }

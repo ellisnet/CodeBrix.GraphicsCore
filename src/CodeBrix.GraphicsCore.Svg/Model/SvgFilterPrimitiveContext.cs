@@ -16,7 +16,7 @@ internal class SvgFilterPrimitiveContext
 
     public SvgFilterPrimitive FilterPrimitive { get; }
 
-    public SKRect Boundaries { get; set; }
+    public GfxRect Boundaries { get; set; }
 
     public bool IsXValid { get; set; }
 

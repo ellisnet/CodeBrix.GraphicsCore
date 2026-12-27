@@ -17,7 +17,7 @@ The sample uses no Graphics3D and no Svg. It draws the first frame, then waits i
 | `HelloWorld.Windows/` | The head to run on Windows. It references the two Windows platform projects (x64, arm64). |
 | `HelloWorld.MacOS/` | The head to run on macOS. It references the two macOS platform projects (arm64, x64). |
 
-Each head is a plain `net10.0` executable: a csproj and a `Program.cs` whose `Main` calls `HelloWorldApp.Run(args, HeadPlatform.<platform>)`. The platform projects copy their native libraries to the head's output under `runtimes/<rid>/native/`, where CodeBrix.GraphicsCore finds the ones for the machine it runs on.
+Each head is a plain `net10.0` executable: a csproj and a `Program.cs` whose `Main` calls `HelloWorldApp.Run(args, HeadPlatform.<platform>)`. It also references `CodeBrix.GraphicsCore.Desktop`, the calls into the native libraries (in the NuGet packages, every platform package contains it). The platform projects copy their native libraries to the head's output under `runtimes/<rid>/native/`, where CodeBrix.GraphicsCore finds the ones for the machine it runs on.
 
 What the platform changes:
 

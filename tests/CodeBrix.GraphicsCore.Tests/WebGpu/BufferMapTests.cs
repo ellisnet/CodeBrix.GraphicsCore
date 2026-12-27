@@ -1,5 +1,8 @@
 using System;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Threading;
 using SilverAssertions;
 using Xunit;
 
@@ -7,7 +10,7 @@ namespace CodeBrix.GraphicsCore.WebGpu.Native.Tests;
 
 /// <summary>
 /// <c>BufferMapAsync</c> with <see cref="Constants.WholeMapSize" /> maps from the offset to the end of the buffer
-/// (the WebGPU rule wgpu-native once broke, upstream #602). Every test skips, with the reason, when the machine has no
+/// (the WebGPU rule wgpu-native once broke, upstream #602), and what becomes of a map when the device goes. Every test skips, with the reason, when the machine has no
 /// adapter.
 /// </summary>
 public unsafe class BufferMapTests : IClassFixture<GpuFixture>
@@ -65,4 +68,65 @@ public unsafe class BufferMapTests : IClassFixture<GpuFixture>
         gpu.UncapturedErrors.Should().BeEmpty();
         WebGpu.BufferRelease(readback);
     }
+
+    // The GPU still writes the buffer, so the map cannot have completed.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void a_map_pending_when_the_device_goes_is_aborted(bool byTheLastRelease)
+    {
+        //Arrange
+        RequireGpu();
+        const ulong Large = 64 * 1024 * 1024;
+        Device device = GpuSession.RequestDevice(gpu.Instance, gpu.Adapter, null, out string message);
+        device.IsNull.Should().BeFalse(message);
+        Queue queue = WebGpu.DeviceGetQueue(device);
+        BufferDescriptor descriptor = new BufferDescriptor { Usage = BufferUsage.CopySrc | BufferUsage.CopyDst, Size = Large };
+        Buffer one = WebGpu.DeviceCreateBuffer(device, &descriptor);
+        Buffer other = WebGpu.DeviceCreateBuffer(device, &descriptor);
+        descriptor.Usage = BufferUsage.MapRead | BufferUsage.CopyDst;
+        Buffer readback = WebGpu.DeviceCreateBuffer(device, &descriptor);
+        CommandEncoder encoder = WebGpu.DeviceCreateCommandEncoder(device, null);
+        for (int copy = 0; copy < 10; copy++) WebGpu.CommandEncoderCopyBufferToBuffer(encoder, copy % 2 == 0 ? one : other, 0, copy % 2 == 0 ? other : one, 0, Large);
+        WebGpu.CommandEncoderCopyBufferToBuffer(encoder, one, 0, readback, 0, Large);
+        CommandBuffer commands = WebGpu.CommandEncoderFinish(encoder, null);
+        WebGpu.QueueSubmit(queue, 1, &commands);
+        int status = 0;
+        BufferMapCallbackInfo info = new BufferMapCallbackInfo { Mode = CallbackMode.AllowProcessEvents, Callback = &OnMapped, Userdata1 = &status };
+
+        //Act
+        WebGpu.BufferMapAsync(readback, MapMode.Read, 0, (nuint)Large, info);
+        int before = Volatile.Read(ref status);
+        if (byTheLastRelease)
+        {
+            WebGpu.QueueRelease(queue);
+            WebGpu.DeviceRelease(device);
+        }
+        else
+        {
+            WebGpu.DeviceDestroy(device);
+        }
+
+        for (int attempt = 0; attempt < 1000 && Volatile.Read(ref status) == 0; attempt++)
+        {
+            if (!byTheLastRelease) WebGpu.DevicePoll(device, 0, null);
+            WebGpu.InstanceProcessEvents(gpu.Instance);
+        }
+
+        //Assert
+        before.Should().Be(0);
+        ((MapAsyncStatus)status).Should().Be(MapAsyncStatus.Aborted);
+        ((IntPtr)WebGpu.BufferGetConstMappedRange(readback, 0, 64)).Should().Be(IntPtr.Zero);
+        WebGpu.CommandBufferRelease(commands);
+        WebGpu.CommandEncoderRelease(encoder);
+        WebGpu.BufferRelease(one);
+        WebGpu.BufferRelease(other);
+        WebGpu.BufferRelease(readback);
+        if (byTheLastRelease) return;
+        WebGpu.QueueRelease(queue);
+        WebGpu.DeviceRelease(device);
+    }
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static void OnMapped(MapAsyncStatus status, StringView message, void* result, void* unused) => Volatile.Write(ref *(int*)result, (int)status);
 }

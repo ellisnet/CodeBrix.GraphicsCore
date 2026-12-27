@@ -14,11 +14,16 @@
   </PropertyGroup>
 
   <!--
-    The minimum of the stack: CodeBrix.GraphicsCore (Skia, Graphite, the WebGPU binding on Dawn; CodeBrix.Sdl3 arrives
-    with it as its package dependency). The native libraries come from the platform projects the heads reference.
+    The minimum of the stack: CodeBrix.GraphicsCore (Skia, Graphite, the WebGPU binding on Dawn) and CodeBrix.Sdl3 (the
+    window; the same version the platform projects pin). The native libraries come from the platform projects the heads
+    reference.
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\CodeBrix.GraphicsCore\CodeBrix.GraphicsCore.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CodeBrix.Sdl3.ZlibLicenseForever" Version="1.0.361.225" />
   </ItemGroup>
 
   <!--

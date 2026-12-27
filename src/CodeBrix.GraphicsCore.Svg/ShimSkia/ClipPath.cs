@@ -16,7 +16,7 @@ public class ClipPath : ICloneable, IDeepCloneable<ClipPath>
     public IList<PathClip> Clips { get; set; }
 
     /// <summary>Gets or sets an optional transformation matrix applied to the clip path.</summary>
-    public SKMatrix? Transform { get; set; }
+    public GfxMatrix? Transform { get; set; }
 
     /// <summary>Gets or sets an optional nested clip path for further clipping.</summary>
     public ClipPath Clip { get; set; }

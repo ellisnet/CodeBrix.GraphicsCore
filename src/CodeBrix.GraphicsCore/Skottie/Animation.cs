@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.IO;
+using System.Text;
 using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.GraphicsCore.Skia.Resources;
 using CodeBrix.GraphicsCore.Skia.SceneGraph;
@@ -8,18 +9,18 @@ using CodeBrix.GraphicsCore.Skia.SceneGraph;
 namespace CodeBrix.GraphicsCore.Skottie; //was previously: SkiaSharp.Skottie;
 
 /// <summary>Represents a Lottie animation that can be loaded, positioned, and rendered to a canvas.</summary>
-/// <remarks><para>Skottie is a Lottie animation player built on top of the Skia graphics library. Lottie is an animation file format that allows designers to create animations in tools like Adobe After Effects and export them as JSON files for use in applications.</para><para>Use the <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.Create(System.String)" /> or <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.Parse(System.String)" /> factory methods to load an animation, then use <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.Seek(System.Double,CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController)" /> or <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.SeekFrame(System.Double,CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController)" /> to set the animation state, and finally call <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.Render(CodeBrix.GraphicsCore.Skia.SKCanvas,CodeBrix.GraphicsCore.Skia.SKRect)" /> to draw the current frame.</para><para>For more control over the animation loading process, use <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.CreateBuilder(CodeBrix.GraphicsCore.Skottie.AnimationBuilderFlags)" /> to obtain an <see cref="T:CodeBrix.GraphicsCore.Skottie.AnimationBuilder" />.</para></remarks>
-public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkipObjectRegistration
+/// <remarks><para>Skottie is a Lottie animation player built on top of the Skia graphics library. Lottie is an animation file format that allows designers to create animations in tools like Adobe After Effects and export them as JSON files for use in applications.</para><para>Use the <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.Create(System.String)" /> or <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.Parse(System.String)" /> factory methods to load an animation, then use <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.Seek(System.Double,CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController)" /> or <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.SeekFrame(System.Double,CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController)" /> to set the animation state, and finally call <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.Render(CodeBrix.GraphicsCore.Skia.GfxCanvas,CodeBrix.GraphicsCore.Skia.GfxRect)" /> to draw the current frame.</para><para>For more control over the animation loading process, use <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.CreateBuilder(CodeBrix.GraphicsCore.Skottie.AnimationBuilderFlags)" /> to obtain an <see cref="T:CodeBrix.GraphicsCore.Skottie.AnimationBuilder" />.</para></remarks>
+public unsafe class Animation : GfxObject, IGfxNonVirtualReferenceCounted, IGfxSkipObjectRegistration
 {
 	internal Animation (IntPtr handle, bool owns)
 		: base (handle, owns)
 	{
 	}
 
-	void ISKNonVirtualReferenceCounted.ReferenceNative ()
+	void IGfxNonVirtualReferenceCounted.ReferenceNative ()
 		=> SkottieApi.skottie_animation_ref (Handle);
 
-	void ISKNonVirtualReferenceCounted.UnreferenceNative ()
+	void IGfxNonVirtualReferenceCounted.UnreferenceNative ()
 		=> SkottieApi.skottie_animation_unref (Handle);
 
 	/// <summary>Disposes of the native resources associated with this animation.</summary>
@@ -56,8 +57,10 @@ public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkip
 	{
 		_ = json ?? throw new ArgumentNullException (nameof (json));
 
-		animation = GetObject (SkottieApi.skottie_animation_make_from_string (json, json.Length));
-		return animation != null;
+		// CodeBrix.GraphicsCore: not skottie_animation_make_from_string with the length of the string, which cuts off the
+		// end of a text that has more UTF-8 bytes than characters.
+		using var data = GfxData.CreateCopy (Encoding.UTF8.GetBytes (json));
+		return TryCreate (data, out animation);
 	}
 
 	// Create
@@ -80,7 +83,7 @@ public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkip
 	{
 		_ = stream ?? throw new ArgumentNullException (nameof (stream));
 
-		using var data = SKData.Create (stream);
+		using var data = GfxData.Create (stream);
 		return TryCreate (data, out animation);
 	}
 
@@ -88,7 +91,7 @@ public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkip
 	/// <param name="stream">A Skia stream containing Lottie animation JSON data.</param>
 	/// <returns>A new <see cref="T:CodeBrix.GraphicsCore.Skottie.Animation" /> instance, or <see langword="null" /> if the stream could not be parsed.</returns>
 	/// <remarks>Use the Builder helper for more options and control over the loading process.</remarks>
-	public static Animation? Create (SKStream stream) =>
+	public static Animation? Create (GfxStream stream) =>
 		TryCreate (stream, out var animation)
 			? animation
 			: null;
@@ -98,11 +101,11 @@ public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkip
 	/// <param name="animation">When this method returns, contains the animation, or <see langword="null" /> if the creation failed.</param>
 	/// <returns><see langword="true" /> if the animation was created successfully; otherwise, <see langword="false" />.</returns>
 	/// <remarks>Use the Builder helper for more options and control over the loading process.</remarks>
-	public static bool TryCreate (SKStream stream, [System.Diagnostics.CodeAnalysis.NotNullWhen (true)] out Animation? animation)
+	public static bool TryCreate (GfxStream stream, [System.Diagnostics.CodeAnalysis.NotNullWhen (true)] out Animation? animation)
 	{
 		_ = stream ?? throw new ArgumentNullException (nameof (stream));
 
-		using var data = SKData.Create (stream);
+		using var data = GfxData.Create (stream);
 		return TryCreate (data, out animation);
 	}
 
@@ -110,7 +113,7 @@ public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkip
 	/// <param name="data">The Lottie animation data in JSON format.</param>
 	/// <returns>A new <see cref="T:CodeBrix.GraphicsCore.Skottie.Animation" /> instance, or <see langword="null" /> if the data could not be parsed.</returns>
 	/// <remarks>Use the Builder helper for more options and control over the loading process.</remarks>
-	public static Animation? Create (SKData data) =>
+	public static Animation? Create (GfxData data) =>
 		TryCreate (data, out var animation)
 			? animation
 			: null;
@@ -120,7 +123,7 @@ public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkip
 	/// <param name="animation">When this method returns, contains the animation, or <see langword="null" /> if the creation failed.</param>
 	/// <returns><see langword="true" /> if the animation was created successfully; otherwise, <see langword="false" />.</returns>
 	/// <remarks>Use the Builder helper for more options and control over the loading process.</remarks>
-	public static bool TryCreate (SKData data, [System.Diagnostics.CodeAnalysis.NotNullWhen (true)] out Animation? animation)
+	public static bool TryCreate (GfxData data, [System.Diagnostics.CodeAnalysis.NotNullWhen (true)] out Animation? animation)
 	{
 		_ = data ?? throw new ArgumentNullException (nameof (data));
 
@@ -152,7 +155,7 @@ public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkip
 	{
 		_ = path ?? throw new ArgumentNullException (nameof (path));
 
-		using var data = SKData.Create (path);
+		using var data = GfxData.Create (path);
 		return TryCreate (data, out animation);
 	}
 
@@ -162,7 +165,7 @@ public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkip
 	/// <param name="canvas">The canvas to render onto.</param>
 	/// <param name="dst">The destination rectangle.</param>
 	/// <remarks>The current frame is determined by the most recent <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.Seek(System.Double,CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController)" /> or <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.SeekFrame(System.Double,CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController)" /> call. The animation is scaled to fit the destination rectangle while preserving the aspect ratio.</remarks>
-	public unsafe void Render (SKCanvas canvas, SKRect dst)
+	public unsafe void Render (GfxCanvas canvas, GfxRect dst)
 	{
 		SkottieApi.skottie_animation_render (Handle, canvas.Handle, &dst);
 		GC.KeepAlive (this);
@@ -174,7 +177,7 @@ public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkip
 	/// <param name="dst">The destination rectangle.</param>
 	/// <param name="flags">Render flags that control the rendering behavior.</param>
 	/// <remarks>The current frame is determined by the most recent <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.Seek(System.Double,CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController)" /> or <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.SeekFrame(System.Double,CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController)" /> call. The animation is scaled to fit the destination rectangle while preserving the aspect ratio.</remarks>
-	public void Render (SKCanvas canvas, SKRect dst, AnimationRenderFlags flags)
+	public void Render (GfxCanvas canvas, GfxRect dst, AnimationRenderFlags flags)
 	{
 		SkottieApi.skottie_animation_render_with_flags (Handle, canvas.Handle, &dst, flags);
 		GC.KeepAlive (this);
@@ -274,7 +277,7 @@ public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkip
 	/// <remarks />
 	public string Version {
 		get {
-			using var str = new SKString ();
+			using var str = new GfxString ();
 			SkottieApi.skottie_animation_get_version (Handle, str.Handle);
 			GC.KeepAlive (this);
 			return str.ToString ();
@@ -284,9 +287,9 @@ public unsafe class Animation : SKObject, ISKNonVirtualReferenceCounted, ISKSkip
 	/// <summary>Gets the animation size.</summary>
 	/// <value>The intrinsic size of the animation.</value>
 	/// <remarks />
-	public unsafe SKSize Size {
+	public unsafe GfxSize Size {
 		get {
-			SKSize size;
+			GfxSize size;
 			SkottieApi.skottie_animation_get_size (Handle, &size);
 			GC.KeepAlive (this);
 			return size;

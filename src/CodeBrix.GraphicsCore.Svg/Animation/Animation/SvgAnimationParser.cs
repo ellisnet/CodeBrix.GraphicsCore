@@ -244,7 +244,7 @@ internal static class SvgAnimationParser
         return true;
     }
 
-    internal static bool TryParseMotionCoordinatePair(string value, SvgElement owner, out SKPoint point)
+    internal static bool TryParseMotionCoordinatePair(string value, SvgElement owner, out GfxPoint point)
     {
         point = default;
         if (string.IsNullOrWhiteSpace(value))
@@ -270,7 +270,7 @@ internal static class SvgAnimationParser
             return false;
         }
 
-        point = new SKPoint(x, y);
+        point = new GfxPoint(x, y);
         return true;
     }
 
@@ -296,7 +296,7 @@ internal static class SvgAnimationParser
         }
     }
 
-    internal static bool TryResolveMotionRotation(string rotateValue, SKPoint tangent, out float angle)
+    internal static bool TryResolveMotionRotation(string rotateValue, GfxPoint tangent, out float angle)
     {
         angle = 0f;
 

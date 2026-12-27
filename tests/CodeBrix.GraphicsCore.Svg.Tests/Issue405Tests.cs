@@ -14,15 +14,15 @@ public class Issue405Tests
     public void sans_serif_bold_resolves_single_typeface_span(bool enableSvgFonts)
     {
         //Arrange
-        var settings = new SKSvgSettings { EnableSvgFonts = enableSvgFonts };
-        var assetLoader = new SkiaSvgAssetLoader(new SkiaModel(settings));
-        var paint = new SKPaint
+        var settings = new GfxSvgSettings { EnableSvgFonts = enableSvgFonts };
+        var assetLoader = new GfxSkiaSvgAssetLoader(new GfxSkiaModel(settings));
+        var paint = new GfxPaint
         {
-            Typeface = SKTypeface.FromFamilyName(
+            Typeface = GfxTypeface.FromFamilyName(
                 "sans-serif",
-                SKFontStyleWeight.Bold,
-                SKFontStyleWidth.Normal,
-                SKFontStyleSlant.Upright)
+                GfxFontStyleWeight.Bold,
+                GfxFontStyleWidth.Normal,
+                GfxFontStyleSlant.Upright)
         };
 
         //Act + Assert
@@ -31,19 +31,19 @@ public class Issue405Tests
         spans.Should().ContainSingle();
         var span = spans[0];
         span.Typeface.Should().NotBeNull();
-        (span.Typeface!.FontWeight >= SKFontStyleWeight.SemiBold).Should().BeTrue("Expected resolved typeface to be semi-bold or heavier.");
+        (span.Typeface!.FontWeight >= GfxFontStyleWeight.SemiBold).Should().BeTrue("Expected resolved typeface to be semi-bold or heavier.");
     }
 
     // ----------------------------------------------------------------------------------
     // CS0618 MIGRATION NOTE (Skia 3.x):
     //
     // Previously, ApplyTypefaceAdjustments() set paint.FakeBoldText = true on the
-    // SKPaint when the resolved typeface weight was lighter than the desired weight.
-    // After the CS0618 migration, font/text properties were moved from SKPaint to
-    // SKFont. FakeBoldText has been replaced by SKFont.Embolden, and the adjustment
-    // is now applied via model.ToSKFont() instead of model.ToSKPaint().
+    // GfxPaint when the resolved typeface weight was lighter than the desired weight.
+    // After the CS0618 migration, font/text properties were moved from GfxPaint to
+    // GfxFont. FakeBoldText has been replaced by GfxFont.Embolden, and the adjustment
+    // is now applied via model.ToGfxFont() instead of model.ToGfxPaint().
     //
-    // This test was updated to call model.ToSKFont() and assert font.Embolden rather
+    // This test was updated to call model.ToGfxFont() and assert font.Embolden rather
     // than localPaint.FakeBoldText.
     // ----------------------------------------------------------------------------------
     [Theory]
@@ -52,24 +52,24 @@ public class Issue405Tests
     public void fake_bold_matches_desired_weight(bool enableSvgFonts)
     {
         //Arrange
-        var settings = new SKSvgSettings { EnableSvgFonts = enableSvgFonts };
-        var model = new SkiaModel(settings);
-        var paint = new SKPaint
+        var settings = new GfxSvgSettings { EnableSvgFonts = enableSvgFonts };
+        var model = new GfxSkiaModel(settings);
+        var paint = new GfxPaint
         {
-            Typeface = SKTypeface.FromFamilyName(
+            Typeface = GfxTypeface.FromFamilyName(
                 "sans-serif",
-                SKFontStyleWeight.ExtraBlack,
-                SKFontStyleWidth.Normal,
-                SKFontStyleSlant.Upright)
+                GfxFontStyleWeight.ExtraBlack,
+                GfxFontStyleWidth.Normal,
+                GfxFontStyleSlant.Upright)
         };
 
         //Act + Assert
-        // ToSKFont now carries text/font properties, including the Embolden flag
-        // that replaced FakeBoldText on SKPaint.
-        using var font = model.ToSKFont(paint);
+        // ToGfxFont now carries text/font properties, including the Embolden flag
+        // that replaced FakeBoldText on GfxPaint.
+        using var font = model.ToGfxFont(paint);
         font.Should().NotBeNull();
 
-        var desiredWeight = (int)CodeBrix.GraphicsCore.Skia.SKFontStyleWeight.ExtraBlack;
+        var desiredWeight = (int)CodeBrix.GraphicsCore.Skia.GfxFontStyleWeight.ExtraBlack;
         var actualWeight = font!.Typeface?.FontWeight ?? 0;
         var shouldFakeBold = actualWeight < desiredWeight;
 
@@ -82,9 +82,9 @@ public class Issue405Tests
     public void whitespace_stays_attached_to_resolved_typeface_span(bool enableSvgFonts)
     {
         //Arrange
-        var settings = new SKSvgSettings { EnableSvgFonts = enableSvgFonts };
-        var assetLoader = new SkiaSvgAssetLoader(new SkiaModel(settings));
-        var paint = new SKPaint();
+        var settings = new GfxSvgSettings { EnableSvgFonts = enableSvgFonts };
+        var assetLoader = new GfxSkiaSvgAssetLoader(new GfxSkiaModel(settings));
+        var paint = new GfxPaint();
 
         //Act
         var spans = assetLoader.FindTypefaces("ښ ښښښ", paint);

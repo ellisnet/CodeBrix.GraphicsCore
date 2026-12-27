@@ -12,6 +12,8 @@ never changed), trims the specifications there, runs the generator, and
 writes into the target repository (default: this one):
 
   src/CodeBrix.GraphicsCore/WebGpu/Native/Generated/*.g.cs
+  src/CodeBrix.GraphicsCore.Desktop/WebGpu/Native/Generated/DesktopFunctions.g.cs
+  src/CodeBrix.GraphicsCore.Android/WebGpu/Generated/*.g.cs
   graphicscore-native-tools/codebrix/webgpu/include/codebrix_wgpu_procs.h
   graphicscore-native-tools/codebrix/webgpu/generated/proc_status.inc,
       struct_layouts.inc, binding-exports.txt
@@ -34,6 +36,17 @@ The scripts, in the order regenerate.sh runs them:
                            generator checks the header against codebrix.yml)
   port_generated.py        copies the generated C# in: namespace, library
                            name, the two multi-draw export names, doc fixes
+  ../native-layer/native_layer.py
+                           splits the native declarations of Functions.g.cs
+                           into three parts: forwarders (Functions.g.cs), the
+                           abstract class of operations (NativeFunctions.g.cs)
+                           and the declarations with their overrides
+                           (DesktopFunctions.g.cs in CodeBrix.GraphicsCore.
+                           Desktop). MAINTAINER-README.txt, THE PLATFORM
+                           LAYER, describes the form
+  ../native-layer/android_webgpu.py
+                           writes the Android library's overrides from them;
+                           MAINTAINER-README, THE ANDROID LIBRARY
   port_native_tables.py    writes the native layer's tables and header
 
 This repository's graphicscore-native-tools/codebrix/webgpu/include/
@@ -42,7 +55,8 @@ codebrix.yml by hand.
 
 After a regeneration: rebuild the natives (graphicscore-native-tools/linux/
 build.sh, then build.sh adopt) and run the tests - the WebGpu tests check that
-the C# and the native layer's tables agree.
+the C# and the native layer's tables agree, and NativeBackendTests that every
+operation has its desktop override and its export.
 
 Needs git, python3 and the .NET SDK (the generator restores its NuGet packages
 from nuget.org).

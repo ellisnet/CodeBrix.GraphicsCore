@@ -8,8 +8,8 @@ namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 internal static unsafe partial class DelegateProxies
 {
 /// Proxy for sk_managedstream_destroy_proc native function.
-public static readonly delegate* unmanaged[Cdecl] <sk_stream_managedstream_t, void*, void> SKManagedStreamDestroyProxy = &SKManagedStreamDestroyProxyImplementation;
+public static readonly delegate* unmanaged[Cdecl] <sk_stream_managedstream_t, void*, void> GfxManagedStreamDestroyProxy = &GfxManagedStreamDestroyProxyImplementation;
 [UnmanagedCallersOnly(CallConvs = new [] {typeof(CallConvCdecl)})]
-private static partial void SKManagedStreamDestroyProxyImplementation(sk_stream_managedstream_t s,void* context);
+private static partial void GfxManagedStreamDestroyProxyImplementation(sk_stream_managedstream_t s,void* context);
 
 }

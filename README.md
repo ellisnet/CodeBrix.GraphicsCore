@@ -1,6 +1,6 @@
 # CodeBrix.GraphicsCore
 
-A GPU graphics stack for .NET: 2D drawing with an API that matches SkiaSharp's, rendered on the GPU by the Graphite renderer or on the CPU, text shaping, vector animation and a WebGPU API - all on one GPU device, in a window provided by CodeBrix.Sdl3.
+A GPU graphics stack for .NET: 2D drawing with an API that matches SkiaSharp's, rendered on the GPU by the Graphite renderer or on the CPU, text shaping, vector animation and a WebGPU API - all on one GPU device.
 CodeBrix.GraphicsCore is provided as a .NET 10 library and associated `CodeBrix.GraphicsCore.ApacheLicenseForever` NuGet package.
 
 CodeBrix.GraphicsCore supports applications and assemblies that target Microsoft .NET version 10.0 and later.
@@ -21,9 +21,7 @@ Note that the NuGet package ID and the namespace are different - there is no pac
 
 XML documentation (IntelliSense) ships alongside the assembly.
 
-The package pulls in `CodeBrix.Sdl3.ZlibLicenseForever` (windows, input and the rest of SDL3) automatically.
-
-The native libraries are not in this package. An application adds the platform package for each platform it runs on itself:
+This package is platform-neutral and has no dependencies. **A library needs only this package.** An **application** also adds the platform package for each platform it runs on:
 
 | Platform | Package |
 |---|---|
@@ -43,6 +41,10 @@ dotnet add package CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
 
 An application that runs on several platforms adds one platform package for each. On Linux, one package serves both X11 and Wayland.
 
+An Android application adds `CodeBrix.GraphicsCore.Android.ApacheLicenseForever` instead; everything about it is in that package's own README and guide.
+
+A platform package contains the native libraries, the assembly that loads and calls them (`CodeBrix.GraphicsCore.Desktop.dll`), and pulls in `CodeBrix.GraphicsCore.ApacheLicenseForever` and `CodeBrix.Sdl3.ZlibLicenseForever` (windows, input and the rest of SDL3). Use the same version of all CodeBrix.GraphicsCore packages.
+
 Without the matching package the project still compiles, and the first call into a native library fails with a `GraphicsCoreNativeLibraryException` that names the package to add. `GraphicsCoreNativeLibraries.EnsureAvailable()` makes that check at start-up.
 
 SVG loading and rendering on this library is the companion package `CodeBrix.GraphicsCore.Svg.ApacheLicenseForever` (CodeBrix.SkiaSvg moved onto CodeBrix.GraphicsCore - see its [README](https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/src/CodeBrix.GraphicsCore.Svg/README.md)).
@@ -55,7 +57,7 @@ SVG loading and rendering on this library is the companion package `CodeBrix.Gra
 * **Images** - decoding PNG, JPEG, WebP, GIF (animated too), BMP, ICO and WBMP; encoding PNG, JPEG and WebP
 * **Documents** - PDF documents and an SVG canvas
 * **Text** - fonts from files, streams or the system's font configuration; variable and colour fonts; text blobs and glyph runs
-* **Text shaping** - the HarfBuzz API (buffers, faces, fonts, features, scripts) and `SKShaper` / `DrawShapedText` for ligatures, kerning and complex scripts
+* **Text shaping** - the HarfBuzz API (buffers, faces, fonts, features, scripts) and `GfxShaper` / `DrawShapedText` for ligatures, kerning and complex scripts
 * **Vector animation** - Lottie animations: loading, seeking and rendering, with a scene graph and resource providers
 * **WebGPU** - the complete WebGPU C API as a thin, unmarshalled .NET binding, plus device polling, submission indices, logging, native-handle interop (Vulkan on Linux, Direct3D 12 on Windows, Metal on macOS), fault listeners and contracts for sharing one device and one texture between libraries
 * **Windows** - WebGPU surfaces created from the native handles of an SDL3 window (X11 or Wayland on Linux, Win32 on Windows, a Metal layer on macOS)
@@ -72,23 +74,23 @@ SVG loading and rendering on this library is the companion package `CodeBrix.Gra
 using System.IO;
 using CodeBrix.GraphicsCore.Skia;
 
-using SKSurface surface = SKSurface.Create(new SKImageInfo(400, 200));
-SKCanvas canvas = surface.Canvas;
-canvas.Clear(SKColors.White);
+using GfxSurface surface = GfxSurface.Create(new GfxImageInfo(400, 200));
+GfxCanvas canvas = surface.Canvas;
+canvas.Clear(GfxColors.White);
 
-using SKPaint fill = new SKPaint { IsAntialias = true };
-fill.Shader = SKShader.CreateLinearGradient(
-    new SKPoint(0, 0), new SKPoint(400, 0),
-    new[] { SKColors.DeepSkyBlue, SKColors.MediumPurple }, SKShaderTileMode.Clamp);
-canvas.DrawRoundRect(new SKRect(20, 20, 380, 180), 24, 24, fill);
+using GfxPaint fill = new GfxPaint { IsAntialias = true };
+fill.Shader = GfxShader.CreateLinearGradient(
+    new GfxPoint(0, 0), new GfxPoint(400, 0),
+    new[] { GfxColors.DeepSkyBlue, GfxColors.MediumPurple }, GfxShaderTileMode.Clamp);
+canvas.DrawRoundRect(new GfxRect(20, 20, 380, 180), 24, 24, fill);
 
-using SKTypeface typeface = SKTypeface.FromFile("Roboto-Regular.ttf");
-using SKFont font = new SKFont(typeface, 48);
-using SKPaint text = new SKPaint { IsAntialias = true, Color = SKColors.White };
-canvas.DrawText("Hello, GPU", 200, 118, SKTextAlign.Center, font, text);
+using GfxTypeface typeface = GfxTypeface.FromFile("Roboto-Regular.ttf");
+using GfxFont font = new GfxFont(typeface, 48);
+using GfxPaint text = new GfxPaint { IsAntialias = true, Color = GfxColors.White };
+canvas.DrawText("Hello, GPU", 200, 118, GfxTextAlign.Center, font, text);
 
-using SKImage image = surface.Snapshot();
-using SKData png = image.Encode(SKEncodedImageFormat.Png, 100);
+using GfxImage image = surface.Snapshot();
+using GfxData png = image.Encode(GfxEncodedImageFormat.Png, 100);
 File.WriteAllBytes("hello.png", png.ToArray());
 ```
 
@@ -103,28 +105,28 @@ using CodeBrix.GraphicsCore.WebGpu.Native;
 
 // The GPU device, and the Graphite renderer on that same device.
 using GraphicsContext gpu = GraphicsContext.Create();
-using SKGraphiteDawnBackendContext backend = new SKGraphiteDawnBackendContext
+using GfxWebGpuBackendContext backend = new GfxWebGpuBackendContext
 {
-    WgpuInstance = gpu.Instance.Handle,
-    WgpuDevice = gpu.Device.Handle,
-    WgpuQueue = gpu.Queue.Handle,
+    Instance = gpu.Instance.Handle,
+    Device = gpu.Device.Handle,
+    Queue = gpu.Queue.Handle,
 };
-using SKGraphiteContext graphite = SKGraphiteContext.CreateDawn(backend);
-using SKGraphiteRecorder recorder = graphite.CreateRecorder();
+using GfxGpuContext graphite = GfxGpuContext.CreateWebGpu(backend);
+using GfxGpuRecorder recorder = graphite.CreateRecorder();
 
 // A WebGPU texture, wrapped as a drawing surface.
 using GpuTexture texture = gpu.CreateRenderTexture(512, 512, TextureFormat.RGBA8Unorm, "skia");
-using SKGraphiteBackendTexture backendTexture = SKGraphiteBackendTexture.CreateDawn(texture.Handle.Handle);
-using SKSurface surface = SKSurface.Create(recorder, backendTexture, SKColorType.Rgba8888);
+using GfxGpuBackendTexture backendTexture = GfxGpuBackendTexture.CreateWebGpu(texture.Handle.Handle);
+using GfxSurface surface = GfxSurface.Create(recorder, backendTexture, GfxColorType.Rgba8888);
 
 // Draw as usual, then hand the recording to the GPU.
-surface.Canvas.Clear(SKColors.White);
-using (SKPaint paint = new SKPaint { IsAntialias = true, Color = SKColors.OrangeRed })
+surface.Canvas.Clear(GfxColors.White);
+using (GfxPaint paint = new GfxPaint { IsAntialias = true, Color = GfxColors.OrangeRed })
 {
     surface.Canvas.DrawCircle(256, 256, 180, paint);
 }
 
-using (SKGraphiteRecording recording = recorder.Snap())
+using (GfxGpuRecording recording = recorder.Snap())
 {
     graphite.InsertRecording(recording);
 }
@@ -135,15 +137,32 @@ texture.SaveAsPng("graphite.png");
 
 ## Coming from SkiaSharp
 
-The drawing API is SkiaSharp's - the same type and member names - so switching is a namespace change. Apply these three find-and-replace steps to your C# files, in this order, matching whole words only:
+The drawing API is SkiaSharp's, with other namespaces and other type names, so that both libraries can be used in one file. Members, overloads and defaults are the same. Apply these steps to your C# files, matching whole words only:
 
-1. `SkiaSharp.Skottie` -> `CodeBrix.GraphicsCore.Skottie`
-2. `SkiaSharp.HarfBuzz` -> `CodeBrix.GraphicsCore.HarfBuzz`, then `HarfBuzzSharp` -> `CodeBrix.GraphicsCore.HarfBuzz`
-3. `SkiaSharp` -> `CodeBrix.GraphicsCore.Skia` (this also covers `SkiaSharp.SceneGraph` and `SkiaSharp.Resources`; type names such as `SkiaSharpVersion` keep their names)
+1. Namespaces, in this order:
 
-Then swap the packages: remove `SkiaSharp`, `HarfBuzzSharp`, `SkiaSharp.HarfBuzz`, `SkiaSharp.Skottie`, `SkiaSharp.SceneGraph`, `SkiaSharp.Resources` and their `NativeAssets` packages, and add `CodeBrix.GraphicsCore.ApacheLicenseForever` plus the platform package for each platform the application runs on (for example `CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever`).
+   ```
+   SkiaSharp.Skottie    -> CodeBrix.GraphicsCore.Skottie
+   SkiaSharp.HarfBuzz   -> CodeBrix.GraphicsCore.HarfBuzz
+   HarfBuzzSharp        -> CodeBrix.GraphicsCore.HarfBuzz
+   SkiaSharp            -> CodeBrix.GraphicsCore.Skia
+   ```
 
-The GPU API is the one difference: the Ganesh GPU backend and its `GR*` types (`GRContext`, `GRBackendRenderTarget`, `GRBackendTexture`, ...) and every member that takes them are not included. GPU drawing goes through Graphite instead: `SKGraphiteContext`, `SKGraphiteRecorder` and `SKSurface.Create(recorder, ...)`, on a WebGPU device - see the second sample above. CPU drawing needs no change.
+2. Type names, and `SK` inside method names:
+
+   ```
+   SKGraphite...        -> GfxGpu...          SKGraphiteContext -> GfxGpuContext
+   SkiaSharpVersion     -> GfxSkiaVersion
+   SK...                -> Gfx...             SKCanvas -> GfxCanvas
+   Skia...              -> GfxSkia...         SkiaExtensions -> GfxSkiaExtensions
+   ...SK...()           -> ...Gfx...()        ToSKColor() -> ToGfxColor()
+   ```
+
+   Types without the prefix, such as Lottie's `Animation` and HarfBuzz's `Buffer`, keep their names. In the Graphite types, "Dawn" became "WebGpu" (`CreateWebGpu`); `AGENT-README.txt` has the complete rules.
+
+3. Packages: remove `SkiaSharp`, `HarfBuzzSharp`, `SkiaSharp.HarfBuzz`, `SkiaSharp.Skottie`, `SkiaSharp.SceneGraph`, `SkiaSharp.Resources` and their `NativeAssets` packages, and add `CodeBrix.GraphicsCore.ApacheLicenseForever` - and in an application the platform package for each platform it runs on.
+
+The GPU API is different: the Ganesh GPU backend and its `GR*` types (`GRContext`, `GRBackendRenderTarget`, `GRBackendTexture`, ...) and every member that takes them are not included. GPU drawing goes through Graphite instead: `GfxGpuContext`, `GfxGpuRecorder` and `GfxSurface.Create(recorder, ...)`, on a WebGPU device - see the second sample above. CPU drawing needs no change.
 
 ## Documentation
 

@@ -30,6 +30,28 @@ public class HBBlobTests : HBTests
 	}
 
 	[Fact]
+	public void blob_from_a_stream_keeps_its_bytes()
+	{
+		//Arrange
+		var bytes = new byte[4000];
+		Array.Fill(bytes, (byte)5);
+		using var blob = Blob.FromStream(new MemoryStream(bytes));
+
+		//Act
+		var others = new byte[2000][];
+		for (var i = 0; i < others.Length; i++)
+		{
+			others[i] = new byte[4000];
+			Array.Fill(others[i], (byte)9);
+			if (i % 500 == 0) CollectGarbage();
+		}
+
+		//Assert
+		blob.AsSpan().SequenceEqual(bytes).Should().BeTrue();
+		GC.KeepAlive(others);
+	}
+
+	[Fact]
 	public void empty_blobs_are_exactly_the_same_instance()
 	{
 		//Arrange

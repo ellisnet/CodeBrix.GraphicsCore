@@ -12,7 +12,7 @@ public class AnimationSmokeTests
     public void from_svg_renders_static_content_when_animation_elements_are_present()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
 
         //Act + Assert
         var picture = svg.FromSvg(AnimationSvg);
@@ -21,11 +21,11 @@ public class AnimationSmokeTests
         svg.Picture.Should().NotBeNull();
 
         using var bitmap = svg.Picture!.ToBitmap(
-            SKColors.Transparent,
+            GfxColors.Transparent,
             1f,
             1f,
-            SKColorType.Rgba8888,
-            SKAlphaType.Unpremul,
+            GfxColorType.Rgba8888,
+            GfxAlphaType.Unpremul,
             svg.Settings.Srgb);
 
         bitmap.Should().NotBeNull();

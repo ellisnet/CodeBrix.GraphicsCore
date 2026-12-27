@@ -48,7 +48,7 @@ public abstract class BaseTest
 	{
 		// Loop so multi-level finalization chains fully drain. Collecting one
 		// wrapper can release a managed reference it held to another (e.g. an
-		// SKDocument releasing its SKWStream only when the document itself is
+		// GfxDocument releasing its GfxWStream only when the document itself is
 		// finalized); that second object becomes collectable *during* the first
 		// round's finalization, so it survives a single Collect/WaitForPending-
 		// Finalizers and is only reclaimed on a subsequent round. A single pass
@@ -94,13 +94,13 @@ public abstract class BaseTest
 	// nothing. Probing a basic Latin character ('a') detects all three (guard IsBrowser first so
 	// we never call into a non-existent manager on WASM).
 	protected static bool HasNoSystemFontManager =>
-		IsBrowser || CodeBrix.GraphicsCore.Skia.SKFontManager.Default.MatchCharacter('a') is null;
+		IsBrowser || CodeBrix.GraphicsCore.Skia.GfxFontManager.Default.MatchCharacter('a') is null;
 
 	// True when there is no usable default typeface. The NoDependencies and Nano Server builds
 	// default to an empty typeface (no glyphs). WASM keeps a single embedded default font, so it
 	// is NOT considered fontless here.
 	protected static bool HasNoDefaultFont =>
-		CodeBrix.GraphicsCore.Skia.SKTypeface.Default.IsEmpty;
+		CodeBrix.GraphicsCore.Skia.GfxTypeface.Default.IsEmpty;
 
 	// Skip tests that need the system font manager to enumerate or match fonts.
 	protected static void SkipWhenNoSystemFontManager(string reason = "This platform has no system font manager to enumerate or match fonts.")

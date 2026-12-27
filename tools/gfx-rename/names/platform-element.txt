@@ -1,0 +1,6 @@
+# The public element of CodeBrix.Platform that draws with CodeBrix.GraphicsCore. SkiaSharp has no type of this
+# name, so it is renamed in every file, also in those that use SkiaSharp.
+# In a repository that uses CodeBrix.Platform, add it with:  gfx_rename.py --profile consumer --with platform
+# (from the moment that repository references a CodeBrix.Platform package with the new name).
+
+SKCanvasElement -> GfxCanvasElement

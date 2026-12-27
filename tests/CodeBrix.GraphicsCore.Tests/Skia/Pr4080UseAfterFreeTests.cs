@@ -11,7 +11,7 @@ namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
 // Regression guard for the issue #3817 / PR #4080 native use-after-free.
 //
 // A native wrapper passed to a native call must stay alive for the duration of that
-// call. `SKPathMeasure(path)` reads `path.Handle` and then calls
+// call. `GfxPathMeasure(path)` reads `path.Handle` and then calls
 // sk_pathmeasure_new_with_path(...). If nothing keeps `path` rooted across the
 // P/Invoke, a concurrent GC can collect + FINALIZE it mid-call, freeing the native
 // SkPath while the native ctor is still reading it (SkPath::isFinite) -> use-after-free
@@ -24,7 +24,7 @@ namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
 // It lives in the serialized HandleDictionary threading collection so its GC hammer
 // does not perturb tests running in parallel.
 [Collection (HandleDictionaryThreadingCollection.Name)]
-public class Pr4080UseAfterFreeTests : SKTest
+public class Pr4080UseAfterFreeTests : GfxTest
 {
 	// Long enough to land the race on a regressed build, short enough for CI on a fixed one.
 	private static readonly TimeSpan Budget = TimeSpan.FromSeconds (4);
@@ -59,7 +59,7 @@ public class Pr4080UseAfterFreeTests : SKTest
 				// (freeing the native SkPath) while the native ctor is still reading it -
 				// unless the ctor keeps it alive.
 				for (var i = 0; i < 200; i++)
-					(new SKPathMeasure (MakeDoomedPath ())).Dispose ();
+					(new GfxPathMeasure (MakeDoomedPath ())).Dispose ();
 			}
 		} finally {
 			Volatile.Write (ref stop, 1);
@@ -72,14 +72,14 @@ public class Pr4080UseAfterFreeTests : SKTest
 	}
 
 	[MethodImpl (MethodImplOptions.NoInlining)]
-	private static SKPath MakeDoomedPath ()
+	private static GfxPath MakeDoomedPath ()
 	{
-		var p = new SKPath ();
+		var p = new GfxPath ();
 
 		// A non-trivial path makes the native ctor (SkContourMeasureIter::reset ->
 		// SkPath::isFinite) spend longer reading the path, widening the use-after-free
 		// window so a regression is caught quickly.
-		#pragma warning disable CS0618 // builds the path with the obsolete SKPath methods on purpose
+		#pragma warning disable CS0618 // builds the path with the obsolete GfxPath methods on purpose
 		for (var i = 0; i < 1500; i++)
 			p.LineTo (i, (i & 1) == 0 ? 0 : 10);
 		#pragma warning restore CS0618

@@ -636,8 +636,8 @@ ARM64/ARM64EC build tools (Latest)") with the Visual Studio Installer, then re-r
     if ($hbOther.Count -gt 0) { Add-Gate 'FAIL' "$hbDll exports names other than codebrix_hb_*: $(($hbOther | Select-Object -First 20) -join ' ')" }
     else { Add-Gate 'ok' "$hbDll exports nothing but codebrix_hb_*" }
 
-    # every C# EntryPoint is exported
-    $cs = Join-Path $repoDir 'src\CodeBrix.GraphicsCore'
+    # every C# EntryPoint is exported; none found at all is a failure (the declarations have moved)
+    $cs = Join-Path $repoDir 'src\CodeBrix.GraphicsCore.Desktop'
     if (Test-Path -LiteralPath $cs) {
         $files = @(Get-ChildItem -LiteralPath $cs -Recurse -Filter '*.cs' -File | ForEach-Object { $_.FullName })
         $entries = @()
@@ -650,9 +650,12 @@ ARM64/ARM64EC build tools (Latest)") with the Visual Studio Installer, then re-r
         $csSk = @($entries | Where-Object { -not $_.StartsWith('codebrix_hb_') })
         $missHb = @(Get-Missing $csHb $hbExports)
         $missSk = @(Get-Missing $csSk $skiaExports)
-        if ($missHb.Count -gt 0) { Add-Gate 'FAIL' "C# imports $($missHb.Count) codebrix_hb_* functions $hbDll does not export: $(($missHb | Select-Object -First 20) -join ' ')" }
+        if ($csHb.Count -eq 0) { Add-Gate 'FAIL' "no codebrix_hb_* import found in the C# under $cs" }
+        elseif ($missHb.Count -gt 0) { Add-Gate 'FAIL' "C# imports $($missHb.Count) codebrix_hb_* functions $hbDll does not export: $(($missHb | Select-Object -First 20) -join ' ')" }
         else { Add-Gate 'ok' "every one of the C#'s $($csHb.Count) codebrix_hb_* imports is exported by $hbDll" }
-        if ($missSk.Count -gt 0) { Add-Gate 'FAIL' "C# imports $($missSk.Count) functions $skiaDll does not export: $(($missSk | Select-Object -First 30) -join ' ')" }
+        $csWg = @($csSk | Where-Object { $_.StartsWith('wgpu') })
+        if ($csWg.Count -eq 0 -or $csWg.Count -eq $csSk.Count) { Add-Gate 'FAIL' "$($csSk.Count - $csWg.Count) codebrix_* and $($csWg.Count) wgpu* imports found in the C# under $cs" }
+        elseif ($missSk.Count -gt 0) { Add-Gate 'FAIL' "C# imports $($missSk.Count) functions $skiaDll does not export: $(($missSk | Select-Object -First 30) -join ' ')" }
         else { Add-Gate 'ok' "every one of the C#'s $($csSk.Count) codebrix_* + wgpu* imports is exported by $skiaDll" }
     }
     else { Add-Gate 'SKIPPED' "C# import check: $cs not found" }

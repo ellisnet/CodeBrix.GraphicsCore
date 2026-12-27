@@ -12,7 +12,7 @@ public static class BlobExtensions
 	/// <param name="asset">The stream to convert into a <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.Blob" />.</param>
 	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.Blob" /> instance.</returns>
 	/// <remarks />
-	public static Blob ToHarfBuzzBlob(this SKStreamAsset asset)
+	public static Blob ToHarfBuzzBlob(this GfxStreamAsset asset)
 	{
 		if (asset == null)
 		{

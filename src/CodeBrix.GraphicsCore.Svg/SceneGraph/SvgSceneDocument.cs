@@ -25,8 +25,8 @@ public sealed class SvgSceneDocument
 
     internal SvgSceneDocument(
         SvgDocument sourceDocument,
-        SKRect cullRect,
-        SKRect compilationViewport,
+        GfxRect cullRect,
+        GfxRect compilationViewport,
         SvgSceneNode root,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes)
@@ -46,7 +46,7 @@ public sealed class SvgSceneDocument
     public SvgDocument SourceDocument { get; }
 
     /// <summary>Gets the cull rectangle of the scene.</summary>
-    public SKRect CullRect { get; }
+    public GfxRect CullRect { get; }
 
     /// <summary>Gets the root node of the scene graph.</summary>
     public SvgSceneNode Root { get; }
@@ -60,7 +60,7 @@ public sealed class SvgSceneDocument
     /// <summary>Gets the revision number, incremented on each structural change.</summary>
     public long Revision { get; private set; }
 
-    internal SKRect CompilationViewport { get; }
+    internal GfxRect CompilationViewport { get; }
 
     internal ISvgAssetLoader AssetLoader { get; }
 
@@ -262,7 +262,7 @@ public sealed class SvgSceneDocument
     /// <summary>Performs a hit test at the specified point.</summary>
     /// <param name="point">The point in picture coordinates.</param>
     /// <returns>An enumerable of scene nodes that intersect the point.</returns>
-    public IEnumerable<SvgSceneNode> HitTest(SKPoint point)
+    public IEnumerable<SvgSceneNode> HitTest(GfxPoint point)
     {
         return SvgSceneHitTestService.HitTest(this, point);
     }
@@ -270,7 +270,7 @@ public sealed class SvgSceneDocument
     /// <summary>Performs a hit test within the specified rectangle.</summary>
     /// <param name="rect">The rectangle in picture coordinates.</param>
     /// <returns>An enumerable of scene nodes that intersect the rectangle.</returns>
-    public IEnumerable<SvgSceneNode> HitTest(SKRect rect)
+    public IEnumerable<SvgSceneNode> HitTest(GfxRect rect)
     {
         return SvgSceneHitTestService.HitTest(this, rect);
     }
@@ -278,14 +278,14 @@ public sealed class SvgSceneDocument
     /// <summary>Performs a hit test and returns the topmost node at the specified point.</summary>
     /// <param name="point">The point in picture coordinates.</param>
     /// <returns>The topmost scene node, or <c>null</c> if none.</returns>
-    public SvgSceneNode HitTestTopmostNode(SKPoint point)
+    public SvgSceneNode HitTestTopmostNode(GfxPoint point)
     {
         return SvgSceneHitTestService.HitTestTopmostNode(this, point);
     }
 
     /// <summary>Creates a drawing model from the current scene graph state.</summary>
     /// <returns>The rendered picture model.</returns>
-    public SKPicture CreateModel()
+    public GfxPicture CreateModel()
     {
         return SvgSceneRenderer.Render(this);
     }
@@ -294,7 +294,7 @@ public sealed class SvgSceneDocument
     /// <param name="node">The scene node to render.</param>
     /// <param name="clip">An optional clip rectangle.</param>
     /// <returns>The rendered picture model for the node.</returns>
-    public SKPicture CreateNodeModel(SvgSceneNode node, SKRect? clip = null)
+    public GfxPicture CreateNodeModel(SvgSceneNode node, GfxRect? clip = null)
     {
         if (node is null)
         {

@@ -1,0 +1,9 @@
+# No "Dawn" in public names. Types only; the members of that rule (CreateDawn, SKGraphiteBackend.Dawn,
+# WgpuInstance, WgpuDevice, WgpuQueue) need a scope and are in scoped.txt.
+# Written by hand (the table is N1 in build_names.py).
+
+DawnFeatures -> WebGpuExtendedFeatures
+DawnHostMappedPointerLimits -> HostMappedPointerLimits
+DawnShaderModuleSPIRVOptionsDescriptor -> ShaderModuleSPIRVOptionsDescriptor
+SKGraphiteDawnBackendContext -> GfxWebGpuBackendContext
+SKGraphiteDawnBackendContextInit -> GfxWebGpuBackendContextInit

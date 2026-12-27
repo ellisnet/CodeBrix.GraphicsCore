@@ -1,0 +1,17 @@
+# Members whose old name is an ordinary word, or is used elsewhere with another meaning: they are renamed only inside
+# a scope. Written by hand. Three kinds of line:
+#
+#   member    <Type>[,<Type>...] : <Old> -> <New>
+#             Renamed only in files that mention one of the types by its old or new name. A file that has the old member
+#             name but mentions none of the types is not changed; the report lists it for a hand edit.
+#   enum      <EnumType> : <Old> -> <New>
+#             Renamed only where it is written <EnumType>.<Old>, and in the declaration of the enum itself.
+#   property  <Type> : <Name>
+#             A property that has the same name as its type. The type is renamed, the property keeps its name.
+
+member    SKGraphiteDawnBackendContext : WgpuInstance -> Instance
+member    SKGraphiteDawnBackendContext : WgpuDevice -> Device
+member    SKGraphiteDawnBackendContext : WgpuQueue -> Queue
+member    SKGraphiteContext,SKGraphiteBackendTexture : CreateDawn -> CreateWebGpu
+enum      SKGraphiteBackend : Dawn -> WebGpu
+property  SKSvg : SkiaModel

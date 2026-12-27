@@ -61,7 +61,7 @@ public class resvgTests : SvgUnitTest
             File.Delete(actualPng);
         }
 
-        var svg = new SKSvg();
+        var svg = new GfxSvg();
         svg.Settings.EnableTextReferences = !useChromeOverride;
 
         SetTypefaceProviders(svg.Settings);
@@ -70,7 +70,7 @@ public class resvgTests : SvgUnitTest
         Rgba32? compositeBackground = useChromeOverride
             ? new Rgba32(255, 255, 255, 255)
             : null;
-        svg.Save(actualPng, compositeBackground.HasValue ? ToSkColor(compositeBackground.Value) : SKColors.Transparent, scaleX: scaleX, scaleY: scaleY);
+        svg.Save(actualPng, compositeBackground.HasValue ? ToSkColor(compositeBackground.Value) : GfxColors.Transparent, scaleX: scaleX, scaleY: scaleY);
 
         ImageHelper.CompareImages(name, actualPng, expectedPng, GetEffectiveThreshold(name, errorThreshold), compositeBackground: compositeBackground);
 
@@ -80,7 +80,7 @@ public class resvgTests : SvgUnitTest
         }
     }
 
-    private static SKColor ToSkColor(Rgba32 color)
+    private static GfxColor ToSkColor(Rgba32 color)
         => new(color.R, color.G, color.B, color.A);
 
     private static double GetEffectiveThreshold(string name, double defaultThreshold)

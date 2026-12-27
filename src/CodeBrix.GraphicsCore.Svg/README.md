@@ -1,22 +1,27 @@
 # CodeBrix.GraphicsCore.Svg
 
-An SVG loading and rendering library for .NET, built on CodeBrix.GraphicsCore (Skia, with the Graphite GPU renderer on Dawn).
+An SVG loading and rendering library for .NET, built on CodeBrix.GraphicsCore (Skia, with the Graphite GPU renderer on WebGPU).
 CodeBrix.GraphicsCore.Svg is provided as a .NET 10 library and associated `CodeBrix.GraphicsCore.Svg.ApacheLicenseForever` NuGet package.
 
 CodeBrix.GraphicsCore.Svg supports applications and assemblies that target Microsoft .NET version 10.0 and later.
 Microsoft .NET version 10.0 is a Long-Term Supported (LTS) version of .NET, and was released on Nov 11, 2025; and will be actively supported by Microsoft until Nov 14, 2028.
 Please update your C#/.NET code and projects to the latest LTS version of Microsoft .NET.
 
-It is the CodeBrix.SkiaSvg library moved from SkiaSharp onto CodeBrix.GraphicsCore: the same types and members, in the `CodeBrix.GraphicsCore.Svg` namespaces.
+It is the CodeBrix.SkiaSvg library moved from SkiaSharp onto CodeBrix.GraphicsCore: the same members, in the `CodeBrix.GraphicsCore.Svg` namespaces, with the `SK` types renamed (`SKSvg` -> `GfxSvg`; `AGENT-README.txt` has the rules).
 
 ## Installation
 
 ```
 dotnet add package CodeBrix.GraphicsCore.Svg.ApacheLicenseForever
+```
+
+A library needs only this package. An application also adds the CodeBrix.GraphicsCore platform package for each platform it runs on (LinuxX64, LinuxArm64, LinuxRiscv64, MacOSArm64, MacOSX64, WindowsX64, WindowsArm64), for example for Linux x64:
+
+```
 dotnet add package CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
 ```
 
-The second line adds the native libraries for Linux x64 (one CodeBrix.GraphicsCore platform package per platform - LinuxX64, LinuxArm64, LinuxRiscv64, MacOSArm64, MacOSX64, WindowsX64, WindowsArm64; the application adds one for each platform it runs on). Without it the project compiles, and the first drawing call fails at run time with an exception naming the package to add.
+Without it the project compiles, and the first drawing call fails at run time with an exception naming the package to add.
 
 Note that the NuGet package ID and the namespace are different:
 
@@ -55,7 +60,7 @@ No SkiaSharp or HarfBuzzSharp package is involved, and an application can use th
 ```csharp
 using CodeBrix.GraphicsCore.Svg;
 
-using var svg = SKSvg.CreateFromFile("image.svg");
+using var svg = GfxSvg.CreateFromFile("image.svg");
 canvas.DrawPicture(svg.Picture);
 ```
 
@@ -65,19 +70,19 @@ canvas.DrawPicture(svg.Picture);
 using CodeBrix.GraphicsCore.Skia;
 using CodeBrix.GraphicsCore.Svg;
 
-using var svg = SKSvg.CreateFromFile("image.svg");
-svg.Save("output.png", SKColors.White, SKEncodedImageFormat.Png, 100, 1f, 1f);
+using var svg = GfxSvg.CreateFromFile("image.svg");
+svg.Save("output.png", GfxColors.White, GfxEncodedImageFormat.Png, 100, 1f, 1f);
 ```
 
 ### Hit Test an SVG Element
 
 ```csharp
 using CodeBrix.GraphicsCore.Svg;
-using CodeBrix.GraphicsCore.Svg.ShimSkia; // hit testing uses this SKPoint, not CodeBrix.GraphicsCore.Skia's
+using CodeBrix.GraphicsCore.Svg.ShimSkia; // hit testing uses this GfxPoint, not CodeBrix.GraphicsCore.Skia's
 
-using var svg = SKSvg.CreateFromFile("interactive.svg");
+using var svg = GfxSvg.CreateFromFile("interactive.svg");
 
-var point = new SKPoint(100, 100);
+var point = new GfxPoint(100, 100);
 var element = svg.HitTestTopmostElement(point);
 if (element != null)
 {
@@ -86,7 +91,7 @@ if (element != null)
 }
 ```
 
-Note that the hit-testing, coordinate-conversion and scene-graph APIs take the `CodeBrix.GraphicsCore.Svg.ShimSkia` `SKPoint`, `SKRect` and `SKMatrix` types, while `SKSvg.Picture` and the drawing calls take the real `CodeBrix.GraphicsCore.Skia` types. Both namespaces declare a type named `SKPoint`, so importing the wrong one produces a confusing conversion error.
+Note that the hit-testing, coordinate-conversion and scene-graph APIs take the `CodeBrix.GraphicsCore.Svg.ShimSkia` `GfxPoint`, `GfxRect` and `GfxMatrix` types, while `GfxSvg.Picture` and the drawing calls take the real `CodeBrix.GraphicsCore.Skia` types. Both namespaces declare a type named `GfxPoint`, so importing the wrong one produces a confusing conversion error.
 
 ### Load from SVG String
 
@@ -96,7 +101,7 @@ using CodeBrix.GraphicsCore.Svg;
 var svgContent = "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'>" +
                  "<circle cx='50' cy='50' r='40' fill='blue'/></svg>";
 
-using var svg = SKSvg.CreateFromSvg(svgContent);
+using var svg = GfxSvg.CreateFromSvg(svgContent);
 canvas.DrawPicture(svg.Picture);
 ```
 

@@ -8,8 +8,8 @@ namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 internal static unsafe partial class DelegateProxies
 {
 /// Proxy for sk_managedstream_rewind_proc native function.
-public static readonly delegate* unmanaged[Cdecl] <sk_stream_managedstream_t, void*, Byte> SKManagedStreamRewindProxy = &SKManagedStreamRewindProxyImplementation;
+public static readonly delegate* unmanaged[Cdecl] <sk_stream_managedstream_t, void*, Byte> GfxManagedStreamRewindProxy = &GfxManagedStreamRewindProxyImplementation;
 [UnmanagedCallersOnly(CallConvs = new [] {typeof(CallConvCdecl)})]
-private static partial Byte SKManagedStreamRewindProxyImplementation(sk_stream_managedstream_t s,void* context);
+private static partial Byte GfxManagedStreamRewindProxyImplementation(sk_stream_managedstream_t s,void* context);
 
 }

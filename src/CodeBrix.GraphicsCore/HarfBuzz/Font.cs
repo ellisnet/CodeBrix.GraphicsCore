@@ -374,7 +374,7 @@ public unsafe class Font : NativeObject
 					return false;
 				}
 				GC.KeepAlive (this);
-				name = Marshal.PtrToStringAnsi ((IntPtr)first);
+				name = Marshal.PtrToStringUTF8 ((IntPtr)first);
 				return true;
 			}
 		} finally {
@@ -389,8 +389,12 @@ public unsafe class Font : NativeObject
 	/// <remarks />
 	public bool TryGetGlyphFromName (string name, out uint glyph)
 	{
+		if (name == null)
+			throw new ArgumentNullException (nameof (name));
+
 		fixed (uint* g = &glyph) {
-			var r = HarfBuzzApi.hb_font_get_glyph_from_name (Handle, name, name.Length, g);
+			// -1: all of it. The length would have to be in bytes.
+			var r = HarfBuzzApi.hb_font_get_glyph_from_name (Handle, name, -1, g);
 			GC.KeepAlive (this);
 			return r;
 		}
@@ -523,7 +527,7 @@ public unsafe class Font : NativeObject
 			fixed (byte* first = buffer) {
 				HarfBuzzApi.hb_font_glyph_to_string (Handle, glyph, first, (uint)buffer.Length);
 				GC.KeepAlive (this);
-				return Marshal.PtrToStringAnsi ((IntPtr)first);
+				return Marshal.PtrToStringUTF8 ((IntPtr)first);
 			}
 		} finally {
 			pool.Return (buffer);

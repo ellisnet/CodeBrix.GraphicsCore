@@ -22,7 +22,7 @@ internal sealed class SvgSceneFilterSource : ISvgSceneFilterSource
         _node = node ?? throw new ArgumentNullException(nameof(node));
     }
 
-    public SKPicture SourceGraphic(SKRect? clip)
+    public GfxPicture SourceGraphic(GfxRect? clip)
     {
         return SvgSceneRenderer.RenderNodePicture(
             _sceneDocument,
@@ -34,7 +34,7 @@ internal sealed class SvgSceneFilterSource : ISvgSceneFilterSource
             ignoreRootOpacity: true);
     }
 
-    public SKPicture BackgroundImage(SKRect? clip)
+    public GfxPicture BackgroundImage(GfxRect? clip)
     {
         if (FindContainerParentBackground(_node, out var clipRect) is not { } containerNode)
         {
@@ -47,30 +47,30 @@ internal sealed class SvgSceneFilterSource : ISvgSceneFilterSource
             return null;
         }
 
-        var recorder = new SKPictureRecorder();
+        var recorder = new GfxPictureRecorder();
         var canvas = recorder.BeginRecording(cullRect);
         if (!clipRect.IsEmpty)
         {
-            canvas.ClipRect(clipRect, SKClipOperation.Intersect);
+            canvas.ClipRect(clipRect, GfxClipOperation.Intersect);
         }
 
         SvgSceneRenderer.RenderBackgroundToCanvas(_sceneDocument, containerNode, canvas, _node, enableTransform: false);
         return recorder.EndRecording();
     }
 
-    public SKPicture FillPaint(SKRect? clip)
+    public GfxPicture FillPaint(GfxRect? clip)
     {
         return RenderPaintPicture(_node.Fill, clip);
     }
 
-    public SKPicture StrokePaint(SKRect? clip)
+    public GfxPicture StrokePaint(GfxRect? clip)
     {
         return RenderPaintPicture(_node.Stroke, clip);
     }
 
-    private static SvgSceneNode FindContainerParentBackground(SvgSceneNode node, out SKRect clipRect)
+    private static SvgSceneNode FindContainerParentBackground(SvgSceneNode node, out GfxRect clipRect)
     {
-        clipRect = SKRect.Empty;
+        clipRect = GfxRect.Empty;
 
         for (var current = node.Parent; current is not null; current = current.Parent)
         {
@@ -90,21 +90,21 @@ internal sealed class SvgSceneFilterSource : ISvgSceneFilterSource
         return null;
     }
 
-    private static SKRect CreateLocalCullRect(SKRect bounds)
+    private static GfxRect CreateLocalCullRect(GfxRect bounds)
     {
         if (bounds.IsEmpty)
         {
-            return SKRect.Empty;
+            return GfxRect.Empty;
         }
 
-        return SKRect.Create(
+        return GfxRect.Create(
             0f,
             0f,
             Math.Abs(bounds.Left) + bounds.Width,
             Math.Abs(bounds.Top) + bounds.Height);
     }
 
-    private SKPicture RenderPaintPicture(SKPaint paint, SKRect? clip)
+    private GfxPicture RenderPaintPicture(GfxPaint paint, GfxRect? clip)
     {
         if (paint is null || _node.HitTestPath is null)
         {
@@ -117,7 +117,7 @@ internal sealed class SvgSceneFilterSource : ISvgSceneFilterSource
             return null;
         }
 
-        var recorder = new SKPictureRecorder();
+        var recorder = new GfxPictureRecorder();
         var canvas = recorder.BeginRecording(cullRect);
         canvas.DrawPath(_node.HitTestPath, paint.DeepClone());
         return recorder.EndRecording();

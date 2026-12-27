@@ -60,7 +60,7 @@ public sealed class SvgPointerInput
     /// <param name="ctrlKey">Whether the Ctrl key is pressed.</param>
     /// <param name="sessionId">An identifier for the pointer session.</param>
     public SvgPointerInput(
-        SKPoint picturePoint,
+        GfxPoint picturePoint,
         SvgPointerDeviceType pointerDeviceType,
         SvgMouseButton button,
         int clickCount,
@@ -82,7 +82,7 @@ public sealed class SvgPointerInput
     }
 
     /// <summary>Gets the point in picture coordinates.</summary>
-    public SKPoint PicturePoint { get; }
+    public GfxPoint PicturePoint { get; }
 
     /// <summary>Gets the type of pointer device.</summary>
     public SvgPointerDeviceType PointerDeviceType { get; }
@@ -155,7 +155,7 @@ public sealed class SvgPointerEventArgs : EventArgs
     public bool Handled { get; set; }
 
     /// <summary>Gets the point in picture coordinates from the input.</summary>
-    public SKPoint PicturePoint => Input.PicturePoint;
+    public GfxPoint PicturePoint => Input.PicturePoint;
 }
 
 /// <summary>Contains the result of dispatching a pointer interaction.</summary>
@@ -209,7 +209,7 @@ public sealed class SvgInteractionDispatcher
     /// <param name="svg">The SVG instance to hit-test.</param>
     /// <param name="picturePoint">The point in picture coordinates.</param>
     /// <returns>The topmost element at the point, or <c>null</c> if none.</returns>
-    public SvgElement HitTestTopmostElement(SKSvg svg, SKPoint picturePoint)
+    public SvgElement HitTestTopmostElement(GfxSvg svg, GfxPoint picturePoint)
     {
         return svg?.HitTestTopmostElement(picturePoint);
     }
@@ -217,7 +217,7 @@ public sealed class SvgInteractionDispatcher
     /// <summary>Handles a pointer moved event, dispatching it through the SVG element tree.</summary>
     /// <param name="svg">The SVG instance.</param>
     /// <param name="input">The pointer input state.</param>
-    public void HandlePointerMoved(SKSvg svg, SvgPointerInput input)
+    public void HandlePointerMoved(GfxSvg svg, SvgPointerInput input)
     {
         _ = DispatchPointerMoved(svg, input);
     }
@@ -225,7 +225,7 @@ public sealed class SvgInteractionDispatcher
     /// <summary>Handles a pointer pressed event, dispatching it through the SVG element tree.</summary>
     /// <param name="svg">The SVG instance.</param>
     /// <param name="input">The pointer input state.</param>
-    public void HandlePointerPressed(SKSvg svg, SvgPointerInput input)
+    public void HandlePointerPressed(GfxSvg svg, SvgPointerInput input)
     {
         _ = DispatchPointerPressed(svg, input);
     }
@@ -233,7 +233,7 @@ public sealed class SvgInteractionDispatcher
     /// <summary>Handles a pointer released event, dispatching it through the SVG element tree.</summary>
     /// <param name="svg">The SVG instance.</param>
     /// <param name="input">The pointer input state.</param>
-    public void HandlePointerReleased(SKSvg svg, SvgPointerInput input)
+    public void HandlePointerReleased(GfxSvg svg, SvgPointerInput input)
     {
         _ = DispatchPointerReleased(svg, input);
     }
@@ -241,7 +241,7 @@ public sealed class SvgInteractionDispatcher
     /// <summary>Handles a pointer wheel changed event, dispatching it through the SVG element tree.</summary>
     /// <param name="svg">The SVG instance.</param>
     /// <param name="input">The pointer input state.</param>
-    public void HandlePointerWheelChanged(SKSvg svg, SvgPointerInput input)
+    public void HandlePointerWheelChanged(GfxSvg svg, SvgPointerInput input)
     {
         _ = DispatchPointerWheelChanged(svg, input);
     }
@@ -257,7 +257,7 @@ public sealed class SvgInteractionDispatcher
     /// <param name="svg">The SVG instance.</param>
     /// <param name="input">The pointer input state.</param>
     /// <returns>The dispatch result.</returns>
-    public SvgInteractionDispatchResult DispatchPointerMoved(SKSvg svg, SvgPointerInput input)
+    public SvgInteractionDispatchResult DispatchPointerMoved(GfxSvg svg, SvgPointerInput input)
     {
         EnsureEventBridge(svg);
 
@@ -285,7 +285,7 @@ public sealed class SvgInteractionDispatcher
     /// <param name="svg">The SVG instance.</param>
     /// <param name="input">The pointer input state.</param>
     /// <returns>The dispatch result.</returns>
-    public SvgInteractionDispatchResult DispatchPointerPressed(SKSvg svg, SvgPointerInput input)
+    public SvgInteractionDispatchResult DispatchPointerPressed(GfxSvg svg, SvgPointerInput input)
     {
         EnsureEventBridge(svg);
 
@@ -304,7 +304,7 @@ public sealed class SvgInteractionDispatcher
     /// <param name="svg">The SVG instance.</param>
     /// <param name="input">The pointer input state.</param>
     /// <returns>The dispatch result.</returns>
-    public SvgInteractionDispatchResult DispatchPointerReleased(SKSvg svg, SvgPointerInput input)
+    public SvgInteractionDispatchResult DispatchPointerReleased(GfxSvg svg, SvgPointerInput input)
     {
         EnsureEventBridge(svg);
 
@@ -346,7 +346,7 @@ public sealed class SvgInteractionDispatcher
     /// <param name="svg">The SVG instance.</param>
     /// <param name="input">The pointer input state.</param>
     /// <returns>The dispatch result.</returns>
-    public SvgInteractionDispatchResult DispatchPointerWheelChanged(SKSvg svg, SvgPointerInput input)
+    public SvgInteractionDispatchResult DispatchPointerWheelChanged(GfxSvg svg, SvgPointerInput input)
     {
         EnsureEventBridge(svg);
 
@@ -382,7 +382,7 @@ public sealed class SvgInteractionDispatcher
     /// <param name="svg">The SVG instance, or <c>null</c>.</param>
     /// <param name="input">The pointer input state.</param>
     /// <returns>The dispatch result.</returns>
-    public SvgInteractionDispatchResult DispatchPointerExited(SKSvg svg, SvgPointerInput input)
+    public SvgInteractionDispatchResult DispatchPointerExited(GfxSvg svg, SvgPointerInput input)
     {
         if (_capturedElement is not null)
         {
@@ -417,7 +417,7 @@ public sealed class SvgInteractionDispatcher
         _eventCallerRegistry.Clear();
     }
 
-    private bool UpdateHover(SKSvg svg, SvgElement target, SvgPointerInput input, ref bool animationFrameDirty)
+    private bool UpdateHover(GfxSvg svg, SvgElement target, SvgPointerInput input, ref bool animationFrameDirty)
     {
         if (ReferenceEquals(target, _hoveredElement))
         {
@@ -449,7 +449,7 @@ public sealed class SvgInteractionDispatcher
         return new SvgInteractionDispatchResult(target, CurrentCursor, handled);
     }
 
-    private bool DispatchRoutedScroll(SKSvg svg, SvgElement target, SvgPointerInput input, ref bool animationFrameDirty)
+    private bool DispatchRoutedScroll(GfxSvg svg, SvgElement target, SvgPointerInput input, ref bool animationFrameDirty)
     {
         var cursor = ResolveCursor(target);
         if (target is null)
@@ -492,7 +492,7 @@ public sealed class SvgInteractionDispatcher
     }
 
     private bool DispatchRoutedEvent(
-        SKSvg svg,
+        GfxSvg svg,
         SvgPointerEventType eventType,
         SvgElement target,
         SvgElement relatedElement,
@@ -566,7 +566,7 @@ public sealed class SvgInteractionDispatcher
         return false;
     }
 
-    private static void RefreshAnimationFrame(SKSvg svg, bool animationFrameDirty)
+    private static void RefreshAnimationFrame(GfxSvg svg, bool animationFrameDirty)
     {
         if (animationFrameDirty)
         {
@@ -652,7 +652,7 @@ public sealed class SvgInteractionDispatcher
             input.SessionId);
     }
 
-    private void EnsureEventBridge(SKSvg svg)
+    private void EnsureEventBridge(GfxSvg svg)
     {
         if (!RaiseSvgElementEvents)
         {
@@ -674,7 +674,7 @@ public sealed class SvgInteractionDispatcher
         }
     }
 
-    private static SvgElement GetRootElement(SKSvg svg)
+    private static SvgElement GetRootElement(GfxSvg svg)
     {
         return svg?.SourceDocument ?? svg?.RetainedSceneGraph?.SourceDocument;
     }

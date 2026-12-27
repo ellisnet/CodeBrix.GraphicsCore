@@ -206,7 +206,7 @@ started="$SECONDS"
     --platform "$PLATFORM" \
     -v "$TOOLS_DIR":/work:Z \
     "${SKIASHARP_MOUNT[@]}" \
-    -v "$REPO_DIR/src/CodeBrix.GraphicsCore":/csharp:ro \
+    -v "$REPO_DIR/src/CodeBrix.GraphicsCore.Desktop":/csharp:ro \
     -e DERIVED_IMAGE="$DERIVED" \
     -e BASE_IMAGE_REF="$BASE" \
     -e JOBS="${JOBS:-$(nproc)}" \

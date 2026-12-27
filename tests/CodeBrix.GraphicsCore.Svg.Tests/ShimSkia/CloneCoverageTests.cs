@@ -14,7 +14,7 @@ public class CloneCoverageTests
     public void all_eligible_types_support_clone_or_deep_clone()
     {
         //Arrange
-        var types = typeof(SKPaint).Assembly
+        var types = typeof(GfxPaint).Assembly
             .GetExportedTypes()
             .Where(type => type.Namespace == nameof(ShimSkia))
             .Where(type => type.IsClass);

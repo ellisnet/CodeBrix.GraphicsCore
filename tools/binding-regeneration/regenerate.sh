@@ -24,10 +24,15 @@
 #   5. the generator runs (--write);
 #   6. port_generated.py          copies the C# into src/CodeBrix.GraphicsCore/WebGpu/Native/Generated/
 #                                 (namespace, library name, the MultiDraw export names);
-#   7. port_native_tables.py      writes the layer's include/codebrix_wgpu_procs.h,
+#   7. ../native-layer/native_layer.py  splits the declarations in Functions.g.cs into forwarders, the abstract
+#                                 class (NativeFunctions.g.cs) and the desktop library's declarations and overrides
+#                                 (src/CodeBrix.GraphicsCore.Desktop/WebGpu/Native/Generated/DesktopFunctions.g.cs);
+#      ../native-layer/android_webgpu.py  writes the Android library's overrides
+#                                 (src/CodeBrix.GraphicsCore.Android/WebGpu/Generated/);
+#   8. port_native_tables.py      writes the layer's include/codebrix_wgpu_procs.h,
 #                                 generated/proc_status.inc, generated/struct_layouts.inc and the
 #                                 binding part of expected-exports.txt;
-#   8. graphicscore-native-tools/codebrix/webgpu/tools/make_expected_exports.py completes the
+#   9. graphicscore-native-tools/codebrix/webgpu/tools/make_expected_exports.py completes the
 #      export list.
 # Then rebuild the natives (graphicscore-native-tools/linux/build.sh) and run the tests: the WebGpu
 # tests check that the C# and the layer's tables agree.
@@ -60,6 +65,8 @@ dotnet run --project "$gen/tools/CodeBrix.WebGpu.BindingGenerator" -c Release --
 
 echo "=== porting the output into $target"
 python3 -I "$here/port_generated.py" "$gen" "$target"
+python3 -I "$here/../native-layer/native_layer.py" split "$target"
+python3 -I "$here/../native-layer/android_webgpu.py" split "$target"
 python3 -I "$here/port_native_tables.py" "$gen" "$target"
 python3 -I "$target/graphicscore-native-tools/codebrix/webgpu/tools/make_expected_exports.py"
 

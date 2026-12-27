@@ -10,11 +10,11 @@ OVERVIEW
 CodeBrix.GraphicsCore is a GPU graphics stack for .NET 10 or later, in one
 managed assembly:
 
-  * 2D DRAWING (CodeBrix.GraphicsCore.Skia) - the full SKCanvas / SKPaint /
-    SKPath / SKImage / SKSurface API, rendered on the CPU (raster surfaces)
+  * 2D DRAWING (CodeBrix.GraphicsCore.Skia) - the full GfxCanvas / GfxPaint /
+    GfxPath / GfxImage / GfxSurface API, rendered on the CPU (raster surfaces)
     or on the GPU by the Graphite renderer on a WebGPU device.
   * TEXT SHAPING (CodeBrix.GraphicsCore.HarfBuzz) - the HarfBuzz API and
-    SKShaper / DrawShapedText.
+    GfxShaper / DrawShapedText.
   * VECTOR ANIMATION (CodeBrix.GraphicsCore.Skottie, plus
     CodeBrix.GraphicsCore.Skia.SceneGraph and .Resources) - Lottie
     animations.
@@ -24,23 +24,29 @@ managed assembly:
     on Windows, Metal on macOS - fault listeners, sharing contracts).
   * One GPU device for all of it: Graphite, your WebGPU code and the
     CodeBrix.GraphicsCore.Graphics3D package draw on the same device, the
-    same queue and the same textures. Windows come from CodeBrix.Sdl3 (a
-    package dependency); WebGPU surfaces are created from the window's native
-    handles (X11 or Wayland on Linux, Win32 on Windows, a Metal layer on
-    macOS).
+    same queue and the same textures. Windows come from CodeBrix.Sdl3 (it
+    arrives with the platform package); WebGPU surfaces are created from the
+    window's native handles (X11 or Wayland on Linux, Win32 on Windows, a
+    Metal layer on macOS).
 
-The managed code is in this package. The native libraries (libCodeBrixSkia
-= the renderer + the WebGPU implementation, libcodebrix_harfbuzz = text
-shaping) are in one platform package per platform, which the application adds
-itself.
+This package is platform-neutral: all public types and the managed code, with
+no native libraries, no declarations of them and no dependencies. The native
+libraries (libCodeBrixSkia = the renderer + the WebGPU implementation,
+libcodebrix_harfbuzz = text shaping), the assembly that loads and calls them
+(CodeBrix.GraphicsCore.Desktop.dll) and CodeBrix.Sdl3 come with a platform
+package, one per platform.
+
+  A LIBRARY that draws needs only this package.
+  AN APPLICATION (and a test project) also needs the platform package of each
+  platform it runs on, and adds it itself.
 
 Provenance: the drawing, shaping and animation API is ported from SkiaSharp
 (SkiaSharp, HarfBuzzSharp, SkiaSharp.HarfBuzz, SkiaSharp.Skottie,
-SkiaSharp.SceneGraph, SkiaSharp.Resources) with the same type and member
-names; the GPU path is Skia's Graphite renderer on Dawn (Google's WebGPU
-implementation), which also implements the WebGPU API. The WebGPU binding is
-the API of CodeBrix.WebGpu.Native, carried over to Dawn. Details are in
-THIRD-PARTY-NOTICES.txt.
+SkiaSharp.SceneGraph, SkiaSharp.Resources) with the same members, its types
+renamed (SWITCHING FROM SKIASHARP below); the GPU path is Skia's Graphite
+renderer on Dawn (Google's WebGPU implementation), which also implements the
+WebGPU API. The WebGPU binding is the API of CodeBrix.WebGpu.Native, carried
+over to Dawn. Details are in THIRD-PARTY-NOTICES.txt.
 
 The 3D layer (GraphicsContext, meshes, glTF models, lighting, effects) is a
 separate package with its own guide: CodeBrix.GraphicsCore.Graphics3D.
@@ -51,8 +57,8 @@ INSTALLATION
 ============
     dotnet add package CodeBrix.GraphicsCore.ApacheLicenseForever
 
-and, for each platform the application runs on, its platform package (the
-application adds it itself; nothing pulls it in):
+A library stops here. An application also adds, for each platform it runs on,
+the platform package (nothing pulls it in):
 
     Linux x64:            dotnet add package CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
     Linux arm64:          dotnet add package CodeBrix.GraphicsCore.LinuxArm64.ApacheLicenseForever
@@ -65,14 +71,20 @@ application adds it itself; nothing pulls it in):
 An application that runs on several platforms adds every one of them. On
 Linux one package serves both X11 and Wayland.
 
+On Android, add CodeBrix.GraphicsCore.Android.ApacheLicenseForever instead.
+Everything about it is in that package's own README and guide.
+
   Package id:        CodeBrix.GraphicsCore.ApacheLicenseForever
   Assembly:          CodeBrix.GraphicsCore.dll
   Target framework:  net10.0
   License:           Apache-2.0 AND BSD-3-Clause
-  Dependencies:      CodeBrix.Sdl3.ZlibLicenseForever (added by NuGet)
+  Dependencies:      none
 
   Platform packages: CodeBrix.GraphicsCore.<Platform>.ApacheLicenseForever,
-                     each with runtimes/<rid>/native/:
+                     each with CodeBrix.GraphicsCore.<Platform>.dll,
+                     CodeBrix.GraphicsCore.Desktop.dll (the same file in all
+                     of them; an application gets it once; it has no public
+                     types) and runtimes/<rid>/native/:
                        LinuxX64 / LinuxArm64 / LinuxRiscv64 (linux-x64 /
                          linux-arm64 / linux-riscv64): libCodeBrixSkia.so,
                          libcodebrix_harfbuzz.so
@@ -81,7 +93,11 @@ Linux one package serves both X11 and Wayland.
                        WindowsX64 / WindowsArm64 (win-x64 / win-arm64):
                          CodeBrixSkia.dll, codebrix_harfbuzz.dll
                      (+ LICENSE-CodeBrixSkia.txt, LICENSE-CodeBrixHarfBuzz.txt)
-                     Each depends on the main package.
+                     Dependencies: CodeBrix.GraphicsCore.
+                     ApacheLicenseForever (the same version) and
+                     CodeBrix.Sdl3.ZlibLicenseForever, both added by NuGet.
+  Versions:          use the same version of all CodeBrix.GraphicsCore
+                     packages in an application.
 
 Requirements at run time:
   Linux    a glibc-based distribution with glibc 2.28 or later (x64, arm64)
@@ -108,11 +124,11 @@ Drawing, shaping and animation code does not.
 KEY NAMESPACES / USINGS
 =======================
     using CodeBrix.GraphicsCore;                   // GraphicsCoreNativeLibraries
-    using CodeBrix.GraphicsCore.Skia;              // SK* drawing types, Graphite
+    using CodeBrix.GraphicsCore.Skia;              // Gfx* drawing types, Graphite
     using CodeBrix.GraphicsCore.Skia.SceneGraph;   // InvalidationController
     using CodeBrix.GraphicsCore.Skia.Resources;    // resource providers
     using CodeBrix.GraphicsCore.HarfBuzz;          // Buffer, Face, Font, Blob,
-                                                   // SKShaper, DrawShapedText
+                                                   // GfxShaper, DrawShapedText
     using CodeBrix.GraphicsCore.Skottie;           // Animation, AnimationBuilder
     using CodeBrix.GraphicsCore.WebGpu.Native;     // WebGpu, handles, structs
     using CodeBrix.GraphicsCore.WebGpu.Native.Interop;  // FastMemory
@@ -131,24 +147,57 @@ NAME CLASHES
     the NAMESPACE CodeBrix.GraphicsCore.WebGpu, not to the class: write
     WebGpu.Native.WebGpu.DeviceCreateBuffer(...) or alias the class.
 
-SWITCHING FROM SKIASHARP (3 ordered find-and-replace steps, whole words)
-  1. SkiaSharp.Skottie            -> CodeBrix.GraphicsCore.Skottie
-  2. SkiaSharp.HarfBuzz           -> CodeBrix.GraphicsCore.HarfBuzz
-     HarfBuzzSharp                -> CodeBrix.GraphicsCore.HarfBuzz
-  3. SkiaSharp                    -> CodeBrix.GraphicsCore.Skia
-     (covers SkiaSharp.SceneGraph -> CodeBrix.GraphicsCore.Skia.SceneGraph and
-     SkiaSharp.Resources -> CodeBrix.GraphicsCore.Skia.Resources)
-  Whole words: the type SkiaSharpVersion keeps its name. Step 2 can leave
-  two identical "using CodeBrix.GraphicsCore.HarfBuzz;" lines in one file
-  (warning CS0105) - delete one.
-  Packages: remove SkiaSharp, SkiaSharp.NativeAssets.*, HarfBuzzSharp,
-  HarfBuzzSharp.NativeAssets.*, SkiaSharp.HarfBuzz, SkiaSharp.Skottie,
-  SkiaSharp.SceneGraph, SkiaSharp.Resources; add
-  CodeBrix.GraphicsCore.ApacheLicenseForever + the platform package.
+SWITCHING FROM SKIASHARP
+  The members, overloads, enum values and defaults are SkiaSharp's; the
+  namespaces and the type names are not. No type of CodeBrix.GraphicsCore.Skia
+  is named like one of SkiaSharp's, so one file can use both libraries.
+
+  1. Namespaces, in this order, whole words only:
+       SkiaSharp.Skottie             -> CodeBrix.GraphicsCore.Skottie
+       SkiaSharp.HarfBuzz            -> CodeBrix.GraphicsCore.HarfBuzz
+       HarfBuzzSharp                 -> CodeBrix.GraphicsCore.HarfBuzz
+       SkiaSharp                     -> CodeBrix.GraphicsCore.Skia
+     (the last also covers SkiaSharp.SceneGraph and SkiaSharp.Resources).
+     Two identical "using CodeBrix.GraphicsCore.HarfBuzz;" lines in one file
+     (warning CS0105): delete one.
+
+  2. Names, in this order (the first rule that fits wins):
+       SKGraphiteDawnBackendContext  -> GfxWebGpuBackendContext
+         its members lose the "Wgpu" in front: Instance, Device, Queue
+       SKGraphiteBackend.Dawn        -> GfxGpuBackend.WebGpu
+       SKGraphiteContext.CreateDawn  -> GfxGpuContext.CreateWebGpu
+       SKGraphiteBackendTexture.CreateDawn -> GfxGpuBackendTexture.CreateWebGpu
+       SKGraphite... types           -> GfxGpu...
+           SKGraphiteRecorder        -> GfxGpuRecorder
+       SkiaSharpVersion              -> GfxSkiaVersion
+       SK... types                   -> Gfx...
+           SKCanvas                  -> GfxCanvas
+           SKPaint                   -> GfxPaint
+           SKImageInfo               -> GfxImageInfo
+       Skia... types                 -> GfxSkia...
+           SkiaExtensions            -> GfxSkiaExtensions
+       SK inside a method name       -> Gfx
+           ToSKColor                 -> ToGfxColor
+     Types without the prefix keep their names: Lottie's Animation, HarfBuzz's
+     Buffer, Face, Font and Blob, ResourceProvider, InvalidationController,
+     CanvasExtensions. Rename type names, not every word that starts with SK:
+     SKSL, SKIA or an SK_... constant of your own is not one.
+
+  3. Packages: remove SkiaSharp, SkiaSharp.NativeAssets.*, HarfBuzzSharp,
+     HarfBuzzSharp.NativeAssets.*, SkiaSharp.HarfBuzz, SkiaSharp.Skottie,
+     SkiaSharp.SceneGraph, SkiaSharp.Resources; add
+     CodeBrix.GraphicsCore.ApacheLicenseForever, and in an application the
+     platform package.
+
   Not available: SkiaSharp.Views.*, SkiaSharp.Vulkan.*, SkiaSharp.Direct3D.*
-  and every Ganesh GPU API (see CORE API
-  REFERENCE, "What is not in the drawing API"). Everything else - type
-  names, member names, overloads, enum values, defaults - is the same.
+  and every Ganesh GPU API (see CORE API REFERENCE, "What is not in the
+  drawing API").
+
+  Code written for an earlier version of this package, which still had
+  SkiaSharp's type names: step 2 only, and these three:
+       DawnFeatures                  -> WebGpuExtendedFeatures
+       DawnHostMappedPointerLimits   -> HostMappedPointerLimits
+       DawnShaderModuleSPIRVOptionsDescriptor -> ShaderModuleSPIRVOptionsDescriptor
 
 SWITCHING FROM CODEBRIX.WEBGPU
   CodeBrix.WebGpu.Native          -> CodeBrix.GraphicsCore.WebGpu.Native
@@ -174,8 +223,12 @@ NATIVE LIBRARIES: static class GraphicsCoreNativeLibraries
         libcodebrix_harfbuzz.dylib on macOS, codebrix_harfbuzz.dll on Windows)
     static string CurrentRuntimeIdentifier { get; }   e.g. "linux-x64"
     static string GetPlatformPackageId(string runtimeIdentifier)
-        package ID of the platform package for that runtime identifier, or
-        null when none exists; throws ArgumentNullException on null
+        package ID of the platform package for that runtime identifier, for
+        example "linux-x64" -> "CodeBrix.GraphicsCore.LinuxX64.
+        ApacheLicenseForever"; null when none exists; throws
+        ArgumentNullException on null. The exception below names the same
+        package; call it yourself to say which package to add, for example in
+        an installer or a build check.
     static bool IsAvailable { get; }
         true when both native libraries load in this process
     static void EnsureAvailable()
@@ -185,7 +238,20 @@ NATIVE LIBRARIES: static class GraphicsCoreNativeLibraries
 sealed class GraphicsCoreNativeLibraryException : Exception
     string LibraryName { get; }        the library that failed to load
     string RuntimeIdentifier { get; }  the process's runtime identifier
-    Message names the platform package to add when one exists.
+    Message says which of these it is:
+      - the application has no platform package: "... the application has no
+        CodeBrix.GraphicsCore.Desktop.dll, which comes with the platform
+        package ...", with the package to add (GetPlatformPackageId);
+      - the platform package is there but its native library for this platform
+        is not, or cannot be loaded: the same advice;
+      - the platform package and CodeBrix.GraphicsCore are of different
+        versions that do not work together: "The platform package <id> and
+        CodeBrix.GraphicsCore are of different versions ...", with both
+        version numbers. NuGet gives an application such a pair when another
+        library asks for a newer CodeBrix.GraphicsCore than the application's
+        platform package. Adding a package does not help: set the platform
+        package (and every other CodeBrix.GraphicsCore package) to the version
+        of CodeBrix.GraphicsCore.
 
 The first call into the drawing, shaping or WebGPU API loads the natives on
 its own; when they are missing it throws GraphicsCoreNativeLibraryException
@@ -196,7 +262,11 @@ start-up for one clear message.
 Where the natives are found: the runtimes/<rid>/native/ folders under the
 application's folder (where a ProjectReference or a build for "any runtime"
 puts them), then the application's own folder (where a build or publish for
-the machine's RID puts them), then the operating system's normal search.
+the machine's RID puts them), then the same two places beside
+CodeBrix.GraphicsCore.Desktop.dll when that is in another folder (a plug-in),
+then the operating system's normal search. Trimmed, single-file and natively
+compiled (PublishAot) applications work; the native libraries stay files
+beside the executable unless IncludeNativeLibrariesForSelfExtract is set.
 
 static class CodeBrix.GraphicsCore.LinuxX64.LinuxX64Runtime (platform package;
 every platform package has the same class for its platform: LinuxArm64Runtime,
@@ -210,26 +280,27 @@ WindowsArm64Runtime, each with its RID and file names)
 
 2D DRAWING: namespace CodeBrix.GraphicsCore.Skia
 -------------------------------------------------
-The API is SkiaSharp's, member for member; the XML documentation of every
-type and member ships with the assembly. Entry points:
+The API is SkiaSharp's, member for member, with the types renamed (SKCanvas -> GfxCanvas;
+SWITCHING FROM SKIASHARP above); the XML documentation of every type and
+member ships with the assembly. Entry points:
 
-    SKSurface.Create(SKImageInfo)                      CPU (raster) surface
-    SKSurface.Create(SKGraphiteRecorder, SKImageInfo)  GPU surface (Graphite)
-    SKSurface.Create(SKGraphiteRecorder, SKGraphiteBackendTexture, SKColorType)
+    GfxSurface.Create(GfxImageInfo)                    CPU (raster) surface
+    GfxSurface.Create(GfxGpuRecorder, GfxImageInfo)    GPU surface (Graphite)
+    GfxSurface.Create(GfxGpuRecorder, GfxGpuBackendTexture, GfxColorType)
                                          GPU surface over YOUR WebGPU texture
-    SKBitmap / SKPixmap / SKImage        pixels; SKImage.FromEncodedData,
-                                         SKBitmap.Decode, SKCodec (decoding),
-                                         SKImage.Encode / SKPixmap.Encode
-    SKCanvas                             Draw*, Clip*, Save/Restore, transforms
-    SKPaint, SKShader, SKPathEffect, SKImageFilter, SKColorFilter, SKBlender,
-    SKRuntimeEffect (runtime shaders), SKPath, SKPathMeasure, SKRegion,
-    SKPicture / SKPictureRecorder, SKTextBlob, SKVertices, SKMesh, SKDrawable
-    SKTypeface (FromFile / FromStream / FromData / FromFamilyName),
-    SKFontManager (the system's fonts: fontconfig on Linux, DirectWrite on
-    Windows, CoreText on macOS), SKFont
-    SKDocument.CreatePdf, SKSvgCanvas.Create(SKRect bounds, Stream)
-    SKColorSpace, SKColorType, SKAlphaType, SKSamplingOptions
-    SkiaSharpVersion.Native / NativeMinimum   (the renderer milestone of
+    GfxBitmap / GfxPixmap / GfxImage     pixels; GfxImage.FromEncodedData,
+                                         GfxBitmap.Decode, GfxCodec (decoding),
+                                         GfxImage.Encode / GfxPixmap.Encode
+    GfxCanvas                            Draw*, Clip*, Save/Restore, transforms
+    GfxPaint, GfxShader, GfxPathEffect, GfxImageFilter, GfxColorFilter, GfxBlender,
+    GfxRuntimeEffect (runtime shaders), GfxPath, GfxPathMeasure, GfxRegion,
+    GfxPicture / GfxPictureRecorder, GfxTextBlob, GfxVertices, GfxMesh, GfxDrawable
+    GfxTypeface (FromFile / FromStream / FromData / FromFamilyName),
+    GfxFontManager (the system's fonts: fontconfig on Linux, DirectWrite on
+    Windows, CoreText on macOS), GfxFont
+    GfxDocument.CreatePdf, GfxSvgCanvas.Create(GfxRect bounds, Stream)
+    GfxColorSpace, GfxColorType, GfxAlphaType, GfxSamplingOptions
+    GfxSkiaVersion.Native / NativeMinimum     (the renderer milestone of
                                                the loaded / required natives)
 
 Images: decoding PNG, JPEG, WebP, GIF (animated too), BMP, ICO, WBMP;
@@ -243,59 +314,59 @@ give it the WebGPU instance, device and queue (a WebGpuDevice's, any other
 device created through CodeBrix.GraphicsCore.WebGpu.Native, or a Graphics3D
 GraphicsContext's).
 
-    class SKGraphiteDawnBackendContext : IDisposable
-        SKGraphiteDawnBackendContext()
-        IntPtr WgpuInstance { get; set; }   Instance.Handle
-        IntPtr WgpuDevice   { get; set; }   Device.Handle
-        IntPtr WgpuQueue    { get; set; }   Queue.Handle
+    class GfxWebGpuBackendContext : IDisposable
+        GfxWebGpuBackendContext()
+        IntPtr Instance { get; set; }       Instance.Handle
+        IntPtr Device       { get; set; }   Device.Handle
+        IntPtr Queue        { get; set; }   Queue.Handle
         (may be disposed once the context is created)
 
-    class SKGraphiteContext : SKObject
-        static SKGraphiteContext CreateDawn(SKGraphiteDawnBackendContext)
-        static SKGraphiteContext CreateDawn(SKGraphiteDawnBackendContext,
-                                            SKGraphiteContextOptions)
+    class GfxGpuContext : GfxObject
+        static GfxGpuContext CreateWebGpu(GfxWebGpuBackendContext)
+        static GfxGpuContext CreateWebGpu(GfxWebGpuBackendContext,
+                                            GfxGpuContextOptions)
             null on failure
-        static bool IsBackendAvailable(SKGraphiteBackend)  true for Dawn only
-        SKGraphiteRecorder CreateRecorder(long recorderBudgetBytes = -1)
-        SKGraphiteInsertStatus InsertRecording(SKGraphiteRecording)
+        static bool IsBackendAvailable(GfxGpuBackend)      true for WebGpu only
+        GfxGpuRecorder CreateRecorder(long recorderBudgetBytes = -1)
+        GfxGpuInsertStatus InsertRecording(GfxGpuRecording)
         bool Submit()                                    no wait
-        bool Submit(SKGraphiteSubmitInfo { Sync = true })   waits for the GPU
+        bool Submit(GfxGpuSubmitInfo { Sync = true })       waits for the GPU
         void CheckAsyncWorkCompletion()   runs finished read-back callbacks
-        void RequestReadPixels(SKSurface, SKImageInfo dstInfo, SKRectI src,
-                               Action<SKImageReadPixelsResult> callback)
+        void RequestReadPixels(GfxSurface, GfxImageInfo dstInfo, GfxRectI src,
+                               Action<GfxImageReadPixelsResult> callback)
             (+ an overload with rescale gamma / mode); the result is valid
             only inside the callback: GetPlaneData(0), GetPlaneRowBytes(0)
-        SKGraphiteBackend Backend; int MaxTextureSize;
-        bool IsDeviceLost      always false on Dawn: Skia does not track the
+        GfxGpuBackend Backend; int MaxTextureSize;
+        bool IsDeviceLost      always false on WebGPU: Skia does not track the
                                loss there; use the WebGPU device-lost callback
         long CurrentBudgetedBytes; long MaxBudgetedBytes { get; set; }
         void FreeGpuResources(); void PerformDeferredCleanup(TimeSpan)
-        void DeleteBackendTexture(SKGraphiteBackendTexture)
+        void DeleteBackendTexture(GfxGpuBackendTexture)
 
-    class SKGraphiteRecorder : SKObject
-        SKGraphiteRecording Snap()        everything drawn since the last Snap
-        SKGraphiteBackendTexture CreateBackendTexture(int, int,
-                                                      SKGraphiteTextureInfo)
-        int MaxTextureSize; SKGraphiteBackend Backend
+    class GfxGpuRecorder : GfxObject
+        GfxGpuRecording Snap()            everything drawn since the last Snap
+        GfxGpuBackendTexture CreateBackendTexture(int, int,
+                                                      GfxGpuTextureInfo)
+        int MaxTextureSize; GfxGpuBackend Backend
 
-    class SKGraphiteBackendTexture : SKObject
-        static SKGraphiteBackendTexture CreateDawn(IntPtr wgpuTexture)
+    class GfxGpuBackendTexture : GfxObject
+        static GfxGpuBackendTexture CreateWebGpu(IntPtr wgpuTexture)
             wraps a WebGPU texture (Texture.Handle); takes no ownership
-        bool IsValid; SKSizeI Dimensions; SKGraphiteBackend Backend
+        bool IsValid; GfxSizeI Dimensions; GfxGpuBackend Backend
 
-    SKSurface.Create(SKGraphiteRecorder, SKImageInfo[, bool mipmapped]
-                     [, SKSurfaceProperties])
-    SKSurface.Create(SKGraphiteRecorder, SKGraphiteBackendTexture,
-                     SKColorType[, SKColorSpace[, SKSurfaceProperties
-                     [, SKGraphiteReleaseDelegate]]])
-    SKImage.ToTextureImage(SKGraphiteRecorder[, bool mipmapped])
+    GfxSurface.Create(GfxGpuRecorder, GfxImageInfo[, bool mipmapped]
+                     [, GfxSurfaceProperties])
+    GfxSurface.Create(GfxGpuRecorder, GfxGpuBackendTexture,
+                     GfxColorType[, GfxColorSpace[, GfxSurfaceProperties
+                     [, GfxGpuReleaseDelegate]]])
+    GfxImage.ToTextureImage(GfxGpuRecorder[, bool mipmapped])
         uploads a raster image for repeated GPU drawing
-    SKGraphiteContext.CreateRecorder(long budget,
-        SKGraphiteFindOrCreateImageDelegate findOrCreate[, Action dispose])
+    GfxGpuContext.CreateRecorder(long budget,
+        GfxGpuFindOrCreateImageDelegate findOrCreate[, Action dispose])
         a recorder WITH an image provider (needed to draw raster images;
-        SKGraphiteImageCache.FindOrCreate uploads each image once)
-    SKImage.FromTexture(SKGraphiteRecorder, SKGraphiteBackendTexture,
-                        SKColorType, SKAlphaType[, SKColorSpace[, release]])
+        GfxGpuImageCache.FindOrCreate uploads each image once)
+    GfxImage.FromTexture(GfxGpuRecorder, GfxGpuBackendTexture,
+                        GfxColorType, GfxAlphaType[, GfxColorSpace[, release]])
 
 The cycle, every frame: draw on surface.Canvas -> recorder.Snap() ->
 graphite.InsertRecording(recording) -> graphite.Submit(). Work on one queue
@@ -303,58 +374,97 @@ runs in submission order: a Graphics3D frame or your own command buffer
 submitted before the Graphite submission lies underneath the Graphite drawing,
 anything submitted after lies on top.
 
-Texture requirements for SKGraphiteBackendTexture.CreateDawn: a 2D texture
+Dispose every GPU surface, on the thread that uses its recorder: its memory is
+then released at once. A surface you forget is not deleted by the garbage
+collector's thread, where Skia would crash. Its recorder deletes it with the
+next Snap() or GfxSurface.Create(recorder, ...) after the collector found it,
+or when the recorder is disposed; until then it keeps its GPU memory. See WHO
+KEEPS WHAT for what else keeps a surface.
+
+Texture requirements for GfxGpuBackendTexture.CreateWebGpu: a 2D texture
 with RenderAttachment usage, 1 sample, in a NON-sRGB 8-bit format
-(RGBA8Unorm with SKColorType.Rgba8888, BGRA8Unorm with SKColorType.Bgra8888).
+(RGBA8Unorm with GfxColorType.Rgba8888, BGRA8Unorm with GfxColorType.Bgra8888).
 An sRGB format (BGRA8UnormSrgb, often the first format a window surface
-offers) is refused: SKSurface.Create returns null and the native side prints
+offers) is refused: GfxSurface.Create returns null and the native side prints
 "validate_backend_texture failed".
 
-The Vulkan and Metal Graphite types (SKGraphiteVkBackendContext,
-SKGraphiteMtlBackendContext, CreateVulkan, CreateMetal) exist for API parity
+The Vulkan and Metal Graphite types (GfxGpuVkBackendContext,
+GfxGpuMtlBackendContext, CreateVulkan, CreateMetal) exist for API parity
 but always fail with these natives: CreateVulkan / CreateMetal return null.
-Use CreateDawn.
+Use CreateWebGpu.
+
+WHO KEEPS WHAT
+--------------
+Some objects use memory that belongs to another one. While you hold such an
+object, the garbage collector leaves its owner alone, so holding only the first
+is enough:
+    surface.Canvas, surface.SurfaceProperties   keep the surface (CPU and GPU);
+                                                canvas.Surface returns it
+    the canvas of GfxPictureRecorder            keeps the recorder
+    the page canvas of GfxDocument              keeps the document
+    GfxNWayCanvas, GfxOverdrawCanvas            keep the canvases they draw to,
+                                                and so their surfaces, until
+                                                RemoveCanvas / RemoveAll
+    PeekPixels() of a bitmap, surface or image  keeps that object; so does a
+                                                surface, image or bitmap made
+                                                from that pixmap
+    GfxTextBlobBuilder's run buffers            keep the builder (not the
+                                                GfxRawRunBuffer forms, which
+                                                are structs)
+    a GPU surface                               keeps its GfxGpuRecorder, and
+                                                that its GfxGpuContext
+This is about forgotten objects only. Dispose() frees at once, whoever still
+holds a dependent object: a canvas of a disposed surface is disposed with it
+(its Handle is zero). Do not call it any more: only a few members check for
+that and throw; most of them pass the null handle on, which ends the process.
+The same goes for other disposed Gfx* objects. Take a canvas out of a
+GfxNWayCanvas before you dispose its surface.
+Pixels at an address of your own (IntPtr) stay yours: nothing keeps them. A
+release delegate you pass runs when the surface, image or bitmap is gone.
+Always dispose a GfxDocument and an SVG canvas: that writes the end of the
+file. One you forget is finished only if you still hold the GfxWStream you
+passed; otherwise it stays incomplete.
 
 TEXT SHAPING: namespace CodeBrix.GraphicsCore.HarfBuzz
 -------------------------------------------------------
-    class SKShaper : IDisposable
-        SKShaper(SKTypeface typeface)
-        SKShaper.Result Shape(string text, SKFont font)
-        SKShaper.Result Shape(string text, float x, float y, SKFont font)
-        SKShaper.Result Shape(Buffer buffer, SKFont font)   (+ SKPaint forms)
+    class GfxShaper : IDisposable
+        GfxShaper(GfxTypeface typeface)
+        GfxShaper.Result Shape(string text, GfxFont font)
+        GfxShaper.Result Shape(string text, float x, float y, GfxFont font)
+        GfxShaper.Result Shape(Buffer buffer, GfxFont font)  (+ GfxPaint forms)
         Result: uint[] Codepoints (glyph ids), uint[] Clusters,
-                SKPoint[] Points, float Width
+                GfxPoint[] Points, float Width
     static class CanvasExtensions
-        canvas.DrawShapedText(SKShaper shaper, string text, float x, float y,
-                              SKTextAlign align, SKFont font, SKPaint paint)
-        canvas.DrawShapedText(string text, float x, float y, SKTextAlign,
-                              SKFont, SKPaint)   (a shaper per call)
-        (the overloads without SKTextAlign are obsolete - warning CS0618)
+        canvas.DrawShapedText(GfxShaper shaper, string text, float x, float y,
+                              GfxTextAlign align, GfxFont font, GfxPaint paint)
+        canvas.DrawShapedText(string text, float x, float y, GfxTextAlign,
+                              GfxFont, GfxPaint)  (a shaper per call)
+        (the overloads without GfxTextAlign are obsolete - warning CS0618)
     The HarfBuzz object model: Blob, Face, Font, Buffer (AddUtf8 / AddUtf16 /
     AddUtf32, GuessSegmentProperties, Direction, Script, Language,
     GlyphInfos, GlyphPositions), Feature, Tag, Script, Language,
     UnicodeFunctions, FontFunctions; Font.Shape(Buffer, params Feature[]).
-    Extensions: SKStreamAsset.ToHarfBuzzBlob() (BlobExtensions; e.g. on
+    Extensions: GfxStreamAsset.ToHarfBuzzBlob() (BlobExtensions; e.g. on
     typeface.OpenStream()), Font.GetScale / SetScale (FontExtensions),
     ColorExtensions.
 
 VECTOR ANIMATION: namespace CodeBrix.GraphicsCore.Skottie
 ----------------------------------------------------------
-    class Animation : SKObject
+    class Animation : GfxObject
         static bool TryCreate(string path, out Animation animation)
-        static bool TryCreate(Stream | SKStream | SKData, out Animation)
+        static bool TryCreate(Stream | GfxStream | GfxData, out Animation)
         static bool TryParse(string json, out Animation animation)
         static Animation Create(...) / Parse(string json)   null on failure
         static AnimationBuilder CreateBuilder(AnimationBuilderFlags = None)
         void Seek(double percent); void SeekFrame(double frame);
         void SeekFrameTime(double seconds | TimeSpan time)
             (each takes an optional InvalidationController)
-        void Render(SKCanvas canvas, SKRect destination[, AnimationRenderFlags])
+        void Render(GfxCanvas canvas, GfxRect destination[, AnimationRenderFlags])
         TimeSpan Duration; double Fps; double InPoint; double OutPoint;
-        string Version; SKSize Size
+        string Version; GfxSize Size
     class AnimationBuilder: SetResourceProvider(ResourceProvider),
-        SetFontManager(SKFontManager), Build(path | Stream | SKStream |
-        SKData), Stats
+        SetFontManager(GfxFontManager), Build(path | Stream | GfxStream |
+        GfxData), Stats
     CodeBrix.GraphicsCore.Skia.Resources: ResourceProvider,
         FileResourceProvider, DataUriResourceProvider,
         CachingResourceProvider (images and fonts an animation references)
@@ -367,29 +477,29 @@ WHAT IS NOT IN THE DRAWING API (and what to use instead)
     GRRecordingContext, GRBackendRenderTarget, GRBackendTexture,
     GRBackendState, GRBackend, GRSurfaceOrigin, GRContextOptions, every
     GRGl* / GRVk* / GRMtl* / GRD3D* type, SKImageTextureReleaseDelegate;
-    every member that takes or returns them: SKSurface.Create(GRContext /
-    GRRecordingContext, ...), SKSurface.Context, SKCanvas.Context,
-    SKImage.FromTexture / FromAdoptedTexture (GR forms), SKImage.IsValid
-    (GRContext), SKImage.Subset(GRRecordingContext, ...),
-    SKImage.ToTextureImage(GRContext, ...), SKImage.ApplyImageFilter
-    (GRContext forms), SKMeshVertexBuffer / SKMeshIndexBuffer Create / Copy /
-    Update taking a GRContext, SkiaExtensions.ToGlSizedFormat.
-    Instead: Graphite - SKGraphiteContext.CreateDawn, SKGraphiteRecorder,
-    SKSurface.Create(recorder, ...), SKImage.ToTextureImage(recorder),
-    SKImage.FromTexture(recorder, ...); mesh buffers without a context
+    every member that takes or returns them: GfxSurface.Create(GRContext /
+    GRRecordingContext, ...), GfxSurface.Context, GfxCanvas.Context,
+    GfxImage.FromTexture / FromAdoptedTexture (GR forms), GfxImage.IsValid
+    (GRContext), GfxImage.Subset(GRRecordingContext, ...),
+    GfxImage.ToTextureImage(GRContext, ...), GfxImage.ApplyImageFilter
+    (GRContext forms), GfxMeshVertexBuffer / GfxMeshIndexBuffer Create / Copy /
+    Update taking a GRContext, GfxSkiaExtensions.ToGlSizedFormat.
+    Instead: Graphite - GfxGpuContext.CreateWebGpu, GfxGpuRecorder,
+    GfxSurface.Create(recorder, ...), GfxImage.ToTextureImage(recorder),
+    GfxImage.FromTexture(recorder, ...); mesh buffers without a context
     (CPU-side).
-  * SKCanvas.Flush() and SKSurface.Flush() exist and do nothing (they only
+  * GfxCanvas.Flush() and GfxSurface.Flush() exist and do nothing (they only
     ever flushed a Ganesh context). Graphite work reaches the GPU through
     InsertRecording + Submit.
   * Members SkiaSharp marks [Obsolete(..., error: true)] are not included -
     SkiaSharp's own reference assembly omits them too, so code that compiles
     against SkiaSharp is unaffected. Members marked obsolete as a WARNING are
     included and still warn (CS0618): switch to the overload the message
-    names (usually the SKSamplingOptions or SKTextAlign one).
-  * RAW / DNG camera images are not decoded (SKCodec returns null) - the
+    names (usually the GfxSamplingOptions or GfxTextAlign one).
+  * RAW / DNG camera images are not decoded (GfxCodec returns null) - the
     same as current SkiaSharp, which dropped RAW decoding;
-    SKEncodedImageFormat.Dng stays for compatibility only.
-  * SKDocument.CreateXps works on Windows only; it returns null elsewhere.
+    GfxEncodedImageFormat.Dng stays for compatibility only.
+  * GfxDocument.CreateXps works on Windows only; it returns null elsewhere.
     PDF works everywhere.
 
 WEBGPU: namespace CodeBrix.GraphicsCore.WebGpu.Native
@@ -405,7 +515,10 @@ LOADING AND DIAGNOSTICS: static class CodeBrixWebGpuNative
         listing the structs).
     static uint ExpectedApiVersion { get; }       // Constants.ApiVersion
     static uint ApiVersion { get; }               // what the native reports
-    static string LoadedPath { get; }             // null before loading
+    static string LoadedPath { get; }             // null before loading; the
+                                                  // full path, unless the .NET
+                                                  // runtime or the system found
+                                                  // the file elsewhere
     static string RuntimeIdentifier { get; }      // e.g. "linux-x64"
     static uint PackedLibraryVersion { get; }     // wgpuGetVersion(): 1 byte per part
     static Version LibraryVersion { get; }        // major part = renderer milestone
@@ -498,8 +611,8 @@ of a program that draws with Graphite or uses the WebGPU API directly:
         Backends (InstanceBackend; default Primary - the platform's own)
         PowerPreference (default HighPerformance), Label
         RequiredFeatures (IList<FeatureName>), RequiredLimits (Limits?)
-        UncapturedError (Action<ErrorType, string>; null = no callback, the
-            engine only logs) - runs on the failing call's thread under the
+        UncapturedError (Action<ErrorType, string>; null = no callback, such
+            errors are only logged, see ERRORS below) - runs on the failing call's thread under the
             device's error lock: copy and return, never call WebGPU from it
         DeviceLost (Action<DeviceLostReason, string>) - any thread
 
@@ -620,7 +733,10 @@ ERRORS
 
 Set DeviceDescriptor.UncapturedErrorCallbackInfo (Callback, Userdata1/2)
 before requesting the device; validation, out-of-memory and internal errors no
-error scope catches arrive there with an ErrorType and a message. Error scopes
+error scope catches arrive there with an ErrorType and a message. Without a
+callback they are logged: at LogLevel.Error to the callback given to
+WebGpu.SetLogCallback, or, when there is none or its level is lower, to
+System.Diagnostics.Trace. Error scopes
 (DevicePushErrorScope / DevicePopErrorScope) work as in C. A WebGPU error
 never ends the process. DevicePoll waiting on a submission index the device
 never returned returns 0 and reports a Validation error to the device; use
@@ -684,7 +800,7 @@ THE CODEBRIX EXTRAS
         // for a null adapter / unknown format. The answer is the ADAPTER's:
         // the device must be created with the features a format needs (for
         // the 16-bit normalised formats FeatureName.TextureFormatsTier1,
-        // DawnFeatures.Unorm16TextureFormats, DawnFeatures.Unorm16Filterable).
+        // WebGpuExtendedFeatures.Unorm16TextureFormats, WebGpuExtendedFeatures.Unorm16Filterable).
         // Use this method, not the raw CodebrixAdapterGetTextureFormatFeatures
         // (nor its entry in the function table): the raw answer promises
         // multisampling of R32Uint / R32Sint and resolving, blending and
@@ -842,18 +958,20 @@ WEBGPU ON THIS IMPLEMENTATION (behaviour to know)
     pointer to the panel). SurfaceSourceSwapChainPanel does not work on this
     engine.
 
-DAWN'S OWN EXTENSIONS (WebGpu/Native/DawnExtensions)
-  Structs to chain and feature values of the engine that the generated
-  binding does not have. Set Chain.SType to the struct's StructType.
-    DawnFeatures.HostMappedPointer / Unorm16TextureFormats /
+EXTENDED FEATURES (outside the WebGPU standard)
+  Structs to chain and feature values of the desktop engine (Dawn: Linux,
+  macOS and Windows) that the WebGPU standard does not have. All are optional:
+  ask first. Set Chain.SType to the struct's StructType.
+    WebGpuExtendedFeatures.HostMappedPointer / Unorm16TextureFormats /
         Unorm16Filterable            FeatureName values: ask with
         AdapterHasFeature, request them in the DeviceDescriptor
     BufferHostMappedPointer { Pointer, DisposeCallback, Userdata }
         in BufferDescriptor: a buffer over your own memory; needs
-        DawnFeatures.HostMappedPointer; pointer and size aligned to
-    DawnHostMappedPointerLimits { HostMappedPointerAlignment }
+        WebGpuExtendedFeatures.HostMappedPointer; pointer and size aligned to
+        HostMappedPointerAlignment
+    HostMappedPointerLimits { HostMappedPointerAlignment }
         in Limits, for AdapterGetLimits / DeviceGetLimits
-    DawnShaderModuleSPIRVOptionsDescriptor { AllowNonUniformDerivatives }
+    ShaderModuleSPIRVOptionsDescriptor { AllowNonUniformDerivatives }
         in ShaderModuleDescriptor, beside the SPIR-V source
     SurfaceDescriptorFromWindowsWinUISwapChainPanel { SwapChainPanel }
         in SurfaceDescriptor
@@ -879,10 +997,12 @@ CodeBrixSkia and libcodebrix_harfbuzz / codebrix_harfbuzz, with the
 platform's extension), export only codebrix_-prefixed names (plus the wgpu*
 WebGPU names), hide every third-party symbol and bind their own references
 (on Linux through -Bsymbolic; macOS and Windows libraries do so by design). An application may load SkiaSharp's and
-HarfBuzzSharp's natives beside them, in either order. In C#, both define the
-same type names in different namespaces: alias the namespaces (COMPLETE
-EXAMPLES 7). Objects never cross between the two (an SKImage of one is not an
-SKImage of the other); move pixels as memory or encoded data. Another WebGPU
+HarfBuzzSharp's natives beside them, in either order. In C#, one file can
+import both drawing namespaces, SkiaSharp and CodeBrix.GraphicsCore.Skia: no
+type name is in both (COMPLETE EXAMPLES 7). The HarfBuzz and Lottie types do
+have the same names (Buffer, Font, Animation, ...): alias those. Objects never
+cross between the two (a GfxImage is not an image of SkiaSharp's); move pixels
+as memory or encoded data. Another WebGPU
 implementation that exports the same wgpu* names (for example
 CodeBrix.WebGpu.Native's native library) is not supported in the same
 process.
@@ -898,23 +1018,23 @@ natives.
     using System.IO;
     using CodeBrix.GraphicsCore.Skia;
 
-    using SKSurface surface = SKSurface.Create(new SKImageInfo(400, 200));
-    SKCanvas canvas = surface.Canvas;
-    canvas.Clear(SKColors.White);
+    using GfxSurface surface = GfxSurface.Create(new GfxImageInfo(400, 200));
+    GfxCanvas canvas = surface.Canvas;
+    canvas.Clear(GfxColors.White);
 
-    using SKPaint fill = new SKPaint { IsAntialias = true };
-    fill.Shader = SKShader.CreateLinearGradient(
-        new SKPoint(0, 0), new SKPoint(400, 0),
-        new[] { SKColors.DeepSkyBlue, SKColors.MediumPurple }, SKShaderTileMode.Clamp);
-    canvas.DrawRoundRect(new SKRect(20, 20, 380, 180), 24, 24, fill);
+    using GfxPaint fill = new GfxPaint { IsAntialias = true };
+    fill.Shader = GfxShader.CreateLinearGradient(
+        new GfxPoint(0, 0), new GfxPoint(400, 0),
+        new[] { GfxColors.DeepSkyBlue, GfxColors.MediumPurple }, GfxShaderTileMode.Clamp);
+    canvas.DrawRoundRect(new GfxRect(20, 20, 380, 180), 24, 24, fill);
 
-    using SKTypeface typeface = SKTypeface.FromFile("Roboto-Regular.ttf");
-    using SKFont font = new SKFont(typeface, 48);
-    using SKPaint text = new SKPaint { IsAntialias = true, Color = SKColors.White };
-    canvas.DrawText("Hello, GPU", 200, 118, SKTextAlign.Center, font, text);
+    using GfxTypeface typeface = GfxTypeface.FromFile("Roboto-Regular.ttf");
+    using GfxFont font = new GfxFont(typeface, 48);
+    using GfxPaint text = new GfxPaint { IsAntialias = true, Color = GfxColors.White };
+    canvas.DrawText("Hello, GPU", 200, 118, GfxTextAlign.Center, font, text);
 
-    using SKImage image = surface.Snapshot();
-    using SKData png = image.Encode(SKEncodedImageFormat.Png, 100);
+    using GfxImage image = surface.Snapshot();
+    using GfxData png = image.Encode(GfxEncodedImageFormat.Png, 100);
     File.WriteAllBytes("hello.png", png.ToArray());
 
 2. Text shaping and a Lottie animation
@@ -926,18 +1046,18 @@ natives.
     using CodeBrix.GraphicsCore.Skottie;
 
     // Text shaping: ligatures, kerning and complex scripts through the HarfBuzz shaper.
-    using SKTypeface typeface = SKTypeface.FromFile("Roboto-Regular.ttf");
-    using SKFont font = new SKFont(typeface, 40);
-    using SKShaper shaper = new SKShaper(typeface);
-    SKShaper.Result shaped = shaper.Shape("office affinity", font);
+    using GfxTypeface typeface = GfxTypeface.FromFile("Roboto-Regular.ttf");
+    using GfxFont font = new GfxFont(typeface, 40);
+    using GfxShaper shaper = new GfxShaper(typeface);
+    GfxShaper.Result shaped = shaper.Shape("office affinity", font);
     Console.WriteLine(shaped.Codepoints.Length + " glyphs, " + shaped.Width + " px wide");
 
-    using SKSurface surface = SKSurface.Create(new SKImageInfo(640, 360));
-    SKCanvas canvas = surface.Canvas;
-    canvas.Clear(SKColors.White);
-    using (SKPaint ink = new SKPaint { IsAntialias = true, Color = SKColors.Black })
+    using GfxSurface surface = GfxSurface.Create(new GfxImageInfo(640, 360));
+    GfxCanvas canvas = surface.Canvas;
+    canvas.Clear(GfxColors.White);
+    using (GfxPaint ink = new GfxPaint { IsAntialias = true, Color = GfxColors.Black })
     {
-        canvas.DrawShapedText(shaper, "office affinity", 20, 50, SKTextAlign.Left, font, ink);
+        canvas.DrawShapedText(shaper, "office affinity", 20, 50, GfxTextAlign.Left, font, ink);
     }
 
     // Vector animation: a Lottie (Bodymovin) JSON file, rendered at 1.5 seconds.
@@ -946,13 +1066,13 @@ natives.
         using (animation)
         {
             animation.SeekFrameTime(TimeSpan.FromSeconds(1.5));
-            animation.Render(canvas, new SKRect(20, 70, 620, 350));
+            animation.Render(canvas, new GfxRect(20, 70, 620, 350));
             Console.WriteLine("animation: " + animation.Duration + " at " + animation.Fps + " fps");
         }
     }
 
-    using SKImage image = surface.Snapshot();
-    using SKData png = image.Encode(SKEncodedImageFormat.Png, 100);
+    using GfxImage image = surface.Snapshot();
+    using GfxData png = image.Encode(GfxEncodedImageFormat.Png, 100);
     File.WriteAllBytes("text-and-animation.png", png.ToArray());
 
 3. Graphite on a Graphics3D device, into a WebGPU texture
@@ -966,28 +1086,28 @@ GraphicsContext and GpuTexture.)
 
     // The GPU device, and the Graphite renderer on that same device.
     using GraphicsContext gpu = GraphicsContext.Create();
-    using SKGraphiteDawnBackendContext backend = new SKGraphiteDawnBackendContext
+    using GfxWebGpuBackendContext backend = new GfxWebGpuBackendContext
     {
-        WgpuInstance = gpu.Instance.Handle,
-        WgpuDevice = gpu.Device.Handle,
-        WgpuQueue = gpu.Queue.Handle,
+        Instance = gpu.Instance.Handle,
+        Device = gpu.Device.Handle,
+        Queue = gpu.Queue.Handle,
     };
-    using SKGraphiteContext graphite = SKGraphiteContext.CreateDawn(backend);
-    using SKGraphiteRecorder recorder = graphite.CreateRecorder();
+    using GfxGpuContext graphite = GfxGpuContext.CreateWebGpu(backend);
+    using GfxGpuRecorder recorder = graphite.CreateRecorder();
 
     // A WebGPU texture, wrapped as a drawing surface.
     using GpuTexture texture = gpu.CreateRenderTexture(512, 512, TextureFormat.RGBA8Unorm, "skia");
-    using SKGraphiteBackendTexture backendTexture = SKGraphiteBackendTexture.CreateDawn(texture.Handle.Handle);
-    using SKSurface surface = SKSurface.Create(recorder, backendTexture, SKColorType.Rgba8888);
+    using GfxGpuBackendTexture backendTexture = GfxGpuBackendTexture.CreateWebGpu(texture.Handle.Handle);
+    using GfxSurface surface = GfxSurface.Create(recorder, backendTexture, GfxColorType.Rgba8888);
 
     // Draw as usual, then hand the recording to the GPU.
-    surface.Canvas.Clear(SKColors.White);
-    using (SKPaint paint = new SKPaint { IsAntialias = true, Color = SKColors.OrangeRed })
+    surface.Canvas.Clear(GfxColors.White);
+    using (GfxPaint paint = new GfxPaint { IsAntialias = true, Color = GfxColors.OrangeRed })
     {
         surface.Canvas.DrawCircle(256, 256, 180, paint);
     }
 
-    using (SKGraphiteRecording recording = recorder.Snap())
+    using (GfxGpuRecording recording = recorder.Snap())
     {
         graphite.InsertRecording(recording);
     }
@@ -1102,33 +1222,33 @@ GraphicsContext and GpuTexture.)
         // with the same software adapter); GpuAuto (the default) would take the GPU.
         using WebGpuDevice gpu = WebGpuDevice.Create(WebGpuRenderPath.Cpu);
 
-        using (SKGraphiteDawnBackendContext backend = new SKGraphiteDawnBackendContext
-            { WgpuInstance = gpu.Instance.Handle, WgpuDevice = gpu.Device.Handle, WgpuQueue = gpu.Queue.Handle })
-        using (SKGraphiteContext graphite = SKGraphiteContext.CreateDawn(backend))
-        using (SKGraphiteRecorder recorder = graphite.CreateRecorder())
+        using (GfxWebGpuBackendContext backend = new GfxWebGpuBackendContext
+            { Instance = gpu.Instance.Handle, Device = gpu.Device.Handle, Queue = gpu.Queue.Handle })
+        using (GfxGpuContext graphite = GfxGpuContext.CreateWebGpu(backend))
+        using (GfxGpuRecorder recorder = graphite.CreateRecorder())
         {
-            SKImageInfo info = new SKImageInfo(256, 256, SKColorType.Rgba8888, SKAlphaType.Premul);
-            using SKSurface surface = SKSurface.Create(recorder, info);   // a GPU texture Graphite owns
-            surface.Canvas.Clear(SKColors.White);
-            using (SKPaint paint = new SKPaint { IsAntialias = true, Color = SKColors.SeaGreen })
+            GfxImageInfo info = new GfxImageInfo(256, 256, GfxColorType.Rgba8888, GfxAlphaType.Premul);
+            using GfxSurface surface = GfxSurface.Create(recorder, info);  // a GPU texture Graphite owns
+            surface.Canvas.Clear(GfxColors.White);
+            using (GfxPaint paint = new GfxPaint { IsAntialias = true, Color = GfxColors.SeaGreen })
             {
                 surface.Canvas.DrawCircle(128, 128, 100, paint);
             }
 
-            using (SKGraphiteRecording recording = recorder.Snap())
+            using (GfxGpuRecording recording = recorder.Snap())
             {
                 graphite.InsertRecording(recording);
             }
 
             byte[] pixels = null;
-            graphite.RequestReadPixels(surface, info, new SKRectI(0, 0, 256, 256), result =>
+            graphite.RequestReadPixels(surface, info, new GfxRectI(0, 0, 256, 256), result =>
             {
                 if (result != null) pixels = result.GetPlaneData(0).ToArray();
             });
-            graphite.Submit(new SKGraphiteSubmitInfo { Sync = true });   // waits; the callback has run
+            graphite.Submit(new GfxGpuSubmitInfo { Sync = true });       // waits; the callback has run
 
-            using SKImage image = SKImage.FromPixelCopy(info, pixels);
-            using SKData png = image.Encode(SKEncodedImageFormat.Png, 100);
+            using GfxImage image = GfxImage.FromPixelCopy(info, pixels);
+            using GfxData png = image.Encode(GfxEncodedImageFormat.Png, 100);
             File.WriteAllBytes("circle.png", png.ToArray());
         }
     }
@@ -1136,6 +1256,8 @@ GraphicsContext and GpuTexture.)
 6. An SDL3 window: WebGPU surface from X11 / Wayland handles, Graphite
    drawing straight into the window's texture
 ----------------------------------------------------------------------
+(CodeBrix.Sdl3 comes with the platform package. A library that uses it adds
+CodeBrix.Sdl3.ZlibLicenseForever itself.)
 (Runs for three seconds. Run it under Wayland with SDL_VIDEO_DRIVER=wayland.)
 
     using System;
@@ -1206,12 +1328,12 @@ GraphicsContext and GpuTexture.)
         WebGpu.SurfaceConfigure(surface, &configuration);
 
         // 4. Skia's Graphite renderer on the same device.
-        using SKGraphiteDawnBackendContext backend = new SKGraphiteDawnBackendContext
-            { WgpuInstance = instance.Handle, WgpuDevice = device.Handle, WgpuQueue = queue.Handle };
-        using SKGraphiteContext graphite = SKGraphiteContext.CreateDawn(backend);
-        using SKGraphiteRecorder recorder = graphite.CreateRecorder();
-        using SKPaint paint = new SKPaint { IsAntialias = true, Color = SKColors.Gold };
-        SKColorType colorType = format == TextureFormat.BGRA8Unorm ? SKColorType.Bgra8888 : SKColorType.Rgba8888;
+        using GfxWebGpuBackendContext backend = new GfxWebGpuBackendContext
+            { Instance = instance.Handle, Device = device.Handle, Queue = queue.Handle };
+        using GfxGpuContext graphite = GfxGpuContext.CreateWebGpu(backend);
+        using GfxGpuRecorder recorder = graphite.CreateRecorder();
+        using GfxPaint paint = new GfxPaint { IsAntialias = true, Color = GfxColors.Gold };
+        GfxColorType colorType = format == TextureFormat.BGRA8Unorm ? GfxColorType.Bgra8888 : GfxColorType.Rgba8888;
 
         // 5. The frame loop: draw each frame with Skia straight into the window's texture, then present.
         bool running = true;
@@ -1229,12 +1351,12 @@ GraphicsContext and GpuTexture.)
             if (frame.Status != SurfaceGetCurrentTextureStatus.SuccessOptimal &&
                 frame.Status != SurfaceGetCurrentTextureStatus.SuccessSuboptimal) continue;
 
-            using (SKGraphiteBackendTexture target = SKGraphiteBackendTexture.CreateDawn(frame.Texture.Handle))
-            using (SKSurface canvasSurface = SKSurface.Create(recorder, target, colorType))
+            using (GfxGpuBackendTexture target = GfxGpuBackendTexture.CreateWebGpu(frame.Texture.Handle))
+            using (GfxSurface canvasSurface = GfxSurface.Create(recorder, target, colorType))
             {
-                canvasSurface.Canvas.Clear(SKColors.MidnightBlue);
+                canvasSurface.Canvas.Clear(GfxColors.MidnightBlue);
                 canvasSurface.Canvas.DrawCircle(width / 2f, height / 2f, (SDL_GetTicks() - start) % 1000 / 5f, paint);
-                using SKGraphiteRecording recording = recorder.Snap();
+                using GfxGpuRecording recording = recorder.Snap();
                 graphite.InsertRecording(recording);
                 graphite.Submit();
             }
@@ -1255,22 +1377,22 @@ GraphicsContext and GpuTexture.)
 packages.)
 
     using System;
-    using Gc = CodeBrix.GraphicsCore.Skia;
+    using CodeBrix.GraphicsCore.Skia;
     using Ss = SkiaSharp;
 
-    // Both libraries in one process: each type name exists twice, so alias the namespaces.
-    using (Gc.SKSurface ours = Gc.SKSurface.Create(new Gc.SKImageInfo(64, 64)))
+    // Both libraries in one file. "using SkiaSharp;" would do as well: the alias only shows which is which.
+    using (GfxSurface ours = GfxSurface.Create(new GfxImageInfo(64, 64)))
     using (Ss.SKSurface theirs = Ss.SKSurface.Create(new Ss.SKImageInfo(64, 64)))
     {
-        ours.Canvas.Clear(Gc.SKColors.Red);
+        ours.Canvas.Clear(GfxColors.Red);
         theirs.Canvas.Clear(Ss.SKColors.Blue);
 
         // Pixels cross between them as plain memory (here: through encoded PNG data).
-        using Gc.SKImage image = ours.Snapshot();
-        using Gc.SKData png = image.Encode(Gc.SKEncodedImageFormat.Png, 100);
+        using GfxImage image = ours.Snapshot();
+        using GfxData png = image.Encode(GfxEncodedImageFormat.Png, 100);
         using Ss.SKImage copy = Ss.SKImage.FromEncodedData(png.ToArray());
         theirs.Canvas.DrawImage(copy, 0, 0, Ss.SKSamplingOptions.Default);
-        Console.WriteLine(Gc.SkiaSharpVersion.Native + " / " + Ss.SkiaSharpVersion.Native);
+        Console.WriteLine(GfxSkiaVersion.Native + " / " + Ss.SkiaSharpVersion.Native);
     }
 
 
@@ -1294,38 +1416,40 @@ MINIMUM VIABLE PROJECT TEMPLATE
     using CodeBrix.GraphicsCore.Skia;
 
     GraphicsCoreNativeLibraries.EnsureAvailable();
-    Console.WriteLine("Native library: " + SkiaSharpVersion.Native);
+    Console.WriteLine("Native library: " + GfxSkiaVersion.Native);
 
-(Pin real versions instead of "*" in anything you keep; the two packages
-come from the same build and are published together.)
+(Pin real versions instead of "*" in anything you keep, the same version for
+both: they come from the same build and are published together. Add a platform
+package for every other platform the application runs on. A class library
+references only CodeBrix.GraphicsCore.ApacheLicenseForever.)
 
 
 PERFORMANCE TIPS
 ================
-  * Keep one SKGraphiteContext and one SKGraphiteRecorder per device for the
+  * Keep one GfxGpuContext and one GfxGpuRecorder per device for the
     application's lifetime; create surfaces over textures once and reuse
     them (recreate on resize only).
   * Snap, insert and submit once per frame, not per draw call.
   * Raster images need an image provider. A recorder made with plain
-    CreateRecorder() has none, and Graphite then DROPS every raster SKImage
+    CreateRecorder() has none, and Graphite then DROPS every raster GfxImage
     drawn on its surfaces (logged "Couldn't convert SkImage to a
     Graphite-backed representation"). Create the recorder with one - with
-    SKGraphiteImageCache each image is uploaded once and reused:
-        using var cache = new SKGraphiteImageCache();
+    GfxGpuImageCache each image is uploaded once and reused:
+        using var cache = new GfxGpuImageCache();
         using var recorder = graphite.CreateRecorder(-1, cache.FindOrCreate);
     or upload per draw: graphite.CreateRecorder(-1, (r, image, mipmapped) =>
     image.ToTextureImage(r, mipmapped)). Images you upload yourself with
-    SKImage.ToTextureImage(recorder) draw with any recorder.
+    GfxImage.ToTextureImage(recorder) draw with any recorder.
     A callback of your own must not keep the image it is given: that image
     may be valid only during the call, and using it later then throws an
     ObjectDisposedException. Key your own bookkeeping by image.UniqueId. The
-    image the callback returns is handed over to Skia (its SKImage is
-    disposed), so keep uploaded images in an SKGraphiteImageCache.
+    image the callback returns is handed over to Skia (its GfxImage is
+    disposed), so keep uploaded images in a GfxGpuImageCache.
   * Graphite read-back (RequestReadPixels) is asynchronous: request it AFTER
     InsertRecording (a request made before the insert reads the surface
     without that drawing), keep going, and pick up the result with
     CheckAsyncWorkCompletion; Submit with Sync = true waits for the GPU.
-  * Cache SKTypeface / SKFont / SKShaper objects; shaping a string again is
+  * Cache GfxTypeface / GfxFont / GfxShaper objects; shaping a string again is
     cheap, creating a shaper per call is not (DrawShapedText without a
     shaper argument creates one).
   * WebGPU calls are direct native calls with no marshalling. Keep
@@ -1338,15 +1462,22 @@ PERFORMANCE TIPS
 COMMON PITFALLS TO AVOID
 ========================
   * FORGETTING THE PLATFORM PACKAGE. The project compiles without it and
-    fails at the first native call. Add it, and call
-    GraphicsCoreNativeLibraries.EnsureAvailable() at start-up.
-  * AN sRGB TEXTURE FOR GRAPHITE. SKGraphiteBackendTexture.CreateDawn over a
-    BGRA8UnormSrgb / RGBA8UnormSrgb texture makes SKSurface.Create return
+    fails at the first native call. Add it to the application (a library does
+    not need one), and call GraphicsCoreNativeLibraries.EnsureAvailable() at
+    start-up.
+  * A PLATFORM PACKAGE OF ANOTHER VERSION than CodeBrix.GraphicsCore. When the
+    two do not work together, the first native call says so and names both
+    versions. Use one version for all CodeBrix.GraphicsCore packages.
+  * EXPECTING CodeBrix.Sdl3 FROM THIS PACKAGE. It comes with the platform
+    packages. A library that opens windows references
+    CodeBrix.Sdl3.ZlibLicenseForever itself.
+  * AN sRGB TEXTURE FOR GRAPHITE. GfxGpuBackendTexture.CreateWebGpu over a
+    BGRA8UnormSrgb / RGBA8UnormSrgb texture makes GfxSurface.Create return
     null. Configure the window surface (or create the texture) with
-    BGRA8Unorm / RGBA8Unorm and match the SKColorType.
+    BGRA8Unorm / RGBA8Unorm and match the GfxColorType.
   * DRAWING WITHOUT SUBMITTING. Nothing reaches the GPU until
     recorder.Snap() -> graphite.InsertRecording(...) -> graphite.Submit().
-    SKCanvas.Flush / SKSurface.Flush do nothing.
+    GfxCanvas.Flush / GfxSurface.Flush do nothing.
   * DRAWING WITH GRAPHITE INSIDE AN OPEN WEBGPU PASS on the same texture.
     Close the pass (EndWebGpuPass / submit your encoder) first; work on the
     queue runs in submission order.
@@ -1357,12 +1488,12 @@ COMMON PITFALLS TO AVOID
   * NAME CLASHES: Buffer (System, HarfBuzz, WebGPU), Font / Face (HarfBuzz),
     WebGpu (namespace vs class inside CodeBrix.GraphicsCore.*). Alias them.
   * OBSOLETE WARNINGS after switching: the SkiaSharp members that warn
-    (DrawImage without SKSamplingOptions, DrawShapedText without
-    SKTextAlign, ...) warn here too - use the overload the message names.
+    (DrawImage without GfxSamplingOptions, DrawShapedText without
+    GfxTextAlign, ...) warn here too - use the overload the message names.
   * NOT CALLING CodeBrixWebGpuNative.EnsureLoaded. Imports work without it,
     but only EnsureLoaded checks the contract version and struct layouts.
   * No uncaptured-error callback on a device you request: errors that no
-    scope catches are then not reported to you. Always set
+    scope catches are then only logged (see ERRORS). Always set
     DeviceDescriptor.UncapturedErrorCallbackInfo.Callback.
   * Struct and string memory must outlive the call: never pass the address
     of a field of a managed object without `fixed`; keep chained structs
@@ -1389,12 +1520,13 @@ WHAT THIS PACKAGE DOES NOT DO
   * No Ganesh GPU backend and no GR* types - Graphite on WebGPU is the GPU
     path (see "What is not in the drawing API").
   * No views or UI controls (no SkiaSharp.Views counterpart) and no window
-    or event loop of its own - CodeBrix.Sdl3 (a dependency) opens windows.
+    or event loop of its own - CodeBrix.Sdl3 (it comes with the platform
+    packages) opens windows.
   * No RAW / DNG image decoding (nor in current SkiaSharp); no XPS documents
     outside Windows.
-  * Native libraries only for the seven platforms above (no Android, no
-    32-bit, no musl): GetPlatformPackageId returns null for every other
-    runtime identifier.
+  * Native libraries only for the platforms listed under INSTALLATION:
+    GetPlatformPackageId returns null for a runtime identifier without a
+    platform package (for example 32-bit systems and Linux with musl).
   * The native-handle interop functions each work on their own platform
     only: wgpuCodebrixDeviceGetVulkanInfo / TextureGetVulkanInfo on Linux,
     wgpuCodebrixDeviceGetD3d12Info / TextureGetD3d12Info on Windows,
@@ -1402,7 +1534,7 @@ WHAT THIS PACKAGE DOES NOT DO
     TextureGetNativeMetalTexture on macOS; elsewhere they report "not
     available".
   * No Vulkan or Metal Graphite contexts (CreateVulkan / CreateMetal return
-    null) - only CreateDawn.
+    null) - only CreateWebGpu.
   * The WebGPU features listed under "WebGPU: what is not here" (GLSL,
     pipeline statistics, device adoption, pipeline caches, ...).
   * No object model over WebGPU (no IDisposable wrappers, no renderers) -
@@ -1416,14 +1548,14 @@ WORKING EXAMPLES ON GITHUB
   Native libraries and the platform package:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Tests/GraphicsCoreNativeLibrariesTests.cs
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Tests/LinuxX64RuntimeTests.cs
-  Drawing (one test file per type - SKCanvasTests, SKPaintTests, SKPathTests,
-  SKShaderTests, SKImageTests, SKBitmapTests, SKSurfaceTests, SKCodecTests,
-  SKFontTests, SKTypefaceTests, SKTextBlobTests, SKRuntimeEffectTests,
-  SKMeshTests, SKDocumentTests, ...):
+  Drawing (one test file per type - GfxCanvasTests, GfxPaintTests, GfxPathTests,
+  GfxShaderTests, GfxImageTests, GfxBitmapTests, GfxSurfaceTests, GfxCodecTests,
+  GfxFontTests, GfxTypefaceTests, GfxTextBlobTests, GfxRuntimeEffectTests,
+  GfxMeshTests, GfxDocumentTests, ...):
     https://github.com/ellisnet/CodeBrix.GraphicsCore/tree/main/tests/CodeBrix.GraphicsCore.Tests/Skia
-  Text shaping (SKShaperTests in Skia/, the HarfBuzz object model in
+  Text shaping (GfxShaperTests in Skia/, the HarfBuzz object model in
   HarfBuzz/):
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Tests/Skia/SKShaperTests.cs
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Tests/Skia/GfxShaperTests.cs
     https://github.com/ellisnet/CodeBrix.GraphicsCore/tree/main/tests/CodeBrix.GraphicsCore.Tests/HarfBuzz
   Vector animation:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/tree/main/tests/CodeBrix.GraphicsCore.Tests/Skottie
@@ -1444,20 +1576,20 @@ WORKING EXAMPLES ON GITHUB
 QUICK REFERENCE CARD
 ====================
   Check natives   GraphicsCoreNativeLibraries.EnsureAvailable()
-  CPU surface     SKSurface.Create(new SKImageInfo(w, h))
-  Graphite        new SKGraphiteDawnBackendContext { WgpuInstance, WgpuDevice,
-                  WgpuQueue } -> SKGraphiteContext.CreateDawn(b)
+  CPU surface     GfxSurface.Create(new GfxImageInfo(w, h))
+  Graphite        new GfxWebGpuBackendContext { Instance, Device,
+                  Queue } -> GfxGpuContext.CreateWebGpu(b)
                   -> context.CreateRecorder()
-  GPU surface     SKSurface.Create(recorder, new SKImageInfo(w, h))
-                  SKSurface.Create(recorder,
-                      SKGraphiteBackendTexture.CreateDawn(texture.Handle),
-                      SKColorType.Rgba8888)            (non-sRGB texture)
+  GPU surface     GfxSurface.Create(recorder, new GfxImageInfo(w, h))
+                  GfxSurface.Create(recorder,
+                      GfxGpuBackendTexture.CreateWebGpu(texture.Handle),
+                      GfxColorType.Rgba8888)           (non-sRGB texture)
   Per frame       draw -> recorder.Snap() -> context.InsertRecording(r)
                   -> context.Submit()
   Read back       context.RequestReadPixels(surface, info, rect, callback);
-                  context.Submit(new SKGraphiteSubmitInfo { Sync = true })
+                  context.Submit(new GfxGpuSubmitInfo { Sync = true })
   GPU image       image.ToTextureImage(recorder)
-  Shape text      new SKShaper(typeface).Shape(text, font);
+  Shape text      new GfxShaper(typeface).Shape(text, font);
                   canvas.DrawShapedText(shaper, text, x, y, align, font, paint)
   Animation       Animation.TryCreate(path, out a); a.SeekFrameTime(t);
                   a.Render(canvas, rect)
@@ -1478,6 +1610,10 @@ QUICK REFERENCE CARD
                   SDL_PROP_WINDOW_WAYLAND_* / SDL_PROP_WINDOW_WIN32_*
                   properties; macOS: SDL_WINDOW_METAL + SDL_Metal_CreateView
                   + SDL_Metal_GetLayer
+  Packages        library: CodeBrix.GraphicsCore.ApacheLicenseForever;
+                  application: also one platform package per platform
+  From SkiaSharp  SKCanvas -> GfxCanvas, SKPaint -> GfxPaint, ...;
+                  SKGraphiteContext -> GfxGpuContext
   Namespaces      SkiaSharp -> CodeBrix.GraphicsCore.Skia;
                   HarfBuzzSharp, SkiaSharp.HarfBuzz -> CodeBrix.GraphicsCore.HarfBuzz;
                   SkiaSharp.Skottie -> CodeBrix.GraphicsCore.Skottie

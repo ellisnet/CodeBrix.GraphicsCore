@@ -12,10 +12,10 @@ internal sealed class SvgPatternPaintState
 {
     public SvgPatternPaintState(
         SvgPatternServer contentSource,
-        SKRect patternRect,
-        SKRect pictureViewport,
-        SKMatrix shaderMatrix,
-        SKMatrix pictureTransform)
+        GfxRect patternRect,
+        GfxRect pictureViewport,
+        GfxMatrix shaderMatrix,
+        GfxMatrix pictureTransform)
     {
         ContentSource = contentSource;
         PatternRect = patternRect;
@@ -28,13 +28,13 @@ internal sealed class SvgPatternPaintState
 
     public SvgElementCollection Children => ContentSource.Children;
 
-    public SKRect PatternRect { get; }
+    public GfxRect PatternRect { get; }
 
-    public SKRect PictureViewport { get; }
+    public GfxRect PictureViewport { get; }
 
-    public SKMatrix ShaderMatrix { get; }
+    public GfxMatrix ShaderMatrix { get; }
 
-    public SKMatrix PictureTransform { get; }
+    public GfxMatrix PictureTransform { get; }
 }
 
 internal static class SvgPatternPaintStateResolver
@@ -42,7 +42,7 @@ internal static class SvgPatternPaintStateResolver
     public static bool TryCreate(
         SvgPatternServer svgPatternServer,
         SvgVisualElement svgVisualElement,
-        SKRect skBounds,
+        GfxRect skBounds,
         out SvgPatternPaintState state)
     {
         state = null;
@@ -131,11 +131,11 @@ internal static class SvgPatternPaintStateResolver
             return false;
         }
 
-        var shaderMatrix = SKMatrix.CreateIdentity();
+        var shaderMatrix = GfxMatrix.CreateIdentity();
         shaderMatrix = shaderMatrix.PreConcat(TransformsService.ToMatrix(svgPatternServer.PatternTransform));
-        shaderMatrix = shaderMatrix.PreConcat(SKMatrix.CreateTranslation(patternRect.Value.Left, patternRect.Value.Top));
+        shaderMatrix = shaderMatrix.PreConcat(GfxMatrix.CreateTranslation(patternRect.Value.Left, patternRect.Value.Top));
 
-        var pictureTransform = SKMatrix.CreateIdentity();
+        var pictureTransform = GfxMatrix.CreateIdentity();
         if (!viewBox.Equals(SvgViewBox.Empty))
         {
             pictureTransform = pictureTransform.PreConcat(TransformsService.ToMatrix(
@@ -148,10 +148,10 @@ internal static class SvgPatternPaintStateResolver
         }
         else if (patternContentUnits == SvgCoordinateUnits.ObjectBoundingBox)
         {
-            pictureTransform = pictureTransform.PreConcat(SKMatrix.CreateScale(skBounds.Width, skBounds.Height));
+            pictureTransform = pictureTransform.PreConcat(GfxMatrix.CreateScale(skBounds.Width, skBounds.Height));
         }
 
-        var pictureViewport = SKRect.Create(0f, 0f, patternRect.Value.Width, patternRect.Value.Height);
+        var pictureViewport = GfxRect.Create(0f, 0f, patternRect.Value.Width, patternRect.Value.Height);
         state = new SvgPatternPaintState(firstChildren, patternRect.Value, pictureViewport, shaderMatrix, pictureTransform);
         return true;
     }

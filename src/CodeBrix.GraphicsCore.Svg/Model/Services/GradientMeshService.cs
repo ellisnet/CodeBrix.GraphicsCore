@@ -18,7 +18,7 @@ public static class GradientMeshService
     /// implementation falls back to a linear gradient created between the first
     /// and last mesh points when mesh shaders are not available.
     /// </summary>
-    public static SKShader ToShader(GradientMesh mesh)
+    public static GfxShader ToShader(GradientMesh mesh)
     {
         if (mesh.Points.Count < 2)
             return null;
@@ -26,12 +26,12 @@ public static class GradientMeshService
         // TODO: use mesh gradient when available in ShimSkia
         var first = mesh.Points.First();
         var last = mesh.Points.Last();
-        return SKShader.CreateLinearGradient(
+        return GfxShader.CreateLinearGradient(
             first.Position,
             last.Position,
-            new[] { (SKColorF)first.Color, (SKColorF)last.Color },
-            SKColorSpace.Srgb,
+            new[] { (GfxColorF)first.Color, (GfxColorF)last.Color },
+            GfxColorSpace.Srgb,
             new[] { 0f, 1f },
-            SKShaderTileMode.Clamp);
+            GfxShaderTileMode.Clamp);
     }
 }

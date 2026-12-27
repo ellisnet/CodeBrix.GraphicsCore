@@ -6,14 +6,14 @@ namespace CodeBrix.GraphicsCore.Svg; //Was previously: namespace Svg.Skia;
 
 internal static class SvgSceneNodeBoundsService
 {
-    public static SKRect GetRenderableBounds(SvgSceneNode node)
+    public static GfxRect GetRenderableBounds(SvgSceneNode node)
     {
         if (node is null)
         {
-            return SKRect.Empty;
+            return GfxRect.Empty;
         }
 
-        var bounds = node.IsRenderable ? node.TransformedBounds : SKRect.Empty;
+        var bounds = node.IsRenderable ? node.TransformedBounds : GfxRect.Empty;
         for (var i = 0; i < node.Children.Count; i++)
         {
             bounds = UnionNonEmpty(bounds, GetRenderableBounds(node.Children[i]));
@@ -22,16 +22,16 @@ internal static class SvgSceneNodeBoundsService
         return bounds;
     }
 
-    public static SKRect GetRenderablePaintBounds(SvgSceneNode node)
+    public static GfxRect GetRenderablePaintBounds(SvgSceneNode node)
     {
         if (node is null)
         {
-            return SKRect.Empty;
+            return GfxRect.Empty;
         }
 
         var bounds = node.IsRenderable
             ? GetInflatedBounds(node, node.TransformedBounds)
-            : SKRect.Empty;
+            : GfxRect.Empty;
 
         for (var i = 0; i < node.Children.Count; i++)
         {
@@ -41,7 +41,7 @@ internal static class SvgSceneNodeBoundsService
         return bounds;
     }
 
-    public static SKRect GetPixelAlignedBounds(SKRect bounds)
+    public static GfxRect GetPixelAlignedBounds(GfxRect bounds)
     {
         if (bounds.IsEmpty)
         {
@@ -58,10 +58,10 @@ internal static class SvgSceneNodeBoundsService
             return bounds;
         }
 
-        return SKRect.Create(left, top, right - left, bottom - top);
+        return GfxRect.Create(left, top, right - left, bottom - top);
     }
 
-    public static SKRect GetInflatedBounds(SvgSceneNode node, SKRect bounds)
+    public static GfxRect GetInflatedBounds(SvgSceneNode node, GfxRect bounds)
     {
         if (bounds.IsEmpty || node.StrokeWidth <= 0f)
         {
@@ -83,7 +83,7 @@ internal static class SvgSceneNodeBoundsService
         return bounds;
     }
 
-    public static SKRect UnionNonEmpty(SKRect current, SKRect candidate)
+    public static GfxRect UnionNonEmpty(GfxRect current, GfxRect candidate)
     {
         if (candidate.IsEmpty)
         {
@@ -92,6 +92,6 @@ internal static class SvgSceneNodeBoundsService
 
         return current.IsEmpty
             ? candidate
-            : SKRect.Union(current, candidate);
+            : GfxRect.Union(current, candidate);
     }
 }

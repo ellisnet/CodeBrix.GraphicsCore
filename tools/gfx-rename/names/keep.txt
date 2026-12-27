@@ -1,0 +1,88 @@
+# Names with SK, Skia or Dawn in them that are NOT renamed. The tool never needs this list to leave a name alone (only
+# the names of the other lists are changed); it uses it to report every SK/Skia/Dawn name that is in no list at all.
+# One name per line, or  re:<regular expression>  matched against the whole identifier. Written by hand.
+
+# Internal classes named after the native API (SkiaApi, and NativeSkiaApi, DesktopSkiaApi ... of the desktop/Android
+# layer), and the constants with the library's name.
+re:\w*SkiaApi\w*
+HarfBuzzApi
+SkottieApi
+SceneGraphApi
+ResourcesApi
+SKIA
+# Native entry points, native constants, compiler definitions and package-build names.
+re:_?(codebrix_)?(sk|gr|skottie|sksg|skresources|hb)_\w+
+re:sk_\w+
+re:HB_\w+
+re:[A-Z0-9_]*_(SK|SKOTTIE)_[A-Z0-9_]+
+re:D?SK_[A-Z0-9_]+
+re:DSKIA_\w+
+re:DSK_\w+
+re:_*HAS_CODEBRIX_SKIA\w*
+re:_*CODEBRIX_SKIA\w*
+re:SK_MaxS32FitsInFloat
+re:WGPUDawn\w+
+re:\w*Skia\w*(FeatureDefines|Emulated|Head|Nuget|InPackage|PackFile|PackageId)
+__SKIA__
+ANDROID_SKIA
+HAS_SKOTTIE
+SKSL
+# Words that only look like the prefix.
+SKINNED
+re:SKI(P|FT|LL)\w*
+re:SKETCH\w*
+re:\w*(MASK|TASK|DISK|RISK|DESK|KEY)\w*
+re:ASK(ED|ING|S)?
+SKU
+ISK
+SKSwizzle
+# ISKCurrencyIdentifier is the Icelandic krona.
+ISKCurrencyIdentifier
+SKStoreReviewController
+# The library SkiaSharp, its packages and types that GraphicsCore does not have.
+re:\w*SkiaSharp\w*
+re:\w*SKIASHARP\w*
+SKImageTextureReleaseDelegate
+SKCanvasView
+SKElement
+SKGLElement
+SKGLView
+SKGLTextureView
+SKSwapChainPanel
+SKPaintGLSurfaceEventArgs
+# A conversion of CodeBrix.Platform's SkiaSharp.Views add-in, which takes SkiaSharp's own types.
+ToSKPixmap
+# An image file on SkiaSharp's documentation site.
+SKPaintText
+# The word Skia (the engine), our native library, namespaces and product names.
+Skia
+ShimSkia
+SkiaSvg
+CodeBrixSkia
+libCodeBrixSkia
+Graphics2DSK
+re:Graphics2DSK\w*
+re:Register_the_Graphics2DSK_vocabulary
+SkiaLibraryName
+SkiaLibraryFileName
+SkiaLibraryLicenseFileName
+re:SkiaLibrary(File)?Name_\w+
+TSkiaObject
+WebGpuSkiaTarget
+re:SvgSkia_\w+
+# Names of GraphicsCore's demo and tests in which Skia means the engine, and "using" aliases in its tests.
+SkiaGraphiteScene
+SkiaReason
+SkiaSurface
+DrawWithSkia
+SkiaAlphaType
+SkiaBitmap
+SkiaColorType
+SkiaColors
+# The word Dawn (the desktop engine) in docs, folder names and tests.
+Dawn
+Dawns
+DawnExtensions
+DawnExtensionsTests
+DawnTogglesDescriptor
+re:\w+_(has|are)_Dawns\w*

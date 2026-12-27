@@ -28,7 +28,7 @@ public class Issue99Tests
         svgDocument.Should().NotBeNull();
 
         var documentSize = SvgService.GetDimensions(svgDocument!);
-        var parentViewport = SKRect.Create(documentSize);
+        var parentViewport = GfxRect.Create(documentSize);
 
         var nestedFragment = svgDocument!.Children.OfType<SvgFragment>().First();
         var resolvedSize = SvgService.GetDimensions(nestedFragment, parentViewport);

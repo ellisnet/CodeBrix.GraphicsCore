@@ -24,41 +24,41 @@ internal static class PathingService
         CloseSubpath = 0x80
     }
 
-    internal static List<(SKPoint Point, byte Type)> GetPathTypes(this SKPath path)
+    internal static List<(GfxPoint Point, byte Type)> GetPathTypes(this GfxPath path)
     {
         // System.Drawing.Drawing2D.GraphicsPath.PathTypes
         // System.Drawing.Drawing2D.PathPointType
         // byte -> PathPointType
-        var pathTypes = new List<(SKPoint Point, byte Type)>();
+        var pathTypes = new List<(GfxPoint Point, byte Type)>();
 
         if (path.Commands is null)
         {
             return pathTypes;
         }
-        (SKPoint Point, byte Type) lastPoint = (default, 0);
+        (GfxPoint Point, byte Type) lastPoint = (default, 0);
         foreach (var pathCommand in path.Commands)
         {
             switch (pathCommand)
             {
                 case MoveToPathCommand moveToPathCommand:
                     {
-                        var point0 = new SKPoint(moveToPathCommand.X, moveToPathCommand.Y);
+                        var point0 = new GfxPoint(moveToPathCommand.X, moveToPathCommand.Y);
                         pathTypes.Add((point0, (byte)PathPointType.Start));
                         lastPoint = (point0, (byte)PathPointType.Start);
                         break;
                     }
                 case LineToPathCommand lineToPathCommand:
                     {
-                        var point1 = new SKPoint(lineToPathCommand.X, lineToPathCommand.Y);
+                        var point1 = new GfxPoint(lineToPathCommand.X, lineToPathCommand.Y);
                         pathTypes.Add((point1, (byte)PathPointType.Line));
                         lastPoint = (point1, (byte)PathPointType.Line);
                         break;
                     }
                 case CubicToPathCommand cubicToPathCommand:
                     {
-                        var point1 = new SKPoint(cubicToPathCommand.X0, cubicToPathCommand.Y0);
-                        var point2 = new SKPoint(cubicToPathCommand.X1, cubicToPathCommand.Y1);
-                        var point3 = new SKPoint(cubicToPathCommand.X2, cubicToPathCommand.Y2);
+                        var point1 = new GfxPoint(cubicToPathCommand.X0, cubicToPathCommand.Y0);
+                        var point2 = new GfxPoint(cubicToPathCommand.X1, cubicToPathCommand.Y1);
+                        var point3 = new GfxPoint(cubicToPathCommand.X2, cubicToPathCommand.Y2);
                         pathTypes.Add((point1, (byte)PathPointType.Bezier));
                         pathTypes.Add((point2, (byte)PathPointType.Bezier));
                         pathTypes.Add((point3, (byte)PathPointType.Bezier));
@@ -67,8 +67,8 @@ internal static class PathingService
                     }
                 case QuadToPathCommand quadToPathCommand:
                     {
-                        var point1 = new SKPoint(quadToPathCommand.X0, quadToPathCommand.Y0);
-                        var point2 = new SKPoint(quadToPathCommand.X1, quadToPathCommand.Y1);
+                        var point1 = new GfxPoint(quadToPathCommand.X0, quadToPathCommand.Y0);
+                        var point2 = new GfxPoint(quadToPathCommand.X1, quadToPathCommand.Y1);
                         pathTypes.Add((point1, (byte)PathPointType.Bezier));
                         pathTypes.Add((point2, (byte)PathPointType.Bezier));
                         lastPoint = (point2, (byte)PathPointType.Bezier);
@@ -76,7 +76,7 @@ internal static class PathingService
                     }
                 case ArcToPathCommand arcToPathCommand:
                     {
-                        var point1 = new SKPoint(arcToPathCommand.X, arcToPathCommand.Y);
+                        var point1 = new GfxPoint(arcToPathCommand.X, arcToPathCommand.Y);
                         pathTypes.Add((point1, (byte)PathPointType.Bezier));
                         lastPoint = (point1, (byte)PathPointType.Bezier);
                         break;
@@ -97,7 +97,7 @@ internal static class PathingService
                                 var type = i == 0
                                     ? (byte)PathPointType.Start
                                     : (byte)PathPointType.Line;
-                                var point1 = new SKPoint(nextPoint.X, nextPoint.Y);
+                                var point1 = new GfxPoint(nextPoint.X, nextPoint.Y);
                                 pathTypes.Add((point1, type));
                             }
 
@@ -153,15 +153,15 @@ internal static class PathingService
         return point;
     }
 
-    internal static SKPath ToPath(this SvgPathSegmentList svgPathSegmentList, SvgFillRule svgFillRule)
+    internal static GfxPath ToPath(this SvgPathSegmentList svgPathSegmentList, SvgFillRule svgFillRule)
     {
         if (svgPathSegmentList is null || svgPathSegmentList.Count <= 0)
         {
             return default;
         }
 
-        var fillType = svgFillRule == SvgFillRule.EvenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
-        var skPath = new SKPath
+        var fillType = svgFillRule == SvgFillRule.EvenOdd ? GfxPathFillType.EvenOdd : GfxPathFillType.Winding;
+        var skPath = new GfxPath
         {
             FillType = fillType
         };
@@ -297,8 +297,8 @@ internal static class PathingService
                         var rx = svgArcSegment.RadiusX;
                         var ry = svgArcSegment.RadiusY;
                         var xAxisRotate = svgArcSegment.Angle;
-                        var largeArc = svgArcSegment.Size == SvgArcSize.Small ? SKPathArcSize.Small : SKPathArcSize.Large;
-                        var sweep = svgArcSegment.Sweep == SvgArcSweep.Negative ? SKPathDirection.CounterClockwise : SKPathDirection.Clockwise;
+                        var largeArc = svgArcSegment.Size == SvgArcSize.Small ? GfxPathArcSize.Small : GfxPathArcSize.Large;
+                        var sweep = svgArcSegment.Sweep == SvgArcSweep.Negative ? GfxPathDirection.CounterClockwise : GfxPathDirection.Clockwise;
                         var end = ToAbsolute(svgArcSegment.End, svgArcSegment.IsRelative, start);
                         skPath.ArcTo(rx, ry, xAxisRotate, largeArc, sweep, end.X, end.Y);
                         points.Add(start);
@@ -337,26 +337,26 @@ internal static class PathingService
         return skPath;
     }
 
-    internal static SKPath ToPath(this SvgPointCollection svgPointCollection, SvgFillRule svgFillRule, bool isClosed, SKRect skViewport)
+    internal static GfxPath ToPath(this SvgPointCollection svgPointCollection, SvgFillRule svgFillRule, bool isClosed, GfxRect skViewport)
     {
         if (svgPointCollection.Count < 4)
         {
             return null;
         }
 
-        var fillType = svgFillRule == SvgFillRule.EvenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
-        var skPath = new SKPath
+        var fillType = svgFillRule == SvgFillRule.EvenOdd ? GfxPathFillType.EvenOdd : GfxPathFillType.Winding;
+        var skPath = new GfxPath
         {
             FillType = fillType
         };
 
-        var skPoints = new SKPoint[svgPointCollection.Count / 2];
+        var skPoints = new GfxPoint[svgPointCollection.Count / 2];
 
         for (var i = 0; i + 1 < svgPointCollection.Count; i += 2)
         {
             var x = svgPointCollection[i].ToDeviceValue(UnitRenderingType.Other, null, skViewport);
             var y = svgPointCollection[i + 1].ToDeviceValue(UnitRenderingType.Other, null, skViewport);
-            skPoints[i / 2] = new SKPoint(x, y);
+            skPoints[i / 2] = new GfxPoint(x, y);
         }
 
         skPath.AddPoly(skPoints, isClosed);
@@ -364,10 +364,10 @@ internal static class PathingService
         return skPath;
     }
 
-    internal static SKPath ToPath(this SvgRectangle svgRectangle, SvgFillRule svgFillRule, SKRect skViewport)
+    internal static GfxPath ToPath(this SvgRectangle svgRectangle, SvgFillRule svgFillRule, GfxRect skViewport)
     {
-        var fillType = svgFillRule == SvgFillRule.EvenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
-        var skPath = new SKPath
+        var fillType = svgFillRule == SvgFillRule.EvenOdd ? GfxPathFillType.EvenOdd : GfxPathFillType.Winding;
+        var skPath = new GfxPath
         {
             FillType = fillType
         };
@@ -425,7 +425,7 @@ internal static class PathingService
         }
 
         var isRound = rx > 0f && ry > 0f;
-        var skRectBounds = SKRect.Create(x, y, width, height);
+        var skRectBounds = GfxRect.Create(x, y, width, height);
 
         if (isRound)
         {
@@ -439,10 +439,10 @@ internal static class PathingService
         return skPath;
     }
 
-    internal static SKPath ToPath(this SvgCircle svgCircle, SvgFillRule svgFillRule, SKRect skViewport)
+    internal static GfxPath ToPath(this SvgCircle svgCircle, SvgFillRule svgFillRule, GfxRect skViewport)
     {
-        var fillType = svgFillRule == SvgFillRule.EvenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
-        var skPath = new SKPath
+        var fillType = svgFillRule == SvgFillRule.EvenOdd ? GfxPathFillType.EvenOdd : GfxPathFillType.Winding;
+        var skPath = new GfxPath
         {
             FillType = fillType
         };
@@ -461,10 +461,10 @@ internal static class PathingService
         return skPath;
     }
 
-    internal static SKPath ToPath(this SvgEllipse svgEllipse, SvgFillRule svgFillRule, SKRect skViewport)
+    internal static GfxPath ToPath(this SvgEllipse svgEllipse, SvgFillRule svgFillRule, GfxRect skViewport)
     {
-        var fillType = svgFillRule == SvgFillRule.EvenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
-        var skPath = new SKPath
+        var fillType = svgFillRule == SvgFillRule.EvenOdd ? GfxPathFillType.EvenOdd : GfxPathFillType.Winding;
+        var skPath = new GfxPath
         {
             FillType = fillType
         };
@@ -479,17 +479,17 @@ internal static class PathingService
             return default;
         }
 
-        var skRectBounds = SKRect.Create(cx - rx, cy - ry, rx + rx, ry + ry);
+        var skRectBounds = GfxRect.Create(cx - rx, cy - ry, rx + rx, ry + ry);
 
         skPath.AddOval(skRectBounds);
 
         return skPath;
     }
 
-    internal static SKPath ToPath(this SvgLine svgLine, SvgFillRule svgFillRule, SKRect skViewport)
+    internal static GfxPath ToPath(this SvgLine svgLine, SvgFillRule svgFillRule, GfxRect skViewport)
     {
-        var fillType = svgFillRule == SvgFillRule.EvenOdd ? SKPathFillType.EvenOdd : SKPathFillType.Winding;
-        var skPath = new SKPath
+        var fillType = svgFillRule == SvgFillRule.EvenOdd ? GfxPathFillType.EvenOdd : GfxPathFillType.Winding;
+        var skPath = new GfxPath
         {
             FillType = fillType
         };

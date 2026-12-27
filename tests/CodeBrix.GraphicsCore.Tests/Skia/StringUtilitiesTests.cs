@@ -6,20 +6,20 @@ using Xunit;
 
 namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
 
-public class StringUtilitiesTests : SKTest
+public class StringUtilitiesTests : GfxTest
 {
-	private static Encoding GetEncoding (SKTextEncoding encoding) =>
+	private static Encoding GetEncoding (GfxTextEncoding encoding) =>
 		encoding switch {
-			SKTextEncoding.Utf8 => Encoding.UTF8,
-			SKTextEncoding.Utf16 => Encoding.Unicode,
-			SKTextEncoding.Utf32 => Encoding.UTF32,
+			GfxTextEncoding.Utf8 => Encoding.UTF8,
+			GfxTextEncoding.Utf16 => Encoding.Unicode,
+			GfxTextEncoding.Utf32 => Encoding.UTF32,
 			_ => throw new System.ArgumentOutOfRangeException (nameof (encoding)),
 		};
 
 	// The original (pre-optimization) semantics: append a single '\0' char to a
 	// non-empty string, then encode. This is the behaviour the fast path must match
 	// byte-for-byte.
-	private static byte[] Reference (string text, SKTextEncoding encoding, bool addNull)
+	private static byte[] Reference (string text, GfxTextEncoding encoding, bool addNull)
 	{
 		if (!string.IsNullOrEmpty (text) && addNull)
 			text += "\0";
@@ -29,10 +29,10 @@ public class StringUtilitiesTests : SKTest
 	}
 
 	[Theory]
-	[InlineData (SKTextEncoding.Utf8)]
-	[InlineData (SKTextEncoding.Utf16)]
-	[InlineData (SKTextEncoding.Utf32)]
-	public void add_null_matches_reference_across_inputs (SKTextEncoding encoding)
+	[InlineData (GfxTextEncoding.Utf8)]
+	[InlineData (GfxTextEncoding.Utf16)]
+	[InlineData (GfxTextEncoding.Utf32)]
+	public void add_null_matches_reference_across_inputs (GfxTextEncoding encoding)
 	{
 		//Act
 		var inputs = new[] {
@@ -59,10 +59,10 @@ public class StringUtilitiesTests : SKTest
 	}
 
 	[Theory]
-	[InlineData (SKTextEncoding.Utf8, 1)]
-	[InlineData (SKTextEncoding.Utf16, 2)]
-	[InlineData (SKTextEncoding.Utf32, 4)]
-	public void add_null_appends_exactly_one_null_character (SKTextEncoding encoding, int nullByteCount)
+	[InlineData (GfxTextEncoding.Utf8, 1)]
+	[InlineData (GfxTextEncoding.Utf16, 2)]
+	[InlineData (GfxTextEncoding.Utf32, 4)]
+	public void add_null_appends_exactly_one_null_character (GfxTextEncoding encoding, int nullByteCount)
 	{
 		//Arrange
 		var withNull = StringUtilities.GetEncodedText ("Arial", encoding, true);
@@ -79,10 +79,10 @@ public class StringUtilitiesTests : SKTest
 	}
 
 	[Theory]
-	[InlineData (SKTextEncoding.Utf8)]
-	[InlineData (SKTextEncoding.Utf16)]
-	[InlineData (SKTextEncoding.Utf32)]
-	public void empty_and_null_never_append_null (SKTextEncoding encoding)
+	[InlineData (GfxTextEncoding.Utf8)]
+	[InlineData (GfxTextEncoding.Utf16)]
+	[InlineData (GfxTextEncoding.Utf32)]
+	public void empty_and_null_never_append_null (GfxTextEncoding encoding)
 	{
 		//Assert
 		StringUtilities.GetEncodedText (null, encoding, true).Should().BeEmpty();
@@ -90,15 +90,15 @@ public class StringUtilitiesTests : SKTest
 	}
 
 	[Theory]
-	[InlineData ("A", SKTextEncoding.Utf8, 'A')]
-	[InlineData ("A", SKTextEncoding.Utf16, 'A')]
-	[InlineData ("A", SKTextEncoding.Utf32, 'A')]
-	[InlineData ("ä", SKTextEncoding.Utf16, 'ä')]
-	[InlineData ("ä", SKTextEncoding.Utf32, 'ä')]
-	[InlineData ("年", SKTextEncoding.Utf16, '年')]
-	[InlineData ("年", SKTextEncoding.Utf32, '年')]
-	[InlineData ("🚀", SKTextEncoding.Utf32, 0x1F680)]
-	public void get_unicode_character_code_returns_expected_code_point (string character, SKTextEncoding encoding, int expected)
+	[InlineData ("A", GfxTextEncoding.Utf8, 'A')]
+	[InlineData ("A", GfxTextEncoding.Utf16, 'A')]
+	[InlineData ("A", GfxTextEncoding.Utf32, 'A')]
+	[InlineData ("ä", GfxTextEncoding.Utf16, 'ä')]
+	[InlineData ("ä", GfxTextEncoding.Utf32, 'ä')]
+	[InlineData ("年", GfxTextEncoding.Utf16, '年')]
+	[InlineData ("年", GfxTextEncoding.Utf32, '年')]
+	[InlineData ("🚀", GfxTextEncoding.Utf32, 0x1F680)]
+	public void get_unicode_character_code_returns_expected_code_point (string character, GfxTextEncoding encoding, int expected)
 	{
 		//Act
 		var actual = StringUtilities.GetUnicodeCharacterCode (character, encoding);
@@ -107,10 +107,10 @@ public class StringUtilitiesTests : SKTest
 	}
 
 	[Theory]
-	[InlineData (SKTextEncoding.Utf8)]
-	[InlineData (SKTextEncoding.Utf16)]
-	[InlineData (SKTextEncoding.Utf32)]
-	public void get_unicode_character_code_throws_on_null (SKTextEncoding encoding)
+	[InlineData (GfxTextEncoding.Utf8)]
+	[InlineData (GfxTextEncoding.Utf16)]
+	[InlineData (GfxTextEncoding.Utf32)]
+	public void get_unicode_character_code_throws_on_null (GfxTextEncoding encoding)
 	{
 		//Assert
 		var ex = FluentActions.Invoking(() => StringUtilities.GetUnicodeCharacterCode (null, encoding)).Should().ThrowExactly<ArgumentNullException>().Which;
@@ -118,18 +118,18 @@ public class StringUtilitiesTests : SKTest
 	}
 
 	[Theory]
-	[InlineData ("", SKTextEncoding.Utf8)]
-	[InlineData ("", SKTextEncoding.Utf16)]
-	[InlineData ("", SKTextEncoding.Utf32)]
-	[InlineData ("AB", SKTextEncoding.Utf8)]
-	[InlineData ("AB", SKTextEncoding.Utf16)]
-	[InlineData ("AB", SKTextEncoding.Utf32)]
-	[InlineData ("ä", SKTextEncoding.Utf8)]
-	[InlineData ("年", SKTextEncoding.Utf8)]
-	[InlineData ("🚀", SKTextEncoding.Utf8)]
-	[InlineData ("🚀", SKTextEncoding.Utf16)]
-	[InlineData ("🚀A", SKTextEncoding.Utf32)]
-	public void get_unicode_character_code_throws_on_multiple_or_wide_characters (string character, SKTextEncoding encoding)
+	[InlineData ("", GfxTextEncoding.Utf8)]
+	[InlineData ("", GfxTextEncoding.Utf16)]
+	[InlineData ("", GfxTextEncoding.Utf32)]
+	[InlineData ("AB", GfxTextEncoding.Utf8)]
+	[InlineData ("AB", GfxTextEncoding.Utf16)]
+	[InlineData ("AB", GfxTextEncoding.Utf32)]
+	[InlineData ("ä", GfxTextEncoding.Utf8)]
+	[InlineData ("年", GfxTextEncoding.Utf8)]
+	[InlineData ("🚀", GfxTextEncoding.Utf8)]
+	[InlineData ("🚀", GfxTextEncoding.Utf16)]
+	[InlineData ("🚀A", GfxTextEncoding.Utf32)]
+	public void get_unicode_character_code_throws_on_multiple_or_wide_characters (string character, GfxTextEncoding encoding)
 	{
 		//Assert
 		var ex = FluentActions.Invoking(() => StringUtilities.GetUnicodeCharacterCode (character, encoding)).Should().ThrowExactly<ArgumentException>().Which;
@@ -137,9 +137,9 @@ public class StringUtilitiesTests : SKTest
 	}
 
 	[Theory]
-	[InlineData (SKTextEncoding.GlyphId)]
-	[InlineData ((SKTextEncoding)999)]
-	public void get_unicode_character_code_throws_on_unsupported_encoding (SKTextEncoding encoding)
+	[InlineData (GfxTextEncoding.GlyphId)]
+	[InlineData ((GfxTextEncoding)999)]
+	public void get_unicode_character_code_throws_on_unsupported_encoding (GfxTextEncoding encoding)
 	{
 		//Assert
 		var ex = FluentActions.Invoking(() => StringUtilities.GetUnicodeCharacterCode ("A", encoding)).Should().ThrowExactly<ArgumentOutOfRangeException>().Which;
@@ -147,10 +147,10 @@ public class StringUtilitiesTests : SKTest
 	}
 
 	[Theory]
-	[InlineData (SKTextEncoding.Utf8)]
-	[InlineData (SKTextEncoding.Utf16)]
-	[InlineData (SKTextEncoding.Utf32)]
-	public void get_string_throws_on_null_byte_array (SKTextEncoding encoding)
+	[InlineData (GfxTextEncoding.Utf8)]
+	[InlineData (GfxTextEncoding.Utf16)]
+	[InlineData (GfxTextEncoding.Utf32)]
+	public void get_string_throws_on_null_byte_array (GfxTextEncoding encoding)
 	{
 		//Assert
 		var ex1 = FluentActions.Invoking(() => StringUtilities.GetString ((byte[])null, encoding)).Should().ThrowExactly<ArgumentNullException>().Which;

@@ -15,8 +15,8 @@ public class EditingHelpersTests
     public void find_commands_returns_matching_commands()
     {
         //Arrange
-        var picture = new SKPicture(
-            SKRect.Create(0, 0, 10, 10),
+        var picture = new GfxPicture(
+            GfxRect.Create(0, 0, 10, 10),
             new List<CanvasCommand>
             {
                 new DrawPathCanvasCommand(CloneTestData.CreatePath(), CloneTestData.CreatePaint()),
@@ -42,7 +42,7 @@ public class EditingHelpersTests
             new DrawTextCanvasCommand("Text", 1, 2, null),
             new DrawPathCanvasCommand(originalPath, null)
         };
-        var picture = new SKPicture(SKRect.Create(0, 0, 10, 10), commands);
+        var picture = new GfxPicture(GfxRect.Create(0, 0, 10, 10), commands);
 
         //Act
         var replaced = picture.ReplaceCommands(command =>
@@ -61,14 +61,14 @@ public class EditingHelpersTests
     public void find_commands_traverses_nested_pictures()
     {
         //Arrange
-        var nestedPicture = new SKPicture(
-            SKRect.Create(0, 0, 10, 10),
+        var nestedPicture = new GfxPicture(
+            GfxRect.Create(0, 0, 10, 10),
             new List<CanvasCommand>
             {
                 new DrawPathCanvasCommand(CloneTestData.CreatePath(), CloneTestData.CreatePaint())
             });
-        var picture = new SKPicture(
-            SKRect.Create(0, 0, 10, 10),
+        var picture = new GfxPicture(
+            GfxRect.Create(0, 0, 10, 10),
             new List<CanvasCommand>
             {
                 new DrawPictureCanvasCommand(nestedPicture)
@@ -89,18 +89,18 @@ public class EditingHelpersTests
         var commands = new List<CanvasCommand>
         {
             new DrawPathCanvasCommand(CloneTestData.CreatePath(), sharedPaint),
-            new DrawImageCanvasCommand(CloneTestData.CreateImage(), SKRect.Create(0, 0, 1, 1), SKRect.Create(0, 0, 1, 1), sharedPaint)
+            new DrawImageCanvasCommand(CloneTestData.CreateImage(), GfxRect.Create(0, 0, 1, 1), GfxRect.Create(0, 0, 1, 1), sharedPaint)
         };
-        var picture = new SKPicture(SKRect.Create(0, 0, 10, 10), commands);
+        var picture = new GfxPicture(GfxRect.Create(0, 0, 10, 10), commands);
 
         //Act
         var updated = picture.UpdatePaints(
             paint => paint.Color is { },
-            paint => paint.Color = new SKColor(9, 9, 9, 9));
+            paint => paint.Color = new GfxColor(9, 9, 9, 9));
 
         //Assert
         updated.Should().Be(1);
-        sharedPaint.Color.Should().Be(new SKColor(9, 9, 9, 9));
+        sharedPaint.Color.Should().Be(new GfxColor(9, 9, 9, 9));
         ((DrawPathCanvasCommand)commands[0]).Paint.Should().BeSameAs(sharedPaint);
     }
 
@@ -114,12 +114,12 @@ public class EditingHelpersTests
             new DrawPathCanvasCommand(CloneTestData.CreatePath(), sharedPaint),
             new DrawPathCanvasCommand(CloneTestData.CreatePath(), sharedPaint)
         };
-        var picture = new SKPicture(SKRect.Create(0, 0, 10, 10), commands);
+        var picture = new GfxPicture(GfxRect.Create(0, 0, 10, 10), commands);
 
         //Act + Assert
         var updated = picture.UpdatePaints(
             paint => paint.Color is { },
-            paint => paint.Color = new SKColor(7, 7, 7, 7),
+            paint => paint.Color = new GfxColor(7, 7, 7, 7),
             EditMode.CloneOnWrite);
 
         updated.Should().Be(1);
@@ -127,8 +127,8 @@ public class EditingHelpersTests
         var second = ((DrawPathCanvasCommand)commands[1]).Paint!;
         first.Should().NotBeSameAs(sharedPaint);
         second.Should().BeSameAs(first);
-        sharedPaint.Color.Should().Be(new SKColor(1, 2, 3, 4));
-        first.Color.Should().Be(new SKColor(7, 7, 7, 7));
+        sharedPaint.Color.Should().Be(new GfxColor(1, 2, 3, 4));
+        first.Color.Should().Be(new GfxColor(7, 7, 7, 7));
     }
 
     [Fact]
@@ -142,12 +142,12 @@ public class EditingHelpersTests
             new DrawPathCanvasCommand(CloneTestData.CreatePath(), paintA),
             new DrawPathCanvasCommand(CloneTestData.CreatePath(), paintB)
         };
-        var picture = new SKPicture(SKRect.Create(0, 0, 10, 10), commands);
+        var picture = new GfxPicture(GfxRect.Create(0, 0, 10, 10), commands);
 
         //Act + Assert
         var updated = picture.UpdatePaints(
             paint => ReferenceEquals(paint, paintA),
-            paint => paint.Color = new SKColor(4, 4, 4, 4),
+            paint => paint.Color = new GfxColor(4, 4, 4, 4),
             EditMode.CloneOnWrite);
 
         updated.Should().Be(1);
@@ -167,7 +167,7 @@ public class EditingHelpersTests
             new DrawPathCanvasCommand(sharedPath, null),
             new DrawTextOnPathCanvasCommand("Text", sharedPath, 0, 0, null)
         };
-        var picture = new SKPicture(SKRect.Create(0, 0, 10, 10), commands);
+        var picture = new GfxPicture(GfxRect.Create(0, 0, 10, 10), commands);
         var originalCount = sharedPath.Commands!.Count;
 
         //Act
@@ -191,7 +191,7 @@ public class EditingHelpersTests
             new DrawPathCanvasCommand(sharedPath, null),
             new DrawPathCanvasCommand(sharedPath, null)
         };
-        var picture = new SKPicture(SKRect.Create(0, 0, 10, 10), commands);
+        var picture = new GfxPicture(GfxRect.Create(0, 0, 10, 10), commands);
         var originalCount = sharedPath.Commands!.Count;
 
         //Act + Assert
@@ -216,9 +216,9 @@ public class EditingHelpersTests
         var clipPath = CloneTestData.CreateClipPath();
         var commands = new List<CanvasCommand>
         {
-            new ClipPathCanvasCommand(clipPath, SKClipOperation.Intersect, false)
+            new ClipPathCanvasCommand(clipPath, GfxClipOperation.Intersect, false)
         };
-        var picture = new SKPicture(SKRect.Create(0, 0, 10, 10), commands);
+        var picture = new GfxPicture(GfxRect.Create(0, 0, 10, 10), commands);
 
         var updated = picture.UpdatePaths(
             path => path.Commands is { Count: > 0 },
@@ -242,9 +242,9 @@ public class EditingHelpersTests
         var commands = new List<CanvasCommand>
         {
             new DrawPathCanvasCommand(sharedPath, null),
-            new ClipPathCanvasCommand(clipPath, SKClipOperation.Intersect, false)
+            new ClipPathCanvasCommand(clipPath, GfxClipOperation.Intersect, false)
         };
-        var picture = new SKPicture(SKRect.Create(0, 0, 10, 10), commands);
+        var picture = new GfxPicture(GfxRect.Create(0, 0, 10, 10), commands);
         var originalCount = sharedPath.Commands!.Count;
 
         //Act + Assert
@@ -267,7 +267,7 @@ public class EditingHelpersTests
     public void path_update_commands_replaces_matching_commands()
     {
         //Arrange
-        var path = new SKPath();
+        var path = new GfxPath();
         path.MoveTo(1, 2);
         path.LineTo(3, 4);
 
@@ -287,12 +287,12 @@ public class EditingHelpersTests
     public void path_transform_maps_commands()
     {
         //Arrange
-        var path = new SKPath();
+        var path = new GfxPath();
         path.MoveTo(1, 2);
         path.LineTo(3, 4);
         path.AddCircle(1, 1, 2);
 
-        var matrix = SKMatrix.CreateTranslation(2, 3);
+        var matrix = GfxMatrix.CreateTranslation(2, 3);
         //Act
         path.Transform(matrix);
 
@@ -312,10 +312,10 @@ public class EditingHelpersTests
     public void path_transform_converts_circle_to_oval_on_non_uniform_scale()
     {
         //Arrange
-        var path = new SKPath();
+        var path = new GfxPath();
         path.AddCircle(1, 1, 2);
 
-        var matrix = SKMatrix.CreateScale(2, 3);
+        var matrix = GfxMatrix.CreateScale(2, 3);
         //Act
         path.Transform(matrix);
 
@@ -327,27 +327,27 @@ public class EditingHelpersTests
     public void path_transform_throws_on_rotation()
     {
         //Arrange
-        var path = new SKPath();
+        var path = new GfxPath();
         //Act
         path.MoveTo(1, 2);
 
         //Assert
-        FluentActions.Invoking(() => path.Transform(SKMatrix.CreateRotationDegrees(90))).Should().ThrowExactly<NotSupportedException>();
+        FluentActions.Invoking(() => path.Transform(GfxMatrix.CreateRotationDegrees(90))).Should().ThrowExactly<NotSupportedException>();
     }
 
     [Fact]
     public void path_transform_flips_arc_sweep_on_reflection()
     {
         //Arrange
-        var path = new SKPath();
-        path.ArcTo(2, 3, 0, SKPathArcSize.Small, SKPathDirection.Clockwise, 4, 5);
+        var path = new GfxPath();
+        path.ArcTo(2, 3, 0, GfxPathArcSize.Small, GfxPathDirection.Clockwise, 4, 5);
 
         //Act
-        path.Transform(SKMatrix.CreateScale(-1, 1));
+        path.Transform(GfxMatrix.CreateScale(-1, 1));
 
         //Assert
         var arc = path.Commands![0].Should().BeOfType<ArcToPathCommand>().Which;
-        arc.Sweep.Should().Be(SKPathDirection.CounterClockwise);
+        arc.Sweep.Should().Be(GfxPathDirection.CounterClockwise);
     }
 
     [Fact]
@@ -357,10 +357,10 @@ public class EditingHelpersTests
         var paint = CloneTestData.CreatePaint();
 
         //Act
-        paint.ApplyColorTransform(color => new SKColor(8, 8, 8, color.Alpha));
+        paint.ApplyColorTransform(color => new GfxColor(8, 8, 8, color.Alpha));
 
         //Assert
-        paint.Color.Should().Be(new SKColor(8, 8, 8, 4));
+        paint.Color.Should().Be(new GfxColor(8, 8, 8, 4));
     }
 
     [Fact]
@@ -368,7 +368,7 @@ public class EditingHelpersTests
     {
         //Arrange
         var paint = CloneTestData.CreatePaint();
-        var newShader = SKShader.CreateColor(new SKColor(9, 9, 9, 9), SKColorSpace.Srgb);
+        var newShader = GfxShader.CreateColor(new GfxColor(9, 9, 9, 9), GfxColorSpace.Srgb);
 
         //Act
         paint.ApplyShaderTransform(_ => newShader);

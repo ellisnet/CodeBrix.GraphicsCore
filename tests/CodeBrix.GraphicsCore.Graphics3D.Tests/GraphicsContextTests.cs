@@ -300,6 +300,23 @@ public class GraphicsContextTests : IClassFixture<GraphicsGpuFixture>
     }
 
     [Fact]
+    public void Dispose_while_somebody_else_holds_the_device_is_not_a_loss()
+    {
+        //Arrange
+        gpu.RequireDevice();
+        GraphicsContext context = GraphicsContext.Create();
+        Device held = context.Device;
+        WebGpu.Native.WebGpu.DeviceAddRef(held);
+
+        //Act
+        context.Dispose();
+
+        //Assert
+        context.IsLost.Should().BeFalse();
+        WebGpu.Native.WebGpu.DeviceRelease(held);
+    }
+
+    [Fact]
     public void DestroyDevice_marks_the_context_lost_and_creation_fails()
     {
         //Arrange

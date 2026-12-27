@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PackageReference Include="CodeBrix.Platform.SkiaSharp.Views.MitLicenseForever" Version="1" />
+  <PackageReference Include="SkiaSharp" Version="1" />
+</Project>

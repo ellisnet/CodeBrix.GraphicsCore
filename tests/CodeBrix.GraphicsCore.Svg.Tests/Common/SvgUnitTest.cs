@@ -9,7 +9,7 @@ public abstract class SvgUnitTest
     protected static string GetFontsPath(string name)
         => TestPaths.Asset("Fonts", name);
 
-    protected void SetTypefaceProviders(SKSvgSettings settings)
+    protected void SetTypefaceProviders(GfxSvgSettings settings)
     {
         if (settings.TypefaceProviders is { })
         {

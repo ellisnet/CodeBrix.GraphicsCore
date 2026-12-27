@@ -9,8 +9,8 @@ namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 internal static unsafe partial class DelegateProxies
 {
 /// Proxy for sk_graphite_vk_get_proc native function.
-public static readonly delegate* unmanaged[Cdecl] <void*, /* char */ void*, vk_instance_t, vk_device_t, IntPtr> SKGraphiteVkGetProxy = &SKGraphiteVkGetProxyImplementation;
+public static readonly delegate* unmanaged[Cdecl] <void*, /* char */ void*, vk_instance_t, vk_device_t, IntPtr> GfxGpuVkGetProxy = &GfxGpuVkGetProxyImplementation;
 [UnmanagedCallersOnly(CallConvs = new [] {typeof(CallConvCdecl)})]
-private static partial IntPtr SKGraphiteVkGetProxyImplementation(void* userData,/* char */ void* name,vk_instance_t instance,vk_device_t device);
+private static partial IntPtr GfxGpuVkGetProxyImplementation(void* userData,/* char */ void* name,vk_instance_t instance,vk_device_t device);
 
 }

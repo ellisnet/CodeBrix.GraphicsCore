@@ -21,4 +21,4 @@ public sealed class GradientMesh
 /// <summary>
 /// Defines a single mesh point with position and color.
 /// </summary>
-public sealed record GradientMeshPoint(SKPoint Position, SKColor Color);
+public sealed record GradientMeshPoint(GfxPoint Position, GfxColor Color);

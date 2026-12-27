@@ -2,10 +2,10 @@ using CodeBrix.GraphicsCore.Svg.ShimSkia;
 using CodeBrix.SvgParse;
 using SilverAssertions;
 using Xunit;
-using SkiaAlphaType = CodeBrix.GraphicsCore.Skia.SKAlphaType;
-using SkiaBitmap = CodeBrix.GraphicsCore.Skia.SKBitmap;
-using SkiaColors = CodeBrix.GraphicsCore.Skia.SKColors;
-using SkiaColorType = CodeBrix.GraphicsCore.Skia.SKColorType;
+using SkiaAlphaType = CodeBrix.GraphicsCore.Skia.GfxAlphaType;
+using SkiaBitmap = CodeBrix.GraphicsCore.Skia.GfxBitmap;
+using SkiaColors = CodeBrix.GraphicsCore.Skia.GfxColors;
+using SkiaColorType = CodeBrix.GraphicsCore.Skia.GfxColorType;
 
 namespace CodeBrix.GraphicsCore.Svg.Tests; //Was previously: namespace Svg.Skia.UnitTests;
 
@@ -15,7 +15,7 @@ public class OpacityRenderingTests
     public void root_svg_without_explicit_width_uses_renderable_bounds_and_preserves_opacity_semantics()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(OpacitySvg);
 

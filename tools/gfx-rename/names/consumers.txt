@@ -1,0 +1,5 @@
+# Names of the consumer repositories' own GraphicsCore packages that follow the rule "SK inside a method name -> Gfx".
+# Written by hand from the unlisted names of the dry runs. FromSKRect is CodeBrix.VideoPlayback.GraphicsCore's partner of
+# ToSKRect (class GraphicsCoreRectangles); its SkiaSharp twin SkiaRectangles.FromSKRect keeps its name.
+
+FromSKRect -> FromGfxRect

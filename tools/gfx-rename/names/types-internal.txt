@@ -1,0 +1,38 @@
+# Internal and private types of CodeBrix.GraphicsCore, old name -> new name.
+# Produced by build_names.py from the assemblies built from the source at 1ffa5ed1.
+
+ISKNonVirtualReferenceCounted -> IGfxNonVirtualReferenceCounted
+ISKReferenceCounted -> IGfxReferenceCounted
+ISKSkipObjectRegistration -> IGfxSkipObjectRegistration
+SKBorrowedCanvas -> GfxBorrowedCanvas
+SKBorrowedImage -> GfxBorrowedImage
+SKCanvasSaveLayerRecNative -> GfxCanvasSaveLayerRecNative
+SKCodecOptionsInternal -> GfxCodecOptionsInternal
+SKColorTypeNative -> GfxColorTypeNative
+SKDataStream -> GfxDataStream
+SKDocumentPdfMetadataInternal -> GfxDocumentPdfMetadataInternal
+SKGraphiteFindOrCreateImageProxy -> GfxGpuFindOrCreateImageProxy
+SKGraphiteVkBackendContextNative -> GfxGpuVkBackendContextNative
+SKImageInfoNative -> GfxImageInfoNative
+SKLatticeInternal -> GfxLatticeInternal
+SKManagedDrawableDelegates -> GfxManagedDrawableDelegates
+SKManagedStreamDelegates -> GfxManagedStreamDelegates
+SKManagedTraceMemoryDumpDelegates -> GfxManagedTraceMemoryDumpDelegates
+SKManagedWStreamDelegates -> GfxManagedWStreamDelegates
+SKMeshMakeArgsNative -> GfxMeshMakeArgsNative
+SKMeshMakeIndexedArgsNative -> GfxMeshMakeIndexedArgsNative
+SKMeshSpecificationAttributeNative -> GfxMeshSpecificationAttributeNative
+SKMeshSpecificationVaryingNative -> GfxMeshSpecificationVaryingNative
+SKObjectExtensions -> GfxObjectExtensions
+SKPathBoundsHelper -> GfxPathBoundsHelper
+SKRunBufferInternal -> GfxRunBufferInternal
+SKRuntimeEffectChildNative -> GfxRuntimeEffectChildNative
+SKRuntimeEffectChildTypeNative -> GfxRuntimeEffectChildTypeNative
+SKRuntimeEffectUniformFlagsNative -> GfxRuntimeEffectUniformFlagsNative
+SKRuntimeEffectUniformNative -> GfxRuntimeEffectUniformNative
+SKRuntimeEffectUniformTypeNative -> GfxRuntimeEffectUniformTypeNative
+SKStreamAssetImplementation -> GfxStreamAssetImplementation
+SKStreamImplementation -> GfxStreamImplementation
+SKString -> GfxString
+SKTimeDateTimeInternal -> GfxTimeDateTimeInternal
+SKWebpEncoderFrameNative -> GfxWebpEncoderFrameNative

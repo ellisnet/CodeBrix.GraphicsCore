@@ -1,0 +1,18 @@
+# Names that occur only in comments, docs and doc-comment examples (plurals of a type name, types that upstream
+# documentation or a TODO mentions, tests named by an old name). They are not types of the library.
+# Written by hand: every SK... identifier at 1ffa5ed1 (and in the consumer repositories) that is in no compiled
+# assembly was looked at, and is either here or in keep.txt.
+
+SKColorTable -> GfxColorTable
+SKColorspaceMatrixCoefficients -> GfxColorspaceMatrixCoefficients
+SKColorspaceRange -> GfxColorspaceRange
+SKFontTest -> GfxFontTest
+SKHandleDictionaryReservationTest -> GfxHandleDictionaryReservationTest
+SKManagedStreamConcurrencyTest -> GfxManagedStreamConcurrencyTest
+SKObjectTest -> GfxObjectTest
+SKObjects -> GfxObjects
+SKOtherColor -> GfxOtherColor
+SKPaints -> GfxPaints
+SKPaths -> GfxPaths
+SKPngChunkReader -> GfxPngChunkReader
+SKXmlStreamWriter -> GfxXmlStreamWriter

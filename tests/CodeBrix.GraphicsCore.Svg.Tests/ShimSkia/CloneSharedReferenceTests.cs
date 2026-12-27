@@ -15,9 +15,9 @@ public class CloneSharedReferenceTests
     public void sk_path_deep_clone_preserves_shared_commands_and_points()
     {
         //Arrange
-        var path = new SKPath();
-        var points = new List<SKPoint> { new SKPoint(1, 2), new SKPoint(3, 4) };
-        var sharedRect = new AddRectPathCommand(SKRect.Create(0, 0, 1, 1));
+        var path = new GfxPath();
+        var points = new List<GfxPoint> { new GfxPoint(1, 2), new GfxPoint(3, 4) };
+        var sharedRect = new AddRectPathCommand(GfxRect.Create(0, 0, 1, 1));
 
         path.Commands!.Add(new AddPolyPathCommand(points, true));
         path.Commands.Add(new AddPolyPathCommand(points, false));
@@ -85,7 +85,7 @@ public class CloneSharedReferenceTests
             new DrawPathCanvasCommand(sharedPath, sharedPaint),
             new DrawPathCanvasCommand(sharedPath, sharedPaint)
         };
-        var picture = new SKPicture(SKRect.Create(0, 0, 10, 10), commands);
+        var picture = new GfxPicture(GfxRect.Create(0, 0, 10, 10), commands);
 
         //Act
         var clone = picture.DeepClone();
@@ -104,14 +104,14 @@ public class CloneSharedReferenceTests
     public void sk_canvas_deep_clone_preserves_shared_image_and_text_blob()
     {
         //Arrange
-        var recorder = new SKPictureRecorder();
-        var canvas = recorder.BeginRecording(SKRect.Create(0, 0, 10, 10));
+        var recorder = new GfxPictureRecorder();
+        var canvas = recorder.BeginRecording(GfxRect.Create(0, 0, 10, 10));
         var sharedImage = CloneTestData.CreateImage();
         var sharedTextBlob = CloneTestData.CreateTextBlob();
         var sharedPaint = CloneTestData.CreatePaint();
 
-        canvas.DrawImage(sharedImage, SKRect.Create(0, 0, 10, 10), SKRect.Create(1, 1, 5, 5), sharedPaint);
-        canvas.DrawImage(sharedImage, SKRect.Create(0, 0, 10, 10), SKRect.Create(2, 2, 4, 4), sharedPaint);
+        canvas.DrawImage(sharedImage, GfxRect.Create(0, 0, 10, 10), GfxRect.Create(1, 1, 5, 5), sharedPaint);
+        canvas.DrawImage(sharedImage, GfxRect.Create(0, 0, 10, 10), GfxRect.Create(2, 2, 4, 4), sharedPaint);
         canvas.DrawText(sharedTextBlob, 1, 2, sharedPaint);
         canvas.DrawText(sharedTextBlob, 3, 4, sharedPaint);
 
@@ -134,15 +134,15 @@ public class CloneSharedReferenceTests
     public void sk_canvas_deep_clone_preserves_shared_paint_dependencies()
     {
         //Arrange
-        var recorder = new SKPictureRecorder();
-        var canvas = recorder.BeginRecording(SKRect.Create(0, 0, 10, 10));
-        var sharedTypeface = SKTypeface.FromFamilyName("Shared", SKFontStyleWeight.Bold, SKFontStyleWidth.Condensed, SKFontStyleSlant.Italic);
-        var sharedShader = SKShader.CreateColor(new SKColor(1, 2, 3, 4), SKColorSpace.Srgb);
-        var sharedColorFilter = SKColorFilter.CreateBlendMode(new SKColor(5, 6, 7, 8), SKBlendMode.Src);
-        var sharedImageFilter = SKImageFilter.CreateBlur(1f, 2f);
-        var sharedPathEffect = SKPathEffect.CreateDash(new float[] { 1f, 2f }, 0.5f);
+        var recorder = new GfxPictureRecorder();
+        var canvas = recorder.BeginRecording(GfxRect.Create(0, 0, 10, 10));
+        var sharedTypeface = GfxTypeface.FromFamilyName("Shared", GfxFontStyleWeight.Bold, GfxFontStyleWidth.Condensed, GfxFontStyleSlant.Italic);
+        var sharedShader = GfxShader.CreateColor(new GfxColor(1, 2, 3, 4), GfxColorSpace.Srgb);
+        var sharedColorFilter = GfxColorFilter.CreateBlendMode(new GfxColor(5, 6, 7, 8), GfxBlendMode.Src);
+        var sharedImageFilter = GfxImageFilter.CreateBlur(1f, 2f);
+        var sharedPathEffect = GfxPathEffect.CreateDash(new float[] { 1f, 2f }, 0.5f);
 
-        var paintA = new SKPaint
+        var paintA = new GfxPaint
         {
             Typeface = sharedTypeface,
             Shader = sharedShader,
@@ -150,7 +150,7 @@ public class CloneSharedReferenceTests
             ImageFilter = sharedImageFilter,
             PathEffect = sharedPathEffect
         };
-        var paintB = new SKPaint
+        var paintB = new GfxPaint
         {
             Typeface = sharedTypeface,
             Shader = sharedShader,
@@ -186,9 +186,9 @@ public class CloneSharedReferenceTests
     {
         //Arrange
         var sharedImage = CloneTestData.CreateImage();
-        var filterA = SKImageFilter.CreateImage(sharedImage, SKRect.Create(0, 0, 10, 10), SKRect.Create(0, 0, 10, 10), SKFilterQuality.High);
-        var filterB = SKImageFilter.CreateImage(sharedImage, SKRect.Create(1, 1, 8, 8), SKRect.Create(1, 1, 8, 8), SKFilterQuality.Low);
-        var merge = SKImageFilter.CreateMerge(new[] { filterA, filterB, filterA });
+        var filterA = GfxImageFilter.CreateImage(sharedImage, GfxRect.Create(0, 0, 10, 10), GfxRect.Create(0, 0, 10, 10), GfxFilterQuality.High);
+        var filterB = GfxImageFilter.CreateImage(sharedImage, GfxRect.Create(1, 1, 8, 8), GfxRect.Create(1, 1, 8, 8), GfxFilterQuality.Low);
+        var merge = GfxImageFilter.CreateMerge(new[] { filterA, filterB, filterA });
 
         //Act + Assert
         var clone = merge.DeepClone();
@@ -210,14 +210,14 @@ public class CloneSharedReferenceTests
     {
         //Arrange
         var sharedPicture = CloneTestData.CreatePicture();
-        var shaderA = SKShader.CreatePicture(sharedPicture, SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, SKMatrix.Identity, SKRect.Create(0, 0, 10, 10));
-        var shaderB = SKShader.CreatePicture(sharedPicture, SKShaderTileMode.Repeat, SKShaderTileMode.Repeat, SKMatrix.Identity, SKRect.Create(1, 1, 9, 9));
+        var shaderA = GfxShader.CreatePicture(sharedPicture, GfxShaderTileMode.Clamp, GfxShaderTileMode.Clamp, GfxMatrix.Identity, GfxRect.Create(0, 0, 10, 10));
+        var shaderB = GfxShader.CreatePicture(sharedPicture, GfxShaderTileMode.Repeat, GfxShaderTileMode.Repeat, GfxMatrix.Identity, GfxRect.Create(1, 1, 9, 9));
 
-        var paintA = new SKPaint { Shader = shaderA };
-        var paintB = new SKPaint { Shader = shaderB };
+        var paintA = new GfxPaint { Shader = shaderA };
+        var paintB = new GfxPaint { Shader = shaderB };
 
-        var recorder = new SKPictureRecorder();
-        var canvas = recorder.BeginRecording(SKRect.Create(0, 0, 10, 10));
+        var recorder = new GfxPictureRecorder();
+        var canvas = recorder.BeginRecording(GfxRect.Create(0, 0, 10, 10));
         canvas.DrawPath(CloneTestData.CreatePath(), paintA);
         canvas.DrawPath(CloneTestData.CreatePath(), paintB);
 
@@ -236,8 +236,8 @@ public class CloneSharedReferenceTests
     public void sk_picture_recorder_deep_clone_preserves_shared_canvas_resources()
     {
         //Arrange
-        var recorder = new SKPictureRecorder();
-        var canvas = recorder.BeginRecording(SKRect.Create(0, 0, 10, 10));
+        var recorder = new GfxPictureRecorder();
+        var canvas = recorder.BeginRecording(GfxRect.Create(0, 0, 10, 10));
         var sharedPath = CloneTestData.CreatePath();
         var sharedPaint = CloneTestData.CreatePaint();
 
@@ -260,11 +260,11 @@ public class CloneSharedReferenceTests
     public void shared_commands_list_deep_clone_preserves_list_identity_across_canvas_and_picture()
     {
         //Arrange
-        var recorder = new SKPictureRecorder();
-        var canvas = recorder.BeginRecording(SKRect.Create(0, 0, 10, 10));
+        var recorder = new GfxPictureRecorder();
+        var canvas = recorder.BeginRecording(GfxRect.Create(0, 0, 10, 10));
         canvas.DrawPath(CloneTestData.CreatePath(), CloneTestData.CreatePaint());
 
-        var picture = new SKPicture(SKRect.Create(0, 0, 10, 10), canvas.Commands);
+        var picture = new GfxPicture(GfxRect.Create(0, 0, 10, 10), canvas.Commands);
 
         var context = CreateCloneContext();
         var canvasClone = DeepCloneWithContext(canvas, context);
@@ -278,7 +278,7 @@ public class CloneSharedReferenceTests
 
     private static object CreateCloneContext()
     {
-        var type = typeof(SKPaint).Assembly.GetType("CodeBrix.GraphicsCore.Svg.ShimSkia.CloneContext", throwOnError: true);
+        var type = typeof(GfxPaint).Assembly.GetType("CodeBrix.GraphicsCore.Svg.ShimSkia.CloneContext", throwOnError: true);
         type.Should().NotBeNull();
         return Activator.CreateInstance(type!, nonPublic: true)!;
     }

@@ -55,28 +55,28 @@ internal sealed class SvgSceneFilterContext
     };
 
     private readonly SvgVisualElement _svgVisualElement;
-    private readonly SKRect _skBounds;
-    private readonly SKRect _skViewport;
+    private readonly GfxRect _skBounds;
+    private readonly GfxRect _skViewport;
     private readonly SvgSceneDocument _sceneDocument;
     private readonly ISvgSceneFilterSource _filterSource;
     private readonly ISvgAssetLoader _assetLoader;
     private readonly HashSet<Uri> _references;
-    private SKRect _skFilterRegion;
+    private GfxRect _skFilterRegion;
     private SvgCoordinateUnits _filterUnits;
     private SvgCoordinateUnits _primitiveUnits;
     private readonly List<SvgSceneFilterPrimitiveContext> _primitives;
     private readonly Dictionary<string, SvgSceneFilterResult> _results;
     private SvgSceneFilterResult _lastResult;
-    private readonly Dictionary<SKImageFilter, SKRect> _regions;
+    private readonly Dictionary<GfxImageFilter, GfxRect> _regions;
     private bool _useTransparentBlackResult;
 
     public bool IsValid { get; private set; }
 
-    public SKRect? FilterClip { get; private set; }
+    public GfxRect? FilterClip { get; private set; }
 
-    public SKPaint FilterPaint { get; private set; }
+    public GfxPaint FilterPaint { get; private set; }
 
-    public SvgSceneFilterContext(SvgSceneDocument sceneDocument, SvgVisualElement svgVisualElement, SKRect skBounds, SKRect skViewport, ISvgSceneFilterSource filterSource, ISvgAssetLoader assetLoader, HashSet<Uri> references)
+    public SvgSceneFilterContext(SvgSceneDocument sceneDocument, SvgVisualElement svgVisualElement, GfxRect skBounds, GfxRect skViewport, ISvgSceneFilterSource filterSource, ISvgAssetLoader assetLoader, HashSet<Uri> references)
     {
         _sceneDocument = sceneDocument;
         _svgVisualElement = svgVisualElement;
@@ -271,13 +271,13 @@ internal sealed class SvgSceneFilterContext
         return true;
     }
 
-    private SKPaint CreateFilterPaint()
+    private GfxPaint CreateFilterPaint()
     {
         if (_useTransparentBlackResult)
         {
-            var skPaint = new SKPaint
+            var skPaint = new GfxPaint
             {
-                Style = SKPaintStyle.StrokeAndFill,
+                Style = GfxPaintStyle.StrokeAndFill,
                 ImageFilter = GetTransparentBlackImage()
             };
             IsValid = true;
@@ -301,9 +301,9 @@ internal sealed class SvgSceneFilterContext
                 filter = ApplyColourInterpolation(_lastResult, SvgColorInterpolation.SRGB);
             }
 
-            var skPaint = new SKPaint
+            var skPaint = new GfxPaint
             {
-                Style = SKPaintStyle.StrokeAndFill,
+                Style = GfxPaintStyle.StrokeAndFill,
                 ImageFilter = filter
             };
             IsValid = true;
@@ -637,9 +637,9 @@ internal sealed class SvgSceneFilterContext
         }
     }
 
-    private SKRect GetFilterPrimitiveRegion(SvgSceneFilterPrimitiveContext primitiveContext, SvgSceneFilterResult inputFilterResult)
+    private GfxRect GetFilterPrimitiveRegion(SvgSceneFilterPrimitiveContext primitiveContext, SvgSceneFilterResult inputFilterResult)
     {
-        var defaultSubregion = SKRect.Empty;
+        var defaultSubregion = GfxRect.Empty;
 
         if (inputFilterResult is null || IsStandardInput(inputFilterResult))
         {
@@ -650,7 +650,7 @@ internal sealed class SvgSceneFilterContext
             defaultSubregion = _regions[inputFilterResult.Filter];
         }
 
-        var skFilterPrimitiveRegion = SKRect.Create(
+        var skFilterPrimitiveRegion = GfxRect.Create(
             primitiveContext.IsXValid ? primitiveContext.Boundaries.Left : defaultSubregion.Left,
             primitiveContext.IsYValid ? primitiveContext.Boundaries.Top : defaultSubregion.Top,
             primitiveContext.IsWidthValid ? primitiveContext.Boundaries.Width : defaultSubregion.Width,
@@ -659,9 +659,9 @@ internal sealed class SvgSceneFilterContext
         return skFilterPrimitiveRegion;
     }
 
-    private SKRect GetFilterPrimitiveRegion(SvgSceneFilterPrimitiveContext primitiveContext, SvgSceneFilterResult input1FilterResult, SvgSceneFilterResult input2FilterResult, string input1Key, string input2Key)
+    private GfxRect GetFilterPrimitiveRegion(SvgSceneFilterPrimitiveContext primitiveContext, SvgSceneFilterResult input1FilterResult, SvgSceneFilterResult input2FilterResult, string input1Key, string input2Key)
     {
-        var defaultSubregion = SKRect.Empty;
+        var defaultSubregion = GfxRect.Empty;
 
         if (IsStandardInput(input1FilterResult) || IsStandardInput(input2FilterResult))
         {
@@ -669,12 +669,12 @@ internal sealed class SvgSceneFilterContext
         }
         else
         {
-            defaultSubregion = SKRect.Union(
-                input1FilterResult is null ? SKRect.Empty : _regions[input1FilterResult.Filter],
+            defaultSubregion = GfxRect.Union(
+                input1FilterResult is null ? GfxRect.Empty : _regions[input1FilterResult.Filter],
                 _regions[input2FilterResult.Filter]);
         }
 
-        var skFilterPrimitiveRegion = SKRect.Create(
+        var skFilterPrimitiveRegion = GfxRect.Create(
             primitiveContext.IsXValid ? primitiveContext.Boundaries.Left : defaultSubregion.Left,
             primitiveContext.IsYValid ? primitiveContext.Boundaries.Top : defaultSubregion.Top,
             primitiveContext.IsWidthValid ? primitiveContext.Boundaries.Width : defaultSubregion.Width,
@@ -695,13 +695,13 @@ internal sealed class SvgSceneFilterContext
         };
     }
 
-    private SKImageFilter GetGraphic(SKPicture skPicture, SKRect cullRect)
+    private GfxImageFilter GetGraphic(GfxPicture skPicture, GfxRect cullRect)
     {
-        var skImageFilter = SKImageFilter.CreatePicture(skPicture, cullRect);
+        var skImageFilter = GfxImageFilter.CreatePicture(skPicture, cullRect);
         return skImageFilter;
     }
 
-    private SKImageFilter GetAlpha(SKPicture skPicture, SKRect cullRect)
+    private GfxImageFilter GetAlpha(GfxPicture skPicture, GfxRect cullRect)
     {
         var skImageFilterGraphic = GetGraphic(skPicture, cullRect);
 
@@ -713,32 +713,32 @@ internal sealed class SvgSceneFilterContext
             0f, 0f, 0f, 1f, 0f
         };
 
-        var skColorFilter = SKColorFilter.CreateColorMatrix(matrix);
-        var skImageFilter = SKImageFilter.CreateColorFilter(skColorFilter, skImageFilterGraphic);
+        var skColorFilter = GfxColorFilter.CreateColorMatrix(matrix);
+        var skImageFilter = GfxImageFilter.CreateColorFilter(skColorFilter, skImageFilterGraphic);
 
         return skImageFilter;
     }
 
-    private SKImageFilter GetPaint(SKPaint skPaint, SKRect cropRect)
+    private GfxImageFilter GetPaint(GfxPaint skPaint, GfxRect cropRect)
     {
-        var skImageFilter = SKImageFilter.CreatePaint(skPaint, cropRect);
+        var skImageFilter = GfxImageFilter.CreatePaint(skPaint, cropRect);
         return skImageFilter;
     }
 
-    private SKImageFilter GetTransparentBlackImage()
+    private GfxImageFilter GetTransparentBlackImage()
     {
-        var recorder = new SKPictureRecorder();
+        var recorder = new GfxPictureRecorder();
         recorder.BeginRecording(_skFilterRegion);
         var picture = recorder.EndRecording();
-        return SKImageFilter.CreatePicture(picture, _skFilterRegion);
+        return GfxImageFilter.CreatePicture(picture, _skFilterRegion);
     }
 
-    private SKImageFilter GetTransparentBlackAlpha()
+    private GfxImageFilter GetTransparentBlackAlpha()
     {
-        var recorder = new SKPictureRecorder();
+        var recorder = new GfxPictureRecorder();
         recorder.BeginRecording(_skFilterRegion);
         var picture = recorder.EndRecording();
-        var skImageFilterGraphic = SKImageFilter.CreatePicture(picture, _skFilterRegion);
+        var skImageFilterGraphic = GfxImageFilter.CreatePicture(picture, _skFilterRegion);
 
         var matrix = new float[20]
         {
@@ -748,12 +748,12 @@ internal sealed class SvgSceneFilterContext
             0f, 0f, 0f, 1f, 0f
         };
 
-        var skColorFilter = SKColorFilter.CreateColorMatrix(matrix);
-        var skImageFilter = SKImageFilter.CreateColorFilter(skColorFilter, skImageFilterGraphic);
+        var skColorFilter = GfxColorFilter.CreateColorMatrix(matrix);
+        var skImageFilter = GfxImageFilter.CreateColorFilter(skColorFilter, skImageFilterGraphic);
         return skImageFilter;
     }
 
-    private SvgSceneFilterResult GetInputFilter(string inputKey, SvgColorInterpolation dstColorSpace, SKRect cullRect, bool isFirst)
+    private SvgSceneFilterResult GetInputFilter(string inputKey, SvgColorInterpolation dstColorSpace, GfxRect cullRect, bool isFirst)
     {
         if (string.IsNullOrWhiteSpace(inputKey))
         {
@@ -892,7 +892,7 @@ internal sealed class SvgSceneFilterContext
                         var skImageFilter = paintGraphic;
                         if (paintGraphic is { } && sourceAlpha?.Filter is { } sourceAlphaFilter)
                         {
-                            skImageFilter = SKImageFilter.CreateBlendMode(SKBlendMode.SrcOver, sourceAlphaFilter, paintGraphic, cullRect);
+                            skImageFilter = GfxImageFilter.CreateBlendMode(GfxBlendMode.SrcOver, sourceAlphaFilter, paintGraphic, cullRect);
                         }
                         if (skImageFilter is { })
                         {
@@ -914,7 +914,7 @@ internal sealed class SvgSceneFilterContext
                         var skImageFilter = paintGraphic;
                         if (paintGraphic is { } && sourceAlpha?.Filter is { } sourceAlphaFilter)
                         {
-                            skImageFilter = SKImageFilter.CreateBlendMode(SKBlendMode.SrcOver, sourceAlphaFilter, paintGraphic, cullRect);
+                            skImageFilter = GfxImageFilter.CreateBlendMode(GfxBlendMode.SrcOver, sourceAlphaFilter, paintGraphic, cullRect);
                         }
                         if (skImageFilter is { })
                         {
@@ -931,7 +931,7 @@ internal sealed class SvgSceneFilterContext
         return default;
     }
 
-    private SvgSceneFilterResult GetFilterResult(SvgFilterPrimitive svgFilterPrimitive, SKImageFilter skImageFilter, SvgColorInterpolation colorSpace)
+    private SvgSceneFilterResult GetFilterResult(SvgFilterPrimitive svgFilterPrimitive, GfxImageFilter skImageFilter, SvgColorInterpolation colorSpace)
     {
         if (skImageFilter is { })
         {
@@ -971,7 +971,7 @@ internal sealed class SvgSceneFilterContext
         return svgFilters;
     }
 
-    private SKImageFilter ApplyColourInterpolation(SvgSceneFilterResult input, SvgColorInterpolation dst)
+    private GfxImageFilter ApplyColourInterpolation(SvgSceneFilterResult input, SvgColorInterpolation dst)
     {
         if (input is null)
         {
@@ -987,12 +987,12 @@ internal sealed class SvgSceneFilterContext
 
         if (src == SvgColorInterpolation.SRGB && dst == SvgColorInterpolation.LinearRGB)
         {
-            return SKImageFilter.CreateColorFilter(FilterEffectsService.SRGBToLinearGamma(), input.Filter);
+            return GfxImageFilter.CreateColorFilter(FilterEffectsService.SRGBToLinearGamma(), input.Filter);
         }
 
         if (src == SvgColorInterpolation.LinearRGB && dst == SvgColorInterpolation.SRGB)
         {
-            return SKImageFilter.CreateColorFilter(FilterEffectsService.LinearToSRGBGamma(), input.Filter);
+            return GfxImageFilter.CreateColorFilter(FilterEffectsService.LinearToSRGBGamma(), input.Filter);
         }
 
         return null;
@@ -1044,34 +1044,34 @@ internal sealed class SvgSceneFilterContext
         return value;
     }
 
-    private SKBlendMode GetBlendMode(SvgBlendMode svgBlendMode)
+    private GfxBlendMode GetBlendMode(SvgBlendMode svgBlendMode)
     {
         return svgBlendMode switch
         {
-            SvgBlendMode.Normal => SKBlendMode.SrcOver,
-            SvgBlendMode.Multiply => SKBlendMode.Multiply,
-            SvgBlendMode.Screen => SKBlendMode.Screen,
-            SvgBlendMode.Overlay => SKBlendMode.Overlay,
-            SvgBlendMode.Darken => SKBlendMode.Darken,
-            SvgBlendMode.Lighten => SKBlendMode.Lighten,
-            SvgBlendMode.ColorDodge => SKBlendMode.ColorDodge,
-            SvgBlendMode.ColorBurn => SKBlendMode.ColorBurn,
-            SvgBlendMode.HardLight => SKBlendMode.HardLight,
-            SvgBlendMode.SoftLight => SKBlendMode.SoftLight,
-            SvgBlendMode.Difference => SKBlendMode.Difference,
-            SvgBlendMode.Exclusion => SKBlendMode.Exclusion,
-            SvgBlendMode.Hue => SKBlendMode.Hue,
-            SvgBlendMode.Saturation => SKBlendMode.Saturation,
-            SvgBlendMode.Color => SKBlendMode.Color,
-            SvgBlendMode.Luminosity => SKBlendMode.Luminosity,
-            _ => SKBlendMode.SrcOver,
+            SvgBlendMode.Normal => GfxBlendMode.SrcOver,
+            SvgBlendMode.Multiply => GfxBlendMode.Multiply,
+            SvgBlendMode.Screen => GfxBlendMode.Screen,
+            SvgBlendMode.Overlay => GfxBlendMode.Overlay,
+            SvgBlendMode.Darken => GfxBlendMode.Darken,
+            SvgBlendMode.Lighten => GfxBlendMode.Lighten,
+            SvgBlendMode.ColorDodge => GfxBlendMode.ColorDodge,
+            SvgBlendMode.ColorBurn => GfxBlendMode.ColorBurn,
+            SvgBlendMode.HardLight => GfxBlendMode.HardLight,
+            SvgBlendMode.SoftLight => GfxBlendMode.SoftLight,
+            SvgBlendMode.Difference => GfxBlendMode.Difference,
+            SvgBlendMode.Exclusion => GfxBlendMode.Exclusion,
+            SvgBlendMode.Hue => GfxBlendMode.Hue,
+            SvgBlendMode.Saturation => GfxBlendMode.Saturation,
+            SvgBlendMode.Color => GfxBlendMode.Color,
+            SvgBlendMode.Luminosity => GfxBlendMode.Luminosity,
+            _ => GfxBlendMode.SrcOver,
         };
     }
 
-    private SKImageFilter CreateBlend(SvgBlend svgBlend, SKImageFilter background, SKImageFilter foreground = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateBlend(SvgBlend svgBlend, GfxImageFilter background, GfxImageFilter foreground = default, GfxRect? cropRect = default)
     {
         var mode = GetBlendMode(svgBlend.Mode);
-        return SKImageFilter.CreateBlendMode(mode, background, foreground, cropRect);
+        return GfxImageFilter.CreateBlendMode(mode, background, foreground, cropRect);
     }
 
     private float[] CreateIdentityColorMatrixArray()
@@ -1085,9 +1085,9 @@ internal sealed class SvgSceneFilterContext
         };
     }
 
-    private SKImageFilter CreateColorMatrix(SvgColorMatrix SvgColorMatrix, SKImageFilter input = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateColorMatrix(SvgColorMatrix SvgColorMatrix, GfxImageFilter input = default, GfxRect? cropRect = default)
     {
-        SKColorFilter skColorFilter;
+        GfxColorFilter skColorFilter;
 
         switch (SvgColorMatrix.Type)
         {
@@ -1109,7 +1109,7 @@ internal sealed class SvgSceneFilterContext
                         (float)(0.072 + cosHue * 0.928 + sinHue * 0.072), 0, 0,
                         0, 0, 0, 1, 0
                     };
-                    skColorFilter = SKColorFilter.CreateColorMatrix(matrix);
+                    skColorFilter = GfxColorFilter.CreateColorMatrix(matrix);
                 }
                 break;
 
@@ -1121,7 +1121,7 @@ internal sealed class SvgSceneFilterContext
                         0, 0, 0, 0, 0,
                         0.2125f, 0.7154f, 0.0721f, 0, 0
                     };
-                    skColorFilter = SKColorFilter.CreateColorMatrix(matrix);
+                    skColorFilter = GfxColorFilter.CreateColorMatrix(matrix);
                 }
                 break;
 
@@ -1134,7 +1134,7 @@ internal sealed class SvgSceneFilterContext
                         (float)(0.213-0.213*value), (float)(0.715-0.715*value), (float)(0.072+0.928*value), 0, 0,
                         0, 0, 0, 1, 0
                     };
-                    skColorFilter = SKColorFilter.CreateColorMatrix(matrix);
+                    skColorFilter = GfxColorFilter.CreateColorMatrix(matrix);
                 }
                 break;
 
@@ -1166,12 +1166,12 @@ internal sealed class SvgSceneFilterContext
                             matrix = CreateIdentityColorMatrixArray();
                         }
                     }
-                    skColorFilter = SKColorFilter.CreateColorMatrix(matrix);
+                    skColorFilter = GfxColorFilter.CreateColorMatrix(matrix);
                 }
                 break;
         }
 
-        return SKImageFilter.CreateColorFilter(skColorFilter, input, cropRect);
+        return GfxImageFilter.CreateColorFilter(skColorFilter, input, cropRect);
     }
 
     private void Identity(byte[] values, SvgComponentTransferFunction transferFunction)
@@ -1273,7 +1273,7 @@ internal sealed class SvgSceneFilterContext
         }
     }
 
-    private SKImageFilter CreateComponentTransfer(SvgComponentTransfer svgComponentTransfer, SKImageFilter input = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateComponentTransfer(SvgComponentTransfer svgComponentTransfer, GfxImageFilter input = default, GfxRect? cropRect = default)
     {
         var svgFuncA = s_identitySvgFuncA;
         var svgFuncR = s_identitySvgFuncR;
@@ -1317,12 +1317,12 @@ internal sealed class SvgSceneFilterContext
         Apply(tableG, svgFuncG);
         Apply(tableB, svgFuncB);
 
-        var cf = SKColorFilter.CreateTable(tableA, tableR, tableG, tableB);
+        var cf = GfxColorFilter.CreateTable(tableA, tableR, tableG, tableB);
 
-        return SKImageFilter.CreateColorFilter(cf, input, cropRect);
+        return GfxImageFilter.CreateColorFilter(cf, input, cropRect);
     }
 
-    private SKImageFilter CreateComposite(SvgComposite svgComposite, SKImageFilter background, SKImageFilter foreground = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateComposite(SvgComposite svgComposite, GfxImageFilter background, GfxImageFilter foreground = default, GfxRect? cropRect = default)
     {
         var oper = svgComposite.Operator;
         if (oper == SvgCompositeOperator.Arithmetic)
@@ -1331,24 +1331,24 @@ internal sealed class SvgSceneFilterContext
             var k2 = svgComposite.K2;
             var k3 = svgComposite.K3;
             var k4 = svgComposite.K4;
-            return SKImageFilter.CreateArithmetic(k1, k2, k3, k4, false, background, foreground, cropRect);
+            return GfxImageFilter.CreateArithmetic(k1, k2, k3, k4, false, background, foreground, cropRect);
         }
         else
         {
             var mode = oper switch
             {
-                SvgCompositeOperator.Over => SKBlendMode.SrcOver,
-                SvgCompositeOperator.In => SKBlendMode.SrcIn,
-                SvgCompositeOperator.Out => SKBlendMode.SrcOut,
-                SvgCompositeOperator.Atop => SKBlendMode.SrcATop,
-                SvgCompositeOperator.Xor => SKBlendMode.Xor,
-                _ => SKBlendMode.SrcOver,
+                SvgCompositeOperator.Over => GfxBlendMode.SrcOver,
+                SvgCompositeOperator.In => GfxBlendMode.SrcIn,
+                SvgCompositeOperator.Out => GfxBlendMode.SrcOut,
+                SvgCompositeOperator.Atop => GfxBlendMode.SrcATop,
+                SvgCompositeOperator.Xor => GfxBlendMode.Xor,
+                _ => GfxBlendMode.SrcOver,
             };
-            return SKImageFilter.CreateBlendMode(mode, background, foreground, cropRect);
+            return GfxImageFilter.CreateBlendMode(mode, background, foreground, cropRect);
         }
     }
 
-    private SKImageFilter CreateConvolveMatrix(SvgConvolveMatrix svgConvolveMatrix, SKImageFilter input = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateConvolveMatrix(SvgConvolveMatrix svgConvolveMatrix, GfxImageFilter input = default, GfxRect? cropRect = default)
     {
         TransformsService.GetOptionalNumbers(svgConvolveMatrix.Order, 3f, 3f, out var orderX, out var orderY);
 
@@ -1357,7 +1357,7 @@ internal sealed class SvgSceneFilterContext
             return default;
         }
 
-        var kernelSize = new SKSizeI((int)orderX, (int)orderY);
+        var kernelSize = new GfxSizeI((int)orderX, (int)orderY);
         var kernelMatrix = svgConvolveMatrix.KernelMatrix;
 
         if (kernelMatrix is null)
@@ -1405,24 +1405,24 @@ internal sealed class SvgSceneFilterContext
         }
         targetX = Math.Max(0, Math.Min(targetX, (int)orderX - 1));
         targetY = Math.Max(0, Math.Min(targetY, (int)orderY - 1));
-        var kernelOffset = new SKPointI(targetX, targetY);
+        var kernelOffset = new GfxPointI(targetX, targetY);
         var tileMode = svgConvolveMatrix.EdgeMode switch
         {
-            SvgEdgeMode.Duplicate => SKShaderTileMode.Clamp,
-            SvgEdgeMode.Wrap => SKShaderTileMode.Repeat,
-            SvgEdgeMode.None => SKShaderTileMode.Decal,
-            _ => SKShaderTileMode.Clamp
+            SvgEdgeMode.Duplicate => GfxShaderTileMode.Clamp,
+            SvgEdgeMode.Wrap => GfxShaderTileMode.Repeat,
+            SvgEdgeMode.None => GfxShaderTileMode.Decal,
+            _ => GfxShaderTileMode.Clamp
         };
         var convolveAlpha = !svgConvolveMatrix.PreserveAlpha;
         var kernelUnitLength = GetKernelUnitLength(svgConvolveMatrix, svgConvolveMatrix.KernelUnitLength);
 
-        return WithKernelUnitLength(SKImageFilter.CreateMatrixConvolution(kernelSize, kernel, gain, bias, kernelOffset, tileMode, convolveAlpha, input, cropRect), kernelUnitLength); //was previously: return SKImageFilter.CreateMatrixConvolution(kernelSize, kernel, gain, bias, kernelOffset, tileMode, convolveAlpha, input, cropRect);
+        return WithKernelUnitLength(GfxImageFilter.CreateMatrixConvolution(kernelSize, kernel, gain, bias, kernelOffset, tileMode, convolveAlpha, input, cropRect), kernelUnitLength); //was previously: return SKImageFilter.CreateMatrixConvolution(kernelSize, kernel, gain, bias, kernelOffset, tileMode, convolveAlpha, input, cropRect);
     }
 
     // The lighting colour in the colour space the primitive works in. Like flood-color (whose
     // result is tagged sRGB and converted with the other inputs), lighting-color is an sRGB value;
     // a primitive working in linearRGB receives its inputs converted, so the light must be too.
-    private static SKColor? GetLightingColor(SvgVisualElement svgVisualElement, SvgPaintServer lightingColor, SvgColorInterpolation colorInterpolationFilters)
+    private static GfxColor? GetLightingColor(SvgVisualElement svgVisualElement, SvgPaintServer lightingColor, SvgColorInterpolation colorInterpolationFilters)
     {
         var color = PaintingService.GetColor(svgVisualElement, lightingColor);
         if (color is null || colorInterpolationFilters != SvgColorInterpolation.LinearRGB)
@@ -1437,7 +1437,7 @@ internal sealed class SvgSceneFilterContext
     // the attribute is absent or invalid (a zero or negative value means "as if not specified":
     // one device pixel per kernel step). The parser's getter reports 1 1 for an absent attribute,
     // so presence is read from the attribute itself.
-    private SKSize? GetKernelUnitLength(SvgFilterPrimitive svgFilterPrimitive, SvgNumberCollection kernelUnitLength)
+    private GfxSize? GetKernelUnitLength(SvgFilterPrimitive svgFilterPrimitive, SvgNumberCollection kernelUnitLength)
     {
         if (!svgFilterPrimitive.ContainsAttribute("kernelUnitLength") ||
             kernelUnitLength is null ||
@@ -1458,10 +1458,10 @@ internal sealed class SvgSceneFilterContext
             dy *= _skBounds.Height;
         }
 
-        return new SKSize(dx, dy);
+        return new GfxSize(dx, dy);
     }
 
-    private static SKImageFilter WithKernelUnitLength(SKImageFilter skImageFilter, SKSize? kernelUnitLength)
+    private static GfxImageFilter WithKernelUnitLength(GfxImageFilter skImageFilter, GfxSize? kernelUnitLength)
     {
         if (kernelUnitLength is null)
         {
@@ -1481,7 +1481,7 @@ internal sealed class SvgSceneFilterContext
         };
     }
 
-    private SKPoint3 GetDirection(SvgDistantLight svgDistantLight)
+    private GfxPoint3 GetDirection(SvgDistantLight svgDistantLight)
     {
         var azimuth = svgDistantLight.Azimuth;
         var elevation = svgDistantLight.Elevation;
@@ -1490,10 +1490,10 @@ internal sealed class SvgSceneFilterContext
         var x = (float)(Math.Cos(azimuthRad) * Math.Cos(elevationRad));
         var y = (float)(Math.Sin(azimuthRad) * Math.Cos(elevationRad));
         var z = (float)Math.Sin(elevationRad);
-        return new SKPoint3(x, y, z);
+        return new GfxPoint3(x, y, z);
     }
 
-    private SKPoint3 GetPoint3(float x, float y, float z)
+    private GfxPoint3 GetPoint3(float x, float y, float z)
     {
         if (_primitiveUnits == SvgCoordinateUnits.ObjectBoundingBox)
         {
@@ -1501,10 +1501,10 @@ internal sealed class SvgSceneFilterContext
             y = _skBounds.Top + y * _skBounds.Height;
             z *= TransformsService.CalculateOtherPercentageValue(_skBounds);
         }
-        return new SKPoint3(x, y, z);
+        return new GfxPoint3(x, y, z);
     }
 
-    private SKImageFilter CreateDiffuseLighting(SvgDiffuseLighting svgDiffuseLighting, SvgVisualElement svgVisualElement, SvgColorInterpolation colorInterpolationFilters, SKImageFilter input = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateDiffuseLighting(SvgDiffuseLighting svgDiffuseLighting, SvgVisualElement svgVisualElement, SvgColorInterpolation colorInterpolationFilters, GfxImageFilter input = default, GfxRect? cropRect = default)
     {
         var lightColor = GetLightingColor(svgVisualElement, svgDiffuseLighting.LightingColor, colorInterpolationFilters); //was previously: PaintingService.GetColor(svgVisualElement, svgDiffuseLighting.LightingColor)
         if (lightColor is null)
@@ -1526,12 +1526,12 @@ internal sealed class SvgSceneFilterContext
             case SvgDistantLight svgDistantLight:
                 {
                     var direction = GetDirection(svgDistantLight);
-                    return WithKernelUnitLength(SKImageFilter.CreateDistantLitDiffuse(direction, lightColor.Value, surfaceScale, diffuseConstant, input, cropRect), kernelUnitLength);
+                    return WithKernelUnitLength(GfxImageFilter.CreateDistantLitDiffuse(direction, lightColor.Value, surfaceScale, diffuseConstant, input, cropRect), kernelUnitLength);
                 }
             case SvgPointLight svgPointLight:
                 {
                     var location = GetPoint3(svgPointLight.X, svgPointLight.Y, svgPointLight.Z);
-                    return WithKernelUnitLength(SKImageFilter.CreatePointLitDiffuse(location, lightColor.Value, surfaceScale, diffuseConstant, input, cropRect), kernelUnitLength);
+                    return WithKernelUnitLength(GfxImageFilter.CreatePointLitDiffuse(location, lightColor.Value, surfaceScale, diffuseConstant, input, cropRect), kernelUnitLength);
                 }
             case SvgSpotLight svgSpotLight:
                 {
@@ -1551,25 +1551,25 @@ internal sealed class SvgSceneFilterContext
                     {
                         limitingConeAngle = 90f;
                     }
-                    return WithKernelUnitLength(SKImageFilter.CreateSpotLitDiffuse(location, target, specularExponentSpotLight, limitingConeAngle, lightColor.Value, surfaceScale, diffuseConstant, input, cropRect), kernelUnitLength);
+                    return WithKernelUnitLength(GfxImageFilter.CreateSpotLitDiffuse(location, target, specularExponentSpotLight, limitingConeAngle, lightColor.Value, surfaceScale, diffuseConstant, input, cropRect), kernelUnitLength);
                 }
         }
         return default;
     }
 
-    private SKColorChannel GetColorChannel(SvgChannelSelector svgChannelSelector)
+    private GfxColorChannel GetColorChannel(SvgChannelSelector svgChannelSelector)
     {
         return svgChannelSelector switch
         {
-            SvgChannelSelector.R => SKColorChannel.R,
-            SvgChannelSelector.G => SKColorChannel.G,
-            SvgChannelSelector.B => SKColorChannel.B,
-            SvgChannelSelector.A => SKColorChannel.A,
-            _ => SKColorChannel.A
+            SvgChannelSelector.R => GfxColorChannel.R,
+            SvgChannelSelector.G => GfxColorChannel.G,
+            SvgChannelSelector.B => GfxColorChannel.B,
+            SvgChannelSelector.A => GfxColorChannel.A,
+            _ => GfxColorChannel.A
         };
     }
 
-    private SKImageFilter CreateDisplacementMap(SvgDisplacementMap svgDisplacementMap, SKImageFilter displacement, SKImageFilter input = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateDisplacementMap(SvgDisplacementMap svgDisplacementMap, GfxImageFilter displacement, GfxImageFilter input = default, GfxRect? cropRect = default)
     {
         var xChannelSelector = GetColorChannel(svgDisplacementMap.XChannelSelector);
         var yChannelSelector = GetColorChannel(svgDisplacementMap.YChannelSelector);
@@ -1580,10 +1580,10 @@ internal sealed class SvgSceneFilterContext
             scale *= TransformsService.CalculateOtherPercentageValue(_skBounds);
         }
 
-        return SKImageFilter.CreateDisplacementMapEffect(xChannelSelector, yChannelSelector, scale, displacement, input, cropRect);
+        return GfxImageFilter.CreateDisplacementMapEffect(xChannelSelector, yChannelSelector, scale, displacement, input, cropRect);
     }
 
-    private SKImageFilter CreateFlood(SvgFlood svgFlood, SvgVisualElement svgVisualElement, SKImageFilter input = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateFlood(SvgFlood svgFlood, SvgVisualElement svgVisualElement, GfxImageFilter input = default, GfxRect? cropRect = default)
     {
         var floodColor = PaintingService.GetColor(svgVisualElement, svgFlood.FloodColor);
         if (floodColor is null)
@@ -1593,19 +1593,19 @@ internal sealed class SvgSceneFilterContext
 
         var floodOpacity = svgFlood.FloodOpacity;
         var floodAlpha = PaintingService.CombineWithOpacity(floodColor.Value.Alpha, floodOpacity);
-        floodColor = new SKColor(floodColor.Value.Red, floodColor.Value.Green, floodColor.Value.Blue, floodAlpha);
+        floodColor = new GfxColor(floodColor.Value.Red, floodColor.Value.Green, floodColor.Value.Blue, floodAlpha);
 
         if (cropRect is null)
         {
             cropRect = _skFilterRegion;
         }
 
-        var cf = SKColorFilter.CreateBlendMode(floodColor.Value, SKBlendMode.Src);
+        var cf = GfxColorFilter.CreateBlendMode(floodColor.Value, GfxBlendMode.Src);
 
-        return SKImageFilter.CreateColorFilter(cf, input, cropRect);
+        return GfxImageFilter.CreateColorFilter(cf, input, cropRect);
     }
 
-    private SKImageFilter CreateBlur(SvgGaussianBlur svgGaussianBlur, SKImageFilter input = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateBlur(SvgGaussianBlur svgGaussianBlur, GfxImageFilter input = default, GfxRect? cropRect = default)
     {
         TransformsService.GetOptionalNumbers(svgGaussianBlur.StdDeviation, 0f, 0f, out var sigmaX, out var sigmaY);
 
@@ -1621,10 +1621,10 @@ internal sealed class SvgSceneFilterContext
             return default;
         }
 
-        return SKImageFilter.CreateBlur(sigmaX, sigmaY, input, cropRect);
+        return GfxImageFilter.CreateBlur(sigmaX, sigmaY, input, cropRect);
     }
 
-    private SKImageFilter CreateImage(CodeBrix.SvgParse.FilterEffects.SvgImage svgImage, ISvgAssetLoader assetLoader, HashSet<Uri> references, SKRect skFilterPrimitiveRegion, SKRect? cropRect = default)
+    private GfxImageFilter CreateImage(CodeBrix.SvgParse.FilterEffects.SvgImage svgImage, ISvgAssetLoader assetLoader, HashSet<Uri> references, GfxRect skFilterPrimitiveRegion, GfxRect? cropRect = default)
     {
         var imageUri = SvgService.GetImageUri(svgImage.Href, svgImage);
         if (TryCreateLocalFragmentImage(svgImage, imageUri, assetLoader, skFilterPrimitiveRegion, out var localFragmentImageFilter))
@@ -1639,7 +1639,7 @@ internal sealed class SvgSceneFilterContext
         }
 
         var image = SvgService.GetImage(svgImage.Href, svgImage, assetLoader);
-        var skImage = image as SKImage;
+        var skImage = image as GfxImage;
         var svgDocument = image as SvgDocument;
         if (skImage is null && svgDocument is null)
         {
@@ -1648,24 +1648,24 @@ internal sealed class SvgSceneFilterContext
 
         var destClip = skFilterPrimitiveRegion;
 
-        var srcRect = default(SKRect);
+        var srcRect = default(GfxRect);
 
         if (skImage is { })
         {
-            srcRect = SKRect.Create(0f, 0f, skImage.Width, skImage.Height);
+            srcRect = GfxRect.Create(0f, 0f, skImage.Width, skImage.Height);
         }
 
         if (svgDocument is { })
         {
             var skSize = SvgService.GetDimensions(svgDocument, skFilterPrimitiveRegion);
-            srcRect = SKRect.Create(0f, 0f, skSize.Width, skSize.Height);
+            srcRect = GfxRect.Create(0f, 0f, skSize.Width, skSize.Height);
         }
 
         var destRect = TransformsService.CalculateRect(svgImage.AspectRatio, srcRect, destClip);
 
         if (skImage is { })
         {
-            return SKImageFilter.CreateImage(skImage, srcRect, destRect, SKFilterQuality.High);
+            return GfxImageFilter.CreateImage(skImage, srcRect, destRect, GfxFilterQuality.High);
         }
 
         if (svgDocument is { })
@@ -1682,7 +1682,7 @@ internal sealed class SvgSceneFilterContext
                 return default;
             }
 
-            return SKImageFilter.CreatePicture(skPicture, destRect);
+            return GfxImageFilter.CreatePicture(skPicture, destRect);
         }
 
         return default;
@@ -1705,7 +1705,7 @@ internal sealed class SvgSceneFilterContext
     // recorded picture stayed at the user-space origin while the crop rectangle was the subregion,
     // so a subregion that did not start at (0, 0) cropped the image partly or wholly away (an empty
     // feImage, e.g. as the map of an feDisplacementMap in a filterUnits="userSpaceOnUse" filter).
-    private bool TryCreateLocalFragmentImage(CodeBrix.SvgParse.FilterEffects.SvgImage svgImage, Uri imageUri, ISvgAssetLoader assetLoader, SKRect skFilterPrimitiveRegion, out SKImageFilter imageFilter)
+    private bool TryCreateLocalFragmentImage(CodeBrix.SvgParse.FilterEffects.SvgImage svgImage, Uri imageUri, ISvgAssetLoader assetLoader, GfxRect skFilterPrimitiveRegion, out GfxImageFilter imageFilter)
     {
         imageFilter = default;
 
@@ -1728,7 +1728,7 @@ internal sealed class SvgSceneFilterContext
 
         // The root maps user space 1:1 (no viewBox, origin 0 0, overflow visible); its size only
         // resolves percentage lengths of the referenced content, like the original viewport would.
-        var cullRect = SKRect.Union(SKRect.Create(0f, 0f, viewport.Width, viewport.Height), skFilterPrimitiveRegion);
+        var cullRect = GfxRect.Union(GfxRect.Create(0f, 0f, viewport.Width, viewport.Height), skFilterPrimitiveRegion);
 
         s_localFragmentImageDepth++;
         try
@@ -1745,7 +1745,7 @@ internal sealed class SvgSceneFilterContext
                 return true;
             }
 
-            imageFilter = SKImageFilter.CreatePicture(skPicture, skFilterPrimitiveRegion);
+            imageFilter = GfxImageFilter.CreatePicture(skPicture, skFilterPrimitiveRegion);
             return true;
         }
         finally
@@ -1758,7 +1758,7 @@ internal sealed class SvgSceneFilterContext
     // every original top-level child moves into a definitions element (so paint servers, markers and
     // the referenced element itself stay resolvable by id but are not drawn where they stand), and a
     // use element placed at the subregion origin draws the reference.
-    private static bool TryCreateLocalFragmentDocument(CodeBrix.SvgParse.FilterEffects.SvgImage svgImage, SKRect viewport, SKRect skFilterPrimitiveRegion, out SvgDocument fragmentDocument)
+    private static bool TryCreateLocalFragmentDocument(CodeBrix.SvgParse.FilterEffects.SvgImage svgImage, GfxRect viewport, GfxRect skFilterPrimitiveRegion, out SvgDocument fragmentDocument)
     {
         fragmentDocument = default;
 
@@ -1809,7 +1809,7 @@ internal sealed class SvgSceneFilterContext
         return true;
     }
 
-    private SKImageFilter CreateMerge(SvgMerge svgMerge, SvgColorInterpolation colorInterpolationFilters, SKRect? cropRect = default)
+    private GfxImageFilter CreateMerge(SvgMerge svgMerge, SvgColorInterpolation colorInterpolationFilters, GfxRect? cropRect = default)
     {
         var children = new List<SvgMergeNode>();
 
@@ -1821,7 +1821,7 @@ internal sealed class SvgSceneFilterContext
             }
         }
 
-        var filters = new SKImageFilter[children.Count];
+        var filters = new GfxImageFilter[children.Count];
 
         for (var i = 0; i < children.Count; i++)
         {
@@ -1838,10 +1838,10 @@ internal sealed class SvgSceneFilterContext
             }
         }
 
-        return SKImageFilter.CreateMerge(filters, cropRect);
+        return GfxImageFilter.CreateMerge(filters, cropRect);
     }
 
-    private SKImageFilter CreateMorphology(SvgMorphology svgMorphology, SKImageFilter input = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateMorphology(SvgMorphology svgMorphology, GfxImageFilter input = default, GfxRect? cropRect = default)
     {
         TransformsService.GetOptionalNumbers(svgMorphology.Radius, 0f, 0f, out var radiusX, out var radiusY);
 
@@ -1859,22 +1859,22 @@ internal sealed class SvgSceneFilterContext
 
         return svgMorphology.Operator switch
         {
-            SvgMorphologyOperator.Dilate => SKImageFilter.CreateDilate(radiusX, radiusY, input, cropRect), //was previously: CreateDilate((int)radiusX, (int)radiusY, input, cropRect)
-            SvgMorphologyOperator.Erode => SKImageFilter.CreateErode(radiusX, radiusY, input, cropRect), //was previously: CreateErode((int)radiusX, (int)radiusY, input, cropRect)
+            SvgMorphologyOperator.Dilate => GfxImageFilter.CreateDilate(radiusX, radiusY, input, cropRect), //was previously: CreateDilate((int)radiusX, (int)radiusY, input, cropRect)
+            SvgMorphologyOperator.Erode => GfxImageFilter.CreateErode(radiusX, radiusY, input, cropRect), //was previously: CreateErode((int)radiusX, (int)radiusY, input, cropRect)
             _ => null,
         };
     }
 
-    private SKImageFilter CreateOffset(SvgOffset svgOffset, SKImageFilter input = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateOffset(SvgOffset svgOffset, GfxImageFilter input = default, GfxRect? cropRect = default)
     {
         var dxUnit = svgOffset.Dx;
         var dyUnit = svgOffset.Dy;
         var dx = CalculateHorizontal(svgOffset, dxUnit);
         var dy = CalculateVertical(svgOffset, dyUnit);
-        return SKImageFilter.CreateOffset(dx, dy, input, cropRect);
+        return GfxImageFilter.CreateOffset(dx, dy, input, cropRect);
     }
 
-    private SKImageFilter CreateSpecularLighting(SvgSpecularLighting svgSpecularLighting, SvgVisualElement svgVisualElement, SvgColorInterpolation colorInterpolationFilters, SKImageFilter input = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateSpecularLighting(SvgSpecularLighting svgSpecularLighting, SvgVisualElement svgVisualElement, SvgColorInterpolation colorInterpolationFilters, GfxImageFilter input = default, GfxRect? cropRect = default)
     {
         var lightColor = GetLightingColor(svgVisualElement, svgSpecularLighting.LightingColor, colorInterpolationFilters); //was previously: PaintingService.GetColor(svgVisualElement, svgSpecularLighting.LightingColor)
         if (lightColor is null)
@@ -1904,12 +1904,12 @@ internal sealed class SvgSceneFilterContext
             case SvgDistantLight svgDistantLight:
                 {
                     var direction = GetDirection(svgDistantLight);
-                    return WithKernelUnitLength(SKImageFilter.CreateDistantLitSpecular(direction, lightColor.Value, surfaceScale, specularConstant, specularExponent, input, cropRect), kernelUnitLength);
+                    return WithKernelUnitLength(GfxImageFilter.CreateDistantLitSpecular(direction, lightColor.Value, surfaceScale, specularConstant, specularExponent, input, cropRect), kernelUnitLength);
                 }
             case SvgPointLight svgPointLight:
                 {
                     var location = GetPoint3(svgPointLight.X, svgPointLight.Y, svgPointLight.Z);
-                    return WithKernelUnitLength(SKImageFilter.CreatePointLitSpecular(location, lightColor.Value, surfaceScale, specularConstant, specularExponent, input, cropRect), kernelUnitLength);
+                    return WithKernelUnitLength(GfxImageFilter.CreatePointLitSpecular(location, lightColor.Value, surfaceScale, specularConstant, specularExponent, input, cropRect), kernelUnitLength);
                 }
             case SvgSpotLight svgSpotLight:
                 {
@@ -1929,20 +1929,20 @@ internal sealed class SvgSceneFilterContext
                     {
                         limitingConeAngle = 90f;
                     }
-                    return WithKernelUnitLength(SKImageFilter.CreateSpotLitSpecular(location, target, specularExponentSpotLight, limitingConeAngle, lightColor.Value, surfaceScale, specularConstant, specularExponent, input, cropRect), kernelUnitLength);
+                    return WithKernelUnitLength(GfxImageFilter.CreateSpotLitSpecular(location, target, specularExponentSpotLight, limitingConeAngle, lightColor.Value, surfaceScale, specularConstant, specularExponent, input, cropRect), kernelUnitLength);
                 }
         }
         return default;
     }
 
-    private SKImageFilter CreateTile(SvgTile svgTile, SKRect srcBounds, SKRect dstBounds, SKImageFilter input = default, SKRect? cropRect = default)
+    private GfxImageFilter CreateTile(SvgTile svgTile, GfxRect srcBounds, GfxRect dstBounds, GfxImageFilter input = default, GfxRect? cropRect = default)
     {
         var src = srcBounds;
         var dst = dstBounds;
-        return SKImageFilter.CreateTile(src, dst, input);
+        return GfxImageFilter.CreateTile(src, dst, input);
     }
 
-    private SKImageFilter CreateTurbulence(SvgTurbulence svgTurbulence, SKRect? cropRect = default)
+    private GfxImageFilter CreateTurbulence(SvgTurbulence svgTurbulence, GfxRect? cropRect = default)
     {
         TransformsService.GetOptionalNumbers(svgTurbulence.BaseFrequency, 0f, 0f, out var baseFrequencyX, out var baseFrequencyY);
 
@@ -1960,9 +1960,9 @@ internal sealed class SvgSceneFilterContext
 
         var seed = svgTurbulence.Seed;
 
-        var skPaint = new SKPaint
+        var skPaint = new GfxPaint
         {
-            Style = SKPaintStyle.StrokeAndFill
+            Style = GfxPaintStyle.StrokeAndFill
         };
 
         if (cropRect is null)
@@ -1970,12 +1970,12 @@ internal sealed class SvgSceneFilterContext
             cropRect = _skFilterRegion;
         }
 
-        SKPointI tileSize;
+        GfxPointI tileSize;
         switch (svgTurbulence.StitchTiles)
         {
             default:
             case SvgStitchType.NoStitch:
-                tileSize = SKPointI.Empty;
+                tileSize = GfxPointI.Empty;
                 break;
 
             case SvgStitchType.Stitch:
@@ -1983,25 +1983,25 @@ internal sealed class SvgSceneFilterContext
                 // The stitching tile is the primitive subregion, in whole user units (as browsers
                 // size it); a renderer's noise shader adjusts the frequencies so the noise repeats
                 // seamlessly at that size.
-                tileSize = new SKPointI((int)cropRect.Value.Width, (int)cropRect.Value.Height);
+                tileSize = new GfxPointI((int)cropRect.Value.Width, (int)cropRect.Value.Height);
                 break;
         }
 
-        SKShader skShader;
+        GfxShader skShader;
         switch (svgTurbulence.Type)
         {
             default:
             case SvgTurbulenceType.FractalNoise:
-                skShader = SKShader.CreatePerlinNoiseFractalNoise(baseFrequencyX, baseFrequencyY, numOctaves, seed, tileSize);
+                skShader = GfxShader.CreatePerlinNoiseFractalNoise(baseFrequencyX, baseFrequencyY, numOctaves, seed, tileSize);
                 break;
 
             case SvgTurbulenceType.Turbulence:
-                skShader = SKShader.CreatePerlinNoiseTurbulence(baseFrequencyX, baseFrequencyY, numOctaves, seed, tileSize);
+                skShader = GfxShader.CreatePerlinNoiseTurbulence(baseFrequencyX, baseFrequencyY, numOctaves, seed, tileSize);
                 break;
         }
 
         skPaint.Shader = skShader;
 
-        return SKImageFilter.CreatePaint(skPaint, cropRect);
+        return GfxImageFilter.CreatePaint(skPaint, cropRect);
     }
 }

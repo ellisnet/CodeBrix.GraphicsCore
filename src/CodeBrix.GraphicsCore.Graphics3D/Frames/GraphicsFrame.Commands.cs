@@ -130,6 +130,7 @@ public sealed unsafe partial class GraphicsFrame
     /// <param name="destination">The texture (needs <see cref="TextureUsage.CopyDst" />).</param>
     /// <param name="region">The region.</param>
     /// <param name="pixels">Width x height texels in the texture's byte order, tightly packed.</param>
+    /// <exception cref="GraphicsException">WebGPU rejected the staging buffer, or the device is lost.</exception>
     public void UploadTexture(GpuTexture destination, TextureRegion region, ReadOnlySpan<byte> pixels)
     {
         ArgumentNullException.ThrowIfNull(destination);
@@ -140,9 +141,9 @@ public sealed unsafe partial class GraphicsFrame
         if (pixels.Length != tightRow * region.Height) throw new ArgumentException("The region needs " + (tightRow * region.Height) + " bytes; got " + pixels.Length + ".", nameof(pixels));
         int alignedRow = TextureCopyLayout.AlignedBytesPerRow(region.Width, destination.Format);
         GpuBuffer staging = Context.CreateMappedBuffer((ulong)alignedRow * (ulong)region.Height, BufferUsage.CopySrc, "upload staging");
+        KeepUntilSubmitted(staging);
         TextureCopyLayout.PackRows(pixels, tightRow, region.Height, staging.GetMappedRange(0), alignedRow);
         staging.Unmap();
-        KeepUntilSubmitted(staging);
         CopyBufferToTexture(staging, 0, alignedRow, destination, region);
     }
 

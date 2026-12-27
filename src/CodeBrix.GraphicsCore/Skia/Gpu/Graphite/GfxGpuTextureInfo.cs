@@ -1,0 +1,75 @@
+using System;
+
+namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
+
+/// <summary>Describes the format and sampling properties of a Graphite backend texture in a backend-agnostic way.</summary>
+/// <remarks><format type="text/markdown"><![CDATA[
+/// ## Remarks
+///
+/// Create an instance from a backend-specific descriptor, such as <xref:CodeBrix.GraphicsCore.Skia.GfxGpuTextureInfo.CreateVulkan(CodeBrix.GraphicsCore.Skia.GfxGpuVkTextureInfo)>, and pass it to <xref:CodeBrix.GraphicsCore.Skia.GfxGpuRecorder.CreateBackendTexture(System.Int32,System.Int32,CodeBrix.GraphicsCore.Skia.GfxGpuTextureInfo)>.
+///
+/// This type wraps a native Skia resource and implements `IDisposable`. Dispose it when it is no longer needed.
+/// ]]></format></remarks>
+public unsafe class GfxGpuTextureInfo : GfxObject
+{
+	internal GfxGpuTextureInfo (IntPtr handle, bool owns)
+		: base (handle, owns)
+	{
+	}
+
+	/// <summary>Creates a texture info from a Vulkan texture descriptor.</summary>
+	/// <param name="info">The Vulkan texture descriptor to wrap.</param>
+	/// <returns>A new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxGpuTextureInfo" />, or <see langword="null" /> if it could not be created.</returns>
+	/// <remarks />
+	public static GfxGpuTextureInfo CreateVulkan (GfxGpuVkTextureInfo info)
+	{
+		IntPtr handle = SkiaApi.sk_graphite_vk_texture_info_new (&info);
+		return handle == IntPtr.Zero ? null : new GfxGpuTextureInfo (handle, true);
+	}
+
+	/// <summary>Releases the native resources used by the texture info.</summary>
+	/// <remarks />
+	protected override void DisposeNative () =>
+		SkiaApi.sk_graphite_texture_info_delete (Handle);
+
+	/// <summary>Gets a value indicating whether the texture info describes a valid texture.</summary>
+	/// <value><see langword="true" /> if the texture info is valid; otherwise, <see langword="false" />.</value>
+	/// <remarks />
+	public bool IsValid {
+		get {
+			var result = SkiaApi.sk_graphite_texture_info_is_valid (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
+	/// <summary>Gets the graphics backend that this texture info is for.</summary>
+	/// <value>One of the enumeration values that indicates the backend.</value>
+	/// <remarks />
+	public GfxGpuBackend Backend {
+		get {
+			var result = SkiaApi.sk_graphite_texture_info_get_backend (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
+	/// <summary>Gets the number of samples per pixel of the texture.</summary>
+	/// <value>The sample count.</value>
+	/// <remarks />
+	public int SampleCount {
+		get {
+			var result = SkiaApi.sk_graphite_texture_info_get_sample_count (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
+	/// <summary>Gets a value indicating whether the texture has mipmaps.</summary>
+	/// <value><see langword="true" /> if the texture has mipmaps; otherwise, <see langword="false" />.</value>
+	/// <remarks />
+	public bool Mipmapped {
+		get {
+			var result = SkiaApi.sk_graphite_texture_info_get_mipmapped (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
+}

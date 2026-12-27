@@ -11,7 +11,7 @@ public static class FontExtensions
 	/// <param name="font">The font to retrieve the scale.</param>
 	/// <returns>Returns the font scale.</returns>
 	/// <remarks />
-	public static SKSizeI GetScale(this Font font)
+	public static GfxSizeI GetScale(this Font font)
 	{
 		if (font == null)
 		{
@@ -19,14 +19,14 @@ public static class FontExtensions
 		}
 
 		font.GetScale(out var scaleX, out var scaleY);
-		return new SKSizeI(scaleX, scaleY);
+		return new GfxSizeI(scaleX, scaleY);
 	}
 
 	/// <summary>Sets the font scale.</summary>
 	/// <param name="font">The font to set the scale.</param>
 	/// <param name="scale">The scale to set.</param>
 	/// <remarks />
-	public static void SetScale(this Font font, SKSizeI scale)
+	public static void SetScale(this Font font, GfxSizeI scale)
 	{
 		if (font == null)
 		{

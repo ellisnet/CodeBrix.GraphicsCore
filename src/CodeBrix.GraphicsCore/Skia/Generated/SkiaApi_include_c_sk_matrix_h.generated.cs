@@ -9,55 +9,44 @@ internal unsafe partial class SkiaApi
 	#region sk_matrix.h
 
 	// void sk_matrix_concat(sk_matrix_t* result, sk_matrix_t* first, sk_matrix_t* second)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_matrix_concat")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_matrix_concat (SKMatrix* result, SKMatrix* first, SKMatrix* second);
+	internal static void sk_matrix_concat (GfxMatrix* result, GfxMatrix* first, GfxMatrix* second) =>
+		Backend.sk_matrix_concat (result, first, second);
 
 	// void sk_matrix_map_points(sk_matrix_t* matrix, sk_point_t* dst, sk_point_t* src, int count)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_matrix_map_points")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_matrix_map_points (SKMatrix* matrix, SKPoint* dst, SKPoint* src, Int32 count);
+	internal static void sk_matrix_map_points (GfxMatrix* matrix, GfxPoint* dst, GfxPoint* src, Int32 count) =>
+		Backend.sk_matrix_map_points (matrix, dst, src, count);
 
 	// float sk_matrix_map_radius(sk_matrix_t* matrix, float radius)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_matrix_map_radius")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial Single sk_matrix_map_radius (SKMatrix* matrix, Single radius);
+	internal static Single sk_matrix_map_radius (GfxMatrix* matrix, Single radius) =>
+		Backend.sk_matrix_map_radius (matrix, radius);
 
 	// void sk_matrix_map_rect(sk_matrix_t* matrix, sk_rect_t* dest, sk_rect_t* source)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_matrix_map_rect")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_matrix_map_rect (SKMatrix* matrix, SKRect* dest, SKRect* source);
+	internal static void sk_matrix_map_rect (GfxMatrix* matrix, GfxRect* dest, GfxRect* source) =>
+		Backend.sk_matrix_map_rect (matrix, dest, source);
 
 	// void sk_matrix_map_vector(sk_matrix_t* matrix, float x, float y, sk_point_t* result)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_matrix_map_vector")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_matrix_map_vector (SKMatrix* matrix, Single x, Single y, SKPoint* result);
+	internal static void sk_matrix_map_vector (GfxMatrix* matrix, Single x, Single y, GfxPoint* result) =>
+		Backend.sk_matrix_map_vector (matrix, x, y, result);
 
 	// void sk_matrix_map_vectors(sk_matrix_t* matrix, sk_point_t* dst, sk_point_t* src, int count)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_matrix_map_vectors")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_matrix_map_vectors (SKMatrix* matrix, SKPoint* dst, SKPoint* src, Int32 count);
+	internal static void sk_matrix_map_vectors (GfxMatrix* matrix, GfxPoint* dst, GfxPoint* src, Int32 count) =>
+		Backend.sk_matrix_map_vectors (matrix, dst, src, count);
 
 	// void sk_matrix_map_xy(sk_matrix_t* matrix, float x, float y, sk_point_t* result)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_matrix_map_xy")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_matrix_map_xy (SKMatrix* matrix, Single x, Single y, SKPoint* result);
+	internal static void sk_matrix_map_xy (GfxMatrix* matrix, Single x, Single y, GfxPoint* result) =>
+		Backend.sk_matrix_map_xy (matrix, x, y, result);
 
 	// void sk_matrix_post_concat(sk_matrix_t* result, sk_matrix_t* matrix)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_matrix_post_concat")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_matrix_post_concat (SKMatrix* result, SKMatrix* matrix);
+	internal static void sk_matrix_post_concat (GfxMatrix* result, GfxMatrix* matrix) =>
+		Backend.sk_matrix_post_concat (result, matrix);
 
 	// void sk_matrix_pre_concat(sk_matrix_t* result, sk_matrix_t* matrix)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_matrix_pre_concat")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_matrix_pre_concat (SKMatrix* result, SKMatrix* matrix);
+	internal static void sk_matrix_pre_concat (GfxMatrix* result, GfxMatrix* matrix) =>
+		Backend.sk_matrix_pre_concat (result, matrix);
 
 	// bool sk_matrix_try_invert(sk_matrix_t* matrix, sk_matrix_t* result)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_matrix_try_invert")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_matrix_try_invert (SKMatrix* matrix, SKMatrix* result);
+	internal static bool sk_matrix_try_invert (GfxMatrix* matrix, GfxMatrix* result) =>
+		Backend.sk_matrix_try_invert (matrix, result);
 
 	#endregion
 

@@ -1,0 +1,9 @@
+# File names (without extension) that contain an old name but are not the name of a type. Applied to the file itself and
+# to references to it ("SKSVG.cs"). Files named after a type need no line here.
+# Written by hand from the file lists of CodeBrix.GraphicsCore at 1ffa5ed1 and CodeBrix.Platform at 0dba3ca4.
+
+PlatformSKRunBufferInternal -> PlatformGfxRunBufferInternal
+SKBasicTypesTests -> GfxBasicTypesTests
+SKCanvasElementFactory -> GfxCanvasElementFactory
+SKColorSpaceStructs -> GfxColorSpaceStructs
+SKSVG -> GfxSVG

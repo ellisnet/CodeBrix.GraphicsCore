@@ -21,9 +21,9 @@ public sealed class SvgNativeCompositionLayer
     public SvgNativeCompositionLayer(
         int documentChildIndex,
         bool isAnimated,
-        SKPicture picture,
-        SKPoint offset,
-        SKSize size,
+        GfxPicture picture,
+        GfxPoint offset,
+        GfxSize size,
         float opacity,
         bool isVisible)
     {
@@ -43,13 +43,13 @@ public sealed class SvgNativeCompositionLayer
     public bool IsAnimated { get; }
 
     /// <summary>Gets the drawing model for this layer.</summary>
-    public SKPicture Picture { get; }
+    public GfxPicture Picture { get; }
 
     /// <summary>Gets the offset position of the layer.</summary>
-    public SKPoint Offset { get; }
+    public GfxPoint Offset { get; }
 
     /// <summary>Gets the size of the layer.</summary>
-    public SKSize Size { get; }
+    public GfxSize Size { get; }
 
     /// <summary>Gets the opacity of the layer.</summary>
     public float Opacity { get; }
@@ -64,14 +64,14 @@ public sealed class SvgNativeCompositionScene
     /// <summary>Initializes a new instance of the <see cref="SvgNativeCompositionScene"/> class.</summary>
     /// <param name="sourceBounds">The bounds of the source content.</param>
     /// <param name="layers">The compositing layers.</param>
-    public SvgNativeCompositionScene(SKRect sourceBounds, IReadOnlyList<SvgNativeCompositionLayer> layers)
+    public SvgNativeCompositionScene(GfxRect sourceBounds, IReadOnlyList<SvgNativeCompositionLayer> layers)
     {
         SourceBounds = sourceBounds;
         Layers = new ReadOnlyCollection<SvgNativeCompositionLayer>(layers.ToArray());
     }
 
     /// <summary>Gets the bounds of the source content.</summary>
-    public SKRect SourceBounds { get; }
+    public GfxRect SourceBounds { get; }
 
     /// <summary>Gets the compositing layers in this scene.</summary>
     public IReadOnlyList<SvgNativeCompositionLayer> Layers { get; }
@@ -83,14 +83,14 @@ public sealed class SvgNativeCompositionFrame
     /// <summary>Initializes a new instance of the <see cref="SvgNativeCompositionFrame"/> class.</summary>
     /// <param name="sourceBounds">The bounds of the source content.</param>
     /// <param name="layers">The compositing layers for this frame.</param>
-    public SvgNativeCompositionFrame(SKRect sourceBounds, IReadOnlyList<SvgNativeCompositionLayer> layers)
+    public SvgNativeCompositionFrame(GfxRect sourceBounds, IReadOnlyList<SvgNativeCompositionLayer> layers)
     {
         SourceBounds = sourceBounds;
         Layers = new ReadOnlyCollection<SvgNativeCompositionLayer>(layers.ToArray());
     }
 
     /// <summary>Gets the bounds of the source content.</summary>
-    public SKRect SourceBounds { get; }
+    public GfxRect SourceBounds { get; }
 
     /// <summary>Gets the compositing layers for this frame.</summary>
     public IReadOnlyList<SvgNativeCompositionLayer> Layers { get; }

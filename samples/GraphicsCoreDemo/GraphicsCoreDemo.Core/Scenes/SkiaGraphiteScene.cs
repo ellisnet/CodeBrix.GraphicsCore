@@ -13,12 +13,12 @@ namespace GraphicsCoreDemo.Scenes;
 /// camera orbiting slowly) is rendered by Graphics3D into the final target; after that frame has been submitted,
 /// CodeBrix.GraphicsCore.Skia draws a 2D animation STRAIGHT ONTO THE SAME GPU TEXTURE through Skia's Graphite renderer,
 /// whose context was made on the Graphics3D context's own Dawn instance, device and queue
-/// (<see cref="SKGraphiteDawnBackendContext" />), and whose surface wraps the final target's texture
-/// (<see cref="SKGraphiteBackendTexture.CreateDawn" />). The drawing is recorded, snapped, inserted and submitted to the
+/// (<see cref="GfxWebGpuBackendContext" />), and whose surface wraps the final target's texture
+/// (<see cref="GfxGpuBackendTexture.CreateWebGpu" />). The drawing is recorded, snapped, inserted and submitted to the
 /// same queue - no read-back, no upload, no second texture. Then the HUD frame lands on top of both. Shown: a title card
-/// (linear gradient, rounded rectangle, text with SKFont) sliding in and out, a ring of dots turning around a rotating
+/// (linear gradient, rounded rectangle, text with GfxFont) sliding in and out, a ring of dots turning around a rotating
 /// star path filled with a sweep gradient, a ball with a radial gradient bouncing along a dashed Bezier path, a
-/// progress bar, and an image (a PNG decoded by Skia and uploaded with SKImage.ToTextureImage). The animation loops
+/// progress bar, and an image (a PNG decoded by Skia and uploaded with GfxImage.ToTextureImage). The animation loops
 /// every <see cref="Loop" /> seconds.
 /// </summary>
 internal sealed class SkiaGraphiteScene : DemoScene
@@ -26,7 +26,7 @@ internal sealed class SkiaGraphiteScene : DemoScene
     /// <summary>The loop length in seconds.</summary>
     public const double Loop = 6.0;
 
-    private static readonly SKColor Gold = new SKColor(255, 200, 87);
+    private static readonly GfxColor Gold = new GfxColor(255, 200, 87);
 
     private readonly List<ModelInstance> instances = new List<ModelInstance>();
     private readonly List<ModelInstance> walkers = new List<ModelInstance>();
@@ -34,10 +34,10 @@ internal sealed class SkiaGraphiteScene : DemoScene
     private ModelRenderer models;
     private SceneLighting lighting;
     private Model ground;
-    private SKTypeface bold;
-    private SKTypeface regular;
-    private SKImage rasterImage;
-    private SKImage gpuImage;
+    private GfxTypeface bold;
+    private GfxTypeface regular;
+    private GfxImage rasterImage;
+    private GfxImage gpuImage;
     private bool drawn;
 
     /// <inheritdoc />
@@ -51,7 +51,7 @@ internal sealed class SkiaGraphiteScene : DemoScene
     {
         "CodeBrix.GraphicsCore.Skia draws the 2D animation straight onto the 3D frame's GPU texture through Skia's Graphite renderer.",
         "Graphite runs on the Graphics3D context's own Dawn device and queue: no read-back, no upload, no second texture.",
-        "Paths, linear / radial / sweep gradients, a dashed Bezier, text with SKFont (Roboto) and a PNG decoded and uploaded by Skia.",
+        "Paths, linear / radial / sweep gradients, a dashed Bezier, text with GfxFont (Roboto) and a PNG decoded and uploaded by Skia.",
     };
 
     /// <inheritdoc />
@@ -130,16 +130,16 @@ internal sealed class SkiaGraphiteScene : DemoScene
         }
 
         // Skia's own font loading (the sample's Roboto files; no system font) and image decoding.
-        bold = SKTypeface.FromFile(Path.Combine(Demo.Assets.FontFolder, "Roboto-Bold.ttf"));
-        regular = SKTypeface.FromFile(Path.Combine(Demo.Assets.FontFolder, "Roboto-Regular.ttf"));
-        rasterImage = SKImage.FromEncodedData(Path.Combine(Demo.Assets.Folder, "cube-pets", "Textures", "colormap.png"));
+        bold = GfxTypeface.FromFile(Path.Combine(Demo.Assets.FontFolder, "Roboto-Bold.ttf"));
+        regular = GfxTypeface.FromFile(Path.Combine(Demo.Assets.FontFolder, "Roboto-Regular.ttf"));
+        rasterImage = GfxImage.FromEncodedData(Path.Combine(Demo.Assets.Folder, "cube-pets", "Textures", "colormap.png"));
 
         // Graphite draws only GPU images: upload the decoded PNG once, through the demo's recorder.
         if (rasterImage != null && Demo.Recorder != null) gpuImage = rasterImage.ToTextureImage(Demo.Recorder);
     }
 
     /// <summary>Draws the animation at time <paramref name="t" /> (0 to <see cref="Loop" />) for a frame size.</summary>
-    private void DrawAnimation(SKCanvas canvas, int width, int height, double t)
+    private void DrawAnimation(GfxCanvas canvas, int width, int height, double t)
     {
         float u = height / 540f;
         float cardX = 40 * u;
@@ -150,12 +150,12 @@ internal sealed class SkiaGraphiteScene : DemoScene
         DrawCard(canvas, cardX + (slide * u), cardY, u);
 
         // A progress bar under the card.
-        SKRect track = new SKRect(cardX, 282 * u, cardX + (260 * u), 290 * u);
-        using (SKPaint paint = new SKPaint { IsAntialias = true, Color = new SKColor(255, 255, 255, 60) })
+        GfxRect track = new GfxRect(cardX, 282 * u, cardX + (260 * u), 290 * u);
+        using (GfxPaint paint = new GfxPaint { IsAntialias = true, Color = new GfxColor(255, 255, 255, 60) })
         {
             canvas.DrawRoundRect(track, 4 * u, 4 * u, paint);
             paint.Color = Gold.WithAlpha(220);
-            canvas.DrawRoundRect(new SKRect(track.Left, track.Top, track.Left + Math.Max(8 * u, (float)(t / Loop) * track.Width), track.Bottom), 4 * u, 4 * u, paint);
+            canvas.DrawRoundRect(new GfxRect(track.Left, track.Top, track.Left + Math.Max(8 * u, (float)(t / Loop) * track.Width), track.Bottom), 4 * u, 4 * u, paint);
         }
 
         // The ball's path: a dashed Bezier wave whose dashes march along, and the ball bouncing over it.
@@ -172,30 +172,30 @@ internal sealed class SkiaGraphiteScene : DemoScene
         DrawRing(canvas, ringX, ringY, u, t);
 
         // The image, sampled nearest so its colour blocks stay sharp.
-        DrawImage(canvas, new SKRect(width - (470 * u), 300 * u, width - (350 * u), 420 * u), u);
+        DrawImage(canvas, new GfxRect(width - (470 * u), 300 * u, width - (350 * u), 420 * u), u);
     }
 
-    private void DrawCard(SKCanvas canvas, float x, float y, float u)
+    private void DrawCard(GfxCanvas canvas, float x, float y, float u)
     {
-        SKRect panel = new SKRect(x, y, x + (520 * u), y + (118 * u));
-        using SKShader gradient = SKShader.CreateLinearGradient(new SKPoint(panel.Left, 0), new SKPoint(panel.Right, 0), new[] { new SKColor(20, 24, 44, 235), new SKColor(70, 30, 100, 210) }, SKShaderTileMode.Clamp);
-        using SKPaint fill = new SKPaint { IsAntialias = true, Shader = gradient };
+        GfxRect panel = new GfxRect(x, y, x + (520 * u), y + (118 * u));
+        using GfxShader gradient = GfxShader.CreateLinearGradient(new GfxPoint(panel.Left, 0), new GfxPoint(panel.Right, 0), new[] { new GfxColor(20, 24, 44, 235), new GfxColor(70, 30, 100, 210) }, GfxShaderTileMode.Clamp);
+        using GfxPaint fill = new GfxPaint { IsAntialias = true, Shader = gradient };
         canvas.DrawRoundRect(panel, 16 * u, 16 * u, fill);
-        using SKPaint accent = new SKPaint { IsAntialias = true, Color = Gold };
+        using GfxPaint accent = new GfxPaint { IsAntialias = true, Color = Gold };
         canvas.Save();
-        canvas.ClipRoundRect(new SKRoundRect(panel, 16 * u, 16 * u), SKClipOperation.Intersect, true);
-        canvas.DrawRect(new SKRect(panel.Left, panel.Top, panel.Left + (9 * u), panel.Bottom), accent);
+        canvas.ClipRoundRect(new GfxRoundRect(panel, 16 * u, 16 * u), GfxClipOperation.Intersect, true);
+        canvas.DrawRect(new GfxRect(panel.Left, panel.Top, panel.Left + (9 * u), panel.Bottom), accent);
         canvas.Restore();
-        using SKFont title = new SKFont(bold, 36 * u);
-        using SKFont subtitle = new SKFont(regular, 21 * u);
-        using SKPaint white = new SKPaint { IsAntialias = true, Color = SKColors.White };
-        canvas.DrawText("CodeBrix.GraphicsCore.Skia", x + (28 * u), y + (56 * u), SKTextAlign.Left, title, white);
-        canvas.DrawText("2D on Graphite, over the Graphics3D picture", x + (30 * u), y + (94 * u), SKTextAlign.Left, subtitle, accent);
+        using GfxFont title = new GfxFont(bold, 36 * u);
+        using GfxFont subtitle = new GfxFont(regular, 21 * u);
+        using GfxPaint white = new GfxPaint { IsAntialias = true, Color = GfxColors.White };
+        canvas.DrawText("CodeBrix.GraphicsCore.Skia", x + (28 * u), y + (56 * u), GfxTextAlign.Left, title, white);
+        canvas.DrawText("2D on Graphite, over the Graphics3D picture", x + (30 * u), y + (94 * u), GfxTextAlign.Left, subtitle, accent);
     }
 
-    private static void DrawDashedWave(SKCanvas canvas, float startX, float endX, float y, float u, float t)
+    private static void DrawDashedWave(GfxCanvas canvas, float startX, float endX, float y, float u, float t)
     {
-        using SKPathBuilder builder = new SKPathBuilder();
+        using GfxPathBuilder builder = new GfxPathBuilder();
         builder.MoveTo(startX, y);
         int waves = 4;
         float step = (endX - startX) / waves;
@@ -205,27 +205,27 @@ internal sealed class SkiaGraphiteScene : DemoScene
             builder.CubicTo(x0 + (step * 0.3f), y - (10 * u), x0 + (step * 0.7f), y + (10 * u), x0 + step, y);
         }
 
-        using SKPath path = builder.Detach();
-        using SKPathEffect dash = SKPathEffect.CreateDash(new[] { 14 * u, 9 * u }, -t * 40 * u);
-        using SKShader colours = SKShader.CreateLinearGradient(new SKPoint(startX, 0), new SKPoint(endX, 0), new[] { new SKColor(90, 200, 255), new SKColor(255, 90, 200), Gold }, SKShaderTileMode.Clamp);
-        using SKPaint stroke = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 4 * u, StrokeCap = SKStrokeCap.Round, PathEffect = dash, Shader = colours };
+        using GfxPath path = builder.Detach();
+        using GfxPathEffect dash = GfxPathEffect.CreateDash(new[] { 14 * u, 9 * u }, -t * 40 * u);
+        using GfxShader colours = GfxShader.CreateLinearGradient(new GfxPoint(startX, 0), new GfxPoint(endX, 0), new[] { new GfxColor(90, 200, 255), new GfxColor(255, 90, 200), Gold }, GfxShaderTileMode.Clamp);
+        using GfxPaint stroke = new GfxPaint { IsAntialias = true, Style = GfxPaintStyle.Stroke, StrokeWidth = 4 * u, StrokeCap = GfxStrokeCap.Round, PathEffect = dash, Shader = colours };
         canvas.DrawPath(path, stroke);
     }
 
-    private static void DrawBall(SKCanvas canvas, float x, float y, float radius)
+    private static void DrawBall(GfxCanvas canvas, float x, float y, float radius)
     {
-        using SKShader shading = SKShader.CreateRadialGradient(new SKPoint(x - (radius * 0.35f), y - (radius * 0.35f)), radius * 1.3f, new[] { new SKColor(255, 230, 190), new SKColor(255, 120, 60), new SKColor(150, 40, 10) }, new[] { 0f, 0.55f, 1f }, SKShaderTileMode.Clamp);
-        using SKPaint paint = new SKPaint { IsAntialias = true, Shader = shading };
+        using GfxShader shading = GfxShader.CreateRadialGradient(new GfxPoint(x - (radius * 0.35f), y - (radius * 0.35f)), radius * 1.3f, new[] { new GfxColor(255, 230, 190), new GfxColor(255, 120, 60), new GfxColor(150, 40, 10) }, new[] { 0f, 0.55f, 1f }, GfxShaderTileMode.Clamp);
+        using GfxPaint paint = new GfxPaint { IsAntialias = true, Shader = shading };
         canvas.DrawCircle(x, y, radius, paint);
     }
 
-    private static void DrawRing(SKCanvas canvas, float x, float y, float u, double t)
+    private static void DrawRing(GfxCanvas canvas, float x, float y, float u, double t)
     {
-        using SKPaint circle = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3 * u, Color = new SKColor(255, 255, 255, 90) };
+        using GfxPaint circle = new GfxPaint { IsAntialias = true, Style = GfxPaintStyle.Stroke, StrokeWidth = 3 * u, Color = new GfxColor(255, 255, 255, 90) };
         canvas.DrawCircle(x, y, 78 * u, circle);
 
         // The star: a path built point by point, turned on the canvas, filled with a sweep gradient and outlined.
-        using SKPathBuilder builder = new SKPathBuilder();
+        using GfxPathBuilder builder = new GfxPathBuilder();
         for (int index = 0; index < 10; index++)
         {
             double angle = (index * Math.PI / 5) - (Math.PI / 2);
@@ -237,20 +237,20 @@ internal sealed class SkiaGraphiteScene : DemoScene
         }
 
         builder.Close();
-        using SKPath star = builder.Detach();
+        using GfxPath star = builder.Detach();
         canvas.Save();
         canvas.Translate(x, y);
         canvas.RotateDegrees((float)(t * 40));
-        using SKShader sweep = SKShader.CreateSweepGradient(SKPoint.Empty, new[] { new SKColor(90, 200, 255), new SKColor(255, 90, 200), Gold, new SKColor(90, 200, 255) });
-        using SKPaint fill = new SKPaint { IsAntialias = true, Shader = sweep };
+        using GfxShader sweep = GfxShader.CreateSweepGradient(GfxPoint.Empty, new[] { new GfxColor(90, 200, 255), new GfxColor(255, 90, 200), Gold, new GfxColor(90, 200, 255) });
+        using GfxPaint fill = new GfxPaint { IsAntialias = true, Shader = sweep };
         canvas.DrawPath(star, fill);
-        using SKPaint outline = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2 * u, StrokeJoin = SKStrokeJoin.Round, Color = SKColors.White };
+        using GfxPaint outline = new GfxPaint { IsAntialias = true, Style = GfxPaintStyle.Stroke, StrokeWidth = 2 * u, StrokeJoin = GfxStrokeJoin.Round, Color = GfxColors.White };
         canvas.DrawPath(star, outline);
         canvas.Restore();
 
         // Eight dots turning on the ring, coloured along a ramp, the leading one larger.
-        SKColor[] ramp = { new SKColor(90, 200, 255), new SKColor(255, 90, 200), new SKColor(255, 220, 90) };
-        using SKPaint dot = new SKPaint { IsAntialias = true };
+        GfxColor[] ramp = { new GfxColor(90, 200, 255), new GfxColor(255, 90, 200), new GfxColor(255, 220, 90) };
+        using GfxPaint dot = new GfxPaint { IsAntialias = true };
         for (int index = 0; index < 8; index++)
         {
             double angle = (index * Math.PI / 4) + (t * 1.3);
@@ -259,27 +259,27 @@ internal sealed class SkiaGraphiteScene : DemoScene
         }
     }
 
-    private void DrawImage(SKCanvas canvas, SKRect rect, float u)
+    private void DrawImage(GfxCanvas canvas, GfxRect rect, float u)
     {
-        using SKPaint frame = new SKPaint { IsAntialias = true, Color = new SKColor(14, 18, 30, 220) };
-        SKRect outer = SKRect.Inflate(rect, 6 * u, 6 * u);
-        canvas.DrawRoundRect(new SKRect(outer.Left, outer.Top, outer.Right, outer.Bottom + (22 * u)), 8 * u, 8 * u, frame);
-        if (gpuImage != null) canvas.DrawImage(gpuImage, rect, new SKSamplingOptions(SKFilterMode.Nearest));
-        using SKPaint border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.5f * u, Color = Gold };
+        using GfxPaint frame = new GfxPaint { IsAntialias = true, Color = new GfxColor(14, 18, 30, 220) };
+        GfxRect outer = GfxRect.Inflate(rect, 6 * u, 6 * u);
+        canvas.DrawRoundRect(new GfxRect(outer.Left, outer.Top, outer.Right, outer.Bottom + (22 * u)), 8 * u, 8 * u, frame);
+        if (gpuImage != null) canvas.DrawImage(gpuImage, rect, new GfxSamplingOptions(GfxFilterMode.Nearest));
+        using GfxPaint border = new GfxPaint { IsAntialias = true, Style = GfxPaintStyle.Stroke, StrokeWidth = 1.5f * u, Color = Gold };
         canvas.DrawRect(rect, border);
-        using SKFont caption = new SKFont(regular, 11 * u);
-        using SKPaint white = new SKPaint { IsAntialias = true, Color = SKColors.White };
-        canvas.DrawText(gpuImage != null ? "a PNG, decoded by Skia" : "(image not uploaded)", rect.Left, rect.Bottom + (17 * u), SKTextAlign.Left, caption, white);
+        using GfxFont caption = new GfxFont(regular, 11 * u);
+        using GfxPaint white = new GfxPaint { IsAntialias = true, Color = GfxColors.White };
+        canvas.DrawText(gpuImage != null ? "a PNG, decoded by Skia" : "(image not uploaded)", rect.Left, rect.Bottom + (17 * u), GfxTextAlign.Left, caption, white);
     }
 
-    private static SKColor RampAt(SKColor[] ramp, float at)
+    private static GfxColor RampAt(GfxColor[] ramp, float at)
     {
         float position = Math.Clamp(at, 0f, 1f) * (ramp.Length - 1);
         int index = Math.Min(ramp.Length - 2, (int)position);
         float f = position - index;
-        SKColor a = ramp[index];
-        SKColor b = ramp[index + 1];
-        return new SKColor((byte)(a.Red + ((b.Red - a.Red) * f)), (byte)(a.Green + ((b.Green - a.Green) * f)), (byte)(a.Blue + ((b.Blue - a.Blue) * f)));
+        GfxColor a = ramp[index];
+        GfxColor b = ramp[index + 1];
+        return new GfxColor((byte)(a.Red + ((b.Red - a.Red) * f)), (byte)(a.Green + ((b.Green - a.Green) * f)), (byte)(a.Blue + ((b.Blue - a.Blue) * f)));
     }
 
     /// <summary>A keyframe track: the value at time <paramref name="t" />, each key easing in from the one before.</summary>

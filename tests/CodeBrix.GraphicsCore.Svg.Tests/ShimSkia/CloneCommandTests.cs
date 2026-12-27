@@ -15,10 +15,10 @@ public class CloneCommandTests
         var commands = new PathCommand[]
         {
             new AddCirclePathCommand(1, 2, 3),
-            new AddOvalPathCommand(SKRect.Create(1, 2, 3, 4)),
-            new AddRectPathCommand(SKRect.Create(2, 3, 4, 5)),
-            new AddRoundRectPathCommand(SKRect.Create(3, 4, 5, 6), 1, 2),
-            new ArcToPathCommand(1, 2, 3, SKPathArcSize.Large, SKPathDirection.Clockwise, 4, 5),
+            new AddOvalPathCommand(GfxRect.Create(1, 2, 3, 4)),
+            new AddRectPathCommand(GfxRect.Create(2, 3, 4, 5)),
+            new AddRoundRectPathCommand(GfxRect.Create(3, 4, 5, 6), 1, 2),
+            new ArcToPathCommand(1, 2, 3, GfxPathArcSize.Large, GfxPathDirection.Clockwise, 4, 5),
             new ClosePathCommand(),
             new CubicToPathCommand(1, 2, 3, 4, 5, 6),
             new LineToPathCommand(7, 8),
@@ -40,7 +40,7 @@ public class CloneCommandTests
     public void path_command_deep_clone_clones_poly_points()
     {
         //Arrange
-        var points = new List<SKPoint> { new SKPoint(1, 2), new SKPoint(3, 4) };
+        var points = new List<GfxPoint> { new GfxPoint(1, 2), new GfxPoint(3, 4) };
         PathCommand command = new AddPolyPathCommand(points, true);
 
         //Act
@@ -59,10 +59,10 @@ public class CloneCommandTests
         //Act
         var commands = new CanvasCommand[]
         {
-            new ClipRectCanvasCommand(SKRect.Create(1, 2, 3, 4), SKClipOperation.Difference, true),
+            new ClipRectCanvasCommand(GfxRect.Create(1, 2, 3, 4), GfxClipOperation.Difference, true),
             new RestoreCanvasCommand(2),
             new SaveCanvasCommand(3),
-            new SetMatrixCanvasCommand(SKMatrix.CreateScale(2, 3), SKMatrix.CreateTranslation(4, 5))
+            new SetMatrixCanvasCommand(GfxMatrix.CreateScale(2, 3), GfxMatrix.CreateTranslation(4, 5))
         };
 
         //Assert
@@ -80,14 +80,14 @@ public class CloneCommandTests
     {
         //Arrange
         var clipPath = CloneTestData.CreateClipPath();
-        CanvasCommand command = new ClipPathCanvasCommand(clipPath, SKClipOperation.Intersect, true);
+        CanvasCommand command = new ClipPathCanvasCommand(clipPath, GfxClipOperation.Intersect, true);
 
         //Act
         var clone = command.DeepClone();
         //Assert
         var typed = clone.Should().BeOfType<ClipPathCanvasCommand>().Which;
 
-        typed.Operation.Should().Be(SKClipOperation.Intersect);
+        typed.Operation.Should().Be(GfxClipOperation.Intersect);
         typed.Antialias.Should().BeTrue();
         typed.ClipPath.Should().NotBeSameAs(clipPath);
         typed.ClipPath!.Clips.Should().NotBeSameAs(clipPath.Clips);
@@ -99,7 +99,7 @@ public class CloneCommandTests
         //Arrange
         var image = CloneTestData.CreateImage();
         var paint = CloneTestData.CreatePaint();
-        CanvasCommand command = new DrawImageCanvasCommand(image, SKRect.Create(0, 0, 10, 10), SKRect.Create(1, 1, 5, 5), paint);
+        CanvasCommand command = new DrawImageCanvasCommand(image, GfxRect.Create(0, 0, 10, 10), GfxRect.Create(1, 1, 5, 5), paint);
 
         //Act
         var clone = command.DeepClone();
@@ -109,8 +109,8 @@ public class CloneCommandTests
         typed.Image.Should().NotBeSameAs(image);
         typed.Paint.Should().NotBeSameAs(paint);
         typed.Image!.Data.Should().NotBeSameAs(image.Data);
-        typed.Source.Should().Be(SKRect.Create(0, 0, 10, 10));
-        typed.Dest.Should().Be(SKRect.Create(1, 1, 5, 5));
+        typed.Source.Should().Be(GfxRect.Create(0, 0, 10, 10));
+        typed.Dest.Should().Be(GfxRect.Create(1, 1, 5, 5));
     }
 
     [Fact]
@@ -134,8 +134,8 @@ public class CloneCommandTests
     public void canvas_command_deep_clone_clones_draw_picture()
     {
         //Arrange
-        var nestedPicture = new SKPicture(
-            SKRect.Create(0, 0, 10, 10),
+        var nestedPicture = new GfxPicture(
+            GfxRect.Create(0, 0, 10, 10),
             new List<CanvasCommand>
             {
                 new DrawPathCanvasCommand(CloneTestData.CreatePath(), CloneTestData.CreatePaint())

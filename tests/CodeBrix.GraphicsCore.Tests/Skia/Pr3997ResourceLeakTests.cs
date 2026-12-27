@@ -9,7 +9,7 @@ namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
 
 // Regression guard for PR #3997.
 //
-// SKImage.FromEncodedData(SKData, SKRectI) decodes an intermediate full-size image and
+// GfxImage.FromEncodedData(GfxData, GfxRectI) decodes an intermediate full-size image and
 // then calls image.Subset(subset). When the subset is strictly smaller than the image,
 // Subset() allocates a NEW image, so the intermediate must be disposed. The pre-fix code
 //
@@ -27,12 +27,12 @@ namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
 // nothing else is creating or disposing native wrappers concurrently, making the alive-instance
 // count deterministic.
 [Collection (HandleDictionaryThreadingCollection.Name)]
-public class Pr3997ResourceLeakTests : SKTest
+public class Pr3997ResourceLeakTests : GfxTest
 {
 
 	[Fact]
 	public void from_encoded_data_with_subset_throws_for_null_data ()
-		=> FluentActions.Invoking(() => SKImage.FromEncodedData ((SKData)null, new SKRectI (0, 0, 10, 10))).Should().ThrowExactly<ArgumentNullException>();
+		=> FluentActions.Invoking(() => GfxImage.FromEncodedData ((GfxData)null, new GfxRectI (0, 0, 10, 10))).Should().ThrowExactly<ArgumentNullException>();
 
 	private static int CountAliveImages ()
 	{
@@ -40,7 +40,7 @@ public class Pr3997ResourceLeakTests : SKTest
 		try
 		{
 			return HandleDictionary.instances.Values
-				.Select (w => w.Target as SKImage)
+				.Select (w => w.Target as GfxImage)
 				.Count (img => img is not null && !img.IsDisposed);
 		}
 		finally
@@ -49,12 +49,12 @@ public class Pr3997ResourceLeakTests : SKTest
 		}
 	}
 
-	private static SKColor[] ReadPixels (SKImage image)
+	private static GfxColor[] ReadPixels (GfxImage image)
 	{
-		using var bitmap = new SKBitmap (image.Width, image.Height);
-		using var canvas = new SKCanvas (bitmap);
-		canvas.Clear (SKColors.Transparent);
-		canvas.DrawImage (image, 0, 0, SKSamplingOptions.Default);
+		using var bitmap = new GfxBitmap (image.Width, image.Height);
+		using var canvas = new GfxCanvas (bitmap);
+		canvas.Clear (GfxColors.Transparent);
+		canvas.DrawImage (image, 0, 0, GfxSamplingOptions.Default);
 		return bitmap.Pixels;
 	}
 }

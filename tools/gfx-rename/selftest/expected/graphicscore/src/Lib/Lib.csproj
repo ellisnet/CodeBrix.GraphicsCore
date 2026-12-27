@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Update="GfxSVG.cs" />
+    <Compile Update="GfxCanvas.Something.cs" DependentUpon="GfxPaint.cs" />
+    <Compile Update="Generated\DelegateProxies_GfxGlyphPathProxy.generated.cs" />
+  </ItemGroup>
+</Project>

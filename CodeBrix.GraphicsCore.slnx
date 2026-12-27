@@ -24,10 +24,14 @@
     <Project Path="samples/HelloWorld/HelloWorld.Windows/HelloWorld.Windows.csproj" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="tests/CodeBrix.GraphicsCore.Android.DesktopScenes/CodeBrix.GraphicsCore.Android.DesktopScenes.csproj" />
+    <Project Path="tests/CodeBrix.GraphicsCore.Android.Tests/CodeBrix.GraphicsCore.Android.Tests.csproj" />
     <Project Path="tests/CodeBrix.GraphicsCore.Graphics3D.Tests/CodeBrix.GraphicsCore.Graphics3D.Tests.csproj" />
     <Project Path="tests/CodeBrix.GraphicsCore.Svg.Tests/CodeBrix.GraphicsCore.Svg.Tests.csproj" />
     <Project Path="tests/CodeBrix.GraphicsCore.Tests/CodeBrix.GraphicsCore.Tests.csproj" />
   </Folder>
+  <Project Path="src/CodeBrix.GraphicsCore.Android/CodeBrix.GraphicsCore.Android.csproj" />
+  <Project Path="src/CodeBrix.GraphicsCore.Desktop/CodeBrix.GraphicsCore.Desktop.csproj" />
   <Project Path="src/CodeBrix.GraphicsCore.Graphics3D/CodeBrix.GraphicsCore.Graphics3D.csproj" />
   <Project Path="src/CodeBrix.GraphicsCore.LinuxArm64/CodeBrix.GraphicsCore.LinuxArm64.csproj" />
   <Project Path="src/CodeBrix.GraphicsCore.LinuxRiscv64/CodeBrix.GraphicsCore.LinuxRiscv64.csproj" />

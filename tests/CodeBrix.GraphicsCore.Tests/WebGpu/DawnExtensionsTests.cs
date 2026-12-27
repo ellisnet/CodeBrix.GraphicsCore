@@ -12,9 +12,9 @@ public unsafe class DawnExtensionsTests
     [Fact]
     public void feature_values_are_Dawns()
     {
-        ((uint)DawnFeatures.HostMappedPointer).Should().Be(0x0005000Fu);
-        ((uint)DawnFeatures.Unorm16TextureFormats).Should().Be(0x0005000Cu);
-        ((uint)DawnFeatures.Unorm16Filterable).Should().Be(0x0005003Du);
+        ((uint)WebGpuExtendedFeatures.HostMappedPointer).Should().Be(0x0005000Fu);
+        ((uint)WebGpuExtendedFeatures.Unorm16TextureFormats).Should().Be(0x0005000Cu);
+        ((uint)WebGpuExtendedFeatures.Unorm16Filterable).Should().Be(0x0005003Du);
     }
 
     [Fact]
@@ -34,31 +34,31 @@ public unsafe class DawnExtensionsTests
     }
 
     [Fact]
-    public void DawnHostMappedPointerLimits_has_Dawns_layout()
+    public void HostMappedPointerLimits_has_Dawns_layout()
     {
         //Arrange
-        DawnHostMappedPointerLimits value = default;
+        HostMappedPointerLimits value = default;
         byte* start = (byte*)&value;
 
         //Assert
-        sizeof(DawnHostMappedPointerLimits).Should().Be(24);
+        sizeof(HostMappedPointerLimits).Should().Be(24);
         ((long)((byte*)&value.Chain - start)).Should().Be(0);
         ((long)((byte*)&value.HostMappedPointerAlignment - start)).Should().Be(16);
-        ((uint)DawnHostMappedPointerLimits.StructType).Should().Be(0x00050043u);
+        ((uint)HostMappedPointerLimits.StructType).Should().Be(0x00050043u);
     }
 
     [Fact]
-    public void DawnShaderModuleSPIRVOptionsDescriptor_has_Dawns_layout()
+    public void ShaderModuleSPIRVOptionsDescriptor_has_Dawns_layout()
     {
         //Arrange
-        DawnShaderModuleSPIRVOptionsDescriptor value = default;
+        ShaderModuleSPIRVOptionsDescriptor value = default;
         byte* start = (byte*)&value;
 
         //Assert
-        sizeof(DawnShaderModuleSPIRVOptionsDescriptor).Should().Be(24);
+        sizeof(ShaderModuleSPIRVOptionsDescriptor).Should().Be(24);
         ((long)((byte*)&value.Chain - start)).Should().Be(0);
         ((long)((byte*)&value.AllowNonUniformDerivatives - start)).Should().Be(16);
-        ((uint)DawnShaderModuleSPIRVOptionsDescriptor.StructType).Should().Be(0x0005000Bu);
+        ((uint)ShaderModuleSPIRVOptionsDescriptor.StructType).Should().Be(0x0005000Bu);
     }
 
     [Fact]

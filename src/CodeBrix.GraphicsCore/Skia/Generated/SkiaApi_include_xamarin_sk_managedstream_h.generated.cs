@@ -11,34 +11,28 @@ internal unsafe partial class SkiaApi
 	#region sk_managedstream.h
 
 	// void sk_managedstream_destroy(sk_stream_managedstream_t* s)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_managedstream_destroy")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_managedstream_destroy (sk_stream_managedstream_t s);
+	internal static void sk_managedstream_destroy (sk_stream_managedstream_t s) =>
+		Backend.sk_managedstream_destroy (s);
 
 	// sk_stream_managedstream_t* sk_managedstream_new(void* context)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_managedstream_new")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_stream_managedstream_t sk_managedstream_new (void* context);
+	internal static sk_stream_managedstream_t sk_managedstream_new (void* context) =>
+		Backend.sk_managedstream_new (context);
 
 	// void sk_managedstream_set_procs(sk_managedstream_procs_t procs)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_managedstream_set_procs")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_managedstream_set_procs (SKManagedStreamDelegates procs);
+	internal static void sk_managedstream_set_procs (GfxManagedStreamDelegates procs) =>
+		Backend.sk_managedstream_set_procs (procs);
 
 	// void sk_managedwstream_destroy(sk_wstream_managedstream_t* s)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_managedwstream_destroy")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_managedwstream_destroy (sk_wstream_managedstream_t s);
+	internal static void sk_managedwstream_destroy (sk_wstream_managedstream_t s) =>
+		Backend.sk_managedwstream_destroy (s);
 
 	// sk_wstream_managedstream_t* sk_managedwstream_new(void* context)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_managedwstream_new")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_wstream_managedstream_t sk_managedwstream_new (void* context);
+	internal static sk_wstream_managedstream_t sk_managedwstream_new (void* context) =>
+		Backend.sk_managedwstream_new (context);
 
 	// void sk_managedwstream_set_procs(sk_managedwstream_procs_t procs)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_managedwstream_set_procs")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_managedwstream_set_procs (SKManagedWStreamDelegates procs);
+	internal static void sk_managedwstream_set_procs (GfxManagedWStreamDelegates procs) =>
+		Backend.sk_managedwstream_set_procs (procs);
 
 	#endregion
 

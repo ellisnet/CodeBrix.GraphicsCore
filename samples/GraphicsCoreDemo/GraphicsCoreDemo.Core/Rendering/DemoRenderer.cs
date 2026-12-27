@@ -12,7 +12,7 @@ namespace GraphicsCoreDemo.Rendering;
 
 /// <summary>
 /// One GPU device for everything: a <see cref="GraphicsContext" /> creates the Dawn device, and a Skia Graphite
-/// context (<see cref="SKGraphiteContext.CreateDawn(SKGraphiteDawnBackendContext)" />) is made on the SAME instance,
+/// context (<see cref="GfxGpuContext.CreateWebGpu(GfxWebGpuBackendContext)" />) is made on the SAME instance,
 /// device and queue, which the "skia-graphite" scene draws through. Each frame:
 /// <list type="number">
 /// <item>the scene draws its 3D picture into an RGBA16Float HDR target (1 or 4 samples, Depth32Float depth - what the
@@ -89,10 +89,10 @@ internal sealed class DemoRenderer : IDisposable
     public GraphicsContext Context { get; }
 
     /// <summary>Skia's Graphite context on the same Dawn device, or null (<see cref="GraphiteReason" /> says why).</summary>
-    public SKGraphiteContext Graphite { get; private set; }
+    public GfxGpuContext Graphite { get; private set; }
 
     /// <summary>The Graphite recorder every Skia drawing of the demo records into, or null.</summary>
-    public SKGraphiteRecorder Recorder { get; private set; }
+    public GfxGpuRecorder Recorder { get; private set; }
 
     /// <summary>Why there is no Skia drawing on the device (no Graphite context, or no surface over the final target), or null.</summary>
     public string GraphiteReason => graphiteReason ?? Target?.SkiaReason;
@@ -312,23 +312,23 @@ internal sealed class DemoRenderer : IDisposable
             return;
         }
 
-        using (SKGraphiteDawnBackendContext backend = new SKGraphiteDawnBackendContext
+        using (GfxWebGpuBackendContext backend = new GfxWebGpuBackendContext
         {
-            WgpuInstance = Context.Instance.Handle,
-            WgpuDevice = Context.Device.Handle,
-            WgpuQueue = Context.Queue.Handle,
+            Instance = Context.Instance.Handle,
+            Device = Context.Device.Handle,
+            Queue = Context.Queue.Handle,
         })
         {
-            Graphite = SKGraphiteContext.CreateDawn(backend);
+            Graphite = GfxGpuContext.CreateWebGpu(backend);
         }
 
         if (Graphite == null)
         {
-            graphiteReason = "SKGraphiteContext.CreateDawn returned null";
+            graphiteReason = "GfxGpuContext.CreateWebGpu returned null";
             return;
         }
 
         Recorder = Graphite.CreateRecorder();
-        if (Recorder == null) graphiteReason = "SKGraphiteContext.CreateRecorder returned null";
+        if (Recorder == null) graphiteReason = "GfxGpuContext.CreateRecorder returned null";
     }
 }

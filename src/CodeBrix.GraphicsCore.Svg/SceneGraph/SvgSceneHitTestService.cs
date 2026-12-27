@@ -8,22 +8,22 @@ namespace CodeBrix.GraphicsCore.Svg; //Was previously: namespace Svg.Skia;
 
 internal static class SvgSceneHitTestService
 {
-    public static IEnumerable<SvgSceneNode> HitTest(SvgSceneDocument sceneDocument, SKPoint point)
+    public static IEnumerable<SvgSceneNode> HitTest(SvgSceneDocument sceneDocument, GfxPoint point)
     {
         return HitTest(sceneDocument.Root, point);
     }
 
-    public static IEnumerable<SvgSceneNode> HitTest(SvgSceneDocument sceneDocument, SKRect rect)
+    public static IEnumerable<SvgSceneNode> HitTest(SvgSceneDocument sceneDocument, GfxRect rect)
     {
         return HitTest(sceneDocument.Root, rect);
     }
 
-    public static SvgSceneNode HitTestTopmostNode(SvgSceneDocument sceneDocument, SKPoint point)
+    public static SvgSceneNode HitTestTopmostNode(SvgSceneDocument sceneDocument, GfxPoint point)
     {
         return HitTestTopmostNode(sceneDocument.Root, point);
     }
 
-    public static bool HitTestPointer(SvgSceneNode node, SKPoint point)
+    public static bool HitTestPointer(SvgSceneNode node, GfxPoint point)
     {
         if (node.SuppressSubtreeRendering)
         {
@@ -55,7 +55,7 @@ internal static class SvgSceneHitTestService
         };
     }
 
-    private static IEnumerable<SvgSceneNode> HitTest(SvgSceneNode node, SKPoint point)
+    private static IEnumerable<SvgSceneNode> HitTest(SvgSceneNode node, GfxPoint point)
     {
         if (!CanTraverseSubtree(node, point))
         {
@@ -76,7 +76,7 @@ internal static class SvgSceneHitTestService
         }
     }
 
-    private static IEnumerable<SvgSceneNode> HitTest(SvgSceneNode node, SKRect rect)
+    private static IEnumerable<SvgSceneNode> HitTest(SvgSceneNode node, GfxRect rect)
     {
         for (var i = 0; i < node.Children.Count; i++)
         {
@@ -92,7 +92,7 @@ internal static class SvgSceneHitTestService
         }
     }
 
-    private static SvgSceneNode HitTestTopmostNode(SvgSceneNode node, SKPoint point)
+    private static SvgSceneNode HitTestTopmostNode(SvgSceneNode node, GfxPoint point)
     {
         if (!CanTraverseSubtree(node, point))
         {
@@ -113,18 +113,18 @@ internal static class SvgSceneHitTestService
             : null;
     }
 
-    private static bool CanTraverseSubtree(SvgSceneNode node, SKPoint point)
+    private static bool CanTraverseSubtree(SvgSceneNode node, GfxPoint point)
     {
         return !node.IsDisplayNone && !node.SuppressSubtreeRendering && CanHitTestPoint(node, point);
     }
 
-    private static bool IntersectsWith(SKRect a, SKRect b)
+    private static bool IntersectsWith(GfxRect a, GfxRect b)
     {
         return a.Left < b.Right && a.Right > b.Left &&
                a.Top < b.Bottom && a.Bottom > b.Top;
     }
 
-    private static bool HitTestNode(SvgSceneNode node, SKPoint point)
+    private static bool HitTestNode(SvgSceneNode node, GfxPoint point)
     {
         if (node.SuppressSubtreeRendering)
         {
@@ -141,7 +141,7 @@ internal static class SvgSceneHitTestService
             : HitTestPainted(node, point);
     }
 
-    private static bool HitTestNode(SvgSceneNode node, SKRect rect)
+    private static bool HitTestNode(SvgSceneNode node, GfxRect rect)
     {
         if (node.SuppressSubtreeRendering)
         {
@@ -156,7 +156,7 @@ internal static class SvgSceneHitTestService
         return IntersectsWith(GetRectHitBounds(node), rect);
     }
 
-    private static bool HitTestPainted(SvgSceneNode node, SKPoint point)
+    private static bool HitTestPainted(SvgSceneNode node, GfxPoint point)
     {
         if (!CanHitTestPoint(node, point))
         {
@@ -167,17 +167,17 @@ internal static class SvgSceneHitTestService
                (node.SupportsStrokeHitTest && HitTestStrokeCore(node, point));
     }
 
-    private static bool HitTestFill(SvgSceneNode node, SKPoint point)
+    private static bool HitTestFill(SvgSceneNode node, GfxPoint point)
     {
         return CanHitTestPoint(node, point) && HitTestFillCore(node, point);
     }
 
-    private static bool HitTestStroke(SvgSceneNode node, SKPoint point)
+    private static bool HitTestStroke(SvgSceneNode node, GfxPoint point)
     {
         return CanHitTestPoint(node, point) && HitTestStrokeCore(node, point);
     }
 
-    private static bool HitTestFillCore(SvgSceneNode node, SKPoint point)
+    private static bool HitTestFillCore(SvgSceneNode node, GfxPoint point)
     {
         if (node.HitTestPath is { } hitTestPath)
         {
@@ -187,7 +187,7 @@ internal static class SvgSceneHitTestService
         return GetDirectFillBounds(node).Contains(point);
     }
 
-    private static bool HitTestStrokeCore(SvgSceneNode node, SKPoint point)
+    private static bool HitTestStrokeCore(SvgSceneNode node, GfxPoint point)
     {
         if (node.HitTestPath is { } hitTestPath)
         {
@@ -197,7 +197,7 @@ internal static class SvgSceneHitTestService
         return node.StrokeWidth > 0f && GetDirectStrokeBounds(node).Contains(point);
     }
 
-    private static bool CanHitTestPoint(SvgSceneNode node, SKPoint point)
+    private static bool CanHitTestPoint(SvgSceneNode node, GfxPoint point)
     {
         if (!GetRectHitBounds(node).Contains(point))
         {
@@ -232,7 +232,7 @@ internal static class SvgSceneHitTestService
         return !HasMask(node) || IsPointInMask(node.MaskNode, point);
     }
 
-    private static bool TryGetLocalPoint(SvgSceneNode node, SKPoint point, out SKPoint localPoint)
+    private static bool TryGetLocalPoint(SvgSceneNode node, GfxPoint point, out GfxPoint localPoint)
     {
         if (node.TotalTransform.IsIdentity)
         {
@@ -255,7 +255,7 @@ internal static class SvgSceneHitTestService
         return node.MaskNode is { IsRenderable: true };
     }
 
-    private static bool IsPointInMask(SvgSceneNode maskNode, SKPoint point)
+    private static bool IsPointInMask(SvgSceneNode maskNode, GfxPoint point)
     {
         if (maskNode is null || !maskNode.IsRenderable)
         {
@@ -265,7 +265,7 @@ internal static class SvgSceneHitTestService
         return HasRenderedMaskCoverage(maskNode, point);
     }
 
-    private static bool HasRenderedMaskCoverage(SvgSceneNode node, SKPoint point)
+    private static bool HasRenderedMaskCoverage(SvgSceneNode node, GfxPoint point)
     {
         if (node.IsDisplayNone || !node.IsVisible)
         {
@@ -290,7 +290,7 @@ internal static class SvgSceneHitTestService
                 (node.SupportsStrokeHitTest && HitTestStrokeCore(node, point)));
     }
 
-    private static bool CanRenderAtPoint(SvgSceneNode node, SKPoint point)
+    private static bool CanRenderAtPoint(SvgSceneNode node, GfxPoint point)
     {
         if (!GetStructuralBounds(node).Contains(point))
         {
@@ -332,7 +332,7 @@ internal static class SvgSceneHitTestService
                !node.SupportsStrokeHitTest;
     }
 
-    private static SKRect GetRectHitBounds(SvgSceneNode node)
+    private static GfxRect GetRectHitBounds(SvgSceneNode node)
     {
         var bounds = UsesStructuralBounds(node)
             ? GetStructuralBounds(node)
@@ -341,17 +341,17 @@ internal static class SvgSceneHitTestService
         return SvgSceneNodeBoundsService.GetInflatedBounds(node, bounds);
     }
 
-    private static SKRect GetStructuralBounds(SvgSceneNode node)
+    private static GfxRect GetStructuralBounds(SvgSceneNode node)
     {
         return SvgSceneNodeBoundsService.GetRenderableBounds(node);
     }
 
-    private static SKRect GetDirectFillBounds(SvgSceneNode node)
+    private static GfxRect GetDirectFillBounds(SvgSceneNode node)
     {
         return node.TransformedBounds;
     }
 
-    private static SKRect GetDirectStrokeBounds(SvgSceneNode node)
+    private static GfxRect GetDirectStrokeBounds(SvgSceneNode node)
     {
         return SvgSceneNodeBoundsService.GetInflatedBounds(node, node.TransformedBounds);
     }

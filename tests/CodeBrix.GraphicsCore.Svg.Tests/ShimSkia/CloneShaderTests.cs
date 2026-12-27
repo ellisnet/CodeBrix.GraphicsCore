@@ -11,7 +11,7 @@ public class CloneShaderTests
     public void sk_shader_deep_clone_clones_color_shader()
     {
         //Arrange
-        SKShader shader = new ColorShader(new SKColor(1, 2, 3, 4), SKColorSpace.Srgb);
+        GfxShader shader = new ColorShader(new GfxColor(1, 2, 3, 4), GfxColorSpace.Srgb);
 
         //Act
         var clone = shader.DeepClone();
@@ -19,8 +19,8 @@ public class CloneShaderTests
         var typed = clone.Should().BeOfType<ColorShader>().Which;
 
         clone.Should().NotBeSameAs(shader);
-        typed.Color.Should().Be(new SKColor(1, 2, 3, 4));
-        typed.ColorSpace.Should().Be(SKColorSpace.Srgb);
+        typed.Color.Should().Be(new GfxColor(1, 2, 3, 4));
+        typed.ColorSpace.Should().Be(GfxColorSpace.Srgb);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public class CloneShaderTests
     public void sk_shader_deep_clone_clones_perlin_noise_fractal()
     {
         //Arrange
-        SKShader shader = new PerlinNoiseFractalNoiseShader(1f, 2f, 3, 4f, new SKPointI(5, 6));
+        GfxShader shader = new PerlinNoiseFractalNoiseShader(1f, 2f, 3, 4f, new GfxPointI(5, 6));
 
         //Act
         var clone = shader.DeepClone();
@@ -62,14 +62,14 @@ public class CloneShaderTests
         typed.BaseFrequencyY.Should().Be(2f);
         typed.NumOctaves.Should().Be(3);
         typed.Seed.Should().Be(4f);
-        typed.TileSize.Should().Be(new SKPointI(5, 6));
+        typed.TileSize.Should().Be(new GfxPointI(5, 6));
     }
 
     [Fact]
     public void sk_shader_deep_clone_clones_perlin_noise_turbulence()
     {
         //Arrange
-        SKShader shader = new PerlinNoiseTurbulenceShader(1f, 2f, 3, 4f, new SKPointI(5, 6));
+        GfxShader shader = new PerlinNoiseTurbulenceShader(1f, 2f, 3, 4f, new GfxPointI(5, 6));
 
         //Act
         var clone = shader.DeepClone();
@@ -81,7 +81,7 @@ public class CloneShaderTests
         typed.BaseFrequencyY.Should().Be(2f);
         typed.NumOctaves.Should().Be(3);
         typed.Seed.Should().Be(4f);
-        typed.TileSize.Should().Be(new SKPointI(5, 6));
+        typed.TileSize.Should().Be(new GfxPointI(5, 6));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public class CloneShaderTests
     {
         //Arrange
         var picture = CloneTestData.CreatePicture();
-        var shader = new PictureShader(picture, SKShaderTileMode.Clamp, SKShaderTileMode.Repeat, SKMatrix.CreateTranslation(1, 2), SKRect.Create(0, 0, 10, 10));
+        var shader = new PictureShader(picture, GfxShaderTileMode.Clamp, GfxShaderTileMode.Repeat, GfxMatrix.CreateTranslation(1, 2), GfxRect.Create(0, 0, 10, 10));
 
         //Act
         var clone = shader.DeepClone();
@@ -111,13 +111,13 @@ public class CloneShaderTests
     {
         //Arrange
         var shader = new RadialGradientShader(
-            new SKPoint(1, 2),
+            new GfxPoint(1, 2),
             3f,
-            new[] { new SKColorF(1f, 0f, 0f, 1f), new SKColorF(0f, 1f, 0f, 1f) },
-            SKColorSpace.Srgb,
+            new[] { new GfxColorF(1f, 0f, 0f, 1f), new GfxColorF(0f, 1f, 0f, 1f) },
+            GfxColorSpace.Srgb,
             new[] { 0f, 1f },
-            SKShaderTileMode.Mirror,
-            SKMatrix.CreateScale(2, 3));
+            GfxShaderTileMode.Mirror,
+            GfxMatrix.CreateScale(2, 3));
 
         //Act
         var clone = shader.DeepClone();
@@ -141,15 +141,15 @@ public class CloneShaderTests
     {
         //Arrange
         var shader = new TwoPointConicalGradientShader(
-            new SKPoint(1, 2),
+            new GfxPoint(1, 2),
             3f,
-            new SKPoint(4, 5),
+            new GfxPoint(4, 5),
             6f,
-            new[] { new SKColorF(1f, 0f, 0f, 1f), new SKColorF(0f, 1f, 0f, 1f) },
-            SKColorSpace.Srgb,
+            new[] { new GfxColorF(1f, 0f, 0f, 1f), new GfxColorF(0f, 1f, 0f, 1f) },
+            GfxColorSpace.Srgb,
             new[] { 0f, 1f },
-            SKShaderTileMode.Repeat,
-            SKMatrix.CreateTranslation(2, 3));
+            GfxShaderTileMode.Repeat,
+            GfxMatrix.CreateTranslation(2, 3));
 
         //Act
         var clone = shader.DeepClone();

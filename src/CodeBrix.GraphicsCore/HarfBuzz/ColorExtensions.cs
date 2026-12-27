@@ -6,71 +6,71 @@ namespace CodeBrix.GraphicsCore.HarfBuzz; //was previously: SkiaSharp.HarfBuzz;
 /// <remarks><![CDATA[
 /// ## Remarks
 ///
-/// `ColorExtensions` provides convenient extension methods for converting between <xref:CodeBrix.GraphicsCore.Skia.SKColor>, <xref:CodeBrix.GraphicsCore.Skia.SKColorF>, and <xref:CodeBrix.GraphicsCore.HarfBuzz.HBColor>.
+/// `ColorExtensions` provides convenient extension methods for converting between <xref:CodeBrix.GraphicsCore.Skia.GfxColor>, <xref:CodeBrix.GraphicsCore.Skia.GfxColorF>, and <xref:CodeBrix.GraphicsCore.HarfBuzz.HBColor>.
 ///
 /// ## Examples
 ///
-/// Converting an `SKColor` to an `HBColor` and back:
+/// Converting a `GfxColor` to an `HBColor` and back:
 ///
 /// ```csharp
-/// SKColor skColor = SKColors.CornflowerBlue;
+/// GfxColor skColor = GfxColors.CornflowerBlue;
 /// HBColor hbColor = skColor.ToHBColor();
-/// SKColor restored = hbColor.ToSKColor();
+/// GfxColor restored = hbColor.ToGfxColor();
 /// ```
 /// ]]></remarks>
 public static class ColorExtensions
 {
-	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" /> to an <see cref="T:CodeBrix.GraphicsCore.Skia.SKColor" />.</summary>
+	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" /> to an <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColor" />.</summary>
 	/// <param name="hbColor">The <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" /> to convert.</param>
-	/// <returns>An <see cref="T:CodeBrix.GraphicsCore.Skia.SKColor" /> representing the same color.</returns>
+	/// <returns>An <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColor" /> representing the same color.</returns>
 	/// <remarks></remarks>
-	public static SKColor ToSKColor (this HBColor hbColor)
+	public static GfxColor ToGfxColor (this HBColor hbColor)
 	{
-		return new SKColor (hbColor.Red, hbColor.Green, hbColor.Blue, hbColor.Alpha);
+		return new GfxColor (hbColor.Red, hbColor.Green, hbColor.Blue, hbColor.Alpha);
 	}
 
-	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" /> to an <see cref="T:CodeBrix.GraphicsCore.Skia.SKColorF" />.</summary>
+	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" /> to an <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColorF" />.</summary>
 	/// <param name="hbColor">The <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" /> to convert.</param>
-	/// <returns>An <see cref="T:CodeBrix.GraphicsCore.Skia.SKColorF" /> representing the same color with each channel normalized to the range [0, 1].</returns>
+	/// <returns>An <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColorF" /> representing the same color with each channel normalized to the range [0, 1].</returns>
 	/// <remarks></remarks>
-	public static SKColorF ToSKColorF (this HBColor hbColor)
+	public static GfxColorF ToGfxColorF (this HBColor hbColor)
 	{
-		return new SKColorF (
+		return new GfxColorF (
 			hbColor.Red / 255f,
 			hbColor.Green / 255f,
 			hbColor.Blue / 255f,
 			hbColor.Alpha / 255f);
 	}
 
-	/// <summary>Converts an array of <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" /> values to an array of <see cref="T:CodeBrix.GraphicsCore.Skia.SKColor" /> values.</summary>
+	/// <summary>Converts an array of <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" /> values to an array of <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColor" /> values.</summary>
 	/// <param name="hbColors">The array of <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" /> values to convert.</param>
-	/// <returns>An array of <see cref="T:CodeBrix.GraphicsCore.Skia.SKColor" /> values corresponding to each element of <paramref name="hbColors" />.</returns>
+	/// <returns>An array of <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColor" /> values corresponding to each element of <paramref name="hbColors" />.</returns>
 	/// <remarks></remarks>
-	public static SKColor[] ToSKColors (this HBColor[] hbColors)
+	public static GfxColor[] ToGfxColors (this HBColor[] hbColors)
 	{
 		if (hbColors == null)
 			return null;
 
-		var result = new SKColor[hbColors.Length];
+		var result = new GfxColor[hbColors.Length];
 		for (int i = 0; i < hbColors.Length; i++)
-			result[i] = hbColors[i].ToSKColor ();
+			result[i] = hbColors[i].ToGfxColor ();
 		return result;
 	}
 
-	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.Skia.SKColor" /> to an <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" />.</summary>
-	/// <param name="color">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKColor" /> to convert.</param>
+	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColor" /> to an <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" />.</summary>
+	/// <param name="color">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColor" /> to convert.</param>
 	/// <returns>An <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" /> representing the same color.</returns>
 	/// <remarks></remarks>
-	public static HBColor ToHBColor (this SKColor color)
+	public static HBColor ToHBColor (this GfxColor color)
 	{
 		return new HBColor (color.Red, color.Green, color.Blue, color.Alpha);
 	}
 
-	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.Skia.SKColorF" /> to an <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" />.</summary>
-	/// <param name="color">The <see cref="T:CodeBrix.GraphicsCore.Skia.SKColorF" /> to convert.</param>
+	/// <summary>Converts an <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColorF" /> to an <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" />.</summary>
+	/// <param name="color">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColorF" /> to convert.</param>
 	/// <returns>An <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.HBColor" /> representing the same color with each channel quantized to 8 bits.</returns>
 	/// <remarks></remarks>
-	public static HBColor ToHBColor (this SKColorF color)
+	public static HBColor ToHBColor (this GfxColorF color)
 	{
 		return new HBColor (
 			ClampToByte (color.Red * 255f),

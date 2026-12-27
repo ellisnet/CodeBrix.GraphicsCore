@@ -1,0 +1,12 @@
+{
+  "description": "The CodeBrix.GraphicsCore repository itself: every file is ours, and nothing but the skipped Android library uses SkiaSharp.",
+  "names": ["types-public", "types-internal", "members", "n1", "tests-graphicscore", "words"],
+  "files": ["files"],
+  "scoped": ["scoped"],
+  "keep": ["keep"],
+  "keep-lines": ["keep-tables"],
+  "extensions": [".cs", ".xaml", ".csproj", ".props", ".targets", ".slnx", ".md", ".txt"],
+  "skip-paths": ["src/CodeBrix.GraphicsCore.Android/**", "runtimes/**", "LICENSE*", "**/LICENSE*", "**/TestAssets/**", "**/Assets/**"],
+  "all-files-use-graphicscore": true,
+  "docs": "all"
+}

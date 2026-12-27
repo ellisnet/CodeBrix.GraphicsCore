@@ -200,7 +200,7 @@ public sealed class SvgSceneResource
         return payload;
     }
 
-    private static string CreatePayloadCacheKey(SvgSceneNode targetNode, SKRect? effectiveBounds = null)
+    private static string CreatePayloadCacheKey(SvgSceneNode targetNode, GfxRect? effectiveBounds = null)
     {
         var key = targetNode.ElementAddressKey
                   ?? targetNode.ElementId
@@ -232,24 +232,24 @@ public sealed class SvgSceneResource
                 transform.Persp2.ToString(CultureInfo.InvariantCulture)));
     }
 
-    private static SKPaint CreateMaskPaint()
+    private static GfxPaint CreateMaskPaint()
     {
-        return new SKPaint
+        return new GfxPaint
         {
             IsAntialias = true,
-            Style = SKPaintStyle.StrokeAndFill
+            Style = GfxPaintStyle.StrokeAndFill
         };
     }
 
-    private static SKPaint CreateMaskDstInPaint()
+    private static GfxPaint CreateMaskDstInPaint()
     {
-        return new SKPaint
+        return new GfxPaint
         {
             IsAntialias = true,
-            Style = SKPaintStyle.StrokeAndFill,
-            BlendMode = SKBlendMode.DstIn,
+            Style = GfxPaintStyle.StrokeAndFill,
+            BlendMode = GfxBlendMode.DstIn,
             Color = FilterEffectsService.s_transparentBlack,
-            ColorFilter = SKColorFilter.CreateLumaColor()
+            ColorFilter = GfxColorFilter.CreateLumaColor()
         };
     }
 
@@ -266,10 +266,10 @@ public sealed class SvgSceneResource
             CompilationStrategy = SvgSceneCompilationStrategy.DirectRetained,
             IsRenderable = true,
             IsAntialias = PaintingService.IsAntialias(svgMask),
-            GeometryBounds = SKRect.Empty,
-            Transform = SKMatrix.Identity,
-            TotalTransform = SKMatrix.Identity,
-            TransformedBounds = SKRect.Empty
+            GeometryBounds = GfxRect.Empty,
+            Transform = GfxMatrix.Identity,
+            TotalTransform = GfxMatrix.Identity,
+            TransformedBounds = GfxRect.Empty
         };
 
         SvgSceneCompiler.AssignRetainedVisualState(maskNode, svgMask);
@@ -308,7 +308,7 @@ internal sealed class SvgSceneClipPayload
 
 internal sealed class SvgSceneMaskPayload
 {
-    public SvgSceneMaskPayload(SvgSceneNode maskNode, SKPaint maskPaint, SKPaint maskDstIn)
+    public SvgSceneMaskPayload(SvgSceneNode maskNode, GfxPaint maskPaint, GfxPaint maskDstIn)
     {
         MaskNode = maskNode;
         MaskPaint = maskPaint;
@@ -317,26 +317,26 @@ internal sealed class SvgSceneMaskPayload
 
     public SvgSceneNode MaskNode { get; }
 
-    public SKPaint MaskPaint { get; }
+    public GfxPaint MaskPaint { get; }
 
-    public SKPaint MaskDstIn { get; }
+    public GfxPaint MaskDstIn { get; }
 }
 
 internal sealed class SvgSceneFilterPayload
 {
-    public SvgSceneFilterPayload(SKPaint filterPaint, SKRect? filterClip, bool isValid)
+    public SvgSceneFilterPayload(GfxPaint filterPaint, GfxRect? filterClip, bool isValid)
     {
         FilterPaint = filterPaint;
         FilterClip = filterClip;
         IsValid = isValid;
     }
 
-    public static SvgSceneFilterPayload Invalid(SKRect? filterClip)
+    public static SvgSceneFilterPayload Invalid(GfxRect? filterClip)
         => new(null, filterClip, isValid: false);
 
-    public SKPaint FilterPaint { get; }
+    public GfxPaint FilterPaint { get; }
 
-    public SKRect? FilterClip { get; }
+    public GfxRect? FilterClip { get; }
 
     public bool IsValid { get; }
 }

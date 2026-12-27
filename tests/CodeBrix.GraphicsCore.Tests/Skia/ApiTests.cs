@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
+using CodeBrix.GraphicsCore.Desktop;
 using CodeBrix.GraphicsCore.Skia;
 using SilverAssertions;
 using Xunit;
@@ -16,11 +17,11 @@ public class ApiTests : BaseTest
 {
 	private static IEnumerable<Type> InteropApiTypes => new[]
 	{
-		typeof(CodeBrix.GraphicsCore.Skia.SkiaApi),
-		typeof(CodeBrix.GraphicsCore.HarfBuzz.HarfBuzzApi),
-		typeof(CodeBrix.GraphicsCore.Skia.SceneGraphApi),
-		typeof(CodeBrix.GraphicsCore.Skia.SkottieApi),
-		typeof(CodeBrix.GraphicsCore.Skia.ResourcesApi),
+		typeof(DesktopSkiaApi.Native),
+		typeof(DesktopHarfBuzzApi.Native),
+		typeof(DesktopSceneGraphApi.Native),
+		typeof(DesktopSkottieApi.Native),
+		typeof(DesktopResourcesApi.Native),
 	};
 
 	private static IEnumerable<Type> InteropApiDelegatesTypes => new[]
@@ -85,7 +86,7 @@ public class ApiTests : BaseTest
 			foreach (var method in methods)
 			{
 				var callConvs = method.GetCustomAttribute<UnmanagedCallConvAttribute>()?.CallConvs;
-				(callConvs?.SequenceEqual(new[] { typeof(CallConvCdecl) }) == true).Should().BeTrue($"{apiType.Name}.{method.Name} must use the cdecl calling convention.");
+				(callConvs?.SequenceEqual(new[] { typeof(CallConvCdecl) }) == true).Should().BeTrue($"{apiType.DeclaringType.Name}.{method.Name} must use the cdecl calling convention.");
 			}
 		}
 	}
@@ -97,7 +98,7 @@ public class ApiTests : BaseTest
 		foreach (var apiType in InteropApiTypes)
 		{
 			//Arrange
-			var expectedLibrary = apiType == typeof(CodeBrix.GraphicsCore.HarfBuzz.HarfBuzzApi)
+			var expectedLibrary = apiType == typeof(DesktopHarfBuzzApi.Native)
 				? GraphicsCoreNativeLibraries.HarfBuzzLibraryName
 				: GraphicsCoreNativeLibraries.SkiaLibraryName;
 
@@ -111,8 +112,8 @@ public class ApiTests : BaseTest
 			imports.Should().NotBeEmpty();
 			foreach (var (method, import) in imports)
 			{
-				import.LibraryName.Should().Be(expectedLibrary, $"{apiType.Name}.{method.Name} must load the CodeBrix native library");
-				import.EntryPoint.Should().Be("codebrix_" + method.Name, $"{apiType.Name}.{method.Name} must call the codebrix_-prefixed export");
+				import.LibraryName.Should().Be(expectedLibrary, $"{apiType.DeclaringType.Name}.{method.Name} must load the CodeBrix native library");
+				import.EntryPoint.Should().Be("codebrix_" + method.Name, $"{apiType.DeclaringType.Name}.{method.Name} must call the codebrix_-prefixed export");
 			}
 		}
 	}
@@ -135,7 +136,7 @@ public class ApiTests : BaseTest
 		//Act + Assert
 		var del = string.IsNullOrEmpty(delegateName) ? "" : $" for delegate '{delegateName}'";
 
-		var ass = method.DeclaringType.Assembly;
+		var ass = typeof(SkiaApi).Assembly;
 
 		foreach (var param in method.GetParameters())
 		{
@@ -219,10 +220,10 @@ public class ApiTests : BaseTest
 		var compatible = exception == null;
 
 		//Assert
-		SkiaSharpVersion.CheckNativeLibraryCompatible(m, c).Should().Be(compatible);
+		GfxSkiaVersion.CheckNativeLibraryCompatible(m, c).Should().Be(compatible);
 		if (!compatible)
 		{
-			var ex = FluentActions.Invoking(() => SkiaSharpVersion.CheckNativeLibraryCompatible(m, c, true)).Should().ThrowExactly<InvalidOperationException>().Which;
+			var ex = FluentActions.Invoking(() => GfxSkiaVersion.CheckNativeLibraryCompatible(m, c, true)).Should().ThrowExactly<InvalidOperationException>().Which;
 			ex.Message.Should().Contain(exception);
 		}
 	}
@@ -230,15 +231,15 @@ public class ApiTests : BaseTest
 	[Trait(Traits.Category.Key, Traits.Category.Values.Api)]
 	[Fact]
 	public void test_library_versions()
-		=> SkiaSharpVersion.CheckNativeLibraryCompatible().Should().BeTrue();
+		=> GfxSkiaVersion.CheckNativeLibraryCompatible().Should().BeTrue();
 
 	[Trait(Traits.Category.Key, Traits.Category.Values.Api)]
 	[Fact]
 	public void test_library_versions_does_not_throw()
-		=> SkiaSharpVersion.CheckNativeLibraryCompatible(true);
+		=> GfxSkiaVersion.CheckNativeLibraryCompatible(true);
 
 	[Trait(Traits.Category.Key, Traits.Category.Values.Api)]
 	[Fact]
 	public void test_versions_string()
-		=> SkiaSharpVersion.NativeString.Should().Be(SkiaSharpVersion.Native.ToString(2));
+		=> GfxSkiaVersion.NativeString.Should().Be(GfxSkiaVersion.Native.ToString(2));
 }

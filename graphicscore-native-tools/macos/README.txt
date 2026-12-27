@@ -101,8 +101,8 @@ GATES (all must pass or be SKIPPED; adopt refuses a build with a failed gate)
   * libCodeBrixSkia exports exactly codebrix_<every SK_C_API / SK_X_API function minus gr_*> plus
     exactly the WebGPU layer's wgpu* names - nothing else; no gr_* function is in it at all.
   * libcodebrix_harfbuzz exports exactly codebrix_<every public hb_* function> - nothing else.
-  * Every native function the C# in src/CodeBrix.GraphicsCore imports (EntryPoint = "...") is
-    exported by its library.
+  * Every native function the C# in src/CodeBrix.GraphicsCore.Desktop imports
+    (EntryPoint = "...") is exported by its library; finding no import there fails too.
   * Dependencies: /usr/lib (libSystem, libc++, libobjc) and /System/Library/Frameworks only;
     install name @rpath/<file>; no LC_RPATH.
   * Minimum macOS 11.0 in both dylibs AND in every object of Dawn's archive.

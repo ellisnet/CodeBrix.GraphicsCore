@@ -22,7 +22,7 @@ public unsafe class TextureFormatFeaturesTests
 
     private static readonly FeatureName[] FormatFeatures =
     {
-        FeatureName.TextureFormatsTier1, DawnFeatures.Unorm16TextureFormats, DawnFeatures.Unorm16Filterable,
+        FeatureName.TextureFormatsTier1, WebGpuExtendedFeatures.Unorm16TextureFormats, WebGpuExtendedFeatures.Unorm16Filterable,
     };
 
     private static readonly TextureFormat[] Norm16Formats =
@@ -74,7 +74,7 @@ public unsafe class TextureFormatFeaturesTests
             {
                 CodebrixTextureFormatFeatures raw = default;
                 WebGpu.CodebrixAdapterGetTextureFormatFeatures(gpu.Adapter, format, &raw);
-                CodebrixTextureFormatFeatureFlags expected = raw.Flags & Compared & ~WebGpu.RefusedFormatFeatures(format, feature => WebGpu.DeviceHasFeature(gpu.Device, feature) != 0);
+                CodebrixTextureFormatFeatureFlags expected = raw.Flags & Compared & ~NativeBackend.Current.RefusedFormatFeatures(format, feature => WebGpu.DeviceHasFeature(gpu.Device, feature) != 0);
                 CodebrixTextureFormatFeatureFlags accepted = Accepted(gpu, format);
                 if (expected != accepted) wrong.Add("[" + string.Join(", ", enabled) + "] " + format + ": rule " + expected + ", accepts " + accepted);
             }
@@ -88,11 +88,11 @@ public unsafe class TextureFormatFeaturesTests
     public void refused_format_features_are_never_multisampled_32_bit_integers_and_never_resolved_snorm()
     {
         //Act + Assert
-        WebGpu.RefusedFormatFeatures(TextureFormat.R32Uint, _ => true).Should().Be(CodebrixTextureFormatFeatureFlags.MultisampleX4);
-        WebGpu.RefusedFormatFeatures(TextureFormat.R32Sint, _ => true).Should().Be(CodebrixTextureFormatFeatureFlags.MultisampleX4);
-        WebGpu.RefusedFormatFeatures(TextureFormat.R16Snorm, _ => true).Should().Be(CodebrixTextureFormatFeatureFlags.MultisampleResolve);
-        WebGpu.RefusedFormatFeatures(TextureFormat.R16Unorm, _ => true).Should().Be(CodebrixTextureFormatFeatureFlags.None);
-        WebGpu.RefusedFormatFeatures(TextureFormat.RGBA8Unorm, _ => false).Should().Be(CodebrixTextureFormatFeatureFlags.None);
+        NativeBackend.Current.RefusedFormatFeatures(TextureFormat.R32Uint, _ => true).Should().Be(CodebrixTextureFormatFeatureFlags.MultisampleX4);
+        NativeBackend.Current.RefusedFormatFeatures(TextureFormat.R32Sint, _ => true).Should().Be(CodebrixTextureFormatFeatureFlags.MultisampleX4);
+        NativeBackend.Current.RefusedFormatFeatures(TextureFormat.R16Snorm, _ => true).Should().Be(CodebrixTextureFormatFeatureFlags.MultisampleResolve);
+        NativeBackend.Current.RefusedFormatFeatures(TextureFormat.R16Unorm, _ => true).Should().Be(CodebrixTextureFormatFeatureFlags.None);
+        NativeBackend.Current.RefusedFormatFeatures(TextureFormat.RGBA8Unorm, _ => false).Should().Be(CodebrixTextureFormatFeatureFlags.None);
     }
 
     private static WebGpuDevice CreateDevice(WebGpuRenderPath renderPath, params FeatureName[] features)

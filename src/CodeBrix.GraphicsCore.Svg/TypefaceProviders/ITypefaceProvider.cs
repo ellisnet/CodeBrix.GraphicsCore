@@ -17,6 +17,6 @@ public interface ITypefaceProvider
     /// <param name="fontWeight">The desired font weight.</param>
     /// <param name="fontWidth">The desired font width.</param>
     /// <param name="fontStyle">The desired font slant.</param>
-    /// <returns>A matching <see cref="CodeBrix.GraphicsCore.Skia.SKTypeface"/>, or <c>null</c>.</returns>
-    CodeBrix.GraphicsCore.Skia.SKTypeface FromFamilyName(string fontFamily, CodeBrix.GraphicsCore.Skia.SKFontStyleWeight fontWeight, CodeBrix.GraphicsCore.Skia.SKFontStyleWidth fontWidth, CodeBrix.GraphicsCore.Skia.SKFontStyleSlant fontStyle);
+    /// <returns>A matching <see cref="CodeBrix.GraphicsCore.Skia.GfxTypeface"/>, or <c>null</c>.</returns>
+    CodeBrix.GraphicsCore.Skia.GfxTypeface FromFamilyName(string fontFamily, CodeBrix.GraphicsCore.Skia.GfxFontStyleWeight fontWeight, CodeBrix.GraphicsCore.Skia.GfxFontStyleWidth fontWidth, CodeBrix.GraphicsCore.Skia.GfxFontStyleSlant fontStyle);
 }

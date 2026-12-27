@@ -100,11 +100,11 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void hit_test_topmost_element_returns_topmost_leaf()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(NestedSvg);
 
         //Act
-        var element = svg.HitTestTopmostElement(new SKPoint(30, 30));
+        var element = svg.HitTestTopmostElement(new GfxPoint(30, 30));
 
         //Assert
         (element?.ID).Should().Be("inner");
@@ -114,11 +114,11 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void hit_test_topmost_element_skips_pointer_events_none()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(PointerEventsSvg);
 
         //Act
-        var element = svg.HitTestTopmostElement(new SKPoint(10, 10));
+        var element = svg.HitTestTopmostElement(new GfxPoint(10, 10));
 
         //Assert
         (element?.ID).Should().Be("back");
@@ -128,12 +128,12 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void hit_test_topmost_element_uses_stroke_geometry_for_stroke_pointer_events()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(StrokePointerEventsSvg);
 
-        var strokeElement = svg.HitTestTopmostElement(new SKPoint(12, 50));
+        var strokeElement = svg.HitTestTopmostElement(new GfxPoint(12, 50));
         //Act
-        var interiorElement = svg.HitTestTopmostElement(new SKPoint(50, 50));
+        var interiorElement = svg.HitTestTopmostElement(new GfxPoint(50, 50));
 
         //Assert
         (strokeElement?.ID).Should().Be("front");
@@ -144,12 +144,12 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void hit_test_topmost_element_uses_fill_geometry_for_fill_pointer_events()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(FillPointerEventsSvg);
 
-        var fillElement = svg.HitTestTopmostElement(new SKPoint(50, 50));
+        var fillElement = svg.HitTestTopmostElement(new GfxPoint(50, 50));
         //Act
-        var strokeOnlyElement = svg.HitTestTopmostElement(new SKPoint(7, 50));
+        var strokeOnlyElement = svg.HitTestTopmostElement(new GfxPoint(7, 50));
 
         //Assert
         (fillElement?.ID).Should().Be("front");
@@ -160,12 +160,12 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void hit_test_topmost_element_respects_clip_path()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(ClippedFrontSvg);
 
-        var clippedElement = svg.HitTestTopmostElement(new SKPoint(10, 10));
+        var clippedElement = svg.HitTestTopmostElement(new GfxPoint(10, 10));
         //Act
-        var visibleElement = svg.HitTestTopmostElement(new SKPoint(50, 50));
+        var visibleElement = svg.HitTestTopmostElement(new GfxPoint(50, 50));
 
         //Assert
         (clippedElement?.ID).Should().Be("back");
@@ -176,11 +176,11 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void hit_test_topmost_element_does_not_return_structural_root_for_empty_space()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(SparseHitSvg);
 
         //Act
-        var element = svg.HitTestTopmostElement(new SKPoint(2, 2));
+        var element = svg.HitTestTopmostElement(new GfxPoint(2, 2));
 
         //Assert
         element.Should().BeNull();
@@ -190,11 +190,11 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void hit_test_topmost_element_uses_owning_use_element_for_generated_content()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(UseInstanceSvg);
 
         //Act
-        var element = svg.HitTestTopmostElement(new SKPoint(2, 2));
+        var element = svg.HitTestTopmostElement(new GfxPoint(2, 2));
 
         //Assert
         (element?.ID).Should().Be("instance");
@@ -204,11 +204,11 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void dispatcher_raises_shared_and_svg_element_events()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(NestedSvg);
 
         //Act + Assert
-        var inner = svg.HitTestTopmostElement(new SKPoint(30, 30));
+        var inner = svg.HitTestTopmostElement(new GfxPoint(30, 30));
         inner.Should().NotBeNull();
 
         var dispatched = new List<SvgPointerEventType>();
@@ -263,7 +263,7 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void dispatcher_routes_shared_events_through_tunnel_target_and_bubble()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(NestedSvg);
 
         var routed = new List<(string ElementId, string TargetId, SvgPointerEventRoutePhase RoutePhase)>();
@@ -305,10 +305,10 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void dispatcher_bubbles_svg_element_events_to_ancestors()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(NestedSvg);
 
-        var inner = svg.HitTestTopmostElement(new SKPoint(30, 30));
+        var inner = svg.HitTestTopmostElement(new GfxPoint(30, 30));
         //Act + Assert
         var group = inner?.Parent;
 
@@ -332,7 +332,7 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void dispatcher_keeps_original_element_handlers_after_animation_creates_clone()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(AnimatedEventBridgeSvg);
 
         //Act + Assert
@@ -359,7 +359,7 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void dispatcher_handled_stops_bubble_route()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(NestedSvg);
 
         var routed = new List<string>();
@@ -390,7 +390,7 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void dispatcher_handled_stops_route_when_ancestor_handles_tunnel_phase()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(NestedSvg);
 
         var routed = new List<(string ElementId, SvgPointerEventRoutePhase RoutePhase)>();
@@ -426,7 +426,7 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void dispatcher_resolves_cursor_from_ancestors()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(CursorSvg);
 
         string eventCursor = null;
@@ -454,7 +454,7 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void dispatcher_resolves_inherited_cursor_from_ancestor()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(InheritedCursorSvg);
 
         var dispatcher = new SvgInteractionDispatcher();
@@ -471,11 +471,11 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void dispatcher_captures_move_and_release_to_pressed_element_until_release()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(NestedSvg);
 
         //Act + Assert
-        var inner = svg.HitTestTopmostElement(new SKPoint(30, 30));
+        var inner = svg.HitTestTopmostElement(new GfxPoint(30, 30));
         inner.Should().NotBeNull();
 
         var clickCount = 0;
@@ -524,7 +524,7 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     public void dispatcher_tracks_hovered_element()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(NestedSvg);
 
         var dispatcher = new SvgInteractionDispatcher();
@@ -543,7 +543,7 @@ public class SvgInteractionDispatcherTests : SvgUnitTest
     private static SvgPointerInput CreateInput(float x, float y, SvgMouseButton button, int clickCount = 0)
     {
         return new SvgPointerInput(
-            new SKPoint(x, y),
+            new GfxPoint(x, y),
             SvgPointerDeviceType.Mouse,
             button,
             clickCount,

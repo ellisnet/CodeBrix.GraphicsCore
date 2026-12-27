@@ -9,7 +9,7 @@ using Xunit;
 
 namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
 
-public class AnimationBuilderTests : SKTest
+public class AnimationBuilderTests : GfxTest
 {
 	public static TheoryData<string> DefaultLottieFiles =>
 		AnimationTests.DefaultLottieFiles;
@@ -20,7 +20,7 @@ public class AnimationBuilderTests : SKTest
 	{
 		//Arrange
 		var path = Path.Combine(PathToImages, filename);
-		using var data = SKData.Create(path);
+		using var data = GfxData.Create(path);
 		var directAnimation = Animation.Create(data);
 
 		//Act
@@ -43,7 +43,7 @@ public class AnimationBuilderTests : SKTest
 	{
 		//Arrange
 		var path = Path.Combine(PathToImages, filename);
-		using var data = SKData.Create(path);
+		using var data = GfxData.Create(path);
 
 		var builder = Animation.CreateBuilder();
 		//Act

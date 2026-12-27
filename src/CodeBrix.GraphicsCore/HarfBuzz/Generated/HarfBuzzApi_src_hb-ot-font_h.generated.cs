@@ -10,9 +10,8 @@ internal unsafe partial class HarfBuzzApi
 	#region hb-ot-font.h
 
 	// extern void hb_ot_font_set_funcs(hb_font_t* font)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_ot_font_set_funcs")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void hb_ot_font_set_funcs (hb_font_t font);
+	internal static void hb_ot_font_set_funcs (hb_font_t font) =>
+		Backend.hb_ot_font_set_funcs (font);
 
 	#endregion
 

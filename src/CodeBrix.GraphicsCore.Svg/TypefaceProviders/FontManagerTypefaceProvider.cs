@@ -9,7 +9,7 @@ using CodeBrix.SvgParse;
 namespace CodeBrix.GraphicsCore.Svg.TypefaceProviders; //Was previously: namespace Svg.Skia.TypefaceProviders;
 
 /// <summary>
-/// A typeface provider that resolves typefaces using an <see cref="CodeBrix.GraphicsCore.Skia.SKFontManager"/>.
+/// A typeface provider that resolves typefaces using an <see cref="CodeBrix.GraphicsCore.Skia.GfxFontManager"/>.
 /// </summary>
 public sealed class FontManagerTypefaceProvider : ITypefaceProvider
 {
@@ -26,12 +26,12 @@ public sealed class FontManagerTypefaceProvider : ITypefaceProvider
     }
 
     /// <summary>Gets or sets the font manager used for typeface resolution.</summary>
-    public CodeBrix.GraphicsCore.Skia.SKFontManager FontManager { get; set; }
+    public CodeBrix.GraphicsCore.Skia.GfxFontManager FontManager { get; set; }
 
     /// <summary>Initializes a new <see cref="FontManagerTypefaceProvider"/> using the default font manager.</summary>
     public FontManagerTypefaceProvider()
     {
-        FontManager = CodeBrix.GraphicsCore.Skia.SKFontManager.Default;
+        FontManager = CodeBrix.GraphicsCore.Skia.GfxFontManager.Default;
     }
 
     /// <summary>
@@ -40,7 +40,7 @@ public sealed class FontManagerTypefaceProvider : ITypefaceProvider
     /// <param name="stream">The stream containing the font data.</param>
     /// <param name="index">The face index within the font file.</param>
     /// <returns>A new typeface, or <c>null</c> if creation failed.</returns>
-    public CodeBrix.GraphicsCore.Skia.SKTypeface CreateTypeface(Stream stream, int index = 0)
+    public CodeBrix.GraphicsCore.Skia.GfxTypeface CreateTypeface(Stream stream, int index = 0)
     {
         return FontManager.CreateTypeface(stream, index);
     }
@@ -51,7 +51,7 @@ public sealed class FontManagerTypefaceProvider : ITypefaceProvider
     /// <param name="stream">The stream asset containing the font data.</param>
     /// <param name="index">The face index within the font file.</param>
     /// <returns>A new typeface, or <c>null</c> if creation failed.</returns>
-    public CodeBrix.GraphicsCore.Skia.SKTypeface CreateTypeface(CodeBrix.GraphicsCore.Skia.SKStreamAsset stream, int index = 0)
+    public CodeBrix.GraphicsCore.Skia.GfxTypeface CreateTypeface(CodeBrix.GraphicsCore.Skia.GfxStreamAsset stream, int index = 0)
     {
         return FontManager.CreateTypeface(stream, index);
     }
@@ -62,7 +62,7 @@ public sealed class FontManagerTypefaceProvider : ITypefaceProvider
     /// <param name="path">The path to the font file.</param>
     /// <param name="index">The face index within the font file.</param>
     /// <returns>A new typeface, or <c>null</c> if creation failed.</returns>
-    public CodeBrix.GraphicsCore.Skia.SKTypeface CreateTypeface(string path, int index = 0)
+    public CodeBrix.GraphicsCore.Skia.GfxTypeface CreateTypeface(string path, int index = 0)
     {
         return FontManager.CreateTypeface(path, index);
     }
@@ -73,21 +73,21 @@ public sealed class FontManagerTypefaceProvider : ITypefaceProvider
     /// <param name="data">The data containing the font.</param>
     /// <param name="index">The face index within the font file.</param>
     /// <returns>A new typeface, or <c>null</c> if creation failed.</returns>
-    public CodeBrix.GraphicsCore.Skia.SKTypeface CreateTypeface(CodeBrix.GraphicsCore.Skia.SKData data, int index = 0)
+    public CodeBrix.GraphicsCore.Skia.GfxTypeface CreateTypeface(CodeBrix.GraphicsCore.Skia.GfxData data, int index = 0)
     {
         return FontManager.CreateTypeface(data, index);
     }
 
     /// <inheritdoc />
-    public CodeBrix.GraphicsCore.Skia.SKTypeface FromFamilyName(string fontFamily, CodeBrix.GraphicsCore.Skia.SKFontStyleWeight fontWeight, CodeBrix.GraphicsCore.Skia.SKFontStyleWidth fontWidth, CodeBrix.GraphicsCore.Skia.SKFontStyleSlant fontStyle)
+    public CodeBrix.GraphicsCore.Skia.GfxTypeface FromFamilyName(string fontFamily, CodeBrix.GraphicsCore.Skia.GfxFontStyleWeight fontWeight, CodeBrix.GraphicsCore.Skia.GfxFontStyleWidth fontWidth, CodeBrix.GraphicsCore.Skia.GfxFontStyleSlant fontStyle)
     {
-        var skTypeface = default(CodeBrix.GraphicsCore.Skia.SKTypeface);
+        var skTypeface = default(CodeBrix.GraphicsCore.Skia.GfxTypeface);
         var fontFamilyNames = fontFamily?.Split(',')?.Select(x => x.Trim().Trim(s_fontFamilyTrim))?.ToArray();
         if (fontFamilyNames is { } && fontFamilyNames.Length > 0)
         {
-            var defaultName = CodeBrix.GraphicsCore.Skia.SKTypeface.Default.FamilyName;
+            var defaultName = CodeBrix.GraphicsCore.Skia.GfxTypeface.Default.FamilyName;
             var skFontManager = FontManager;
-            var skFontStyle = new CodeBrix.GraphicsCore.Skia.SKFontStyle(fontWeight, fontWidth, fontStyle);
+            var skFontStyle = new CodeBrix.GraphicsCore.Skia.GfxFontStyle(fontWeight, fontWidth, fontStyle);
 
             foreach (var fontFamilyName in fontFamilyNames)
             {

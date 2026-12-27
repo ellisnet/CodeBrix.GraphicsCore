@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using CodeBrix.GraphicsCore.WebGpu.Native.Interop;
+using CodeBrix.GraphicsCore.Desktop;
 using SilverAssertions;
 using Xunit;
 using Buffer = CodeBrix.GraphicsCore.WebGpu.Native.Buffer;
@@ -157,7 +157,7 @@ public sealed unsafe class CodebrixProcTableTests
     public void every_entry_sits_at_its_slot_with_the_signature_of_the_generated_import()
     {
         //Arrange
-        Dictionary<string, MethodInfo> imports = typeof(WebGpu).GetMethods(BindingFlags.Public | BindingFlags.Static)
+        Dictionary<string, MethodInfo> imports = typeof(DesktopWebGpu.Native).GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Select(method => (Method: method, Import: method.GetCustomAttribute<LibraryImportAttribute>()))
             .Where(pair => pair.Import != null)
             .ToDictionary(pair => pair.Import.EntryPoint, pair => pair.Method, StringComparer.Ordinal);

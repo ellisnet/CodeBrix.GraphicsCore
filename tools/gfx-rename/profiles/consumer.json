@@ -1,0 +1,54 @@
+{
+  "description": "A repository that uses CodeBrix.GraphicsCore, and may use SkiaSharp or share source with SkiaSharp projects.",
+  "names": [
+    "types-public",
+    "types-internal",
+    "members",
+    "n1",
+    "words",
+    "consumers"
+  ],
+  "files": [],
+  "scoped": [
+    "scoped"
+  ],
+  "keep": [
+    "keep",
+    "keep-consumers"
+  ],
+  "extensions": [
+    ".cs",
+    ".xaml",
+    ".csproj",
+    ".props",
+    ".targets",
+    ".slnx",
+    ".md",
+    ".txt"
+  ],
+  "skip-paths": [
+    "LICENSE*",
+    "**/LICENSE*",
+    "**/*TypeAliases.cs"
+  ],
+  "all-files-use-graphicscore": false,
+  "docs": "graphicscore-only",
+  "keep-lines": [
+    "keep-lines"
+  ],
+  "groups": {
+    "platform": {
+      "default": false,
+      "names": [
+        "platform-element"
+      ]
+    },
+    "views": {
+      "default": false,
+      "only-with-views-add-in": true,
+      "names": [
+        "platform-views"
+      ]
+    }
+  }
+}

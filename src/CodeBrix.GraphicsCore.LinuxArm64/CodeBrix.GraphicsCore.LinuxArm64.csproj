@@ -11,6 +11,7 @@
       README.txt placeholder in that folder would be picked up too.
     -->
     <DefaultItemExcludes>$(DefaultItemExcludes);runtimes\**</DefaultItemExcludes>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);IncludeDesktopAssemblyInPackage</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
 
   <!--
@@ -59,7 +60,7 @@
     <Product>CodeBrix.GraphicsCore.LinuxArm64</Product>
     <Title>CodeBrix.GraphicsCore.LinuxArm64</Title>
     <Authors>Jeremy Ellis</Authors>
-    <Description>The Linux arm64 platform package of CodeBrix.GraphicsCore: the native libraries an application needs to run CodeBrix.GraphicsCore on Linux arm64 - the GPU renderer and WebGPU implementation in one library, and the text-shaping library - with the licence text beside each, in the standard runtimes/linux-arm64/native/ layout. Add it to an application that runs on Linux arm64.</Description>
+    <Description>The Linux arm64 platform package of CodeBrix.GraphicsCore: everything an application needs to run CodeBrix.GraphicsCore on Linux arm64 - the native libraries (the GPU renderer and WebGPU implementation in one library, and the text-shaping library) with the licence text beside each, in the standard runtimes/linux-arm64/native/ layout, the assembly that loads and calls them, and CodeBrix.Sdl3 for the window. Add it to an application that runs on Linux arm64; a library needs only CodeBrix.GraphicsCore.</Description>
     <PackageLicenseExpression>Apache-2.0 AND BSD-3-Clause</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/ellisnet/CodeBrix.GraphicsCore</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ellisnet/CodeBrix.GraphicsCore</RepositoryUrl>
@@ -87,6 +88,32 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\CodeBrix.GraphicsCore\CodeBrix.GraphicsCore.csproj" />
+  </ItemGroup>
+
+  <!--
+    CodeBrix.GraphicsCore.Desktop holds the native declarations and the library loading. It has no package of its own:
+    the target below puts its assembly into lib/ of this package, and PrivateAssets keeps it out of the dependencies.
+    PrivateAssets also stops it here in the solution, so a test project or sample that references this project references
+    CodeBrix.GraphicsCore.Desktop too.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\CodeBrix.GraphicsCore.Desktop\CodeBrix.GraphicsCore.Desktop.csproj" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!--
+    The file is the copy in this project's own output, not the reference: asking for the references would build them
+    again during "dotnet pack", which packs everything else as the last build left it, and assemblies of two builds do
+    not work together.
+  -->
+  <Target Name="IncludeDesktopAssemblyInPackage">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(OutDir)CodeBrix.GraphicsCore.Desktop.dll" PackagePath="lib/$(TargetFramework)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- CodeBrix.Sdl3 provides the window. -->
+  <ItemGroup>
+    <PackageReference Include="CodeBrix.Sdl3.ZlibLicenseForever" Version="1.0.361.225" />
   </ItemGroup>
 
   <!--

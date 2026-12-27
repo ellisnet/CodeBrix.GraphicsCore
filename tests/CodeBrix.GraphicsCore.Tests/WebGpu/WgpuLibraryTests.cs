@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
-using CodeBrix.GraphicsCore.WebGpu.Native.Interop;
+using CodeBrix.GraphicsCore.Desktop;
 using SilverAssertions;
 using Xunit;
 
@@ -16,7 +16,7 @@ public class WgpuLibraryTests
         string root = Path.Combine(Path.GetTempPath(), "app");
 
         //Act
-        IReadOnlyList<string> paths = WgpuLibrary.EnumerateProbePaths(new[] { root, root, null }, "linux-x64", "libCodeBrixSkia.so");
+        IReadOnlyList<string> paths = WgpuLibrary.EnumerateProbePaths(root, "linux-x64", "libCodeBrixSkia.so");
 
         //Assert
         paths.Should().Equal(
@@ -31,12 +31,13 @@ public class WgpuLibraryTests
         string root = Path.Combine(Path.GetTempPath(), "app");
 
         //Act
-        string message = WgpuLibrary.DescribeLoadFailure(new[] { root }, "linux-x64", "libCodeBrixSkia.so");
+        string message = WgpuLibrary.DescribeLoadFailure(root, "linux-x64", "libCodeBrixSkia.so");
 
         //Assert
         message.Should().Contain("linux-x64");
         message.Should().Contain(Path.Combine(root, "runtimes", "linux-x64", "native", "libCodeBrixSkia.so"));
         message.Should().Contain("runtimes/linux-x64/native/");
+        message.Should().Contain("beside CodeBrix.GraphicsCore.Desktop.dll");
         message.Should().Contain("CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever");
     }
 
@@ -44,7 +45,7 @@ public class WgpuLibraryTests
     public void DescribeLoadFailure_says_when_no_platform_package_exists()
     {
         //Act
-        string message = WgpuLibrary.DescribeLoadFailure(new[] { Path.GetTempPath() }, "linux-musl-x64", "libCodeBrixSkia.so");
+        string message = WgpuLibrary.DescribeLoadFailure(Path.GetTempPath(), "linux-musl-x64", "libCodeBrixSkia.so");
 
         //Assert
         message.Should().Contain("no platform package for linux-musl-x64");

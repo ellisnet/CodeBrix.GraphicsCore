@@ -12,10 +12,10 @@ namespace CodeBrix.GraphicsCore.Svg.ShimSkia; //Was previously: namespace ShimSk
 public class PathClip : ICloneable, IDeepCloneable<PathClip>
 {
     /// <summary>Gets or sets the path used for clipping.</summary>
-    public SKPath Path { get; set; }
+    public GfxPath Path { get; set; }
 
     /// <summary>Gets or sets an optional transformation matrix applied to the clip.</summary>
-    public SKMatrix? Transform { get; set; }
+    public GfxMatrix? Transform { get; set; }
 
     /// <summary>Gets or sets an optional nested clip path for further clipping.</summary>
     public ClipPath Clip { get; set; }

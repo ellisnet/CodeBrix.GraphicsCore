@@ -12,13 +12,13 @@ namespace CodeBrix.GraphicsCore.Svg.Model; //Was previously: namespace Svg.Model
 /// <param name="Text">The text content of the span.</param>
 /// <param name="Advance">The advance width of the span.</param>
 /// <param name="Typeface">The typeface used for the span.</param>
-public record struct TypefaceSpan(string Text, float Advance, SKTypeface Typeface);
+public record struct TypefaceSpan(string Text, float Advance, GfxTypeface Typeface);
 /// <summary>Represents a shaped glyph run with positioned glyphs.</summary>
 /// <param name="Glyphs">The glyph identifiers.</param>
 /// <param name="Points">The positions for each glyph.</param>
 /// <param name="Clusters">The cluster mapping from glyphs to characters.</param>
 /// <param name="Advance">The total advance width of the run.</param>
-public readonly record struct ShapedGlyphRun(ushort[] Glyphs, SKPoint[] Points, int[] Clusters, float Advance);
+public readonly record struct ShapedGlyphRun(ushort[] Glyphs, GfxPoint[] Points, int[] Clusters, float Advance);
 
 /// <summary>Provides asset loading services for SVG rendering.</summary>
 public interface ISvgAssetLoader
@@ -28,29 +28,29 @@ public interface ISvgAssetLoader
     /// <summary>Loads an image from the specified stream.</summary>
     /// <param name="stream">The stream containing the image data.</param>
     /// <returns>The loaded image.</returns>
-    SKImage LoadImage(Stream stream);
+    GfxImage LoadImage(Stream stream);
     /// <summary>Finds typefaces suitable for rendering the specified text.</summary>
     /// <param name="text">The text to find typefaces for.</param>
     /// <param name="paintPreferredTypeface">The paint containing the preferred typeface.</param>
     /// <returns>A list of typeface spans for the text.</returns>
-    List<TypefaceSpan> FindTypefaces(string text, SKPaint paintPreferredTypeface);
+    List<TypefaceSpan> FindTypefaces(string text, GfxPaint paintPreferredTypeface);
     /// <summary>Gets font metrics for the specified paint.</summary>
     /// <param name="paint">The paint to get metrics for.</param>
     /// <returns>The font metrics.</returns>
-    SKFontMetrics GetFontMetrics(SKPaint paint);
+    GfxFontMetrics GetFontMetrics(GfxPaint paint);
     /// <summary>Measures the width of the specified text.</summary>
     /// <param name="text">The text to measure.</param>
     /// <param name="paint">The paint to use for measurement.</param>
     /// <param name="bounds">Receives the text bounds.</param>
     /// <returns>The measured text width.</returns>
-    float MeasureText(string text, SKPaint paint, ref SKRect bounds);
+    float MeasureText(string text, GfxPaint paint, ref GfxRect bounds);
     /// <summary>Gets the geometric path representing the specified text.</summary>
     /// <param name="text">The text to convert to a path.</param>
     /// <param name="paint">The paint to use for path generation.</param>
     /// <param name="x">The X coordinate for the text origin.</param>
     /// <param name="y">The Y coordinate for the text origin.</param>
     /// <returns>The text path.</returns>
-    SKPath GetTextPath(string text, SKPaint paint, float x, float y);
+    GfxPath GetTextPath(string text, GfxPaint paint, float x, float y);
 }
 
 /// <summary>Provides options for text reference rendering in SVG documents.</summary>
@@ -67,7 +67,7 @@ public interface ISvgTextRunTypefaceResolver
     /// <param name="text">The text run to find a typeface for.</param>
     /// <param name="paintPreferredTypeface">The paint containing the preferred typeface.</param>
     /// <returns>The resolved typeface.</returns>
-    SKTypeface FindRunTypeface(string text, SKPaint paintPreferredTypeface);
+    GfxTypeface FindRunTypeface(string text, GfxPaint paintPreferredTypeface);
 }
 
 /// <summary>Resolves shaped glyph runs for text.</summary>
@@ -78,7 +78,7 @@ public interface ISvgTextGlyphRunResolver
     /// <param name="paint">The paint to use for shaping.</param>
     /// <param name="shapedRun">When successful, receives the shaped glyph run.</param>
     /// <returns><c>true</c> if shaping was successful; otherwise, <c>false</c>.</returns>
-    bool TryShapeGlyphRun(string text, SKPaint paint, out ShapedGlyphRun shapedRun);
+    bool TryShapeGlyphRun(string text, GfxPaint paint, out ShapedGlyphRun shapedRun);
 }
 
 /// <summary>Resolves shaped glyph runs for text with directional support.</summary>
@@ -90,5 +90,5 @@ public interface ISvgTextDirectedGlyphRunResolver
     /// <param name="rightToLeft">Whether the text direction is right-to-left.</param>
     /// <param name="shapedRun">When successful, receives the shaped glyph run.</param>
     /// <returns><c>true</c> if shaping was successful; otherwise, <c>false</c>.</returns>
-    bool TryShapeGlyphRun(string text, SKPaint paint, bool rightToLeft, out ShapedGlyphRun shapedRun);
+    bool TryShapeGlyphRun(string text, GfxPaint paint, bool rightToLeft, out ShapedGlyphRun shapedRun);
 }

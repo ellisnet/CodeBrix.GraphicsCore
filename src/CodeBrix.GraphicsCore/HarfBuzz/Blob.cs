@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 
 namespace CodeBrix.GraphicsCore.HarfBuzz; //was previously: HarfBuzzSharp;
 
@@ -144,9 +145,10 @@ public unsafe class Blob : NativeObject
 		stream.CopyTo (ms);
 		var data = ms.ToArray ();
 
-		fixed (byte* dataPtr = data) {
-			return new Blob ((IntPtr)dataPtr, data.Length, MemoryMode.ReadOnly, () => ms.Dispose ());
-		}
+		// HarfBuzz does not copy read-only data, so the array stays where it is until HarfBuzz has released it.
+		//was previously: fixed (byte* dataPtr = data), which ended with this method;
+		var pin = GCHandle.Alloc (data, GCHandleType.Pinned);
+		return new Blob (pin.AddrOfPinnedObject (), data.Length, MemoryMode.ReadOnly, pin.Free);
 	}
 
 	private static IntPtr Create (IntPtr data, int length, MemoryMode mode, ReleaseDelegate releaseProc)

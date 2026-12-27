@@ -11,39 +11,32 @@ internal unsafe partial class SceneGraphApi
 	#region sksg_invalidation_controller.h
 
 	// void sksg_invalidation_controller_begin(sksg_invalidation_controller_t* instance)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sksg_invalidation_controller_begin")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sksg_invalidation_controller_begin (sksg_invalidation_controller_t instance);
+	internal static void sksg_invalidation_controller_begin (sksg_invalidation_controller_t instance) =>
+		Backend.sksg_invalidation_controller_begin (instance);
 
 	// void sksg_invalidation_controller_delete(sksg_invalidation_controller_t* instance)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sksg_invalidation_controller_delete")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sksg_invalidation_controller_delete (sksg_invalidation_controller_t instance);
+	internal static void sksg_invalidation_controller_delete (sksg_invalidation_controller_t instance) =>
+		Backend.sksg_invalidation_controller_delete (instance);
 
 	// void sksg_invalidation_controller_end(sksg_invalidation_controller_t* instance)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sksg_invalidation_controller_end")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sksg_invalidation_controller_end (sksg_invalidation_controller_t instance);
+	internal static void sksg_invalidation_controller_end (sksg_invalidation_controller_t instance) =>
+		Backend.sksg_invalidation_controller_end (instance);
 
 	// void sksg_invalidation_controller_get_bounds(sksg_invalidation_controller_t* instance, sk_rect_t* bounds)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sksg_invalidation_controller_get_bounds")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sksg_invalidation_controller_get_bounds (sksg_invalidation_controller_t instance, SKRect* bounds);
+	internal static void sksg_invalidation_controller_get_bounds (sksg_invalidation_controller_t instance, GfxRect* bounds) =>
+		Backend.sksg_invalidation_controller_get_bounds (instance, bounds);
 
 	// void sksg_invalidation_controller_inval(sksg_invalidation_controller_t* instance, sk_rect_t* rect, sk_matrix_t* matrix)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sksg_invalidation_controller_inval")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sksg_invalidation_controller_inval (sksg_invalidation_controller_t instance, SKRect* rect, SKMatrix* matrix);
+	internal static void sksg_invalidation_controller_inval (sksg_invalidation_controller_t instance, GfxRect* rect, GfxMatrix* matrix) =>
+		Backend.sksg_invalidation_controller_inval (instance, rect, matrix);
 
 	// sksg_invalidation_controller_t* sksg_invalidation_controller_new()
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sksg_invalidation_controller_new")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sksg_invalidation_controller_t sksg_invalidation_controller_new ();
+	internal static sksg_invalidation_controller_t sksg_invalidation_controller_new () =>
+		Backend.sksg_invalidation_controller_new ();
 
 	// void sksg_invalidation_controller_reset(sksg_invalidation_controller_t* instance)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sksg_invalidation_controller_reset")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sksg_invalidation_controller_reset (sksg_invalidation_controller_t instance);
+	internal static void sksg_invalidation_controller_reset (sksg_invalidation_controller_t instance) =>
+		Backend.sksg_invalidation_controller_reset (instance);
 
 	#endregion
 

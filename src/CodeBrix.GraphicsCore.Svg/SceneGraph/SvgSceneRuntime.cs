@@ -25,7 +25,7 @@ public static class SvgSceneRuntime
         DrawAttributes ignoreAttributes,
         out SvgSceneDocument sceneDocument)
     {
-        return TryCompile(sourceFragment, assetLoader, ignoreAttributes, SKRect.Empty, out sceneDocument);
+        return TryCompile(sourceFragment, assetLoader, ignoreAttributes, GfxRect.Empty, out sceneDocument);
     }
 
     /// <summary>
@@ -41,7 +41,7 @@ public static class SvgSceneRuntime
         SvgFragment sourceFragment,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
-        SKRect standaloneDocumentViewport,
+        GfxRect standaloneDocumentViewport,
         out SvgSceneDocument sceneDocument)
     {
         sceneDocument = null;
@@ -98,44 +98,44 @@ public static class SvgSceneRuntime
     }
 
     /// <summary>
-    /// Creates an <see cref="SKPicture"/> model from the specified SVG fragment.
+    /// Creates a <see cref="GfxPicture"/> model from the specified SVG fragment.
     /// </summary>
     /// <param name="sourceFragment">The SVG fragment to render.</param>
     /// <param name="assetLoader">The asset loader for resolving external resources.</param>
     /// <param name="ignoreAttributes">The draw attributes to ignore during rendering.</param>
-    /// <returns>An <see cref="SKPicture"/> representing the rendered SVG, or <see langword="null"/> if compilation fails.</returns>
-    public static SKPicture CreateModel(
+    /// <returns>A <see cref="GfxPicture"/> representing the rendered SVG, or <see langword="null"/> if compilation fails.</returns>
+    public static GfxPicture CreateModel(
         SvgFragment sourceFragment,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes = DrawAttributes.None)
     {
-        return CreateModel(sourceFragment, assetLoader, ignoreAttributes, SKRect.Empty);
+        return CreateModel(sourceFragment, assetLoader, ignoreAttributes, GfxRect.Empty);
     }
 
     /// <summary>
-    /// Creates an <see cref="SKPicture"/> model from the specified SVG fragment using the given viewport.
+    /// Creates a <see cref="GfxPicture"/> model from the specified SVG fragment using the given viewport.
     /// </summary>
     /// <param name="sourceFragment">The SVG fragment to render.</param>
     /// <param name="assetLoader">The asset loader for resolving external resources.</param>
     /// <param name="ignoreAttributes">The draw attributes to ignore during rendering.</param>
     /// <param name="standaloneDocumentViewport">The viewport rectangle for standalone document rendering.</param>
-    /// <returns>An <see cref="SKPicture"/> representing the rendered SVG, or <see langword="null"/> if compilation fails.</returns>
-    public static SKPicture CreateModel(
+    /// <returns>A <see cref="GfxPicture"/> representing the rendered SVG, or <see langword="null"/> if compilation fails.</returns>
+    public static GfxPicture CreateModel(
         SvgFragment sourceFragment,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
-        SKRect standaloneDocumentViewport)
+        GfxRect standaloneDocumentViewport)
     {
         return TryCompile(sourceFragment, assetLoader, ignoreAttributes, standaloneDocumentViewport, out var sceneDocument) && sceneDocument is not null
             ? sceneDocument.CreateModel()
             : null;
     }
 
-    private static SKRect GetInitialViewport(SvgFragment fragment, SKRect standaloneDocumentViewport)
+    private static GfxRect GetInitialViewport(SvgFragment fragment, GfxRect standaloneDocumentViewport)
     {
         var standaloneViewport = GetStandaloneViewport(fragment, standaloneDocumentViewport);
         var size = SvgService.GetDimensions(fragment, standaloneViewport);
-        var bounds = SKRect.Create(size);
+        var bounds = GfxRect.Create(size);
         if (!bounds.IsEmpty)
         {
             return bounds;
@@ -143,7 +143,7 @@ public static class SvgSceneRuntime
 
         if (fragment.ViewBox.Width > 0f && fragment.ViewBox.Height > 0f)
         {
-            return SKRect.Create(
+            return GfxRect.Create(
                 fragment.ViewBox.MinX,
                 fragment.ViewBox.MinY,
                 fragment.ViewBox.Width,
@@ -153,7 +153,7 @@ public static class SvgSceneRuntime
         if (fragment is not SvgDocument && fragment.OwnerDocument is { } ownerDocument)
         {
             var ownerSize = SvgService.GetDimensions(ownerDocument);
-            var ownerBounds = SKRect.Create(ownerSize);
+            var ownerBounds = GfxRect.Create(ownerSize);
             if (!ownerBounds.IsEmpty)
             {
                 return ownerBounds;
@@ -161,7 +161,7 @@ public static class SvgSceneRuntime
 
             if (ownerDocument.ViewBox.Width > 0f && ownerDocument.ViewBox.Height > 0f)
             {
-                return SKRect.Create(
+                return GfxRect.Create(
                     ownerDocument.ViewBox.MinX,
                     ownerDocument.ViewBox.MinY,
                     ownerDocument.ViewBox.Width,
@@ -169,22 +169,22 @@ public static class SvgSceneRuntime
             }
         }
 
-        return SKRect.Create(0f, 0f, 1f, 1f);
+        return GfxRect.Create(0f, 0f, 1f, 1f);
     }
 
-    private static SKRect GetStandaloneViewport(SvgFragment fragment, SKRect standaloneDocumentViewport)
+    private static GfxRect GetStandaloneViewport(SvgFragment fragment, GfxRect standaloneDocumentViewport)
     {
         if (fragment is not SvgDocument document ||
             (document.Width.Type != SvgUnitType.Percentage && document.Height.Type != SvgUnitType.Percentage) ||
             standaloneDocumentViewport.IsEmpty)
         {
-            return SKRect.Empty;
+            return GfxRect.Empty;
         }
 
         return standaloneDocumentViewport;
     }
 
-    private static bool NeedsViewportNormalization(SvgFragment fragment, SKRect viewport)
+    private static bool NeedsViewportNormalization(SvgFragment fragment, GfxRect viewport)
     {
         if (viewport.Width > 1f || viewport.Height > 1f)
         {

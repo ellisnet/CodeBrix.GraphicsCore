@@ -1,0 +1,5 @@
+# Lines that describe a SkiaSharp-based product and name SkiaSharp's own types. One regular expression per line; a line of
+# a file in which one of them is found is not changed. Written by hand from the dry runs.
+
+An SVG loading and rendering library built on SkiaSharp
+WebGPU rendering into SkiaSharp surfaces

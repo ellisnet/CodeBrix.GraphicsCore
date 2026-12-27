@@ -8,7 +8,7 @@ using Xunit;
 
 namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
 
-public class AnimationTests : SKTest
+public class AnimationTests : GfxTest
 {
 	public static TheoryData<string> DefaultLottieFiles =>
 		new TheoryData<string>
@@ -25,7 +25,7 @@ public class AnimationTests : SKTest
 		//Arrange
 		var path = Path.Combine(PathToImages, filename);
 		//Act
-		var data = SKData.Create(path);
+		var data = GfxData.Create(path);
 
 		//Assert
 		Utils.GetPreambleSize(data).Should().Be(preamble);
@@ -70,7 +70,7 @@ public class AnimationTests : SKTest
 	{
 		//Arrange
 		var path = Path.Combine(PathToImages, filename);
-		using var data = SKData.Create(path);
+		using var data = GfxData.Create(path);
 		//Act
 		var result = Animation.TryCreate(data, out var animation);
 
@@ -86,7 +86,7 @@ public class AnimationTests : SKTest
 	{
 		//Arrange
 		var path = Path.Combine(PathToImages, filename);
-		using var data = SKData.Create(path);
+		using var data = GfxData.Create(path);
 		//Act
 		var animation = Animation.Create(data);
 
@@ -102,7 +102,7 @@ public class AnimationTests : SKTest
 		//Arrange
 		var path = Path.Combine(PathToImages, filename);
 		using var fileStream = File.OpenRead(path);
-		using var managedStream = new SKManagedStream(fileStream);
+		using var managedStream = new GfxManagedStream(fileStream);
 		//Act
 		var result = Animation.TryCreate(managedStream, out var animation);
 
@@ -119,7 +119,7 @@ public class AnimationTests : SKTest
 		//Arrange
 		var path = Path.Combine(PathToImages, filename);
 		using var fileStream = File.OpenRead(path);
-		using var managedStream = new SKManagedStream(fileStream);
+		using var managedStream = new GfxManagedStream(fileStream);
 		//Act
 		var animation = Animation.Create(managedStream);
 
@@ -369,7 +369,7 @@ public class AnimationTests : SKTest
 		var animation = BuildDefaultAnimation();
 
 		//Assert
-		animation.Size.Should().Be(new SKSize(375, 667));
+		animation.Size.Should().Be(new GfxSize(375, 667));
 	}
 
 	[Fact]
@@ -378,11 +378,11 @@ public class AnimationTests : SKTest
 		//Arrange
 		var animation = BuildDefaultAnimation();
 
-		using var bmp = new SKBitmap((int)animation.Size.Width, (int)animation.Size.Height);
-		bmp.Erase(SKColors.Red);
+		using var bmp = new GfxBitmap((int)animation.Size.Width, (int)animation.Size.Height);
+		bmp.Erase(GfxColors.Red);
 		var beforePixels = bmp.Pixels;
 
-		using var canvas = new SKCanvas(bmp);
+		using var canvas = new GfxCanvas(bmp);
 		animation.Seek(0.1);
 		animation.Render(canvas, bmp.Info.Rect);
 		//Act

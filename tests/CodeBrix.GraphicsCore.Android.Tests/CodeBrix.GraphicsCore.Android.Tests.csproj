@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The tests of CodeBrix.GraphicsCore.Android, on a desktop: they compile that project's source for net10.0 and run
+    CodeBrix.GraphicsCore on it (TestSetup.cs), so they need no Android workload and no device. Not referenced here on
+    purpose: any platform package, whose library would be the desktop one.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\CodeBrix.GraphicsCore.Android\**\*.cs" Exclude="..\..\src\CodeBrix.GraphicsCore.Android\bin\**;..\..\src\CodeBrix.GraphicsCore.Android\obj\**" LinkBase="Android" />
+  </ItemGroup>
+
+  <!-- The main library's helpers for tests with a GPU device, and its tests of what both engines have to do alike. WebGpu/NativeLibraryPresence.cs here takes the place of theirs. -->
+  <ItemGroup>
+    <Compile Include="..\CodeBrix.GraphicsCore.Tests\WebGpu\BufferMapTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuFixture.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuSession.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\RepositoryFiles.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\SubgroupTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WgslSources.cs" LinkBase="MainTests" />
+  </ItemGroup>
+
+  <!--
+    With -p:WithMainTests=true: the main library's own tests as well (tests/CodeBrix.GraphicsCore.Tests), and those of
+    CodeBrix.GraphicsCore.Graphics3D, on the Android library. Not on by default: some of them expect
+    what only the desktop library has (MAINTAINER-README.txt, THE ANDROID LIBRARY, says which).
+  -->
+  <ItemGroup Condition="'$(WithMainTests)' == 'true'">
+    <Compile Include="..\CodeBrix.GraphicsCore.Tests\RunAloneCollection.cs" LinkBase="MainTests" />
+    <Compile Include="..\CodeBrix.GraphicsCore.Tests\HarfBuzz\**\*.cs;..\CodeBrix.GraphicsCore.Tests\Skottie\**\*.cs" LinkBase="MainTests" />
+    <!-- Not the tests of the desktop library itself. -->
+    <Compile Include="..\CodeBrix.GraphicsCore.Tests\Skia\**\*.cs" Exclude="..\CodeBrix.GraphicsCore.Tests\Skia\ApiTests.cs" LinkBase="MainTests" />
+    <!-- Not the tests of the desktop library's loader and function table, nor those for macOS that need the runtime's marshalling. -->
+    <Compile Include="..\CodeBrix.GraphicsCore.Tests\WebGpu\**\*.cs" Exclude="..\CodeBrix.GraphicsCore.Tests\WebGpu\BufferMapTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\CodebrixProcTableTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuFixture.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuSession.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\MetalNativeHandlesTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\NativeLibraryPresence.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\RepositoryFiles.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\SubgroupTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WgpuLibraryTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WgslSources.cs" LinkBase="MainTests" />
+    <Compile Include="..\CodeBrix.GraphicsCore.Graphics3D.Tests\**\*.cs" Exclude="..\CodeBrix.GraphicsCore.Graphics3D.Tests\bin\**;..\CodeBrix.GraphicsCore.Graphics3D.Tests\obj\**" LinkBase="Graphics3DTests" />
+    <None Include="..\CodeBrix.GraphicsCore.Graphics3D.Tests\Assets\**\*" LinkBase="Assets" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.Graphics3D\CodeBrix.GraphicsCore.Graphics3D.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore\CodeBrix.GraphicsCore.csproj" />
+  </ItemGroup>
+
+  <!-- The same versions as in CodeBrix.GraphicsCore.Android.csproj, and their native libraries for Linux; those for macOS and Windows come with them. -->
+  <ItemGroup>
+    <PackageReference Include="CodeBrix.WebGpu.Native.MitLicenseForever" Version="1.0.361.1318" GeneratePathProperty="true" />
+    <PackageReference Include="HarfBuzzSharp" Version="15.0.0.100" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="15.0.0.100" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.Skottie" Version="4.159.0" />
+  </ItemGroup>
+
+  <!--
+    The program that draws the scenes with the desktop library, for the comparison: a process has one platform library.
+    It is built with the tests but not referenced; the tests start it from its own output folder.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\CodeBrix.GraphicsCore.Android.DesktopScenes\CodeBrix.GraphicsCore.Android.DesktopScenes.csproj" ReferenceOutputAssembly="false" />
+    <AssemblyMetadata Include="DesktopScenes" Value="$(MSBuildThisFileDirectory)../CodeBrix.GraphicsCore.Android.DesktopScenes/bin/$(Configuration)/net10.0/CodeBrix.GraphicsCore.Android.DesktopScenes.dll" />
+    <AssemblyMetadata Include="WebGpuPackage" Value="$(PkgCodeBrix_WebGpu_Native_MitLicenseForever)" />
+  </ItemGroup>
+
+  <!-- The fonts and images the scenes draw, from the main test project. -->
+  <ItemGroup>
+    <Content Include="..\CodeBrix.GraphicsCore.Tests\Content\**\*" LinkBase="Content" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
+  </ItemGroup>
+
+</Project>

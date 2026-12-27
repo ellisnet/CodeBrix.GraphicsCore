@@ -11,10 +11,12 @@ AGENT-README FILES (consumer documentation, one per NuGet package)
 ------------------------------------------------------------------
   AGENT-README.txt
       CodeBrix.GraphicsCore.ApacheLicenseForever - a GPU graphics stack for
-      .NET: 2D drawing with SkiaSharp's API (CPU or Graphite on WebGPU), text
-      shaping, vector animation and a WebGPU API on one GPU device, in a
-      CodeBrix.Sdl3 window. Also covers the platform packages, such as
-      CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever.
+      .NET: 2D drawing with SkiaSharp's API under other type names (CPU or
+      Graphite on WebGPU), text shaping, vector animation and a WebGPU API on
+      one GPU device. A library needs only this package. Also covers the
+      platform packages an application adds, such as
+      CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever (native libraries,
+      CodeBrix.Sdl3 for the window), and coming from SkiaSharp.
   src/CodeBrix.GraphicsCore.Graphics3D/AGENT-README.txt
       CodeBrix.GraphicsCore.Graphics3D.ApacheLicenseForever - a 2D and 3D
       graphics layer over the WebGPU API of CodeBrix.GraphicsCore.
@@ -22,6 +24,11 @@ AGENT-README FILES (consumer documentation, one per NuGet package)
       CodeBrix.GraphicsCore.Svg.ApacheLicenseForever - SVG loading and
       rendering (hit testing, scene graph, SMIL animation, export) on
       CodeBrix.GraphicsCore's Skia API; CodeBrix.SkiaSvg on CodeBrix.GraphicsCore.
+
+  src/CodeBrix.GraphicsCore.Android/AGENT-README.txt
+      CodeBrix.GraphicsCore.Android.ApacheLicenseForever - the platform package
+      of Android: what an Android application adds, how one GPU device is shared,
+      presenting, and what is different from the desktop.
 
 MAINTAINER AND EXTRAS
 ---------------------
@@ -75,9 +82,13 @@ GENERAL
       CodeBrix.GraphicsCore.Graphics3D's package readme.
   src/CodeBrix.GraphicsCore.Svg/README.md
       CodeBrix.GraphicsCore.Svg's package readme.
+  src/CodeBrix.GraphicsCore.Android/README.md
+      CodeBrix.GraphicsCore.Android's package readme.
   README-INDEX.txt
       This file.
   THIRD-PARTY-NOTICES.txt
       What came from where, and under which licences.
+  src/CodeBrix.GraphicsCore.Android/THIRD-PARTY-NOTICES.txt
+      The same for the Android package.
 
 ================================================================================

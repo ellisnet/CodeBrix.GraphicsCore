@@ -17,7 +17,7 @@ public sealed class CustomTypefaceProvider : ITypefaceProvider, IDisposable
     public static readonly char[] s_fontFamilyTrim = { '\'' };
 
     /// <summary>Gets or sets the loaded typeface.</summary>
-    public CodeBrix.GraphicsCore.Skia.SKTypeface Typeface { get; set; }
+    public CodeBrix.GraphicsCore.Skia.GfxTypeface Typeface { get; set; }
 
     /// <summary>Gets or sets the family name of the loaded typeface.</summary>
     public string FamilyName { get; set; }
@@ -29,7 +29,7 @@ public sealed class CustomTypefaceProvider : ITypefaceProvider, IDisposable
     /// <param name="index">The index of the face within the font file.</param>
     public CustomTypefaceProvider(Stream stream, int index = 0)
     {
-        Typeface = CodeBrix.GraphicsCore.Skia.SKTypeface.FromStream(stream, index);
+        Typeface = CodeBrix.GraphicsCore.Skia.GfxTypeface.FromStream(stream, index);
         FamilyName = Typeface.FamilyName;
     }
 
@@ -38,9 +38,9 @@ public sealed class CustomTypefaceProvider : ITypefaceProvider, IDisposable
     /// </summary>
     /// <param name="stream">The stream asset containing the font data.</param>
     /// <param name="index">The index of the face within the font file.</param>
-    public CustomTypefaceProvider(CodeBrix.GraphicsCore.Skia.SKStreamAsset stream, int index = 0)
+    public CustomTypefaceProvider(CodeBrix.GraphicsCore.Skia.GfxStreamAsset stream, int index = 0)
     {
-        Typeface = CodeBrix.GraphicsCore.Skia.SKTypeface.FromStream(stream, index);
+        Typeface = CodeBrix.GraphicsCore.Skia.GfxTypeface.FromStream(stream, index);
         FamilyName = Typeface.FamilyName;
     }
 
@@ -51,7 +51,7 @@ public sealed class CustomTypefaceProvider : ITypefaceProvider, IDisposable
     /// <param name="index">The index of the face within the font file.</param>
     public CustomTypefaceProvider(string path, int index = 0)
     {
-        Typeface = CodeBrix.GraphicsCore.Skia.SKTypeface.FromFile(path, index);
+        Typeface = CodeBrix.GraphicsCore.Skia.GfxTypeface.FromFile(path, index);
         FamilyName = Typeface.FamilyName;
     }
 
@@ -60,20 +60,20 @@ public sealed class CustomTypefaceProvider : ITypefaceProvider, IDisposable
     /// </summary>
     /// <param name="data">The data containing the font.</param>
     /// <param name="index">The index of the face within the font file.</param>
-    public CustomTypefaceProvider(CodeBrix.GraphicsCore.Skia.SKData data, int index = 0)
+    public CustomTypefaceProvider(CodeBrix.GraphicsCore.Skia.GfxData data, int index = 0)
     {
-        Typeface = CodeBrix.GraphicsCore.Skia.SKTypeface.FromData(data, index);
+        Typeface = CodeBrix.GraphicsCore.Skia.GfxTypeface.FromData(data, index);
         FamilyName = Typeface.FamilyName;
     }
 
     /// <inheritdoc />
-    public CodeBrix.GraphicsCore.Skia.SKTypeface FromFamilyName(string fontFamily, CodeBrix.GraphicsCore.Skia.SKFontStyleWeight fontWeight, CodeBrix.GraphicsCore.Skia.SKFontStyleWidth fontWidth, CodeBrix.GraphicsCore.Skia.SKFontStyleSlant fontStyle)
+    public CodeBrix.GraphicsCore.Skia.GfxTypeface FromFamilyName(string fontFamily, CodeBrix.GraphicsCore.Skia.GfxFontStyleWeight fontWeight, CodeBrix.GraphicsCore.Skia.GfxFontStyleWidth fontWidth, CodeBrix.GraphicsCore.Skia.GfxFontStyleSlant fontStyle)
     {
         if (Typeface is null)
         {
             return null;
         }
-        var skTypeface = default(CodeBrix.GraphicsCore.Skia.SKTypeface);
+        var skTypeface = default(CodeBrix.GraphicsCore.Skia.GfxTypeface);
         var fontFamilyNames = fontFamily?.Split(',')?.Select(x => x.Trim().Trim(s_fontFamilyTrim))?.ToArray();
         if (fontFamilyNames is { } && fontFamilyNames.Length > 0)
         {

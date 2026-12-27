@@ -297,19 +297,21 @@ codebrix_patch_names=\"$patch_names\""
     if grep -qv '^codebrix_hb_' "$u/exports-harfbuzz.txt"; then gate FAIL "$HB_DYLIB_NAME exports names other than codebrix_hb_*"
     else gate ok "$HB_DYLIB_NAME exports nothing but codebrix_hb_*"; fi
 
-    # every C# EntryPoint is exported
-    local cs="$REPO_DIR/src/CodeBrix.GraphicsCore"
+    # every C# EntryPoint is exported; none found at all is a failure (the declarations have moved)
+    local cs="$REPO_DIR/src/CodeBrix.GraphicsCore.Desktop"
     if [ -d "$cs" ]; then
-        grep -rhoE 'EntryPoint *= *"[A-Za-z0-9_]+"' --include='*.cs' "$cs" | sed -E 's/.*"(.*)"/\1/' | LC_ALL=C sort -u > "$u/csharp-entry-points.txt"
+        (grep -rhoE 'EntryPoint *= *"[A-Za-z0-9_]+"' --include='*.cs' "$cs" || true) | sed -E 's/.*"(.*)"/\1/' | LC_ALL=C sort -u > "$u/csharp-entry-points.txt"
         local cs_hb cs_sk cs_wg
         cs_hb="$(grep -c '^codebrix_hb_' "$u/csharp-entry-points.txt" || true)"
         cs_sk="$(grep '^codebrix_' "$u/csharp-entry-points.txt" | grep -vc '^codebrix_hb_' || true)"
         cs_wg="$(grep -c '^wgpu' "$u/csharp-entry-points.txt" || true)"
         (grep '^codebrix_hb_' "$u/csharp-entry-points.txt" || true) | LC_ALL=C comm -23 - "$u/exports-harfbuzz.txt" > "$u/cs-missing-hb.txt"
         (grep -v '^codebrix_hb_' "$u/csharp-entry-points.txt" || true) | LC_ALL=C comm -23 - "$u/exports-skia.txt" > "$u/cs-missing-sk.txt"
-        if [ -s "$u/cs-missing-hb.txt" ]; then gate FAIL "C# imports $(wc -l < "$u/cs-missing-hb.txt" | tr -d ' ') codebrix_hb_* functions $HB_DYLIB_NAME does not export: $(head -20 "$u/cs-missing-hb.txt" | tr '\n' ' ')"
+        if [ "$cs_hb" -eq 0 ]; then gate FAIL "no codebrix_hb_* import found in the C# under $cs"
+        elif [ -s "$u/cs-missing-hb.txt" ]; then gate FAIL "C# imports $(wc -l < "$u/cs-missing-hb.txt" | tr -d ' ') codebrix_hb_* functions $HB_DYLIB_NAME does not export: $(head -20 "$u/cs-missing-hb.txt" | tr '\n' ' ')"
         else gate ok "every one of the C#'s $cs_hb codebrix_hb_* imports is exported by $HB_DYLIB_NAME"; fi
-        if [ -s "$u/cs-missing-sk.txt" ]; then gate FAIL "C# imports $(wc -l < "$u/cs-missing-sk.txt" | tr -d ' ') functions $SKIA_DYLIB_NAME does not export: $(head -30 "$u/cs-missing-sk.txt" | tr '\n' ' ')"
+        if [ "$cs_sk" -eq 0 ] || [ "$cs_wg" -eq 0 ]; then gate FAIL "$cs_sk codebrix_* and $cs_wg wgpu* imports found in the C# under $cs"
+        elif [ -s "$u/cs-missing-sk.txt" ]; then gate FAIL "C# imports $(wc -l < "$u/cs-missing-sk.txt" | tr -d ' ') functions $SKIA_DYLIB_NAME does not export: $(head -30 "$u/cs-missing-sk.txt" | tr '\n' ' ')"
         else gate ok "every one of the C#'s $cs_sk codebrix_* + $cs_wg wgpu* imports is exported by $SKIA_DYLIB_NAME"; fi
     else
         gate SKIPPED "C# import check: $cs not found"

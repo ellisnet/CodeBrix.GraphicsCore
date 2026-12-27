@@ -8,7 +8,7 @@ using CodeBrix.SvgParse;
 namespace CodeBrix.GraphicsCore.Svg.TypefaceProviders; //Was previously: namespace Svg.Skia.TypefaceProviders;
 
 /// <summary>
-/// A typeface provider that resolves typefaces using <see cref="CodeBrix.GraphicsCore.Skia.SKTypeface.FromFamilyName(string, CodeBrix.GraphicsCore.Skia.SKFontStyleWeight, CodeBrix.GraphicsCore.Skia.SKFontStyleWidth, CodeBrix.GraphicsCore.Skia.SKFontStyleSlant)"/>.
+/// A typeface provider that resolves typefaces using <see cref="CodeBrix.GraphicsCore.Skia.GfxTypeface.FromFamilyName(string, CodeBrix.GraphicsCore.Skia.GfxFontStyleWeight, CodeBrix.GraphicsCore.Skia.GfxFontStyleWidth, CodeBrix.GraphicsCore.Skia.GfxFontStyleSlant)"/>.
 /// </summary>
 public sealed class DefaultTypefaceProvider : ITypefaceProvider
 {
@@ -25,17 +25,17 @@ public sealed class DefaultTypefaceProvider : ITypefaceProvider
     }
 
     /// <inheritdoc />
-    public CodeBrix.GraphicsCore.Skia.SKTypeface FromFamilyName(string fontFamily, CodeBrix.GraphicsCore.Skia.SKFontStyleWeight fontWeight, CodeBrix.GraphicsCore.Skia.SKFontStyleWidth fontWidth, CodeBrix.GraphicsCore.Skia.SKFontStyleSlant fontStyle)
+    public CodeBrix.GraphicsCore.Skia.GfxTypeface FromFamilyName(string fontFamily, CodeBrix.GraphicsCore.Skia.GfxFontStyleWeight fontWeight, CodeBrix.GraphicsCore.Skia.GfxFontStyleWidth fontWidth, CodeBrix.GraphicsCore.Skia.GfxFontStyleSlant fontStyle)
     {
-        var skTypeface = default(CodeBrix.GraphicsCore.Skia.SKTypeface);
+        var skTypeface = default(CodeBrix.GraphicsCore.Skia.GfxTypeface);
         var fontFamilyNames = fontFamily?.Split(',')?.Select(x => x.Trim().Trim(s_fontFamilyTrim))?.ToArray();
         if (fontFamilyNames is { } && fontFamilyNames.Length > 0)
         {
-            var defaultName = CodeBrix.GraphicsCore.Skia.SKTypeface.Default.FamilyName;
+            var defaultName = CodeBrix.GraphicsCore.Skia.GfxTypeface.Default.FamilyName;
 
             foreach (var fontFamilyName in fontFamilyNames)
             {
-                skTypeface = CodeBrix.GraphicsCore.Skia.SKTypeface.FromFamilyName(fontFamilyName, fontWeight, fontWidth, fontStyle);
+                skTypeface = CodeBrix.GraphicsCore.Skia.GfxTypeface.FromFamilyName(fontFamilyName, fontWeight, fontWidth, fontStyle);
                 if (skTypeface is { })
                 {
                     var requestedExplicitDefault = defaultName.Equals(fontFamilyName, StringComparison.OrdinalIgnoreCase);

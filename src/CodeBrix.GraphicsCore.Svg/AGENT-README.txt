@@ -18,14 +18,27 @@ dispatch, an editing/inspection API over the intermediate drawing model, and
 export to raster and vector formats.
 
 It is CodeBrix.SkiaSvg (CodeBrix.SkiaSvg.MitLicenseForever, the same library
-on SkiaSharp) moved onto CodeBrix.GraphicsCore: the same types and members,
-only the namespaces changed. Code written against CodeBrix.SkiaSvg ports with
-these ordered replacements:
+on SkiaSharp) moved onto CodeBrix.GraphicsCore: the same members, in other
+namespaces and with other type names. Code written against CodeBrix.SkiaSvg
+ports with these ordered replacements, whole words only. Namespaces:
 
     CodeBrix.SkiaSvg.ShimSkiaSharp  -> CodeBrix.GraphicsCore.Svg.ShimSkia
     CodeBrix.SkiaSvg                -> CodeBrix.GraphicsCore.Svg
     SkiaSharp.HarfBuzz, HarfBuzzSharp -> CodeBrix.GraphicsCore.HarfBuzz
     SkiaSharp                       -> CodeBrix.GraphicsCore.Skia
+
+then types and methods, here and in the Skia API alike:
+
+    SkiaSvgAssetLoader, SkiaModel (the type)    -> GfxSkiaSvgAssetLoader, GfxSkiaModel
+    SK... types                                 -> Gfx...
+        SKSvg, SKSvgSettings, SKPicture         -> GfxSvg, GfxSvgSettings, GfxPicture
+    SK inside a method name                     -> Gfx
+        ToSKPaint                               -> ToGfxPaint
+
+Types without the prefix (SvgSceneDocument, ISvgAssetLoader, DrawAttributes,
+...) and the property svg.SkiaModel keep their names. The complete rules for
+the Skia API are in CodeBrix.GraphicsCore's AGENT-README, SWITCHING FROM
+SKIASHARP.
 
 CodeBrix.SkiaSvg is itself a fork of the Svg.Skia project (Wiesław Šoltés,
 MIT), consolidating several companion packages of that ecosystem into a
@@ -52,9 +65,9 @@ INSTALLATION
 ============
     dotnet add package CodeBrix.GraphicsCore.Svg.ApacheLicenseForever
 
-and, for each platform the application runs on, the CodeBrix.GraphicsCore
-platform package that carries the native libraries (the application adds it
-itself; nothing pulls it in):
+A library stops here. An application also adds, for each platform it runs on,
+the CodeBrix.GraphicsCore platform package, which carries the native libraries
+and the assembly that calls them (nothing pulls it in):
 
     Linux x64:   dotnet add package CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
 
@@ -74,8 +87,8 @@ CodeBrix.GraphicsCore.Svg.
     - CodeBrix.SvgParse.MsplLicenseForever        (the SVG DOM / parser;
                                                    Microsoft Public License)
 
-Requirements: .NET 10 or later, and the CodeBrix.GraphicsCore platform
-package for the platform (Linux x64 today). There are no SkiaSharp or
+Requirements: .NET 10 or later, and in the application the
+CodeBrix.GraphicsCore platform package for the platform. There are no SkiaSharp or
 HarfBuzzSharp packages involved, and this package can be used in the same
 application as SkiaSharp: the native libraries have their own names and
 exported symbols.
@@ -88,13 +101,13 @@ package to add.
 SEE ALSO: the SVG DOM types used throughout this API are documented in the
 CodeBrix.SvgParse package (PackageId CodeBrix.SvgParse.MsplLicenseForever);
 read that package's own AGENT-README for the element/attribute model. The
-Skia API (SKCanvas, SKPicture, SKSurface, Graphite) is documented in
+Skia API (GfxCanvas, GfxPicture, GfxSurface, Graphite) is documented in
 CodeBrix.GraphicsCore's AGENT-README.
 
 
 KEY NAMESPACES / USINGS
 =======================
-    using CodeBrix.GraphicsCore.Svg;                 // SKSvg + the entire
+    using CodeBrix.GraphicsCore.Svg;                 // GfxSvg + the entire
                                                      //   scene-graph,
                                                      //   animation and
                                                      //   interaction surface
@@ -106,9 +119,9 @@ KEY NAMESPACES / USINGS
                                                      //   GradientMeshService
     using CodeBrix.GraphicsCore.Svg.Model.Editing;   // SvgDocumentEditingExtensions
     using CodeBrix.GraphicsCore.Svg.ShimSkia;        // the intermediate drawing
-                                                     //   model: SKPoint, SKRect,
-                                                     //   SKMatrix, SKPicture,
-                                                     //   SKPaint, SKPath, ...
+                                                     //   model: GfxPoint, GfxRect,
+                                                     //   GfxMatrix, GfxPicture,
+                                                     //   GfxPaint, GfxPath, ...
     using CodeBrix.GraphicsCore.Svg.ShimSkia.Editing; // editing extensions +
                                                      //   EditMode
     using CodeBrix.GraphicsCore.Svg.TypefaceProviders; // font resolution
@@ -123,14 +136,14 @@ declared in the plain CodeBrix.GraphicsCore.Svg namespace. The same is true
 of the scene-graph and animation types: despite living in SceneGraph/ and
 Animation/ folders, they are in CodeBrix.GraphicsCore.Svg.
 
-TWO KINDS OF SKPoint / SKRect / SKMatrix / SKPicture / SKPaint / SKPath
+TWO KINDS OF GfxPoint / GfxRect / GfxMatrix / GfxPicture / GfxPaint / GfxPath
 EXIST, and mixing them up is the single most common compile error against
 this library:
   * CodeBrix.GraphicsCore.Svg.ShimSkia.*  - the intermediate, immutable-ish
     drawing model this library builds and inspects.
   * CodeBrix.GraphicsCore.Skia.*          - the real rendering types.
 There is no implicit conversion between them. Hit testing, the scene graph
-and the editing API speak the ShimSkia types; SKSvg.Picture, SKSvg.Draw and
+and the editing API speak the ShimSkia types; GfxSvg.Picture, GfxSvg.Draw and
 the export extension methods speak the CodeBrix.GraphicsCore.Skia types. See
 the pitfalls section.
 
@@ -140,33 +153,33 @@ the pitfalls section.
 CORE API REFERENCE
 ==================
 
-SKSvg CLASS - MAIN ENTRY POINT
+GfxSvg CLASS - MAIN ENTRY POINT
 ------------------------------
-The SKSvg class is the primary public API for loading and rendering SVGs.
+The GfxSvg class is the primary public API for loading and rendering SVGs.
 It implements IDisposable - always use a 'using' pattern.
 
 Static factory methods (preferred):
-    static SKSvg CreateFromFile(string path, SvgParameters? parameters = null)
-    static SKSvg CreateFromFile(string path)
-    static SKSvg CreateFromStream(Stream stream, SvgParameters? parameters = null)
-    static SKSvg CreateFromStream(Stream stream)
-    static SKSvg CreateFromXmlReader(XmlReader reader)
-    static SKSvg CreateFromSvg(string svg)
-    static SKSvg CreateFromSvgDocument(SvgDocument svgDocument)
-    static SKSvg CreateFromVectorDrawable(string path,
+    static GfxSvg CreateFromFile(string path, SvgParameters? parameters = null)
+    static GfxSvg CreateFromFile(string path)
+    static GfxSvg CreateFromStream(Stream stream, SvgParameters? parameters = null)
+    static GfxSvg CreateFromStream(Stream stream)
+    static GfxSvg CreateFromXmlReader(XmlReader reader)
+    static GfxSvg CreateFromSvg(string svg)
+    static GfxSvg CreateFromSvgDocument(SvgDocument svgDocument)
+    static GfxSvg CreateFromVectorDrawable(string path,
                                           SvgParameters? parameters = null)
-    static SKSvg CreateFromVectorDrawable(Stream stream,
+    static GfxSvg CreateFromVectorDrawable(Stream stream,
                                           SvgParameters? parameters = null)
-    static SKSvg CreateFromVectorDrawable(XmlReader reader)
+    static GfxSvg CreateFromVectorDrawable(XmlReader reader)
 
-Static one-shot helpers (no SKSvg instance retained):
-    static CodeBrix.GraphicsCore.Skia.SKPicture ToPicture(SvgFragment svgFragment,
-                                         SkiaModel skiaModel,
+Static one-shot helpers (no GfxSvg instance retained):
+    static CodeBrix.GraphicsCore.Skia.GfxPicture ToPicture(SvgFragment svgFragment,
+                                         GfxSkiaModel skiaModel,
                                          ISvgAssetLoader assetLoader)
-    static void Draw(CodeBrix.GraphicsCore.Skia.SKCanvas skCanvas, SvgFragment svgFragment,
-                     SkiaModel skiaModel, ISvgAssetLoader assetLoader)
-    static void Draw(CodeBrix.GraphicsCore.Skia.SKCanvas skCanvas, string path,
-                     SkiaModel skiaModel, ISvgAssetLoader assetLoader)
+    static void Draw(CodeBrix.GraphicsCore.Skia.GfxCanvas skCanvas, SvgFragment svgFragment,
+                     GfxSkiaModel skiaModel, ISvgAssetLoader assetLoader)
+    static void Draw(CodeBrix.GraphicsCore.Skia.GfxCanvas skCanvas, string path,
+                     GfxSkiaModel skiaModel, ISvgAssetLoader assetLoader)
 
 Static configuration:
     static bool CacheOriginalStream { get; set; }
@@ -174,50 +187,50 @@ Static configuration:
         ReLoad() can re-parse it.
 
 Constructor:
-    SKSvg()                                 // then call one of the Load /
+    GfxSvg()                                // then call one of the Load /
                                             //   From... instance methods
 
 Key properties:
-    SKSvgSettings Settings { get; }         // configuration (see below)
+    GfxSvgSettings Settings { get; }        // configuration (see below)
     SvgDocument SourceDocument { get; }     // the loaded SVG DOM
-    CodeBrix.GraphicsCore.Skia.SKPicture Picture { get; }    // the rendered Skia picture
-    ShimSkia.SKPicture Model { get; }  // the intermediate drawing model
+    CodeBrix.GraphicsCore.Skia.GfxPicture Picture { get; }   // the rendered Skia picture
+    ShimSkia.GfxPicture Model { get; }  // the intermediate drawing model
     ISvgAssetLoader AssetLoader { get; }    // image/font/text-metric loading
-    SkiaModel SkiaModel { get; }            // model-to-Skia converter
+    GfxSkiaModel SkiaModel { get; }         // model-to-Skia converter
     SvgParameters? Parameters { get; }      // parameters of the last load
     DrawAttributes IgnoreAttributes { get; set; }
     object Sync { get; }                    // the instance's lock object
 
-Instance loading methods (each returns the rendered CodeBrix.GraphicsCore.Skia.SKPicture):
-    CodeBrix.GraphicsCore.Skia.SKPicture Load(string path, SvgParameters? parameters = null)
-    CodeBrix.GraphicsCore.Skia.SKPicture Load(string path)
-    CodeBrix.GraphicsCore.Skia.SKPicture Load(Stream stream, SvgParameters? parameters = null)
-    CodeBrix.GraphicsCore.Skia.SKPicture Load(Stream stream)
-    CodeBrix.GraphicsCore.Skia.SKPicture Load(Stream stream, SvgParameters? parameters,
+Instance loading methods (each returns the rendered CodeBrix.GraphicsCore.Skia.GfxPicture):
+    CodeBrix.GraphicsCore.Skia.GfxPicture Load(string path, SvgParameters? parameters = null)
+    CodeBrix.GraphicsCore.Skia.GfxPicture Load(string path)
+    CodeBrix.GraphicsCore.Skia.GfxPicture Load(Stream stream, SvgParameters? parameters = null)
+    CodeBrix.GraphicsCore.Skia.GfxPicture Load(Stream stream)
+    CodeBrix.GraphicsCore.Skia.GfxPicture Load(Stream stream, SvgParameters? parameters,
                              Uri baseUri)
-    CodeBrix.GraphicsCore.Skia.SKPicture Load(XmlReader reader)
-    CodeBrix.GraphicsCore.Skia.SKPicture LoadVectorDrawable(string path,
+    CodeBrix.GraphicsCore.Skia.GfxPicture Load(XmlReader reader)
+    CodeBrix.GraphicsCore.Skia.GfxPicture LoadVectorDrawable(string path,
                                            SvgParameters? parameters = null)
-    CodeBrix.GraphicsCore.Skia.SKPicture LoadVectorDrawable(Stream stream,
+    CodeBrix.GraphicsCore.Skia.GfxPicture LoadVectorDrawable(Stream stream,
                                            SvgParameters? parameters = null)
-    CodeBrix.GraphicsCore.Skia.SKPicture LoadVectorDrawable(XmlReader reader)
-    CodeBrix.GraphicsCore.Skia.SKPicture FromSvg(string svg)
-    CodeBrix.GraphicsCore.Skia.SKPicture FromVectorDrawable(string xml)
-    CodeBrix.GraphicsCore.Skia.SKPicture FromSvgDocument(SvgDocument svgDocument)
-    CodeBrix.GraphicsCore.Skia.SKPicture ReLoad(SvgParameters? parameters)
+    CodeBrix.GraphicsCore.Skia.GfxPicture LoadVectorDrawable(XmlReader reader)
+    CodeBrix.GraphicsCore.Skia.GfxPicture FromSvg(string svg)
+    CodeBrix.GraphicsCore.Skia.GfxPicture FromVectorDrawable(string xml)
+    CodeBrix.GraphicsCore.Skia.GfxPicture FromSvgDocument(SvgDocument svgDocument)
+    CodeBrix.GraphicsCore.Skia.GfxPicture ReLoad(SvgParameters? parameters)
         NOTE: ReLoad has NO default argument - pass null explicitly to
         re-load with the original parameters.
 
 Drawing and rebuilding:
-    void Draw(CodeBrix.GraphicsCore.Skia.SKCanvas canvas)
-    CodeBrix.GraphicsCore.Skia.SKPicture RebuildFromModel()
+    void Draw(CodeBrix.GraphicsCore.Skia.GfxCanvas canvas)
+    CodeBrix.GraphicsCore.Skia.GfxPicture RebuildFromModel()
         Re-renders Picture from the current intermediate Model - use it
         after editing the Model in place (see EDITING THE DRAWING MODEL).
 
 Events:
-    event EventHandler<SKSvgDrawEventArgs> OnDraw
-        Raised after each Draw(canvas) completes. SKSvgDrawEventArgs exposes
-        one member, CodeBrix.GraphicsCore.Skia.SKCanvas Canvas { get; } - the canvas that was
+    event EventHandler<GfxSvgDrawEventArgs> OnDraw
+        Raised after each Draw(canvas) completes. GfxSvgDrawEventArgs exposes
+        one member, CodeBrix.GraphicsCore.Skia.GfxCanvas Canvas { get; } - the canvas that was
         drawn on. The event-args type has no public constructor; consumers
         only subscribe.
     event EventHandler<SvgAnimationFrameChangedEventArgs> AnimationInvalidated
@@ -225,9 +238,9 @@ Events:
         SvgAnimationFrameChangedEventArgs exposes TimeSpan Time { get; }.
 
 Cloning and wireframe debugging:
-    SKSvg Clone()
+    GfxSvg Clone()
     bool Wireframe { get; set; }
-    CodeBrix.GraphicsCore.Skia.SKPicture WireframePicture { get; protected set; }
+    CodeBrix.GraphicsCore.Skia.GfxPicture WireframePicture { get; protected set; }
     void ClearWireframePicture()
 
 SvgParameters (namespace CodeBrix.GraphicsCore.Svg.Model) is a readonly record struct:
@@ -245,50 +258,50 @@ IgnoreAttributes to skip SVG features during rendering:
 
 SAVING AND EXPORT
 -----------------
-Direct save methods on SKSvg (background, format, quality and scale all have
+Direct save methods on GfxSvg (background, format, quality and scale all have
 defaults):
-    bool Save(Stream stream, CodeBrix.GraphicsCore.Skia.SKColor background,
-              CodeBrix.GraphicsCore.Skia.SKEncodedImageFormat format
-                  = CodeBrix.GraphicsCore.Skia.SKEncodedImageFormat.Png,
+    bool Save(Stream stream, CodeBrix.GraphicsCore.Skia.GfxColor background,
+              CodeBrix.GraphicsCore.Skia.GfxEncodedImageFormat format
+                  = CodeBrix.GraphicsCore.Skia.GfxEncodedImageFormat.Png,
               int quality = 100, float scaleX = 1f, float scaleY = 1f)
-    bool Save(string path, CodeBrix.GraphicsCore.Skia.SKColor background,
-              CodeBrix.GraphicsCore.Skia.SKEncodedImageFormat format
-                  = CodeBrix.GraphicsCore.Skia.SKEncodedImageFormat.Png,
+    bool Save(string path, CodeBrix.GraphicsCore.Skia.GfxColor background,
+              CodeBrix.GraphicsCore.Skia.GfxEncodedImageFormat format
+                  = CodeBrix.GraphicsCore.Skia.GfxEncodedImageFormat.Png,
               int quality = 100, float scaleX = 1f, float scaleY = 1f)
 
-Extension methods on CodeBrix.GraphicsCore.Skia.SKPicture (SKPictureExtensions, namespace
-CodeBrix.GraphicsCore.Svg) - note these extend the REAL CodeBrix.GraphicsCore.Skia.SKPicture, so they
+Extension methods on CodeBrix.GraphicsCore.Skia.GfxPicture (GfxPictureExtensions, namespace
+CodeBrix.GraphicsCore.Svg) - note these extend the REAL CodeBrix.GraphicsCore.Skia.GfxPicture, so they
 apply to svg.Picture:
-    void Draw(this CodeBrix.GraphicsCore.Skia.SKPicture skPicture,
-              CodeBrix.GraphicsCore.Skia.SKColor background, float scaleX, float scaleY,
-              CodeBrix.GraphicsCore.Skia.SKCanvas skCanvas)
-    CodeBrix.GraphicsCore.Skia.SKBitmap ToBitmap(this CodeBrix.GraphicsCore.Skia.SKPicture skPicture,
-              CodeBrix.GraphicsCore.Skia.SKColor background, float scaleX, float scaleY,
-              CodeBrix.GraphicsCore.Skia.SKColorType skColorType,
-              CodeBrix.GraphicsCore.Skia.SKAlphaType skAlphaType,
-              CodeBrix.GraphicsCore.Skia.SKColorSpace skColorSpace)
-    bool ToImage(this CodeBrix.GraphicsCore.Skia.SKPicture skPicture, Stream stream,
-              CodeBrix.GraphicsCore.Skia.SKColor background,
-              CodeBrix.GraphicsCore.Skia.SKEncodedImageFormat format, int quality,
-              float scaleX, float scaleY, CodeBrix.GraphicsCore.Skia.SKColorType skColorType,
-              CodeBrix.GraphicsCore.Skia.SKAlphaType skAlphaType,
-              CodeBrix.GraphicsCore.Skia.SKColorSpace skColorSpace)
-    bool ToSvg(this CodeBrix.GraphicsCore.Skia.SKPicture skPicture, string path,
-              CodeBrix.GraphicsCore.Skia.SKColor background, float scaleX, float scaleY)
-    bool ToSvg(this CodeBrix.GraphicsCore.Skia.SKPicture skPicture, Stream stream,
-              CodeBrix.GraphicsCore.Skia.SKColor background, float scaleX, float scaleY)
-    bool ToPdf(this CodeBrix.GraphicsCore.Skia.SKPicture skPicture, string path,
-              CodeBrix.GraphicsCore.Skia.SKColor background, float scaleX, float scaleY)
-    bool ToPdf(this CodeBrix.GraphicsCore.Skia.SKPicture skPicture, Stream stream,
-              CodeBrix.GraphicsCore.Skia.SKColor background, float scaleX, float scaleY)
-    bool ToXps(this CodeBrix.GraphicsCore.Skia.SKPicture skPicture, string path,
-              CodeBrix.GraphicsCore.Skia.SKColor background, float scaleX, float scaleY)
-    bool ToXps(this CodeBrix.GraphicsCore.Skia.SKPicture skPicture, Stream stream,
-              CodeBrix.GraphicsCore.Skia.SKColor background, float scaleX, float scaleY)
+    void Draw(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture,
+              CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY,
+              CodeBrix.GraphicsCore.Skia.GfxCanvas skCanvas)
+    CodeBrix.GraphicsCore.Skia.GfxBitmap ToBitmap(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture,
+              CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY,
+              CodeBrix.GraphicsCore.Skia.GfxColorType skColorType,
+              CodeBrix.GraphicsCore.Skia.GfxAlphaType skAlphaType,
+              CodeBrix.GraphicsCore.Skia.GfxColorSpace skColorSpace)
+    bool ToImage(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, Stream stream,
+              CodeBrix.GraphicsCore.Skia.GfxColor background,
+              CodeBrix.GraphicsCore.Skia.GfxEncodedImageFormat format, int quality,
+              float scaleX, float scaleY, CodeBrix.GraphicsCore.Skia.GfxColorType skColorType,
+              CodeBrix.GraphicsCore.Skia.GfxAlphaType skAlphaType,
+              CodeBrix.GraphicsCore.Skia.GfxColorSpace skColorSpace)
+    bool ToSvg(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, string path,
+              CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
+    bool ToSvg(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, Stream stream,
+              CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
+    bool ToPdf(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, string path,
+              CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
+    bool ToPdf(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, Stream stream,
+              CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
+    bool ToXps(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, string path,
+              CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
+    bool ToXps(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, Stream stream,
+              CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
 
 Supported export formats:
     Raster: PNG, JPEG and WEBP. Skia has encoders for those three
-            only; any other SKEncodedImageFormat value (Bmp, Gif, Ico, ...)
+            only; any other GfxEncodedImageFormat value (Bmp, Gif, Ico, ...)
             makes ToImage/Save return false and write nothing (there is no
             TIFF value at all). Save(string path, ...) encodes in memory
             first, so on failure it creates no file and leaves an existing
@@ -304,35 +317,35 @@ Supported export formats:
 HIT TESTING
 ===========
 Hit test SVG elements or scene nodes by point or rectangle, optionally
-through a canvas transform. All of these take the ShimSkia SKPoint /
-SKRect / SKMatrix types (using CodeBrix.GraphicsCore.Svg.ShimSkia;).
+through a canvas transform. All of these take the ShimSkia GfxPoint /
+GfxRect / GfxMatrix types (using CodeBrix.GraphicsCore.Svg.ShimSkia;).
 
 Element hit testing:
-    IEnumerable<SvgElement> HitTestElements(SKPoint point)
-    IEnumerable<SvgElement> HitTestElements(SKRect rect)
-    IEnumerable<SvgElement> HitTestElements(SKPoint point,
-                                            SKMatrix canvasMatrix)
-    IEnumerable<SvgElement> HitTestElements(SKRect rect,
-                                            SKMatrix canvasMatrix)
-    SvgElement HitTestTopmostElement(SKPoint point)
-    SvgElement HitTestTopmostElement(SKPoint point, SKMatrix canvasMatrix)
+    IEnumerable<SvgElement> HitTestElements(GfxPoint point)
+    IEnumerable<SvgElement> HitTestElements(GfxRect rect)
+    IEnumerable<SvgElement> HitTestElements(GfxPoint point,
+                                            GfxMatrix canvasMatrix)
+    IEnumerable<SvgElement> HitTestElements(GfxRect rect,
+                                            GfxMatrix canvasMatrix)
+    SvgElement HitTestTopmostElement(GfxPoint point)
+    SvgElement HitTestTopmostElement(GfxPoint point, GfxMatrix canvasMatrix)
 
 Scene-node hit testing (retained mode):
-    IEnumerable<SvgSceneNode> HitTestSceneNodes(SKPoint point)
-    IEnumerable<SvgSceneNode> HitTestSceneNodes(SKRect rect)
-    IEnumerable<SvgSceneNode> HitTestSceneNodes(SKPoint point,
-                                                SKMatrix canvasMatrix)
-    IEnumerable<SvgSceneNode> HitTestSceneNodes(SKRect rect,
-                                                SKMatrix canvasMatrix)
-    SvgSceneNode HitTestTopmostSceneNode(SKPoint point)
-    SvgSceneNode HitTestTopmostSceneNode(SKPoint point,
-                                         SKMatrix canvasMatrix)
+    IEnumerable<SvgSceneNode> HitTestSceneNodes(GfxPoint point)
+    IEnumerable<SvgSceneNode> HitTestSceneNodes(GfxRect rect)
+    IEnumerable<SvgSceneNode> HitTestSceneNodes(GfxPoint point,
+                                                GfxMatrix canvasMatrix)
+    IEnumerable<SvgSceneNode> HitTestSceneNodes(GfxRect rect,
+                                                GfxMatrix canvasMatrix)
+    SvgSceneNode HitTestTopmostSceneNode(GfxPoint point)
+    SvgSceneNode HitTestTopmostSceneNode(GfxPoint point,
+                                         GfxMatrix canvasMatrix)
 
 Coordinate conversion:
-    bool TryGetPicturePoint(SKPoint point, SKMatrix canvasMatrix,
-                            out SKPoint picturePoint)
-    bool TryGetPictureRect(SKRect rect, SKMatrix canvasMatrix,
-                           out SKRect pictureRect)
+    bool TryGetPicturePoint(GfxPoint point, GfxMatrix canvasMatrix,
+                            out GfxPoint picturePoint)
+    bool TryGetPictureRect(GfxRect rect, GfxMatrix canvasMatrix,
+                           out GfxRect pictureRect)
 
 The canvasMatrix overloads map a point that is in CANVAS space back into
 PICTURE space before testing. Build that matrix from the same transform you
@@ -341,27 +354,27 @@ applied to the canvas, using the ShimSkia factory methods:
     using CodeBrix.GraphicsCore.Svg.ShimSkia;
 
     // the app drew the SVG at 2x, offset by (30, 15)
-    var canvasMatrix = SKMatrix.CreateScale(2f, 2f)
-                               .PostConcat(SKMatrix.CreateTranslation(30f, 15f));
-    var hit = svg.HitTestTopmostElement(new SKPoint(mouseX, mouseY),
+    var canvasMatrix = GfxMatrix.CreateScale(2f, 2f)
+                               .PostConcat(GfxMatrix.CreateTranslation(30f, 15f));
+    var hit = svg.HitTestTopmostElement(new GfxPoint(mouseX, mouseY),
                                         canvasMatrix);
 
-ShimSkia.SKMatrix also offers CreateIdentity(), CreateTranslation(x, y),
+ShimSkia.GfxMatrix also offers CreateIdentity(), CreateTranslation(x, y),
 CreateScale(x, y), CreateScale(x, y, pivotX, pivotY), CreateRotation(radians)
 (+ pivot overload), CreateRotationDegrees(degrees) (+ pivot overload),
 CreateSkew(x, y), a nine-float constructor
-SKMatrix(scaleX, skewX, transX, skewY, scaleY, transY, persp0, persp1,
+GfxMatrix(scaleX, skewX, transX, skewY, scaleY, transY, persp0, persp1,
 persp2), PreConcat / PostConcat, MapPoint, MapRect and
-bool TryInvert(out SKMatrix inverse).
+bool TryInvert(out GfxMatrix inverse).
 
 Example:
     using CodeBrix.GraphicsCore.Svg;
     using CodeBrix.GraphicsCore.Svg.ShimSkia;
     using CodeBrix.SvgParse;
 
-    using var svg = SKSvg.CreateFromFile("interactive.svg");
+    using var svg = GfxSvg.CreateFromFile("interactive.svg");
 
-    var element = svg.HitTestTopmostElement(new SKPoint(100, 50));
+    var element = svg.HitTestTopmostElement(new GfxPoint(100, 50));
     if (element != null)
     {
         // SvgElement.ElementName is protected internal in CodeBrix.SvgParse
@@ -383,7 +396,7 @@ The retained scene graph is a compiled, queryable representation of the
 rendered SVG. It enables efficient partial updates (mutations) without
 re-rendering the entire document.
 
-Access on SKSvg:
+Access on GfxSvg:
     SvgSceneDocument RetainedSceneGraph { get; }  // compiles on first read
     bool HasRetainedSceneGraph { get; }
     bool TryEnsureRetainedSceneGraph(out SvgSceneDocument sceneDocument)
@@ -403,18 +416,18 @@ Resource lookup:
     bool TryGetRetainedSceneResourceById(string id,
                                          out SvgSceneResource resource)
 
-Rendering from the scene graph (Model = ShimSkia.SKPicture,
-Picture = CodeBrix.GraphicsCore.Skia.SKPicture):
-    ShimSkia.SKPicture CreateRetainedSceneGraphModel()
-    CodeBrix.GraphicsCore.Skia.SKPicture     CreateRetainedSceneGraphPicture()
-    ShimSkia.SKPicture CreateRetainedSceneNodeModel(SvgSceneNode node,
-                                                         SKRect? clip = null)
-    CodeBrix.GraphicsCore.Skia.SKPicture     CreateRetainedSceneNodePicture(SvgSceneNode node,
-                                                         SKRect? clip = null)
-    ShimSkia.SKPicture CreateRetainedSceneModel(SvgElement element,
-                                                         SKRect? clip = null)
-    CodeBrix.GraphicsCore.Skia.SKPicture     CreateRetainedScenePicture(SvgElement element,
-                                                         SKRect? clip = null)
+Rendering from the scene graph (Model = ShimSkia.GfxPicture,
+Picture = CodeBrix.GraphicsCore.Skia.GfxPicture):
+    ShimSkia.GfxPicture CreateRetainedSceneGraphModel()
+    CodeBrix.GraphicsCore.Skia.GfxPicture    CreateRetainedSceneGraphPicture()
+    ShimSkia.GfxPicture CreateRetainedSceneNodeModel(SvgSceneNode node,
+                                                         GfxRect? clip = null)
+    CodeBrix.GraphicsCore.Skia.GfxPicture    CreateRetainedSceneNodePicture(SvgSceneNode node,
+                                                         GfxRect? clip = null)
+    ShimSkia.GfxPicture CreateRetainedSceneModel(SvgElement element,
+                                                         GfxRect? clip = null)
+    CodeBrix.GraphicsCore.Skia.GfxPicture    CreateRetainedScenePicture(SvgElement element,
+                                                         GfxRect? clip = null)
 
 Scene mutation (dynamic updates):
     SvgSceneMutationResult ApplyRetainedSceneMutation(
@@ -435,7 +448,7 @@ SvgSceneMutationResult:
 SvgSceneDocument (namespace CodeBrix.GraphicsCore.Svg):
     SvgDocument SourceDocument { get; }
     SvgSceneNode Root { get; }
-    SKRect CullRect { get; }
+    GfxRect CullRect { get; }
     long Revision { get; }
     IReadOnlyDictionary<string, SvgSceneNode> NodesById { get; }
     IReadOnlyDictionary<string, SvgSceneResource> ResourcesById { get; }
@@ -456,12 +469,12 @@ SvgSceneDocument (namespace CodeBrix.GraphicsCore.Svg):
     SvgSceneMutationResult ApplyMutationById(string id,
         IReadOnlyCollection<string> changedAttributes = null)
     void ClearDirty()
-    IEnumerable<SvgSceneNode> HitTest(SKPoint point)
-    IEnumerable<SvgSceneNode> HitTest(SKRect rect)
-    SvgSceneNode HitTestTopmostNode(SKPoint point)
-    ShimSkia.SKPicture CreateModel()
-    ShimSkia.SKPicture CreateNodeModel(SvgSceneNode node,
-                                            SKRect? clip = null)
+    IEnumerable<SvgSceneNode> HitTest(GfxPoint point)
+    IEnumerable<SvgSceneNode> HitTest(GfxRect rect)
+    SvgSceneNode HitTestTopmostNode(GfxPoint point)
+    ShimSkia.GfxPicture CreateModel()
+    ShimSkia.GfxPicture CreateNodeModel(SvgSceneNode node,
+                                            GfxRect? clip = null)
 
 SvgSceneNode (all setters are internal - read-only to consumers):
     SvgSceneNodeKind Kind
@@ -472,18 +485,18 @@ SvgSceneNode (all setters are internal - read-only to consumers):
     bool IsVisible / bool IsDisplayNone
     string Cursor
     bool CreatesBackgroundLayer
-    SKRect? BackgroundClip
+    GfxRect? BackgroundClip
     string ClipResourceKey / MaskResourceKey / FilterResourceKey
     string CompilationRootKey
     bool IsCompilationRootBoundary
     SvgSceneCompilationStrategy CompilationStrategy
     SvgSceneNode Parent / MaskNode
     IReadOnlyList<SvgSceneNode> Children
-    ShimSkia.SKPicture LocalModel
-    ShimSkia.SKPath HitTestPath
-    SKRect GeometryBounds / TransformedBounds
-    SKMatrix Transform / TotalTransform
-    SKRect? Overflow / SKRect? Clip
+    ShimSkia.GfxPicture LocalModel
+    ShimSkia.GfxPath HitTestPath
+    GfxRect GeometryBounds / TransformedBounds
+    GfxMatrix Transform / TotalTransform
+    GfxRect? Overflow / GfxRect? Clip
 
 SvgSceneNodeKind enum:
     Unknown, Fragment, Group, Anchor, Use, Switch, Image, Text, Marker,
@@ -505,16 +518,16 @@ SvgSceneResourceKind enum:
     PaintServer
 
 
-SCENE COMPILATION AND RENDERING WITHOUT AN SKSvg
+SCENE COMPILATION AND RENDERING WITHOUT AN GfxSvg
 ------------------------------------------------
-SKSvg drives these for you, but they are public so a host can compile and
+GfxSvg drives these for you, but they are public so a host can compile and
 render a scene on its own schedule. All three are static classes in the
 CodeBrix.GraphicsCore.Svg namespace.
 
 SvgSceneCompiler - compiles an SVG document into a scene document against an
 explicit cull rectangle:
     static bool TryCompile(SvgDocument sourceDocument,
-                           SKRect cullRect,
+                           GfxRect cullRect,
                            ISvgAssetLoader assetLoader,
                            DrawAttributes ignoreAttributes,
                            out SvgSceneDocument sceneDocument)
@@ -528,19 +541,19 @@ one-call model creation:
     static bool TryCompile(SvgFragment sourceFragment,
                            ISvgAssetLoader assetLoader,
                            DrawAttributes ignoreAttributes,
-                           SKRect standaloneDocumentViewport,
+                           GfxRect standaloneDocumentViewport,
                            out SvgSceneDocument sceneDocument)
-    static ShimSkia.SKPicture CreateModel(SvgFragment sourceFragment,
+    static ShimSkia.GfxPicture CreateModel(SvgFragment sourceFragment,
                            ISvgAssetLoader assetLoader,
                            DrawAttributes ignoreAttributes
                                = DrawAttributes.None)
-    static ShimSkia.SKPicture CreateModel(SvgFragment sourceFragment,
+    static ShimSkia.GfxPicture CreateModel(SvgFragment sourceFragment,
                            ISvgAssetLoader assetLoader,
                            DrawAttributes ignoreAttributes,
-                           SKRect standaloneDocumentViewport)
+                           GfxRect standaloneDocumentViewport)
 
 SvgSceneRenderer - flattens a compiled scene into a drawing model:
-    static ShimSkia.SKPicture Render(SvgSceneDocument sceneDocument)
+    static ShimSkia.GfxPicture Render(SvgSceneDocument sceneDocument)
 
 SvgSceneCompilationStrategy enum - the strategy recorded on each scene node;
 currently one value:
@@ -553,7 +566,7 @@ ANIMATION
 =========
 SVG SMIL animation with an explicit, caller-driven clock.
 
-SKSvg properties:
+GfxSvg properties:
     SvgAnimationController AnimationController { get; }
     bool HasAnimations { get; }
     TimeSpan AnimationTime { get; }
@@ -563,7 +576,7 @@ SKSvg properties:
     int LastAnimationDirtyTargetCount { get; }
     bool UsesAnimationLayerCaching { get; }
 
-SKSvg control methods:
+GfxSvg control methods:
     void SetAnimationTime(TimeSpan time)
     void AdvanceAnimation(TimeSpan delta)
     void ResetAnimation()
@@ -670,15 +683,15 @@ re-renders only the animated ones.
     bool TryCreateNativeCompositionFrame(out SvgNativeCompositionFrame frame)
 
 SvgNativeCompositionScene / SvgNativeCompositionFrame:
-    SKRect SourceBounds { get; }
+    GfxRect SourceBounds { get; }
     IReadOnlyList<SvgNativeCompositionLayer> Layers { get; }
 
 SvgNativeCompositionLayer:
     int DocumentChildIndex { get; }
     bool IsAnimated { get; }
-    CodeBrix.GraphicsCore.Skia.SKPicture Picture { get; }
-    CodeBrix.GraphicsCore.Skia.SKPoint Offset { get; }
-    CodeBrix.GraphicsCore.Skia.SKSize Size { get; }
+    CodeBrix.GraphicsCore.Skia.GfxPicture Picture { get; }
+    CodeBrix.GraphicsCore.Skia.GfxPoint Offset { get; }
+    CodeBrix.GraphicsCore.Skia.GfxSize Size { get; }
     float Opacity { get; }
     bool IsVisible { get; }
 
@@ -702,26 +715,26 @@ capture state):
     string CurrentCursor { get; }
     event EventHandler<SvgPointerEventArgs> Dispatched
 
-    SvgElement HitTestTopmostElement(SKSvg svg, SKPoint picturePoint)
+    SvgElement HitTestTopmostElement(GfxSvg svg, GfxPoint picturePoint)
 
     // fire-and-forget forms
-    void HandlePointerMoved(SKSvg svg, SvgPointerInput input)
-    void HandlePointerPressed(SKSvg svg, SvgPointerInput input)
-    void HandlePointerReleased(SKSvg svg, SvgPointerInput input)
-    void HandlePointerWheelChanged(SKSvg svg, SvgPointerInput input)
+    void HandlePointerMoved(GfxSvg svg, SvgPointerInput input)
+    void HandlePointerPressed(GfxSvg svg, SvgPointerInput input)
+    void HandlePointerReleased(GfxSvg svg, SvgPointerInput input)
+    void HandlePointerWheelChanged(GfxSvg svg, SvgPointerInput input)
     void HandlePointerExited(SvgPointerInput input)
 
     // result-returning forms
-    SvgInteractionDispatchResult DispatchPointerMoved(SKSvg svg,
+    SvgInteractionDispatchResult DispatchPointerMoved(GfxSvg svg,
                                                       SvgPointerInput input)
-    SvgInteractionDispatchResult DispatchPointerPressed(SKSvg svg,
+    SvgInteractionDispatchResult DispatchPointerPressed(GfxSvg svg,
                                                       SvgPointerInput input)
-    SvgInteractionDispatchResult DispatchPointerReleased(SKSvg svg,
+    SvgInteractionDispatchResult DispatchPointerReleased(GfxSvg svg,
                                                       SvgPointerInput input)
-    SvgInteractionDispatchResult DispatchPointerWheelChanged(SKSvg svg,
+    SvgInteractionDispatchResult DispatchPointerWheelChanged(GfxSvg svg,
                                                       SvgPointerInput input)
     SvgInteractionDispatchResult DispatchPointerExited(SvgPointerInput input)
-    SvgInteractionDispatchResult DispatchPointerExited(SKSvg svg,
+    SvgInteractionDispatchResult DispatchPointerExited(GfxSvg svg,
                                                       SvgPointerInput input)
 
     void Reset()      // clears hover/press/capture and event registrations
@@ -733,8 +746,8 @@ SvgInteractionDispatchResult:
 
 SvgPointerInput - the input state you construct per event. The point is in
 PICTURE coordinates (convert first with TryGetPicturePoint if your canvas is
-transformed), and it is a ShimSkia.SKPoint:
-    SvgPointerInput(SKPoint picturePoint,
+transformed), and it is a ShimSkia.GfxPoint:
+    SvgPointerInput(GfxPoint picturePoint,
                     SvgPointerDeviceType pointerDeviceType,
                     SvgMouseButton button,
                     int clickCount,
@@ -743,7 +756,7 @@ transformed), and it is a ShimSkia.SKPoint:
                     bool shiftKey,
                     bool ctrlKey,
                     string sessionId)
-    SKPoint PicturePoint { get; }
+    GfxPoint PicturePoint { get; }
     SvgPointerDeviceType PointerDeviceType { get; }
     SvgMouseButton Button { get; }
     int ClickCount { get; }
@@ -760,7 +773,7 @@ SvgPointerEventArgs (the payload of the Dispatched event):
     SvgPointerInput Input { get; }
     string Cursor { get; }
     bool Handled { get; set; }             // set true to stop routing
-    SKPoint PicturePoint { get; }          // shortcut for Input.PicturePoint
+    GfxPoint PicturePoint { get; }         // shortcut for Input.PicturePoint
 
 Enums:
     SvgPointerDeviceType    Unknown, Mouse, Touch, Pen
@@ -784,7 +797,7 @@ Example:
     };
 
     var input = new SvgPointerInput(
-        new SKPoint(30, 30),
+        new GfxPoint(30, 30),
         SvgPointerDeviceType.Mouse,
         SvgMouseButton.Left,
         clickCount: 1,
@@ -797,32 +810,32 @@ Example:
     var result = dispatcher.DispatchPointerPressed(svg, input);
     // result.TargetElement / result.Cursor / result.Handled
 
-SKSvg.NotifyPointerEvent(element, eventType) is the lower-level hook that
+GfxSvg.NotifyPointerEvent(element, eventType) is the lower-level hook that
 feeds a pointer event to the SMIL animation controller only; the dispatcher
 is what routes events to elements.
 
 
 ================================================================================
 
-CONFIGURATION: SKSvgSettings
+CONFIGURATION: GfxSvgSettings
 ============================
-    CodeBrix.GraphicsCore.Skia.SKAlphaType AlphaType { get; set; }   // default Unpremul
-    CodeBrix.GraphicsCore.Skia.SKColorType ColorType { get; set; }   // default
-                                                    //   SKImageInfo
+    CodeBrix.GraphicsCore.Skia.GfxAlphaType AlphaType { get; set; }  // default Unpremul
+    CodeBrix.GraphicsCore.Skia.GfxColorType ColorType { get; set; }  // default
+                                                    //   GfxImageInfo
                                                     //   .PlatformColorType
-    CodeBrix.GraphicsCore.Skia.SKColorSpace SrgbLinear { get; set; }
-    CodeBrix.GraphicsCore.Skia.SKColorSpace Srgb { get; set; }
+    CodeBrix.GraphicsCore.Skia.GfxColorSpace SrgbLinear { get; set; }
+    CodeBrix.GraphicsCore.Skia.GfxColorSpace Srgb { get; set; }
     IList<ITypefaceProvider> TypefaceProviders { get; set; }
-    CodeBrix.GraphicsCore.Skia.SKRect? StandaloneViewport { get; set; }  // default null
+    CodeBrix.GraphicsCore.Skia.GfxRect? StandaloneViewport { get; set; }  // default null
     bool EnableSvgFonts { get; set; }               // default true
     bool EnableTextReferences { get; set; }         // default true (<tref>)
 
 Default typeface provider chain, in order:
-    1. FontManagerTypefaceProvider()   // system fonts via SKFontManager
+    1. FontManagerTypefaceProvider()   // system fonts via GfxFontManager
     2. DefaultTypefaceProvider()       // Skia default typeface
 
 Example:
-    var svg = new SKSvg();
+    var svg = new GfxSvg();
     svg.Settings.TypefaceProviders.Insert(0,
         new CustomTypefaceProvider("/opt/fonts/Brand-Regular.ttf"));
     svg.Settings.EnableSvgFonts = true;
@@ -835,21 +848,21 @@ Namespace CodeBrix.GraphicsCore.Svg.TypefaceProviders.
 
     public interface ITypefaceProvider
     {
-        CodeBrix.GraphicsCore.Skia.SKTypeface FromFamilyName(
+        CodeBrix.GraphicsCore.Skia.GfxTypeface FromFamilyName(
             string fontFamily,
-            CodeBrix.GraphicsCore.Skia.SKFontStyleWeight fontWeight,
-            CodeBrix.GraphicsCore.Skia.SKFontStyleWidth fontWidth,
-            CodeBrix.GraphicsCore.Skia.SKFontStyleSlant fontStyle);
+            CodeBrix.GraphicsCore.Skia.GfxFontStyleWeight fontWeight,
+            CodeBrix.GraphicsCore.Skia.GfxFontStyleWidth fontWidth,
+            CodeBrix.GraphicsCore.Skia.GfxFontStyleSlant fontStyle);
     }
 
 FontManagerTypefaceProvider : ITypefaceProvider
     FontManagerTypefaceProvider()
-    CodeBrix.GraphicsCore.Skia.SKFontManager FontManager { get; set; }
-    CodeBrix.GraphicsCore.Skia.SKTypeface CreateTypeface(Stream stream, int index = 0)
-    CodeBrix.GraphicsCore.Skia.SKTypeface CreateTypeface(CodeBrix.GraphicsCore.Skia.SKStreamAsset stream,
+    CodeBrix.GraphicsCore.Skia.GfxFontManager FontManager { get; set; }
+    CodeBrix.GraphicsCore.Skia.GfxTypeface CreateTypeface(Stream stream, int index = 0)
+    CodeBrix.GraphicsCore.Skia.GfxTypeface CreateTypeface(CodeBrix.GraphicsCore.Skia.GfxStreamAsset stream,
                                         int index = 0)
-    CodeBrix.GraphicsCore.Skia.SKTypeface CreateTypeface(string path, int index = 0)
-    CodeBrix.GraphicsCore.Skia.SKTypeface CreateTypeface(CodeBrix.GraphicsCore.Skia.SKData data, int index = 0)
+    CodeBrix.GraphicsCore.Skia.GfxTypeface CreateTypeface(string path, int index = 0)
+    CodeBrix.GraphicsCore.Skia.GfxTypeface CreateTypeface(CodeBrix.GraphicsCore.Skia.GfxData data, int index = 0)
 
 DefaultTypefaceProvider : ITypefaceProvider
     Parameterless; resolves through the Skia default typeface.
@@ -858,10 +871,10 @@ CustomTypefaceProvider : ITypefaceProvider, IDisposable
     Serves exactly ONE font face, loaded up front. THERE IS NO
     PARAMETERLESS CONSTRUCTOR:
         CustomTypefaceProvider(Stream stream, int index = 0)
-        CustomTypefaceProvider(CodeBrix.GraphicsCore.Skia.SKStreamAsset stream, int index = 0)
+        CustomTypefaceProvider(CodeBrix.GraphicsCore.Skia.GfxStreamAsset stream, int index = 0)
         CustomTypefaceProvider(string path, int index = 0)
-        CustomTypefaceProvider(CodeBrix.GraphicsCore.Skia.SKData data, int index = 0)
-        CodeBrix.GraphicsCore.Skia.SKTypeface Typeface { get; set; }
+        CustomTypefaceProvider(CodeBrix.GraphicsCore.Skia.GfxData data, int index = 0)
+        CodeBrix.GraphicsCore.Skia.GfxTypeface Typeface { get; set; }
         string FamilyName { get; set; }   // initialized from the loaded face
         void Dispose()
     It answers FromFamilyName only when one of the comma-separated requested
@@ -875,17 +888,17 @@ TEXT SHAPING AND ASSET LOADING SEAM
 -----------------------------------
 Namespace CodeBrix.GraphicsCore.Svg.Model. These interfaces are the seam a host can
 implement to take over image loading, font metrics and glyph shaping. The
-built-in implementation, SkiaSvgAssetLoader (namespace CodeBrix.GraphicsCore.Svg),
+built-in implementation, GfxSkiaSvgAssetLoader (namespace CodeBrix.GraphicsCore.Svg),
 implements all of them on top of Skia and HarfBuzz.
 
     public interface ISvgAssetLoader
     {
-        SKImage LoadImage(Stream stream);
+        GfxImage LoadImage(Stream stream);
         List<TypefaceSpan> FindTypefaces(string text,
-                                         SKPaint paintPreferredTypeface);
-        SKFontMetrics GetFontMetrics(SKPaint paint);
-        float MeasureText(string text, SKPaint paint, ref SKRect bounds);
-        SKPath GetTextPath(string text, SKPaint paint, float x, float y);
+                                         GfxPaint paintPreferredTypeface);
+        GfxFontMetrics GetFontMetrics(GfxPaint paint);
+        float MeasureText(string text, GfxPaint paint, ref GfxRect bounds);
+        GfxPath GetTextPath(string text, GfxPaint paint, float x, float y);
     }
 
     public interface ISvgTextReferenceRenderingOptions
@@ -895,66 +908,66 @@ implements all of them on top of Skia and HarfBuzz.
 
     public interface ISvgTextRunTypefaceResolver
     {
-        SKTypeface FindRunTypeface(string text,
-                                   SKPaint paintPreferredTypeface);
+        GfxTypeface FindRunTypeface(string text,
+                                   GfxPaint paintPreferredTypeface);
     }
 
     public interface ISvgTextGlyphRunResolver
     {
-        bool TryShapeGlyphRun(string text, SKPaint paint,
+        bool TryShapeGlyphRun(string text, GfxPaint paint,
                               out ShapedGlyphRun shapedRun);
     }
 
     public interface ISvgTextDirectedGlyphRunResolver
     {
-        bool TryShapeGlyphRun(string text, SKPaint paint, bool rightToLeft,
+        bool TryShapeGlyphRun(string text, GfxPaint paint, bool rightToLeft,
                               out ShapedGlyphRun shapedRun);
     }
 
-(The SKImage / SKPaint / SKPath / SKRect / SKFontMetrics / SKTypeface in
+(The GfxImage / GfxPaint / GfxPath / GfxRect / GfxFontMetrics / GfxTypeface in
 those signatures are the ShimSkia ones.)
 
 Value types carried across the seam:
     public record struct TypefaceSpan(string Text, float Advance,
-                                      SKTypeface Typeface);
+                                      GfxTypeface Typeface);
     public readonly record struct ShapedGlyphRun(ushort[] Glyphs,
-                                                 SKPoint[] Points,
+                                                 GfxPoint[] Points,
                                                  int[] Clusters,
                                                  float Advance);
 
-SkiaSvgAssetLoader (namespace CodeBrix.GraphicsCore.Svg) implements ISvgAssetLoader,
+GfxSkiaSvgAssetLoader (namespace CodeBrix.GraphicsCore.Svg) implements ISvgAssetLoader,
 ISvgTextReferenceRenderingOptions, ISvgTextRunTypefaceResolver,
 ISvgTextGlyphRunResolver and ISvgTextDirectedGlyphRunResolver:
-    SkiaSvgAssetLoader(SkiaModel skiaModel)
+    GfxSkiaSvgAssetLoader(GfxSkiaModel skiaModel)
     bool EnableSvgFonts { get; }
     bool EnableTextReferences { get; }
 It caches resolved typefaces, paints and shaped runs, so reuse one instance
 rather than creating one per render.
 
-SkiaModel (namespace CodeBrix.GraphicsCore.Svg) converts the intermediate drawing
-model into real Skia objects. SKSvg owns one (svg.SkiaModel), and you
-only need it directly when calling the static SKSvg.ToPicture / SKSvg.Draw
+GfxSkiaModel (namespace CodeBrix.GraphicsCore.Svg) converts the intermediate drawing
+model into real Skia objects. GfxSvg owns one (svg.SkiaModel), and you
+only need it directly when calling the static GfxSvg.ToPicture / GfxSvg.Draw
 helpers or converting model values by hand:
-    SkiaModel(SKSvgSettings settings)
-    SKSvgSettings Settings { get; }
-    CodeBrix.GraphicsCore.Skia.SKPoint ToSKPoint(SKPoint point)
-    CodeBrix.GraphicsCore.Skia.SKPoint[] ToSKPoints(IList<SKPoint> points)
-    CodeBrix.GraphicsCore.Skia.SKPoint3 ToSKPoint3(SKPoint3 point3)
-    CodeBrix.GraphicsCore.Skia.SKPointI ToSKPointI(SKPointI pointI)
-    CodeBrix.GraphicsCore.Skia.SKSize ToSKSize(SKSize size)
-    CodeBrix.GraphicsCore.Skia.SKSizeI ToSKSizeI(SKSizeI sizeI)
-    CodeBrix.GraphicsCore.Skia.SKRect ToSKRect(SKRect rect)
-    CodeBrix.GraphicsCore.Skia.SKMatrix ToSKMatrix(SKMatrix matrix)
-    CodeBrix.GraphicsCore.Skia.SKImage ToSKImage(SKImage image)
-    CodeBrix.GraphicsCore.Skia.SKTypeface ToSKTypeface(SKTypeface typeface)
-    CodeBrix.GraphicsCore.Skia.SKColor ToSKColor(SKColor color)
-    CodeBrix.GraphicsCore.Skia.SKColorF ToSKColor(SKColorF color)
-    CodeBrix.GraphicsCore.Skia.SKShader ToSKShader(SKShader shader)
-    CodeBrix.GraphicsCore.Skia.SKColorFilter ToSKColorFilter(SKColorFilter colorFilter)
-    ... plus the matching enum converters (ToSKPaintStyle, ToSKStrokeCap,
-    ToSKStrokeJoin, ToSKTextAlign, ToSKTextEncoding, ToSKFontStyleWeight,
-    ToSKFontStyleWidth, ToSKFontStyleSlant, ToSKShaderTileMode,
-    ToSKColorChannel).
+    GfxSkiaModel(GfxSvgSettings settings)
+    GfxSvgSettings Settings { get; }
+    CodeBrix.GraphicsCore.Skia.GfxPoint ToGfxPoint(GfxPoint point)
+    CodeBrix.GraphicsCore.Skia.GfxPoint[] ToGfxPoints(IList<GfxPoint> points)
+    CodeBrix.GraphicsCore.Skia.GfxPoint3 ToGfxPoint3(GfxPoint3 point3)
+    CodeBrix.GraphicsCore.Skia.GfxPointI ToGfxPointI(GfxPointI pointI)
+    CodeBrix.GraphicsCore.Skia.GfxSize ToGfxSize(GfxSize size)
+    CodeBrix.GraphicsCore.Skia.GfxSizeI ToGfxSizeI(GfxSizeI sizeI)
+    CodeBrix.GraphicsCore.Skia.GfxRect ToGfxRect(GfxRect rect)
+    CodeBrix.GraphicsCore.Skia.GfxMatrix ToGfxMatrix(GfxMatrix matrix)
+    CodeBrix.GraphicsCore.Skia.GfxImage ToGfxImage(GfxImage image)
+    CodeBrix.GraphicsCore.Skia.GfxTypeface ToGfxTypeface(GfxTypeface typeface)
+    CodeBrix.GraphicsCore.Skia.GfxColor ToGfxColor(GfxColor color)
+    CodeBrix.GraphicsCore.Skia.GfxColorF ToGfxColor(GfxColorF color)
+    CodeBrix.GraphicsCore.Skia.GfxShader ToGfxShader(GfxShader shader)
+    CodeBrix.GraphicsCore.Skia.GfxColorFilter ToGfxColorFilter(GfxColorFilter colorFilter)
+    ... plus the matching enum converters (ToGfxPaintStyle, ToGfxStrokeCap,
+    ToGfxStrokeJoin, ToGfxTextAlign, ToGfxTextEncoding, ToGfxFontStyleWeight,
+    ToGfxFontStyleWidth, ToGfxFontStyleSlant, ToGfxShaderTileMode,
+    ToGfxColorChannel).
 The conversion is one-way: model -> Skia. There is no Skia ->
 model converter.
 
@@ -962,7 +975,7 @@ model converter.
 DOCUMENT SERVICES
 -----------------
 SvgService (static, namespace CodeBrix.GraphicsCore.Svg.Model.Services) opens SVG
-sources into an SvgDocument without constructing an SKSvg, and measures a
+sources into an SvgDocument without constructing a GfxSvg, and measures a
 fragment:
     static SvgDocument Open(string path, SvgParameters? parameters = null)
     static SvgDocument Open(Stream stream, SvgParameters? parameters = null)
@@ -976,8 +989,8 @@ fragment:
                                           SvgParameters? parameters = null)
     static SvgDocument OpenVectorDrawable(XmlReader reader)
     static SvgDocument FromVectorDrawable(string xml)
-    static SKSize GetDimensions(SvgFragment svgFragment,
-                                SKRect skViewport = default)
+    static GfxSize GetDimensions(SvgFragment svgFragment,
+                                GfxRect skViewport = default)
 Open(path) dispatches on the file extension, so it reads both .svg and
 gzip-compressed .svgz.
 
@@ -1004,33 +1017,33 @@ EditMode enum (namespace CodeBrix.GraphicsCore.Svg.ShimSkia.Editing):
     InPlace         // modify the object in place (default)
     CloneOnWrite    // clone the object before modifying it
 
-SKPictureEditingExtensions (static, namespace
+GfxPictureEditingExtensions (static, namespace
 CodeBrix.GraphicsCore.Svg.ShimSkia.Editing) - extension methods on the
-ShimSkia SKPicture, recursing into nested pictures:
-    static IEnumerable<TCommand> FindCommands<TCommand>(this SKPicture picture)
+ShimSkia GfxPicture, recursing into nested pictures:
+    static IEnumerable<TCommand> FindCommands<TCommand>(this GfxPicture picture)
         where TCommand : CanvasCommand
-    static int ReplaceCommands(this SKPicture picture,
+    static int ReplaceCommands(this GfxPicture picture,
                                Func<CanvasCommand, CanvasCommand> replace)
-    static int UpdatePaints(this SKPicture picture,
-                            Func<SKPaint, bool> predicate,
-                            Action<SKPaint> update,
+    static int UpdatePaints(this GfxPicture picture,
+                            Func<GfxPaint, bool> predicate,
+                            Action<GfxPaint> update,
                             EditMode mode = EditMode.InPlace)
-    static int UpdatePaths(this SKPicture picture,
-                           Func<SKPath, bool> predicate,
-                           Action<SKPath> update,
+    static int UpdatePaths(this GfxPicture picture,
+                           Func<GfxPath, bool> predicate,
+                           Action<GfxPath> update,
                            EditMode mode = EditMode.InPlace)
 
-SKPathEditingExtensions (same namespace):
-    static int UpdateCommands(this SKPath path,
+GfxPathEditingExtensions (same namespace):
+    static int UpdateCommands(this GfxPath path,
                               Func<PathCommand, bool> predicate,
                               Func<PathCommand, PathCommand> replace)
-    static void Transform(this SKPath path, SKMatrix matrix)
+    static void Transform(this GfxPath path, GfxMatrix matrix)
 
-SKPaintEditingExtensions (same namespace):
-    static void ApplyColorTransform(this SKPaint paint,
-                                    Func<SKColor, SKColor> transform)
-    static void ApplyShaderTransform(this SKPaint paint,
-                                     Func<SKShader, SKShader> transform)
+GfxPaintEditingExtensions (same namespace):
+    static void ApplyColorTransform(this GfxPaint paint,
+                                    Func<GfxColor, GfxColor> transform)
+    static void ApplyShaderTransform(this GfxPaint paint,
+                                     Func<GfxShader, GfxShader> transform)
 
 CanvasCommandVisitorExtensions (same namespace):
     static void Accept(this CanvasCommand command,
@@ -1044,11 +1057,11 @@ Example - recolor every red fill in the drawing model and re-render:
     using CodeBrix.GraphicsCore.Svg.ShimSkia;
     using CodeBrix.GraphicsCore.Svg.ShimSkia.Editing;
 
-    using var svg = SKSvg.CreateFromFile("chart.svg");
+    using var svg = GfxSvg.CreateFromFile("chart.svg");
 
     int changed = svg.Model.UpdatePaints(
         p => p.Color.HasValue && p.Color.Value.Red == 255,
-        p => p.Color = new SKColor(0, 128, 0, 255));
+        p => p.Color = new GfxColor(0, 128, 0, 255));
 
     if (changed > 0)
     {
@@ -1064,13 +1077,13 @@ CodeBrix.GraphicsCore.Svg.Model / .Services):
     {
         List<GradientMeshPoint> Points { get; }
     }
-    public sealed record GradientMeshPoint(SKPoint Position, SKColor Color);
+    public sealed record GradientMeshPoint(GfxPoint Position, GfxColor Color);
 
     public static class GradientMeshService
     {
-        static SKShader ToShader(GradientMesh mesh);
+        static GfxShader ToShader(GradientMesh mesh);
     }
-(SKPoint / SKColor / SKShader here are the ShimSkia types.)
+(GfxPoint / GfxColor / GfxShader here are the ShimSkia types.)
 
 
 ================================================================================
@@ -1079,37 +1092,37 @@ SHIMSKIASHARP: THE INTERMEDIATE DRAWING MODEL
 =============================================
 Namespace CodeBrix.GraphicsCore.Svg.ShimSkia. This is a self-contained,
 inspectable description of what to draw - a picture is a list of canvas
-commands, a path is a list of path commands - which SkiaModel later replays
-onto a real Skia canvas. Consumers touch it for hit testing (SKPoint,
-SKRect, SKMatrix), for the scene graph, and for model editing.
+commands, a path is a list of path commands - which GfxSkiaModel later replays
+onto a real Skia canvas. Consumers touch it for hit testing (GfxPoint,
+GfxRect, GfxMatrix), for the scene graph, and for model editing.
 
 Value types:
-    SKPoint, SKPointI, SKPoint3, SKSize, SKSizeI, SKRect, SKMatrix,
-    SKColor, SKColorF, SKFontMetrics
+    GfxPoint, GfxPointI, GfxPoint3, GfxSize, GfxSizeI, GfxRect, GfxMatrix,
+    GfxColor, GfxColorF, GfxFontMetrics
 
 Drawing objects:
-    SKPicture (a record: SKPicture(SKRect CullRect,
+    GfxPicture (a record: GfxPicture(GfxRect CullRect,
                                    IList<CanvasCommand> Commands))
-    SKCanvas, SKPictureRecorder, SKPaint, SKPath, SKDrawable, SKImage,
-    SKTypeface, SKTextBlob, ClipPath, PathClip
+    GfxCanvas, GfxPictureRecorder, GfxPaint, GfxPath, GfxDrawable, GfxImage,
+    GfxTypeface, GfxTextBlob, ClipPath, PathClip
 
 Canvas commands (abstract record CanvasCommand, all records):
-    ClipPathCanvasCommand(ClipPath ClipPath, SKClipOperation Operation,
+    ClipPathCanvasCommand(ClipPath ClipPath, GfxClipOperation Operation,
                           bool Antialias)
-    ClipRectCanvasCommand(SKRect Rect, SKClipOperation Operation,
+    ClipRectCanvasCommand(GfxRect Rect, GfxClipOperation Operation,
                           bool Antialias)
-    DrawImageCanvasCommand(SKImage Image, SKRect Source, SKRect Dest,
-                           SKPaint Paint = null)
-    DrawPathCanvasCommand(SKPath Path, SKPaint Paint)
-    DrawPictureCanvasCommand(SKPicture Picture)
-    DrawTextCanvasCommand(string Text, float X, float Y, SKPaint Paint)
-    DrawTextBlobCanvasCommand(SKTextBlob TextBlob, float X, float Y,
-                              SKPaint Paint)
-    DrawTextOnPathCanvasCommand(string Text, SKPath Path, float HOffset,
-                                float VOffset, SKPaint Paint)
+    DrawImageCanvasCommand(GfxImage Image, GfxRect Source, GfxRect Dest,
+                           GfxPaint Paint = null)
+    DrawPathCanvasCommand(GfxPath Path, GfxPaint Paint)
+    DrawPictureCanvasCommand(GfxPicture Picture)
+    DrawTextCanvasCommand(string Text, float X, float Y, GfxPaint Paint)
+    DrawTextBlobCanvasCommand(GfxTextBlob TextBlob, float X, float Y,
+                              GfxPaint Paint)
+    DrawTextOnPathCanvasCommand(string Text, GfxPath Path, float HOffset,
+                                float VOffset, GfxPaint Paint)
     SaveCanvasCommand(int Count), RestoreCanvasCommand(int Count),
-    SaveLayerCanvasCommand(int Count, SKPaint Paint = null)
-    SetMatrixCanvasCommand(SKMatrix DeltaMatrix, SKMatrix TotalMatrix)
+    SaveLayerCanvasCommand(int Count, GfxPaint Paint = null)
+    SetMatrixCanvasCommand(GfxMatrix DeltaMatrix, GfxMatrix TotalMatrix)
 
 Path commands (abstract record PathCommand, all records):
     MoveToPathCommand(float X, float Y)
@@ -1118,26 +1131,26 @@ Path commands (abstract record PathCommand, all records):
     CubicToPathCommand(float X0, float Y0, float X1, float Y1,
                        float X2, float Y2)
     ArcToPathCommand(float Rx, float Ry, float XAxisRotate,
-                     SKPathArcSize LargeArc, SKPathDirection Sweep, ...)
+                     GfxPathArcSize LargeArc, GfxPathDirection Sweep, ...)
     ClosePathCommand
-    AddRectPathCommand(SKRect Rect)
-    AddRoundRectPathCommand(SKRect Rect, float Rx, float Ry)
-    AddOvalPathCommand(SKRect Rect)
+    AddRectPathCommand(GfxRect Rect)
+    AddRoundRectPathCommand(GfxRect Rect, float Rx, float Ry)
+    AddOvalPathCommand(GfxRect Rect)
     AddCirclePathCommand(float X, float Y, float Radius)
-    AddPolyPathCommand(IList<SKPoint> Points, bool Close)
+    AddPolyPathCommand(IList<GfxPoint> Points, bool Close)
 
-Shaders (abstract record SKShader):
+Shaders (abstract record GfxShader):
     ColorShader, LinearGradientShader, RadialGradientShader,
     TwoPointConicalGradientShader, PictureShader,
     PerlinNoiseFractalNoiseShader, PerlinNoiseTurbulenceShader
 
-Color filters (abstract record SKColorFilter):
-    BlendModeColorFilter(SKColor Color, SKBlendMode Mode),
+Color filters (abstract record GfxColorFilter):
+    BlendModeColorFilter(GfxColor Color, GfxBlendMode Mode),
     ColorMatrixColorFilter(float[] Matrix), LumaColorColorFilter,
     TableColorFilter(byte[] TableA, byte[] TableR, byte[] TableG,
                      byte[] TableB)
 
-Image filters (abstract record SKImageFilter) - the SVG filter-primitive
+Image filters (abstract record GfxImageFilter) - the SVG filter-primitive
 model:
     ArithmeticImageFilter, BlendModeImageFilter, BlurImageFilter,
     ColorFilterImageFilter, DilateImageFilter, ErodeImageFilter,
@@ -1162,21 +1175,21 @@ What the filter compiler records, for a backend that reads the model:
       default) the lighting-color is converted to linearRGB, like the
       primitive's inputs; with sRGB it is kept as written.
     - MatrixConvolutionImageFilter and every lighting filter carry
-      `SKSize? KernelUnitLength { get; init; }` - feConvolveMatrix /
+      `GfxSize? KernelUnitLength { get; init; }` - feConvolveMatrix /
       feDiffuseLighting / feSpecularLighting kernelUnitLength in user units,
       or null when the attribute is absent or not a positive pair (one
       device pixel per kernel step). The Skia renderer does not apply
       it (Skia's filters have no such parameter); it is carried for other
       backends.
 
-Path effects (abstract record SKPathEffect):
+Path effects (abstract record GfxPathEffect):
     DashPathEffect(float[] Intervals, float Phase)
 
 Enumerations:
-    SKBlendMode, SKClipOperation, SKColorChannel, SKColorSpace,
-    SKFilterQuality, SKFontStyleSlant, SKFontStyleWeight, SKFontStyleWidth,
-    SKPaintStyle, SKPathArcSize, SKPathDirection, SKPathFillType, SKPathOp,
-    SKShaderTileMode, SKStrokeCap, SKStrokeJoin, SKTextAlign, SKTextEncoding
+    GfxBlendMode, GfxClipOperation, GfxColorChannel, GfxColorSpace,
+    GfxFilterQuality, GfxFontStyleSlant, GfxFontStyleWeight, GfxFontStyleWidth,
+    GfxPaintStyle, GfxPathArcSize, GfxPathDirection, GfxPathFillType, GfxPathOp,
+    GfxShaderTileMode, GfxStrokeCap, GfxStrokeJoin, GfxTextAlign, GfxTextEncoding
 
 Interfaces:
     IDeepCloneable<out T>       // T Clone() deep-copy contract implemented
@@ -1187,7 +1200,7 @@ Interfaces:
                                 //   CanvasCommandVisitorExtensions.Accept
 
 Helper:
-    SKPathBoundsHelper          // path bounds computation over the command
+    GfxPathBoundsHelper         // path bounds computation over the command
                                 //   list
 
 
@@ -1201,9 +1214,9 @@ Example 1: Load and render an SVG to a canvas
     using CodeBrix.GraphicsCore.Svg;
     using CodeBrix.GraphicsCore.Skia;
 
-    using var svg = SKSvg.CreateFromFile("logo.svg");
+    using var svg = GfxSvg.CreateFromFile("logo.svg");
 
-    canvas.Clear(SKColors.White);
+    canvas.Clear(GfxColors.White);
     canvas.DrawPicture(svg.Picture);
 
 
@@ -1212,11 +1225,11 @@ Example 2: Convert an SVG to PNG
     using CodeBrix.GraphicsCore.Svg;
     using CodeBrix.GraphicsCore.Skia;
 
-    using var svg = SKSvg.CreateFromFile("icon.svg");
+    using var svg = GfxSvg.CreateFromFile("icon.svg");
 
     // save as PNG at 2x scale
-    svg.Save("icon.png", SKColors.Transparent,
-             SKEncodedImageFormat.Png, 100, 2f, 2f);
+    svg.Save("icon.png", GfxColors.Transparent,
+             GfxEncodedImageFormat.Png, 100, 2f, 2f);
 
 
 Example 3: Convert an SVG to PDF
@@ -1224,19 +1237,19 @@ Example 3: Convert an SVG to PDF
     using CodeBrix.GraphicsCore.Svg;
     using CodeBrix.GraphicsCore.Skia;
 
-    using var svg = SKSvg.CreateFromFile("document.svg");
-    svg.Picture.ToPdf("document.pdf", SKColors.White, 1f, 1f);
+    using var svg = GfxSvg.CreateFromFile("document.svg");
+    svg.Picture.ToPdf("document.pdf", GfxColors.White, 1f, 1f);
 
 
 Example 4: Hit testing
 ----------------------
     using CodeBrix.GraphicsCore.Svg;
-    using CodeBrix.GraphicsCore.Svg.ShimSkia;   // for SKPoint
+    using CodeBrix.GraphicsCore.Svg.ShimSkia;   // for GfxPoint
     using CodeBrix.SvgParse;                // for SvgVisualElement
 
-    using var svg = SKSvg.CreateFromFile("map.svg");
+    using var svg = GfxSvg.CreateFromFile("map.svg");
 
-    foreach (var el in svg.HitTestElements(new SKPoint(150, 75)))
+    foreach (var el in svg.HitTestElements(new GfxPoint(150, 75)))
     {
         Console.WriteLine($"Element: {el.GetType().Name}");
         if (el is SvgVisualElement visual)
@@ -1245,7 +1258,7 @@ Example 4: Hit testing
         }
     }
 
-    var top = svg.HitTestTopmostElement(new SKPoint(150, 75));
+    var top = svg.HitTestTopmostElement(new GfxPoint(150, 75));
     Console.WriteLine($"Topmost: {top?.GetType().Name}");
 
 
@@ -1254,7 +1267,7 @@ Example 5: Animation playback
     using CodeBrix.GraphicsCore.Svg;
     using CodeBrix.GraphicsCore.Skia;
 
-    using var svg = SKSvg.CreateFromFile("animation.svg");
+    using var svg = GfxSvg.CreateFromFile("animation.svg");
 
     if (svg.HasAnimations)
     {
@@ -1264,7 +1277,7 @@ Example 5: Animation playback
         for (int frame = 0; frame < 150; frame++)
         {
             svg.SetAnimationTime(frameDuration * frame);
-            canvas.Clear(SKColors.White);
+            canvas.Clear(GfxColors.White);
             canvas.DrawPicture(svg.Picture);
             // ... present the frame
         }
@@ -1277,7 +1290,7 @@ Example 6: Retained scene graph with mutation
     using CodeBrix.SvgParse;
     using CodeBrix.GraphicsCore.Skia;
 
-    using var svg = SKSvg.CreateFromFile("dashboard.svg");
+    using var svg = GfxSvg.CreateFromFile("dashboard.svg");
 
     if (svg.TryEnsureRetainedSceneGraph(out var scene))
     {
@@ -1299,7 +1312,7 @@ Example 7: Load an Android VectorDrawable
     using CodeBrix.GraphicsCore.Svg;
     using CodeBrix.GraphicsCore.Skia;
 
-    using var svg = SKSvg.CreateFromVectorDrawable("ic_launcher.xml");
+    using var svg = GfxSvg.CreateFromVectorDrawable("ic_launcher.xml");
     canvas.DrawPicture(svg.Picture);
 
 
@@ -1309,7 +1322,7 @@ Example 8: Register an application font (headless / container safe)
     using CodeBrix.GraphicsCore.Svg.TypefaceProviders;
     using CodeBrix.GraphicsCore.Skia;
 
-    var svg = new SKSvg();
+    var svg = new GfxSvg();
 
     // one provider per face; highest priority goes first
     var regular = new CustomTypefaceProvider("/app/fonts/Brand-Regular.ttf");
@@ -1320,7 +1333,7 @@ Example 8: Register an application font (headless / container safe)
     svg.Load("text-heavy.svg");
     canvas.DrawPicture(svg.Picture);
 
-    // CustomTypefaceProvider is IDisposable - dispose with the SKSvg
+    // CustomTypefaceProvider is IDisposable - dispose with the GfxSvg
 
 
 Example 9: Export to multiple formats
@@ -1328,12 +1341,12 @@ Example 9: Export to multiple formats
     using CodeBrix.GraphicsCore.Svg;
     using CodeBrix.GraphicsCore.Skia;
 
-    using var svg = SKSvg.CreateFromFile("diagram.svg");
-    var bg = SKColors.White;
+    using var svg = GfxSvg.CreateFromFile("diagram.svg");
+    var bg = GfxColors.White;
 
     // raster
-    svg.Save("output.png", bg, SKEncodedImageFormat.Png, 100, 1f, 1f);
-    svg.Save("output.jpg", bg, SKEncodedImageFormat.Jpeg, 90, 1f, 1f);
+    svg.Save("output.png", bg, GfxEncodedImageFormat.Png, 100, 1f, 1f);
+    svg.Save("output.jpg", bg, GfxEncodedImageFormat.Jpeg, 90, 1f, 1f);
 
     // vector / document
     svg.Picture.ToPdf("output.pdf", bg, 1f, 1f);
@@ -1346,12 +1359,12 @@ Example 10: Interactive view - hover cursor and click
     using CodeBrix.GraphicsCore.Svg;
     using CodeBrix.GraphicsCore.Svg.ShimSkia;
 
-    using var svg = SKSvg.CreateFromFile("floorplan.svg");
+    using var svg = GfxSvg.CreateFromFile("floorplan.svg");
     var dispatcher = new SvgInteractionDispatcher();
 
     static SvgPointerInput Input(float x, float y, SvgMouseButton button,
                                  int clicks) =>
-        new SvgPointerInput(new SKPoint(x, y), SvgPointerDeviceType.Mouse,
+        new SvgPointerInput(new GfxPoint(x, y), SvgPointerDeviceType.Mouse,
                             button, clicks, 0, false, false, false, "mouse");
 
     // pointer moved -> update the cursor
@@ -1370,25 +1383,25 @@ Example 11: Rasterize an SVG whose content does not start at (0,0)
     using CodeBrix.GraphicsCore.Svg;
     using CodeBrix.GraphicsCore.Skia;
 
-    using var svg = SKSvg.CreateFromFile("offset-art.svg");
+    using var svg = GfxSvg.CreateFromFile("offset-art.svg");
     var cull = svg.Picture.CullRect;
     const float scale = 2f;
 
-    var info = new SKImageInfo(
+    var info = new GfxImageInfo(
         (int)Math.Ceiling(cull.Width * scale),
         (int)Math.Ceiling(cull.Height * scale));
 
-    using var bitmap = new SKBitmap(info);
-    using (var canvas = new SKCanvas(bitmap))
+    using var bitmap = new GfxBitmap(info);
+    using (var canvas = new GfxCanvas(bitmap))
     {
-        canvas.Clear(SKColors.Transparent);
+        canvas.Clear(GfxColors.Transparent);
         canvas.Scale(scale);
         canvas.Translate(-cull.Left, -cull.Top);
         canvas.DrawPicture(svg.Picture);
     }
 
-    using var image = SKImage.FromBitmap(bitmap);
-    using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+    using var image = GfxImage.FromBitmap(bitmap);
+    using var data = image.Encode(GfxEncodedImageFormat.Png, 100);
     using var file = File.OpenWrite("offset-art.png");
     data.SaveTo(file);
 
@@ -1429,9 +1442,9 @@ Program.cs:
 
     try
     {
-        using var svg = SKSvg.CreateFromFile(args[0]);
-        bool ok = svg.Save(args[1], SKColors.Transparent,
-                           SKEncodedImageFormat.Png, 100, 1f, 1f);
+        using var svg = GfxSvg.CreateFromFile(args[0]);
+        bool ok = svg.Save(args[1], GfxColors.Transparent,
+                           GfxEncodedImageFormat.Png, 100, 1f, 1f);
         Console.WriteLine(ok ? "written" : "nothing to write");
         return ok ? 0 : 2;
     }
@@ -1447,10 +1460,10 @@ Program.cs:
 PERFORMANCE TIPS
 ================
 
-1.  Use the static factory methods (SKSvg.CreateFromFile and friends) for
+1.  Use the static factory methods (GfxSvg.CreateFromFile and friends) for
     the simplest case - they load and render in one call.
 
-2.  Reuse SKSvg instances when rendering the same SVG repeatedly. The parsed
+2.  Reuse GfxSvg instances when rendering the same SVG repeatedly. The parsed
     DOM, the intermediate model and the rendered picture are all cached on
     the instance.
 
@@ -1467,14 +1480,14 @@ PERFORMANCE TIPS
 5.  Set AnimationMinimumRenderInterval to throttle animation frame rates
     (negative values clamp to zero).
 
-6.  Dispose SKSvg instances when done - they hold unmanaged Skia
+6.  Dispose GfxSvg instances when done - they hold unmanaged Skia
     resources. CustomTypefaceProvider is IDisposable too.
 
-7.  Reuse a single SkiaSvgAssetLoader / SkiaModel pair when you call the
-    static SKSvg.ToPicture / SKSvg.Draw helpers in a loop; both cache
+7.  Reuse a single GfxSkiaSvgAssetLoader / GfxSkiaModel pair when you call the
+    static GfxSvg.ToPicture / GfxSvg.Draw helpers in a loop; both cache
     typefaces, paints and shaped text runs.
 
-8.  Use ToBitmap() with the SKColorType your platform actually uses to avoid
+8.  Use ToBitmap() with the GfxColorType your platform actually uses to avoid
     an extra color-format conversion.
     SHARP EDGE (verified 2026-07-29): ToBitmap()/Draw() scale by
     CullRect.Width/Height but do NOT translate by CullRect.Left/Top - an SVG
@@ -1518,30 +1531,30 @@ COMMON PITFALLS TO AVOID
     not exist. The pointer types are in CodeBrix.GraphicsCore.Svg. The same goes for
     scene-graph and animation types: folder names are not namespaces here.
 
-4.  DO NOT mix up the two SKPoint / SKRect / SKMatrix / SKPicture / SKPaint
-    / SKPath families. Hit testing, SvgPointerInput, the scene graph and the
+4.  DO NOT mix up the two GfxPoint / GfxRect / GfxMatrix / GfxPicture / GfxPaint
+    / GfxPath families. Hit testing, SvgPointerInput, the scene graph and the
     editing extensions take CodeBrix.GraphicsCore.Svg.ShimSkia types; svg.Picture,
     svg.Draw(canvas) and the export extension methods take Skia types.
-    There is NO implicit conversion - `new SKPoint(x, y)` under `using
+    There is NO implicit conversion - `new GfxPoint(x, y)` under `using
     CodeBrix.GraphicsCore.Skia;` will not bind to HitTestElements. Add
     `using CodeBrix.GraphicsCore.Svg.ShimSkia;` for hit testing, and if both
     usings are in scope, disambiguate with an alias:
-        using ShimPoint = CodeBrix.GraphicsCore.Svg.ShimSkia.SKPoint;
-    SkiaModel converts model -> Skia only; going the other way means
-    building the model value yourself (see the SKMatrix factories under HIT
+        using ShimPoint = CodeBrix.GraphicsCore.Svg.ShimSkia.GfxPoint;
+    GfxSkiaModel converts model -> Skia only; going the other way means
+    building the model value yourself (see the GfxMatrix factories under HIT
     TESTING).
 
 5.  DO NOT target .NET versions below 10.
 
-6.  DO NOT forget to dispose SKSvg instances - they implement IDisposable
+6.  DO NOT forget to dispose GfxSvg instances - they implement IDisposable
     and hold unmanaged Skia resources.
 
-7.  DO NOT confuse svg.Model (ShimSkia.SKPicture, the intermediate
-    drawing model) with svg.Picture (CodeBrix.GraphicsCore.Skia.SKPicture, the rendered
+7.  DO NOT confuse svg.Model (ShimSkia.GfxPicture, the intermediate
+    drawing model) with svg.Picture (CodeBrix.GraphicsCore.Skia.GfxPicture, the rendered
     result). Edit Model, then call RebuildFromModel() to refresh Picture.
 
 8.  DO NOT assume thread safety. Skia objects are not thread-safe, and
-    neither is an SKSvg instance. Every SKSvg method that touches the
+    neither is a GfxSvg instance. Every GfxSvg method that touches the
     picture takes the instance's own lock, which is exposed as the public
     `object Sync { get; }` property - take `lock (svg.Sync)` around any
     multi-step sequence you perform from another thread.
@@ -1574,7 +1587,7 @@ COMMON PITFALLS TO AVOID
     drawable XML, not compiled Android binary resources.
 
 16. DO NOT forget the background-color argument on Save() and the export
-    extension methods. Use SKColors.Transparent for transparency (PNG and
+    extension methods. Use GfxColors.Transparent for transparency (PNG and
     other alpha-capable formats only) or an opaque color otherwise; JPEG
     with a transparent background produces a black background.
 
@@ -1648,10 +1661,10 @@ at:
 Feature-to-test-file map:
 
   Core SVG loading and rendering:
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SKSvgTests.cs
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/GfxSvgTests.cs
 
-  SKSvg settings and configuration:
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SKSvgSettingsTests.cs
+  GfxSvg settings and configuration:
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/GfxSvgSettingsTests.cs
 
   Hit testing (point, rect, pointer-events, clips and masks):
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/HitTestTests.cs
@@ -1660,7 +1673,7 @@ Feature-to-test-file map:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SvgRetainedSceneGraphTests.cs
 
   Rebuild from the intermediate model:
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SKSvgRebuildFromModelTests.cs
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/GfxSvgRebuildFromModelTests.cs
 
   Animation clock:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SvgAnimationClockTests.cs
@@ -1675,7 +1688,7 @@ Feature-to-test-file map:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SvgAnimationHostBackendResolverTests.cs
 
   Native composition:
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SKSvgNativeCompositionTests.cs
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/GfxSvgNativeCompositionTests.cs
 
   Pointer dispatch (SvgInteractionDispatcher, routing phases, cursors):
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SvgInteractionDispatcherTests.cs
@@ -1689,7 +1702,7 @@ Feature-to-test-file map:
   Deep cloning of the drawing model:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/ShimSkia/CloneCoreTests.cs
 
-  ShimSkia value types (SKPoint, SKRect, SKMatrix, SKPath, SKCanvas):
+  ShimSkia value types (GfxPoint, GfxRect, GfxMatrix, GfxPath, GfxCanvas):
     https://github.com/ellisnet/CodeBrix.GraphicsCore/tree/main/tests/CodeBrix.GraphicsCore.Svg.Tests/ShimSkia
 
   VectorDrawable loading (and the Android spec cases):
@@ -1713,9 +1726,9 @@ Feature-to-test-file map:
   Conditional processing (requiredFeatures / systemLanguage):
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/Model/SvgConditionalProcessingTests.cs
 
-  SkiaModel text/font API and canvas-command handling:
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SkiaModelTextApiTests.cs
-    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SkiaModelDrawTests.cs
+  GfxSkiaModel text/font API and canvas-command handling:
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/GfxSkiaModelTextApiTests.cs
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/GfxSkiaModelDrawTests.cs
 
   Typeface resolution and fake-bold adjustment:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/Issue405Tests.cs
@@ -1731,7 +1744,7 @@ Feature-to-test-file map:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/samples/GraphicsCoreDemo/GraphicsCoreDemo.Core/Scenes/SvgScene.cs
 
 To read a file's source directly, fetch the raw URL:
-    https://raw.githubusercontent.com/ellisnet/CodeBrix.GraphicsCore/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SKSvgTests.cs
+    https://raw.githubusercontent.com/ellisnet/CodeBrix.GraphicsCore/main/tests/CodeBrix.GraphicsCore.Svg.Tests/GfxSvgTests.cs
 
 
 ================================================================================
@@ -1744,8 +1757,8 @@ dotnet add package CodeBrix.GraphicsCore.Svg.ApacheLicenseForever
 dotnet add package CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever   (per-platform natives)
 
 --- Namespaces ---
-using CodeBrix.GraphicsCore.Svg;                    // SKSvg + everything core
-using CodeBrix.GraphicsCore.Svg.ShimSkia;           // SKPoint/SKRect/SKMatrix/...
+using CodeBrix.GraphicsCore.Svg;                    // GfxSvg + everything core
+using CodeBrix.GraphicsCore.Svg.ShimSkia;           // GfxPoint/GfxRect/GfxMatrix/...
 using CodeBrix.GraphicsCore.Svg.ShimSkia.Editing;   // editing extensions
 using CodeBrix.GraphicsCore.Svg.Model;              // ISvgAssetLoader, SvgParameters
 using CodeBrix.GraphicsCore.Svg.Model.Services;     // SvgService
@@ -1755,31 +1768,31 @@ using CodeBrix.SvgParse;                      // SvgDocument, SvgElement
 using CodeBrix.GraphicsCore.Skia;                              // real Skia types
 
 --- Load ---
-From file:          SKSvg.CreateFromFile("path.svg")
-From stream:        SKSvg.CreateFromStream(stream)
-From string:        SKSvg.CreateFromSvg(svgText)
-From XmlReader:     SKSvg.CreateFromXmlReader(reader)
-From document:      SKSvg.CreateFromSvgDocument(doc)
-VectorDrawable:     SKSvg.CreateFromVectorDrawable("path.xml")
+From file:          GfxSvg.CreateFromFile("path.svg")
+From stream:        GfxSvg.CreateFromStream(stream)
+From string:        GfxSvg.CreateFromSvg(svgText)
+From XmlReader:     GfxSvg.CreateFromXmlReader(reader)
+From document:      GfxSvg.CreateFromSvgDocument(doc)
+VectorDrawable:     GfxSvg.CreateFromVectorDrawable("path.xml")
 Reload:             svg.ReLoad(null)
 
 --- Render ---
 Draw to canvas:     canvas.DrawPicture(svg.Picture)
-Draw via SKSvg:     svg.Draw(canvas)
-Get picture:        svg.Picture           (CodeBrix.GraphicsCore.Skia.SKPicture)
-Get model:          svg.Model             (ShimSkia.SKPicture)
+Draw via GfxSvg:    svg.Draw(canvas)
+Get picture:        svg.Picture           (CodeBrix.GraphicsCore.Skia.GfxPicture)
+Get model:          svg.Model             (ShimSkia.GfxPicture)
 Rebuild:            svg.RebuildFromModel()
 Wireframe:          svg.Wireframe = true
 Skip features:      svg.IgnoreAttributes = DrawAttributes.Filter
 
 --- Export ---
-Save raster:        svg.Save("out.png", bg, SKEncodedImageFormat.Png, 100, 1f, 1f)
+Save raster:        svg.Save("out.png", bg, GfxEncodedImageFormat.Png, 100, 1f, 1f)
 To bitmap:          svg.Picture.ToBitmap(bg, sx, sy, colorType, alphaType, cs)
 To PDF:             svg.Picture.ToPdf("out.pdf", bg, 1f, 1f)
 To SVG:             svg.Picture.ToSvg("out.svg", bg, 1f, 1f)
 To XPS:             svg.Picture.ToXps("out.xps", bg, 1f, 1f)
 
---- Hit Testing (ShimSkia SKPoint/SKRect/SKMatrix) ---
+--- Hit Testing (ShimSkia GfxPoint/GfxRect/GfxMatrix) ---
 All elements:       svg.HitTestElements(point)
 Topmost element:    svg.HitTestTopmostElement(point)
 With transform:     svg.HitTestElements(point, canvasMatrix)

@@ -303,6 +303,20 @@ public unsafe class UnicodeFunctions : NativeObject
 		}
 	}
 
+	/// <summary>Functions that belong to a buffer: the native call that returned them gave no reference to the caller.</summary>
+	internal class BorrowedUnicodeFunctions : UnicodeFunctions
+	{
+		public BorrowedUnicodeFunctions (IntPtr handle)
+			: base (handle)
+		{
+		}
+
+		protected override void DisposeHandler ()
+		{
+			// the buffer releases its own reference
+		}
+	}
+
 	private class StaticUnicodeFunctions : UnicodeFunctions
 	{
 		public StaticUnicodeFunctions (IntPtr handle)

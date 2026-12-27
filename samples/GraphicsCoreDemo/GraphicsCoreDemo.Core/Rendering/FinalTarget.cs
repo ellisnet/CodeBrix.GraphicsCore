@@ -10,7 +10,7 @@ namespace GraphicsCoreDemo.Rendering;
 /// Graphics3D sees it as an <see cref="IWebGpuTextureTarget" /> (<see cref="GraphicsContext.BeginFrame(IWebGpuTextureTarget, GpuTexture)" />
 /// records into the encoder this target hands out, and the frame's Submit ends the pass - this target then finishes the
 /// encoder and submits it to the device's queue). Skia sees the same texture as a Graphite surface
-/// (<see cref="SKGraphiteBackendTexture.CreateDawn" /> + <see cref="SKSurface.Create(SKGraphiteRecorder, SKGraphiteBackendTexture, SKColorType)" />):
+/// (<see cref="GfxGpuBackendTexture.CreateWebGpu" /> + <see cref="GfxSurface.Create(GfxGpuRecorder, GfxGpuBackendTexture, GfxColorType)" />):
 /// <see cref="DrawWithSkia" /> records the drawing, snaps the recording, inserts it into the Graphite context and
 /// submits it to the SAME queue. Work on one queue runs in submission order, so whatever is drawn later lies on top -
 /// no copy, no read-back, no second texture.
@@ -19,9 +19,9 @@ internal sealed unsafe class FinalTarget : IWebGpuTextureTarget, IDisposable
 {
     private readonly GraphicsContext context;
     private readonly GpuTexture texture;
-    private readonly SKGraphiteContext graphite;
-    private readonly SKGraphiteRecorder recorder;
-    private readonly SKGraphiteBackendTexture backendTexture;
+    private readonly GfxGpuContext graphite;
+    private readonly GfxGpuRecorder recorder;
+    private readonly GfxGpuBackendTexture backendTexture;
     private CommandEncoder encoder;
     private bool disposed;
 
@@ -31,7 +31,7 @@ internal sealed unsafe class FinalTarget : IWebGpuTextureTarget, IDisposable
     /// <param name="recorder">The Graphite recorder, or null.</param>
     /// <param name="width">The width in pixels.</param>
     /// <param name="height">The height in pixels.</param>
-    public FinalTarget(GraphicsContext context, SKGraphiteContext graphite, SKGraphiteRecorder recorder, int width, int height)
+    public FinalTarget(GraphicsContext context, GfxGpuContext graphite, GfxGpuRecorder recorder, int width, int height)
     {
         this.context = context;
         this.graphite = graphite;
@@ -43,19 +43,19 @@ internal sealed unsafe class FinalTarget : IWebGpuTextureTarget, IDisposable
             return;
         }
 
-        backendTexture = SKGraphiteBackendTexture.CreateDawn(texture.Handle.Handle);
+        backendTexture = GfxGpuBackendTexture.CreateWebGpu(texture.Handle.Handle);
         if (backendTexture == null || !backendTexture.IsValid)
         {
-            SkiaReason = "Graphite could not wrap the WebGPU texture (SKGraphiteBackendTexture.CreateDawn returned " + (backendTexture == null ? "null" : "an invalid texture") + ")";
+            SkiaReason = "Graphite could not wrap the WebGPU texture (GfxGpuBackendTexture.CreateWebGpu returned " + (backendTexture == null ? "null" : "an invalid texture") + ")";
             return;
         }
 
-        SkiaSurface = SKSurface.Create(recorder, backendTexture, SKColorType.Rgba8888);
-        if (SkiaSurface == null) SkiaReason = "SKSurface.Create(recorder, backendTexture, Rgba8888) returned null";
+        SkiaSurface = GfxSurface.Create(recorder, backendTexture, GfxColorType.Rgba8888);
+        if (SkiaSurface == null) SkiaReason = "GfxSurface.Create(recorder, backendTexture, Rgba8888) returned null";
     }
 
     /// <summary>The Skia surface over the texture (Graphite on Dawn), or null - <see cref="SkiaReason" /> says why.</summary>
-    public SKSurface SkiaSurface { get; }
+    public GfxSurface SkiaSurface { get; }
 
     /// <summary>Why there is no <see cref="SkiaSurface" />, or null.</summary>
     public string SkiaReason { get; }
@@ -120,18 +120,18 @@ internal sealed unsafe class FinalTarget : IWebGpuTextureTarget, IDisposable
     /// </summary>
     /// <param name="draw">The drawing.</param>
     /// <returns>False when there is no Skia surface or Graphite refused the recording.</returns>
-    public bool DrawWithSkia(Action<SKCanvas> draw)
+    public bool DrawWithSkia(Action<GfxCanvas> draw)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         if (SkiaSurface == null) return false;
         if (!encoder.IsNull) throw new InvalidOperationException("Skia cannot draw while a WebGPU pass is open on the final target.");
-        SKCanvas canvas = SkiaSurface.Canvas;
+        GfxCanvas canvas = SkiaSurface.Canvas;
         int save = canvas.Save();
         draw(canvas);
         canvas.RestoreToCount(save);
-        using SKGraphiteRecording recording = recorder.Snap();
+        using GfxGpuRecording recording = recorder.Snap();
         if (recording == null) return false;
-        if (graphite.InsertRecording(recording) != SKGraphiteInsertStatus.Success) return false;
+        if (graphite.InsertRecording(recording) != GfxGpuInsertStatus.Success) return false;
         return graphite.Submit();
     }
 

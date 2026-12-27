@@ -665,7 +665,7 @@ public static class SvgService
     /// <param name="svgFragment">The SVG fragment.</param>
     /// <param name="skViewport">The viewport rectangle for percentage calculations.</param>
     /// <returns>The computed dimensions.</returns>
-    public static SKSize GetDimensions(SvgFragment svgFragment, SKRect skViewport = default)
+    public static GfxSize GetDimensions(SvgFragment svgFragment, GfxRect skViewport = default)
     {
         float w, h;
         var isWidthperc = svgFragment.Width.Type == SvgUnitType.Percentage;
@@ -677,7 +677,7 @@ public static class SvgService
         {
             if (percentViewport.IsEmpty && svgFragment.ViewBox.Width > 0 && svgFragment.ViewBox.Height > 0)
             {
-                percentViewport = SKRect.Create(
+                percentViewport = GfxRect.Create(
                     svgFragment.ViewBox.MinX,
                     svgFragment.ViewBox.MinY,
                     svgFragment.ViewBox.Width,
@@ -686,7 +686,7 @@ public static class SvgService
         }
         else if (percentViewport.IsEmpty && svgFragment.ViewBox.Width > 0 && svgFragment.ViewBox.Height > 0)
         {
-            percentViewport = SKRect.Create(
+            percentViewport = GfxRect.Create(
                 svgFragment.ViewBox.MinX,
                 svgFragment.ViewBox.MinY,
                 svgFragment.ViewBox.Width,
@@ -723,7 +723,7 @@ public static class SvgService
             h = 0f;
         }
 
-        return new SKSize((float)Math.Round(w), (float)Math.Round(h));
+        return new GfxSize((float)Math.Round(w), (float)Math.Round(h));
     }
 
     /// <summary>Opens an SVG document from a file path.</summary>

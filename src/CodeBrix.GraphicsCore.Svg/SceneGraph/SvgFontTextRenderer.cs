@@ -24,14 +24,14 @@ internal static class SvgFontTextRenderer
     internal static bool TryGetLayout(
         SvgTextBase svgTextBase,
         string text,
-        SKPaint paint,
+        GfxPaint paint,
         out SvgFontLayout layout)
         => TryGetLayout(svgTextBase, text, paint, assetLoader: null, out layout);
 
     internal static bool TryGetLayout(
         SvgTextBase svgTextBase,
         string text,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader,
         out SvgFontLayout layout)
     {
@@ -246,9 +246,9 @@ internal static class SvgFontTextRenderer
     internal sealed class SvgFontLayout
     {
         private readonly IReadOnlyList<SvgGlyphPlacementResult> _glyphs;
-        private readonly SKRect _relativeBounds;
+        private readonly GfxRect _relativeBounds;
 
-        internal SvgFontLayout(IReadOnlyList<SvgGlyphPlacementResult> glyphs, float advance, SKRect relativeBounds)
+        internal SvgFontLayout(IReadOnlyList<SvgGlyphPlacementResult> glyphs, float advance, GfxRect relativeBounds)
         {
             _glyphs = glyphs;
             Advance = advance;
@@ -257,21 +257,21 @@ internal static class SvgFontTextRenderer
 
         public float Advance { get; }
 
-        public SKRect GetBounds(float startX, float baselineY)
+        public GfxRect GetBounds(float startX, float baselineY)
         {
             if (_relativeBounds.IsEmpty)
             {
-                return SKRect.Empty;
+                return GfxRect.Empty;
             }
 
-            return new SKRect(
+            return new GfxRect(
                 _relativeBounds.Left + startX,
                 _relativeBounds.Top + baselineY,
                 _relativeBounds.Right + startX,
                 _relativeBounds.Bottom + baselineY);
         }
 
-        public void AppendPath(SKPath targetPath, float startX, float baselineY)
+        public void AppendPath(GfxPath targetPath, float startX, float baselineY)
         {
             for (var i = 0; i < _glyphs.Count; i++)
             {
@@ -282,14 +282,14 @@ internal static class SvgFontTextRenderer
                 }
 
                 var translated = glyph.RelativePath.DeepClone();
-                translated.Transform(SKMatrix.CreateTranslation(startX, baselineY));
+                translated.Transform(GfxMatrix.CreateTranslation(startX, baselineY));
                 SvgFontTextRenderer.AppendPathCommands(targetPath, translated);
             }
         }
 
-        public void Draw(SKCanvas canvas, SKPaint paint, float startX, float baselineY)
+        public void Draw(GfxCanvas canvas, GfxPaint paint, float startX, float baselineY)
         {
-            var path = new SKPath();
+            var path = new GfxPath();
             AppendPath(path, startX, baselineY);
             if (!path.IsEmpty)
             {
@@ -299,7 +299,7 @@ internal static class SvgFontTextRenderer
 
     }
 
-    internal sealed record SvgGlyphPlacementResult(SvgGlyphDefinition Glyph, float RelativeX, float Advance, SKPath RelativePath, SKRect RelativeBounds);
+    internal sealed record SvgGlyphPlacementResult(SvgGlyphDefinition Glyph, float RelativeX, float Advance, GfxPath RelativePath, GfxRect RelativeBounds);
 
     private sealed class SvgFontRegistry
     {
@@ -583,7 +583,7 @@ internal static class SvgFontTextRenderer
             return Math.Abs(Descriptor.Weight - request.Weight);
         }
 
-        public bool TryCreateLayout(SvgFontRequest request, SKPaint paint, ISvgAssetLoader assetLoader, out SvgFontLayout layout)
+        public bool TryCreateLayout(SvgFontRequest request, GfxPaint paint, ISvgAssetLoader assetLoader, out SvgFontLayout layout)
         {
             layout = null;
 
@@ -642,7 +642,7 @@ internal static class SvgFontTextRenderer
             return true;
         }
 
-        private static bool HasUsableFallbackText(string text, SKPaint paint, ISvgAssetLoader assetLoader)
+        private static bool HasUsableFallbackText(string text, GfxPaint paint, ISvgAssetLoader assetLoader)
         {
             if (assetLoader is null || string.IsNullOrEmpty(text))
             {
@@ -671,14 +671,14 @@ internal static class SvgFontTextRenderer
             return false;
         }
 
-        private SvgFontLayout CreateLayout(IReadOnlyList<SvgResolvedItem> resolvedItems, float textSize, SKPaint paint, ISvgAssetLoader assetLoader)
+        private SvgFontLayout CreateLayout(IReadOnlyList<SvgResolvedItem> resolvedItems, float textSize, GfxPaint paint, ISvgAssetLoader assetLoader)
         {
             var scale = textSize / UnitsPerEm;
             var ascent = Ascent * scale;
             var descent = Descent * scale;
             var alphabetic = Alphabetic * scale;
             var placements = new List<SvgGlyphPlacementResult>(resolvedItems.Count);
-            var bounds = SKRect.Empty;
+            var bounds = GfxRect.Empty;
             var currentX = 0f;
             SvgResolvedGlyphItem previousSvgGlyph = null;
             var previousAdvance = 0f;
@@ -699,8 +699,8 @@ internal static class SvgFontTextRenderer
                 }
 
                 SvgGlyphDefinition glyphDefinition = null;
-                SKPath relativePath = null;
-                SKRect glyphBounds;
+                GfxPath relativePath = null;
+                GfxRect glyphBounds;
                 float advance;
 
                 if (resolvedItem is SvgResolvedGlyphItem svgGlyphItem)
@@ -712,7 +712,7 @@ internal static class SvgFontTextRenderer
                     if (svgGlyphItem.Definition.PathTemplate is { IsEmpty: false } pathTemplate)
                     {
                         relativePath = pathTemplate.DeepClone();
-                        var transform = new SKMatrix
+                        var transform = new GfxMatrix
                         {
                             ScaleX = scale,
                             SkewX = 0f,
@@ -729,7 +729,7 @@ internal static class SvgFontTextRenderer
 
                     glyphBounds = relativePath is { IsEmpty: false }
                         ? relativePath.Bounds
-                        : new SKRect(glyphOriginX, alphabetic - ascent, glyphOriginX + advance, alphabetic + descent);
+                        : new GfxRect(glyphOriginX, alphabetic - ascent, glyphOriginX + advance, alphabetic + descent);
                     previousSvgGlyph = svgGlyphItem;
                 }
                 else
@@ -752,7 +752,7 @@ internal static class SvgFontTextRenderer
                     previousSvgGlyph = null;
                 }
 
-                bounds = bounds.IsEmpty ? glyphBounds : SKRect.Union(bounds, glyphBounds);
+                bounds = bounds.IsEmpty ? glyphBounds : GfxRect.Union(bounds, glyphBounds);
                 placements.Add(new SvgGlyphPlacementResult(glyphDefinition, currentX, advance, relativePath, glyphBounds));
                 previousAdvance = advance;
                 hasPrevious = true;
@@ -768,19 +768,19 @@ internal static class SvgFontTextRenderer
             return new SvgFontLayout(placements, totalAdvance, bounds);
         }
 
-        private static SvgGlyphPlacementResult CreateFallbackPlacement(string text, float currentX, SKPaint paint, ISvgAssetLoader assetLoader)
+        private static SvgGlyphPlacementResult CreateFallbackPlacement(string text, float currentX, GfxPaint paint, ISvgAssetLoader assetLoader)
         {
-            var relativePath = new SKPath();
+            var relativePath = new GfxPath();
             var totalAdvance = 0f;
             var localX = currentX;
             var spans = assetLoader.FindTypefaces(text, paint);
             if (spans.Count == 0)
             {
                 AppendPathCommands(relativePath, assetLoader.GetTextPath(text, paint, currentX, 0f));
-                var measuredBounds = new SKRect();
+                var measuredBounds = new GfxRect();
                 totalAdvance = assetLoader.MeasureText(text, paint, ref measuredBounds);
                 var fallbackBounds = relativePath.IsEmpty
-                    ? new SKRect(currentX, measuredBounds.Top, currentX + totalAdvance, measuredBounds.Bottom)
+                    ? new GfxRect(currentX, measuredBounds.Top, currentX + totalAdvance, measuredBounds.Bottom)
                     : relativePath.Bounds;
                 return new SvgGlyphPlacementResult(null, currentX, totalAdvance, relativePath.IsEmpty ? null : relativePath, fallbackBounds);
             }
@@ -788,7 +788,7 @@ internal static class SvgFontTextRenderer
             for (var i = 0; i < spans.Count; i++)
             {
                 var localPaint = paint.Clone();
-                localPaint.TextAlign = SKTextAlign.Left;
+                localPaint.TextAlign = GfxTextAlign.Left;
                 localPaint.Typeface = spans[i].Typeface;
                 AppendPathCommands(relativePath, assetLoader.GetTextPath(spans[i].Text, localPaint, localX, 0f));
                 localX += spans[i].Advance;
@@ -797,7 +797,7 @@ internal static class SvgFontTextRenderer
 
             var metrics = assetLoader.GetFontMetrics(paint);
             var bounds = relativePath.IsEmpty
-                ? new SKRect(currentX, metrics.Ascent, currentX + totalAdvance, metrics.Descent)
+                ? new GfxRect(currentX, metrics.Ascent, currentX + totalAdvance, metrics.Descent)
                 : relativePath.Bounds;
             return new SvgGlyphPlacementResult(null, currentX, totalAdvance, relativePath.IsEmpty ? null : relativePath, bounds);
         }
@@ -1041,7 +1041,7 @@ internal static class SvgFontTextRenderer
     private sealed record SvgFallbackTextItem(string Text) : SvgResolvedItem(Text);
     private sealed record SvgResolvedGlyph(SvgGlyphDefinition Definition, string Text);
 
-    private static void AppendPathCommands(SKPath targetPath, SKPath sourcePath)
+    private static void AppendPathCommands(GfxPath targetPath, GfxPath sourcePath)
     {
         if (sourcePath is null || sourcePath.IsEmpty)
         {
@@ -1073,7 +1073,7 @@ internal static class SvgFontTextRenderer
             float horizOriginX,
             string language,
             SvgArabicForm arabicForm,
-            SKPath pathTemplate)
+            GfxPath pathTemplate)
         {
             Unicode = unicode ?? string.Empty;
             GlyphName = glyphName;
@@ -1090,7 +1090,7 @@ internal static class SvgFontTextRenderer
         public float HorizOriginX { get; }
         public string Language { get; }
         public SvgArabicForm ArabicForm { get; }
-        public SKPath PathTemplate { get; }
+        public GfxPath PathTemplate { get; }
 
         public static SvgGlyphDefinition Create(SvgGlyph glyph, float defaultHorizOriginX)
         {

@@ -4,11 +4,11 @@ namespace CodeBrix.GraphicsCore.WebGpu.Native;
 
 /// <summary>
 /// Chained in <see cref="BufferDescriptor" /> to make a buffer over memory the application owns, instead of memory the
-/// engine allocates. The device must be created with <see cref="DawnFeatures.HostMappedPointer" />.
+/// engine allocates. The device must be created with <see cref="WebGpuExtendedFeatures.HostMappedPointer" />.
 /// </summary>
 /// <remarks>
 /// C type: <c>WGPUBufferHostMappedPointer</c>. <see cref="Pointer" /> and the buffer's size must be multiples of
-/// <see cref="DawnHostMappedPointerLimits.HostMappedPointerAlignment" />. If a device is lost while such buffers are
+/// <see cref="HostMappedPointerLimits.HostMappedPointerAlignment" />. If a device is lost while such buffers are
 /// alive, releasing it can end the process, and the dispose callbacks never come (a defect in Dawn).
 /// </remarks>
 [StructLayout(LayoutKind.Sequential)]

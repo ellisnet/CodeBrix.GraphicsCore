@@ -1,0 +1,60 @@
+# Where the WebGPU binding of CodeBrix.GraphicsCore and the one of CodeBrix.WebGpu.Native differ. Everything that is not
+# here is the same in both: WebGpuBindingTests compares the compiled assemblies and fails for any other difference.
+# Each line has been read, and what Android does about it is said above it. The value of the main library comes first.
+
+# How much is compared.
+compared | 241 functions, 138 structs and handles, 79 enums
+
+# DeviceCreateBuffer refuses this struct; the engine would ignore it and use memory of its own.
+struct | BufferHostMappedPointer | missing
+
+# AdapterGetLimits and DeviceGetLimits fill it in: not available.
+struct | HostMappedPointerLimits | missing
+
+# The engine ignores it. It always accepts what AllowNonUniformDerivatives = 1 asks for; 0 is not enforced.
+struct | ShaderModuleSPIRVOptionsDescriptor | missing
+
+# Windows only.
+struct | SurfaceDescriptorFromWindowsWinUISwapChainPanel | missing
+
+# More on the engine's side is harmless: features without a name in the main library are not listed to the application.
+enum | NativeFeature | only in the engine: TextureBindingArray = 0x30006, SampledTextureAndStorageBufferArrayNonUniformIndexing = 0x30007, PipelineStatisticsQuery = 0x30008, StorageResourceBindingArray = 0x30009, PartiallyBoundBindingArray = 0x3000A, BufferBindingArray = 0x3000F, StorageTextureArrayNonUniformIndexing = 0x30010, PolygonModeLine = 0x30013, PolygonModePoint = 0x30014, ConservativeRasterization = 0x30015, ClearTexture = 0x30016, RayQuery = 0x3001C, ShaderF64 = 0x3001D, PipelineCache = 0x3002B, CooperativeMatrix = 0x3003B, AccelerationStructureBindingArray = 0x3003E
+enum | SType | only in the engine: ShaderSourceGLSL = 0x30003, BindGroupEntryExtras = 0x30005, BindGroupLayoutEntryExtras = 0x30006, QuerySetDescriptorExtras = 0x30007, PrimitiveStateExtras = 0x3000A, CodebrixPipelineDescriptorExtras = 0xC0001
+
+# Two numbers of two separate contracts. Each binding is checked against its own native library.
+constant | ApiVersion | 0x5 / 0x4
+
+# Reported as not there, and a device request for it fails.
+extended feature | HostMappedPointer | 0x5000F / missing
+
+# AndroidWebGpu.Features.cs asks the engine for its own features for these formats.
+extended feature | Unorm16TextureFormats | 0x5000C / missing
+extended feature | Unorm16Filterable | 0x5003D / missing
+
+# Every SetLabel does nothing: labels are given with the descriptors. DeviceGetLostFuture, InstanceWaitAny and the
+# ExternalTexture functions are on the list of operations that are not supported (NotOnAndroid).
+status | BindGroupLayoutSetLabel | Unsupported
+status | BindGroupSetLabel | Unsupported
+status | BufferSetLabel | Unsupported
+status | CommandBufferSetLabel | Unsupported
+status | CommandEncoderSetLabel | Unsupported
+status | ComputePassEncoderSetLabel | Unsupported
+status | ComputePipelineSetLabel | Unsupported
+status | DeviceGetLostFuture | Unsupported
+status | DeviceSetLabel | Unsupported
+status | ExternalTextureAddRef | Unsupported
+status | ExternalTextureRelease | Unsupported
+status | ExternalTextureSetLabel | Unsupported
+status | InstanceWaitAny | Unsupported
+status | PipelineLayoutSetLabel | Unsupported
+status | QuerySetSetLabel | Unsupported
+status | QueueSetLabel | Unsupported
+status | RenderBundleEncoderSetLabel | Unsupported
+status | RenderBundleSetLabel | Unsupported
+status | RenderPassEncoderSetLabel | Unsupported
+status | RenderPipelineSetLabel | Unsupported
+status | SamplerSetLabel | Unsupported
+status | ShaderModuleSetLabel | Unsupported
+status | SurfaceSetLabel | Unsupported
+status | TextureSetLabel | Unsupported
+status | TextureViewSetLabel | Unsupported

@@ -122,11 +122,11 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_point_inner()
     {
         //Arrange
-        var svg = new SKSvg();
+        var svg = new GfxSvg();
         using var _ = svg.Load(GetSvgPath("HitTest.svg"));
 
         //Act
-        var results = svg.HitTestElements(new SKPoint(40, 40));
+        var results = svg.HitTestElements(new GfxPoint(40, 40));
         //Assert
         results.Select(e => e.ID).Should().Contain("inner");
     }
@@ -135,11 +135,11 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_point_outer_only()
     {
         //Arrange
-        var svg = new SKSvg();
+        var svg = new GfxSvg();
         using var _ = svg.Load(GetSvgPath("HitTest.svg"));
 
         //Act
-        var results = svg.HitTestElements(new SKPoint(10, 10)).Select(e => e.ID).ToList();
+        var results = svg.HitTestElements(new GfxPoint(10, 10)).Select(e => e.ID).ToList();
         //Assert
         results.Should().Equal(new[] { "outer" });
     }
@@ -148,11 +148,11 @@ public class HitTestTests : SvgUnitTest
     public void intersects_with_works()
     {
         //Arrange
-        var a = SKRect.Create(0, 0, 10, 10);
+        var a = GfxRect.Create(0, 0, 10, 10);
         //Act + Assert
-        var b = SKRect.Create(5, 5, 5, 5);
+        var b = GfxRect.Create(5, 5, 5, 5);
         IntersectsWith(a, b).Should().BeTrue();
-        var c = SKRect.Create(20, 20, 5, 5);
+        var c = GfxRect.Create(20, 20, 5, 5);
         IntersectsWith(a, c).Should().BeFalse();
     }
 
@@ -160,11 +160,11 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_text_point()
     {
         //Arrange
-        var svg = new SKSvg();
+        var svg = new GfxSvg();
         using var _ = svg.Load(GetSvgPath("HitTestText.svg"));
 
         //Act
-        var results = svg.HitTestElements(new SKPoint(12, 20)).Select(e => e.ID).ToList();
+        var results = svg.HitTestElements(new GfxPoint(12, 20)).Select(e => e.ID).ToList();
         //Assert
         results.Should().Contain("hello");
     }
@@ -173,11 +173,11 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_line_point()
     {
         //Arrange
-        var svg = new SKSvg();
+        var svg = new GfxSvg();
         using var _ = svg.Load(GetSvgPath("HitTestLine.svg"));
 
         //Act
-        var results = svg.HitTestElements(new SKPoint(50, 12)).Select(e => e.ID).ToList();
+        var results = svg.HitTestElements(new GfxPoint(50, 12)).Select(e => e.ID).ToList();
         //Assert
         results.Should().Contain("line");
     }
@@ -186,11 +186,11 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_path_quad_point()
     {
         //Arrange
-        var svg = new SKSvg();
+        var svg = new GfxSvg();
         using var _ = svg.Load(GetSvgPath("HitTestQuad.svg"));
 
         //Act
-        var results = svg.HitTestElements(new SKPoint(50, 50)).Select(e => e.ID).ToList();
+        var results = svg.HitTestElements(new GfxPoint(50, 50)).Select(e => e.ID).ToList();
         //Assert
         results.Should().Contain("quad");
     }
@@ -199,11 +199,11 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_path_cubic_point()
     {
         //Arrange
-        var svg = new SKSvg();
+        var svg = new GfxSvg();
         using var _ = svg.Load(GetSvgPath("HitTestCubic.svg"));
 
         //Act
-        var results = svg.HitTestElements(new SKPoint(50, 30)).Select(e => e.ID).ToList();
+        var results = svg.HitTestElements(new GfxPoint(50, 30)).Select(e => e.ID).ToList();
         //Assert
         results.Should().Contain("cubic");
     }
@@ -212,11 +212,11 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_path_arc_point()
     {
         //Arrange
-        var svg = new SKSvg();
+        var svg = new GfxSvg();
         using var _ = svg.Load(GetSvgPath("HitTestArc.svg"));
 
         //Act
-        var results = svg.HitTestElements(new SKPoint(50, 10)).Select(e => e.ID).ToList();
+        var results = svg.HitTestElements(new GfxPoint(50, 10)).Select(e => e.ID).ToList();
         //Assert
         results.Should().Contain("arc");
     }
@@ -225,11 +225,11 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_point_stroke_only_shape_excludes_interior()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(StrokeOnlyHitTestSvg);
 
         //Act
-        var results = svg.HitTestElements(new SKPoint(50, 50)).Select(e => e.ID).ToList();
+        var results = svg.HitTestElements(new GfxPoint(50, 50)).Select(e => e.ID).ToList();
 
         //Assert
         results.Should().NotContain("front");
@@ -240,11 +240,11 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_point_clip_path_excludes_outside_clip()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(ClipPathHitTestSvg);
 
         //Act
-        var results = svg.HitTestElements(new SKPoint(10, 10)).Select(e => e.ID).ToList();
+        var results = svg.HitTestElements(new GfxPoint(10, 10)).Select(e => e.ID).ToList();
 
         //Assert
         results.Should().NotContain("front");
@@ -255,12 +255,12 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_point_referenced_clip_path_uses_referenced_geometry()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(ReferencedClipPathHitTestSvg);
 
-        var insideResults = svg.HitTestElements(new SKPoint(50, 50)).Select(e => e.ID).ToList();
+        var insideResults = svg.HitTestElements(new GfxPoint(50, 50)).Select(e => e.ID).ToList();
         //Act
-        var outsideResults = svg.HitTestElements(new SKPoint(10, 10)).Select(e => e.ID).ToList();
+        var outsideResults = svg.HitTestElements(new GfxPoint(10, 10)).Select(e => e.ID).ToList();
 
         //Assert
         insideResults.Should().Contain("front");
@@ -272,12 +272,12 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_point_mask_container_without_paint_does_not_count_as_visible()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(MaskHitTestSvg);
 
-        var insideResults = svg.HitTestElements(new SKPoint(10, 20)).Select(e => e.ID).ToList();
+        var insideResults = svg.HitTestElements(new GfxPoint(10, 20)).Select(e => e.ID).ToList();
         //Act
-        var outsideResults = svg.HitTestElements(new SKPoint(30, 20)).Select(e => e.ID).ToList();
+        var outsideResults = svg.HitTestElements(new GfxPoint(30, 20)).Select(e => e.ID).ToList();
 
         //Assert
         insideResults.Should().Contain("target");
@@ -288,12 +288,12 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_point_mask_coverage_ignores_pointer_event_semantics()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(MaskPointerEventsHitTestSvg);
 
-        var insideResults = svg.HitTestElements(new SKPoint(10, 20)).Select(e => e.ID).ToList();
+        var insideResults = svg.HitTestElements(new GfxPoint(10, 20)).Select(e => e.ID).ToList();
         //Act
-        var outsideResults = svg.HitTestElements(new SKPoint(30, 20)).Select(e => e.ID).ToList();
+        var outsideResults = svg.HitTestElements(new GfxPoint(30, 20)).Select(e => e.ID).ToList();
 
         //Assert
         insideResults.Should().Contain("target");
@@ -304,11 +304,11 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_point_use_element_returns_owning_use_element()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(UseHitTestSvg);
 
         //Act
-        var results = svg.HitTestElements(new SKPoint(2, 2)).Select(e => e.ID).ToList();
+        var results = svg.HitTestElements(new GfxPoint(2, 2)).Select(e => e.ID).ToList();
 
         //Assert
         results.Should().Contain("instance");
@@ -319,7 +319,7 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_point_uses_retained_pointer_event_state_not_live_dom_state()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(RetainedPointerEventsSvg);
 
         //Act + Assert
@@ -330,12 +330,12 @@ public class HitTestTests : SvgUnitTest
         sourceDocument.Should().NotBeNull();
 
         var target = sourceDocument.GetElementById("target").Should().BeOfType<SvgRectangle>().Which;
-        var initialTarget = svg.HitTestTopmostElement(new SKPoint(12, 12));
+        var initialTarget = svg.HitTestTopmostElement(new GfxPoint(12, 12));
         initialTarget.Should().BeNull();
 
         target.PointerEvents = SvgPointerEvents.All;
 
-        var retainedTarget = svg.HitTestTopmostElement(new SKPoint(12, 12));
+        var retainedTarget = svg.HitTestTopmostElement(new GfxPoint(12, 12));
         retainedTarget.Should().BeNull();
     }
 
@@ -343,13 +343,13 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_point_hidden_container_descendants_are_not_interactable()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(HiddenContainerHitTestSvg);
 
-        var hitElements = svg.HitTestElements(new SKPoint(10, 10)).Select(e => e.ID).ToList();
-        var topmostElement = svg.HitTestTopmostElement(new SKPoint(10, 10));
+        var hitElements = svg.HitTestElements(new GfxPoint(10, 10)).Select(e => e.ID).ToList();
+        var topmostElement = svg.HitTestTopmostElement(new GfxPoint(10, 10));
         //Act
-        var topmostNode = svg.HitTestTopmostSceneNode(new SKPoint(10, 10));
+        var topmostNode = svg.HitTestTopmostSceneNode(new GfxPoint(10, 10));
 
         //Assert
         hitElements.Should().NotContain("hidden-front");
@@ -363,13 +363,13 @@ public class HitTestTests : SvgUnitTest
     public void hit_test_point_invalid_filter_subtree_is_not_interactable()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(InvalidFilterHitTestSvg);
 
-        var hitElements = svg.HitTestElements(new SKPoint(10, 10)).Select(e => e.ID).ToList();
-        var topmostElement = svg.HitTestTopmostElement(new SKPoint(10, 10));
+        var hitElements = svg.HitTestElements(new GfxPoint(10, 10)).Select(e => e.ID).ToList();
+        var topmostElement = svg.HitTestTopmostElement(new GfxPoint(10, 10));
         //Act
-        var topmostNode = svg.HitTestTopmostSceneNode(new SKPoint(10, 10));
+        var topmostNode = svg.HitTestTopmostSceneNode(new GfxPoint(10, 10));
 
         //Assert
         hitElements.Should().NotContain("filtered-front");
@@ -379,7 +379,7 @@ public class HitTestTests : SvgUnitTest
         topmostNode!.ElementId.Should().Be("back");
     }
 
-    private static bool IntersectsWith(SKRect a, SKRect b)
+    private static bool IntersectsWith(GfxRect a, GfxRect b)
     {
         return a.Left < b.Right && a.Right > b.Left &&
                a.Top < b.Bottom && a.Bottom > b.Top;

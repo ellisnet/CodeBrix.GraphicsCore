@@ -17,329 +17,240 @@ internal unsafe partial class SkiaApi
 	#region sk_stream.h
 
 	// void sk_dynamicmemorywstream_copy_to(sk_wstream_dynamicmemorystream_t* cstream, void* data)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_dynamicmemorywstream_copy_to")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_dynamicmemorywstream_copy_to (sk_wstream_dynamicmemorystream_t cstream, void* data);
+	internal static void sk_dynamicmemorywstream_copy_to (sk_wstream_dynamicmemorystream_t cstream, void* data) =>
+		Backend.sk_dynamicmemorywstream_copy_to (cstream, data);
 
 	// void sk_dynamicmemorywstream_destroy(sk_wstream_dynamicmemorystream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_dynamicmemorywstream_destroy")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_dynamicmemorywstream_destroy (sk_wstream_dynamicmemorystream_t cstream);
+	internal static void sk_dynamicmemorywstream_destroy (sk_wstream_dynamicmemorystream_t cstream) =>
+		Backend.sk_dynamicmemorywstream_destroy (cstream);
 
 	// sk_data_t* sk_dynamicmemorywstream_detach_as_data(sk_wstream_dynamicmemorystream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_dynamicmemorywstream_detach_as_data")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_data_t sk_dynamicmemorywstream_detach_as_data (sk_wstream_dynamicmemorystream_t cstream);
+	internal static sk_data_t sk_dynamicmemorywstream_detach_as_data (sk_wstream_dynamicmemorystream_t cstream) =>
+		Backend.sk_dynamicmemorywstream_detach_as_data (cstream);
 
 	// sk_stream_asset_t* sk_dynamicmemorywstream_detach_as_stream(sk_wstream_dynamicmemorystream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_dynamicmemorywstream_detach_as_stream")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_stream_asset_t sk_dynamicmemorywstream_detach_as_stream (sk_wstream_dynamicmemorystream_t cstream);
+	internal static sk_stream_asset_t sk_dynamicmemorywstream_detach_as_stream (sk_wstream_dynamicmemorystream_t cstream) =>
+		Backend.sk_dynamicmemorywstream_detach_as_stream (cstream);
 
 	// sk_wstream_dynamicmemorystream_t* sk_dynamicmemorywstream_new()
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_dynamicmemorywstream_new")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_wstream_dynamicmemorystream_t sk_dynamicmemorywstream_new ();
+	internal static sk_wstream_dynamicmemorystream_t sk_dynamicmemorywstream_new () =>
+		Backend.sk_dynamicmemorywstream_new ();
 
 	// bool sk_dynamicmemorywstream_write_to_stream(sk_wstream_dynamicmemorystream_t* cstream, sk_wstream_t* dst)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_dynamicmemorywstream_write_to_stream")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_dynamicmemorywstream_write_to_stream (sk_wstream_dynamicmemorystream_t cstream, sk_wstream_t dst);
+	internal static bool sk_dynamicmemorywstream_write_to_stream (sk_wstream_dynamicmemorystream_t cstream, sk_wstream_t dst) =>
+		Backend.sk_dynamicmemorywstream_write_to_stream (cstream, dst);
 
 	// void sk_filestream_destroy(sk_stream_filestream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_filestream_destroy")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_filestream_destroy (sk_stream_filestream_t cstream);
+	internal static void sk_filestream_destroy (sk_stream_filestream_t cstream) =>
+		Backend.sk_filestream_destroy (cstream);
 
 	// bool sk_filestream_is_valid(sk_stream_filestream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_filestream_is_valid")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_filestream_is_valid (sk_stream_filestream_t cstream);
+	internal static bool sk_filestream_is_valid (sk_stream_filestream_t cstream) =>
+		Backend.sk_filestream_is_valid (cstream);
 
 	// sk_stream_filestream_t* sk_filestream_new(const char* path)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_filestream_new")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_stream_filestream_t sk_filestream_new (/* char */ void* path);
+	internal static sk_stream_filestream_t sk_filestream_new (void* path) =>
+		Backend.sk_filestream_new (path);
 
 	// void sk_filewstream_destroy(sk_wstream_filestream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_filewstream_destroy")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_filewstream_destroy (sk_wstream_filestream_t cstream);
+	internal static void sk_filewstream_destroy (sk_wstream_filestream_t cstream) =>
+		Backend.sk_filewstream_destroy (cstream);
 
 	// bool sk_filewstream_is_valid(sk_wstream_filestream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_filewstream_is_valid")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_filewstream_is_valid (sk_wstream_filestream_t cstream);
+	internal static bool sk_filewstream_is_valid (sk_wstream_filestream_t cstream) =>
+		Backend.sk_filewstream_is_valid (cstream);
 
 	// sk_wstream_filestream_t* sk_filewstream_new(const char* path)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_filewstream_new")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_wstream_filestream_t sk_filewstream_new (/* char */ void* path);
+	internal static sk_wstream_filestream_t sk_filewstream_new (void* path) =>
+		Backend.sk_filewstream_new (path);
 
 	// void sk_memorystream_destroy(sk_stream_memorystream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_memorystream_destroy")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_memorystream_destroy (sk_stream_memorystream_t cstream);
+	internal static void sk_memorystream_destroy (sk_stream_memorystream_t cstream) =>
+		Backend.sk_memorystream_destroy (cstream);
 
 	// sk_stream_memorystream_t* sk_memorystream_new()
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_memorystream_new")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_stream_memorystream_t sk_memorystream_new ();
+	internal static sk_stream_memorystream_t sk_memorystream_new () =>
+		Backend.sk_memorystream_new ();
 
 	// sk_stream_memorystream_t* sk_memorystream_new_with_data(const void* data, size_t length, bool copyData)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_memorystream_new_with_data")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_stream_memorystream_t sk_memorystream_new_with_data (void* data, /* size_t */ IntPtr length, [MarshalAs (UnmanagedType.I1)] bool copyData);
+	internal static sk_stream_memorystream_t sk_memorystream_new_with_data (void* data, IntPtr length, bool copyData) =>
+		Backend.sk_memorystream_new_with_data (data, length, copyData);
 
 	// sk_stream_memorystream_t* sk_memorystream_new_with_length(size_t length)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_memorystream_new_with_length")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_stream_memorystream_t sk_memorystream_new_with_length (/* size_t */ IntPtr length);
+	internal static sk_stream_memorystream_t sk_memorystream_new_with_length (IntPtr length) =>
+		Backend.sk_memorystream_new_with_length (length);
 
 	// sk_stream_memorystream_t* sk_memorystream_new_with_skdata(sk_data_t* data)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_memorystream_new_with_skdata")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_stream_memorystream_t sk_memorystream_new_with_skdata (sk_data_t data);
+	internal static sk_stream_memorystream_t sk_memorystream_new_with_skdata (sk_data_t data) =>
+		Backend.sk_memorystream_new_with_skdata (data);
 
 	// void sk_memorystream_set_memory(sk_stream_memorystream_t* cmemorystream, const void* data, size_t length, bool copyData)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_memorystream_set_memory")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_memorystream_set_memory (sk_stream_memorystream_t cmemorystream, void* data, /* size_t */ IntPtr length, [MarshalAs (UnmanagedType.I1)] bool copyData);
+	internal static void sk_memorystream_set_memory (sk_stream_memorystream_t cmemorystream, void* data, IntPtr length, bool copyData) =>
+		Backend.sk_memorystream_set_memory (cmemorystream, data, length, copyData);
 
 	// void sk_stream_asset_destroy(sk_stream_asset_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_asset_destroy")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_stream_asset_destroy (sk_stream_asset_t cstream);
+	internal static void sk_stream_asset_destroy (sk_stream_asset_t cstream) =>
+		Backend.sk_stream_asset_destroy (cstream);
 
 	// void sk_stream_destroy(sk_stream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_destroy")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_stream_destroy (sk_stream_t cstream);
+	internal static void sk_stream_destroy (sk_stream_t cstream) =>
+		Backend.sk_stream_destroy (cstream);
 
 	// sk_stream_t* sk_stream_duplicate(sk_stream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_duplicate")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_stream_t sk_stream_duplicate (sk_stream_t cstream);
+	internal static sk_stream_t sk_stream_duplicate (sk_stream_t cstream) =>
+		Backend.sk_stream_duplicate (cstream);
 
 	// sk_stream_t* sk_stream_fork(sk_stream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_fork")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_stream_t sk_stream_fork (sk_stream_t cstream);
+	internal static sk_stream_t sk_stream_fork (sk_stream_t cstream) =>
+		Backend.sk_stream_fork (cstream);
 
 	// sk_data_t* sk_stream_get_data(sk_stream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_get_data")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_data_t sk_stream_get_data (sk_stream_t cstream);
+	internal static sk_data_t sk_stream_get_data (sk_stream_t cstream) =>
+		Backend.sk_stream_get_data (cstream);
 
 	// size_t sk_stream_get_length(sk_stream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_get_length")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial /* size_t */ IntPtr sk_stream_get_length (sk_stream_t cstream);
+	internal static IntPtr sk_stream_get_length (sk_stream_t cstream) =>
+		Backend.sk_stream_get_length (cstream);
 
 	// const void* sk_stream_get_memory_base(sk_stream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_get_memory_base")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void* sk_stream_get_memory_base (sk_stream_t cstream);
+	internal static void* sk_stream_get_memory_base (sk_stream_t cstream) =>
+		Backend.sk_stream_get_memory_base (cstream);
 
 	// size_t sk_stream_get_position(sk_stream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_get_position")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial /* size_t */ IntPtr sk_stream_get_position (sk_stream_t cstream);
+	internal static IntPtr sk_stream_get_position (sk_stream_t cstream) =>
+		Backend.sk_stream_get_position (cstream);
 
 	// bool sk_stream_has_length(sk_stream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_has_length")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_has_length (sk_stream_t cstream);
+	internal static bool sk_stream_has_length (sk_stream_t cstream) =>
+		Backend.sk_stream_has_length (cstream);
 
 	// bool sk_stream_has_position(sk_stream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_has_position")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_has_position (sk_stream_t cstream);
+	internal static bool sk_stream_has_position (sk_stream_t cstream) =>
+		Backend.sk_stream_has_position (cstream);
 
 	// bool sk_stream_is_at_end(sk_stream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_is_at_end")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_is_at_end (sk_stream_t cstream);
+	internal static bool sk_stream_is_at_end (sk_stream_t cstream) =>
+		Backend.sk_stream_is_at_end (cstream);
 
 	// bool sk_stream_move(sk_stream_t* cstream, int32_t offset)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_move")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_move (sk_stream_t cstream, Int32 offset);
+	internal static bool sk_stream_move (sk_stream_t cstream, Int32 offset) =>
+		Backend.sk_stream_move (cstream, offset);
 
 	// size_t sk_stream_peek(sk_stream_t* cstream, void* buffer, size_t size)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_peek")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial /* size_t */ IntPtr sk_stream_peek (sk_stream_t cstream, void* buffer, /* size_t */ IntPtr size);
+	internal static IntPtr sk_stream_peek (sk_stream_t cstream, void* buffer, IntPtr size) =>
+		Backend.sk_stream_peek (cstream, buffer, size);
 
 	// size_t sk_stream_read(sk_stream_t* cstream, void* buffer, size_t size)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_read")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial /* size_t */ IntPtr sk_stream_read (sk_stream_t cstream, void* buffer, /* size_t */ IntPtr size);
+	internal static IntPtr sk_stream_read (sk_stream_t cstream, void* buffer, IntPtr size) =>
+		Backend.sk_stream_read (cstream, buffer, size);
 
 	// bool sk_stream_read_bool(sk_stream_t* cstream, bool* buffer)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_read_bool")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_read_bool (sk_stream_t cstream, Byte* buffer);
+	internal static bool sk_stream_read_bool (sk_stream_t cstream, Byte* buffer) =>
+		Backend.sk_stream_read_bool (cstream, buffer);
 
 	// bool sk_stream_read_s16(sk_stream_t* cstream, int16_t* buffer)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_read_s16")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_read_s16 (sk_stream_t cstream, Int16* buffer);
+	internal static bool sk_stream_read_s16 (sk_stream_t cstream, Int16* buffer) =>
+		Backend.sk_stream_read_s16 (cstream, buffer);
 
 	// bool sk_stream_read_s32(sk_stream_t* cstream, int32_t* buffer)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_read_s32")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_read_s32 (sk_stream_t cstream, Int32* buffer);
+	internal static bool sk_stream_read_s32 (sk_stream_t cstream, Int32* buffer) =>
+		Backend.sk_stream_read_s32 (cstream, buffer);
 
 	// bool sk_stream_read_s8(sk_stream_t* cstream, int8_t* buffer)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_read_s8")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_read_s8 (sk_stream_t cstream, SByte* buffer);
+	internal static bool sk_stream_read_s8 (sk_stream_t cstream, SByte* buffer) =>
+		Backend.sk_stream_read_s8 (cstream, buffer);
 
 	// bool sk_stream_read_u16(sk_stream_t* cstream, uint16_t* buffer)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_read_u16")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_read_u16 (sk_stream_t cstream, UInt16* buffer);
+	internal static bool sk_stream_read_u16 (sk_stream_t cstream, UInt16* buffer) =>
+		Backend.sk_stream_read_u16 (cstream, buffer);
 
 	// bool sk_stream_read_u32(sk_stream_t* cstream, uint32_t* buffer)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_read_u32")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_read_u32 (sk_stream_t cstream, UInt32* buffer);
+	internal static bool sk_stream_read_u32 (sk_stream_t cstream, UInt32* buffer) =>
+		Backend.sk_stream_read_u32 (cstream, buffer);
 
 	// bool sk_stream_read_u8(sk_stream_t* cstream, uint8_t* buffer)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_read_u8")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_read_u8 (sk_stream_t cstream, Byte* buffer);
+	internal static bool sk_stream_read_u8 (sk_stream_t cstream, Byte* buffer) =>
+		Backend.sk_stream_read_u8 (cstream, buffer);
 
 	// bool sk_stream_rewind(sk_stream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_rewind")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_rewind (sk_stream_t cstream);
+	internal static bool sk_stream_rewind (sk_stream_t cstream) =>
+		Backend.sk_stream_rewind (cstream);
 
 	// bool sk_stream_seek(sk_stream_t* cstream, size_t position)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_seek")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_stream_seek (sk_stream_t cstream, /* size_t */ IntPtr position);
+	internal static bool sk_stream_seek (sk_stream_t cstream, IntPtr position) =>
+		Backend.sk_stream_seek (cstream, position);
 
 	// size_t sk_stream_skip(sk_stream_t* cstream, size_t size)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_stream_skip")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial /* size_t */ IntPtr sk_stream_skip (sk_stream_t cstream, /* size_t */ IntPtr size);
+	internal static IntPtr sk_stream_skip (sk_stream_t cstream, IntPtr size) =>
+		Backend.sk_stream_skip (cstream, size);
 
 	// size_t sk_wstream_bytes_written(sk_wstream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_bytes_written")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial /* size_t */ IntPtr sk_wstream_bytes_written (sk_wstream_t cstream);
+	internal static IntPtr sk_wstream_bytes_written (sk_wstream_t cstream) =>
+		Backend.sk_wstream_bytes_written (cstream);
 
 	// void sk_wstream_flush(sk_wstream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_flush")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void sk_wstream_flush (sk_wstream_t cstream);
+	internal static void sk_wstream_flush (sk_wstream_t cstream) =>
+		Backend.sk_wstream_flush (cstream);
 
 	// int sk_wstream_get_size_of_packed_uint(size_t value)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_get_size_of_packed_uint")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial Int32 sk_wstream_get_size_of_packed_uint (/* size_t */ IntPtr value);
+	internal static Int32 sk_wstream_get_size_of_packed_uint (IntPtr value) =>
+		Backend.sk_wstream_get_size_of_packed_uint (value);
 
 	// bool sk_wstream_newline(sk_wstream_t* cstream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_newline")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_newline (sk_wstream_t cstream);
+	internal static bool sk_wstream_newline (sk_wstream_t cstream) =>
+		Backend.sk_wstream_newline (cstream);
 
 	// bool sk_wstream_write(sk_wstream_t* cstream, const void* buffer, size_t size)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write (sk_wstream_t cstream, void* buffer, /* size_t */ IntPtr size);
+	internal static bool sk_wstream_write (sk_wstream_t cstream, void* buffer, IntPtr size) =>
+		Backend.sk_wstream_write (cstream, buffer, size);
 
 	// bool sk_wstream_write_16(sk_wstream_t* cstream, uint16_t value)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_16")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_16 (sk_wstream_t cstream, UInt16 value);
+	internal static bool sk_wstream_write_16 (sk_wstream_t cstream, UInt16 value) =>
+		Backend.sk_wstream_write_16 (cstream, value);
 
 	// bool sk_wstream_write_32(sk_wstream_t* cstream, uint32_t value)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_32")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_32 (sk_wstream_t cstream, UInt32 value);
+	internal static bool sk_wstream_write_32 (sk_wstream_t cstream, UInt32 value) =>
+		Backend.sk_wstream_write_32 (cstream, value);
 
 	// bool sk_wstream_write_8(sk_wstream_t* cstream, uint8_t value)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_8")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_8 (sk_wstream_t cstream, Byte value);
+	internal static bool sk_wstream_write_8 (sk_wstream_t cstream, Byte value) =>
+		Backend.sk_wstream_write_8 (cstream, value);
 
 	// bool sk_wstream_write_bigdec_as_text(sk_wstream_t* cstream, int64_t value, int minDigits)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_bigdec_as_text")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_bigdec_as_text (sk_wstream_t cstream, Int64 value, Int32 minDigits);
+	internal static bool sk_wstream_write_bigdec_as_text (sk_wstream_t cstream, Int64 value, Int32 minDigits) =>
+		Backend.sk_wstream_write_bigdec_as_text (cstream, value, minDigits);
 
 	// bool sk_wstream_write_bool(sk_wstream_t* cstream, bool value)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_bool")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_bool (sk_wstream_t cstream, [MarshalAs (UnmanagedType.I1)] bool value);
+	internal static bool sk_wstream_write_bool (sk_wstream_t cstream, bool value) =>
+		Backend.sk_wstream_write_bool (cstream, value);
 
 	// bool sk_wstream_write_dec_as_text(sk_wstream_t* cstream, int32_t value)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_dec_as_text")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_dec_as_text (sk_wstream_t cstream, Int32 value);
+	internal static bool sk_wstream_write_dec_as_text (sk_wstream_t cstream, Int32 value) =>
+		Backend.sk_wstream_write_dec_as_text (cstream, value);
 
 	// bool sk_wstream_write_hex_as_text(sk_wstream_t* cstream, uint32_t value, int minDigits)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_hex_as_text")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_hex_as_text (sk_wstream_t cstream, UInt32 value, Int32 minDigits);
+	internal static bool sk_wstream_write_hex_as_text (sk_wstream_t cstream, UInt32 value, Int32 minDigits) =>
+		Backend.sk_wstream_write_hex_as_text (cstream, value, minDigits);
 
 	// bool sk_wstream_write_packed_uint(sk_wstream_t* cstream, size_t value)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_packed_uint")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_packed_uint (sk_wstream_t cstream, /* size_t */ IntPtr value);
+	internal static bool sk_wstream_write_packed_uint (sk_wstream_t cstream, IntPtr value) =>
+		Backend.sk_wstream_write_packed_uint (cstream, value);
 
 	// bool sk_wstream_write_scalar(sk_wstream_t* cstream, float value)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_scalar")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_scalar (sk_wstream_t cstream, Single value);
+	internal static bool sk_wstream_write_scalar (sk_wstream_t cstream, Single value) =>
+		Backend.sk_wstream_write_scalar (cstream, value);
 
 	// bool sk_wstream_write_scalar_as_text(sk_wstream_t* cstream, float value)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_scalar_as_text")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_scalar_as_text (sk_wstream_t cstream, Single value);
+	internal static bool sk_wstream_write_scalar_as_text (sk_wstream_t cstream, Single value) =>
+		Backend.sk_wstream_write_scalar_as_text (cstream, value);
 
 	// bool sk_wstream_write_stream(sk_wstream_t* cstream, sk_stream_t* input, size_t length)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_stream")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_stream (sk_wstream_t cstream, sk_stream_t input, /* size_t */ IntPtr length);
+	internal static bool sk_wstream_write_stream (sk_wstream_t cstream, sk_stream_t input, IntPtr length) =>
+		Backend.sk_wstream_write_stream (cstream, input, length);
 
 	// bool sk_wstream_write_text(sk_wstream_t* cstream, const char* value)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_text")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool sk_wstream_write_text (sk_wstream_t cstream, [MarshalAs (UnmanagedType.LPStr)] String value);
+	internal static bool sk_wstream_write_text (sk_wstream_t cstream, String value) =>
+		Backend.sk_wstream_write_text (cstream, value);
 
 	#endregion
 

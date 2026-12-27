@@ -12,12 +12,12 @@ namespace GraphicsCoreDemo.Scenes;
 
 /// <summary>
 /// SVG ON GRAPHITE, OVER 3D: three SVG documents (in Assets/svg, written for this sample) are loaded with
-/// CodeBrix.GraphicsCore.Svg (<see cref="SKSvg" />), which parses each one into a Skia picture; after the 3D frame
+/// CodeBrix.GraphicsCore.Svg (<see cref="GfxSvg" />), which parses each one into a Skia picture; after the 3D frame
 /// (pets playing round a camp fire, the camera orbiting) has been submitted, the pictures are drawn through Skia's
 /// Graphite renderer straight onto the same GPU texture, exactly like the skia-graphite scene draws its 2D content
 /// (<see cref="FinalTarget.DrawWithSkia" />). Shown: a badge (gradients, a dashed ring, a star path, a drop-shadow
 /// filter, text) that scales in with a bounce and rocks gently; a compass rose whose own SMIL animation
-/// (animateTransform, animate) is driven by the scene time through <see cref="SKSvg.SetAnimationTime" />, moving
+/// (animateTransform, animate) is driven by the scene time through <see cref="GfxSvg.SetAnimationTime" />, moving
 /// along a path and turning; and a sunset card (clip path, blurred glow, mask, opacity, text) that fades in and out.
 /// The SVG text uses the sample's Roboto font through a <see cref="CustomTypefaceProvider" /> - no system font.
 /// </summary>
@@ -33,9 +33,9 @@ internal sealed class SvgScene : DemoScene
     private ModelRenderer models;
     private SceneLighting lighting;
     private Model ground;
-    private SKSvg badge;
-    private SKSvg rose;
-    private SKSvg sunset;
+    private GfxSvg badge;
+    private GfxSvg rose;
+    private GfxSvg sunset;
     private string loadError;
     private bool drawn;
 
@@ -148,9 +148,9 @@ internal sealed class SvgScene : DemoScene
     }
 
     /// <summary>Loads one document, with the sample's Roboto font as the SVG text's typeface.</summary>
-    private SKSvg Load(string path)
+    private GfxSvg Load(string path)
     {
-        SKSvg svg = new SKSvg();
+        GfxSvg svg = new GfxSvg();
         foreach (string file in new[] { "Roboto-Regular.ttf", "Roboto-Bold.ttf" })
         {
             CustomTypefaceProvider font = new CustomTypefaceProvider(Path.Combine(Demo.Assets.FontFolder, file));
@@ -158,12 +158,12 @@ internal sealed class SvgScene : DemoScene
             svg.Settings.TypefaceProviders.Insert(0, font);
         }
 
-        if (svg.Load(path) == null) throw new InvalidOperationException("SKSvg.Load returned no picture for " + Path.GetFileName(path));
+        if (svg.Load(path) == null) throw new InvalidOperationException("GfxSvg.Load returned no picture for " + Path.GetFileName(path));
         return svg;
     }
 
     /// <summary>Draws the three documents at scene time <paramref name="time" /> for a frame size.</summary>
-    private void DrawDocuments(SKCanvas canvas, int width, int height, double time)
+    private void DrawDocuments(GfxCanvas canvas, int width, int height, double time)
     {
         float u = height / 540f;
         double t = time % Loop;
@@ -182,11 +182,11 @@ internal sealed class SvgScene : DemoScene
 
         // The sunset card: fades in, holds, fades out, through a layer with the card's opacity.
         float fade = (float)Math.Clamp(Math.Min(t / 1.0, (Loop - t) / 1.0), 0, 1);
-        SKRect cull = sunset.Picture.CullRect;
+        GfxRect cull = sunset.Picture.CullRect;
         float scale = 1.05f * u;
         float cardX = width - (cull.Width * scale) - (40 * u);
         float cardY = height - (cull.Height * scale) - (110 * u);
-        using SKPaint layer = new SKPaint { Color = SKColors.White.WithAlpha((byte)(fade * 255)) };
+        using GfxPaint layer = new GfxPaint { Color = GfxColors.White.WithAlpha((byte)(fade * 255)) };
         canvas.Save();
         canvas.Translate(cardX, cardY);
         canvas.Scale(scale);
@@ -197,10 +197,10 @@ internal sealed class SvgScene : DemoScene
     }
 
     /// <summary>Draws a document centred on a point, scaled and turned about its centre.</summary>
-    private static void DrawCentered(SKCanvas canvas, SKSvg svg, float x, float y, float scale, float degrees)
+    private static void DrawCentered(GfxCanvas canvas, GfxSvg svg, float x, float y, float scale, float degrees)
     {
         if (scale <= 0) return;
-        SKRect cull = svg.Picture.CullRect;
+        GfxRect cull = svg.Picture.CullRect;
         canvas.Save();
         canvas.Translate(x, y);
         canvas.RotateDegrees(degrees);

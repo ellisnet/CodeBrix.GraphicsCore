@@ -8,7 +8,7 @@ using Xunit;
 
 namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
 
-public class ResourceProviderTests : SKTest
+public class ResourceProviderTests : GfxTest
 {
 
 	[Fact]

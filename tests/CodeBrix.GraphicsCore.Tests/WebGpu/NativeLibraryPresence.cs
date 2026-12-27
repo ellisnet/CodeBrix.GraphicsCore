@@ -1,6 +1,7 @@
+using System;
 using System.IO;
 using System.Linq;
-using CodeBrix.GraphicsCore.WebGpu.Native.Interop;
+using CodeBrix.GraphicsCore.Desktop;
 using Xunit;
 
 namespace CodeBrix.GraphicsCore.WebGpu.Native.Tests;
@@ -24,7 +25,7 @@ internal static class NativeLibraryPresence
 
     /// <summary>True when the native library file is at one of the paths the loader probes.</summary>
     public static bool IsPresent =>
-        WgpuLibrary.EnumerateProbePaths(WgpuLibrary.BaseDirectories(), GraphicsCoreNativeLibraries.CurrentRuntimeIdentifier, WgpuLibrary.NativeFileName).Any(File.Exists);
+        WgpuLibrary.EnumerateProbePaths(AppContext.BaseDirectory, GraphicsCoreNativeLibraries.CurrentRuntimeIdentifier, WgpuLibrary.NativeFileName).Any(File.Exists);
 
     /// <summary>Skips the calling test on a runtime without a platform package; fails it when the native library is missing.</summary>
     public static void RequireNative()

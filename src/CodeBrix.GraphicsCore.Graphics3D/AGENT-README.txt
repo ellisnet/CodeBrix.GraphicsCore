@@ -99,8 +99,9 @@ INSTALLATION
   Brings:       CodeBrix.GraphicsCore.ApacheLicenseForever (managed),
                 CodeBrix.Imaging.ApacheLicenseForever (fully managed, Apache-2.0)
                 and CodeBrix.Graphics3D.Gltf2.MitLicenseForever. Nothing else.
-  Natives:      add the platform package of each platform the application runs
-                on yourself (CodeBrix.GraphicsCore.<Platform>.ApacheLicenseForever,
+  Natives:      a library needs none. In an application, add the platform
+                package of each platform it runs on yourself; it brings the
+                native libraries and the assembly that calls them (CodeBrix.GraphicsCore.<Platform>.ApacheLicenseForever,
                 <Platform> = LinuxX64, LinuxArm64, LinuxRiscv64, MacOSArm64,
                 MacOSX64, WindowsX64, WindowsArm64); for example Linux x64:
                 dotnet add package CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever
@@ -178,8 +179,8 @@ GraphicsContext : IDisposable, IWebGpuDeviceSource   (not thread-safe; one threa
   BeginFrame(IWebGpuTextureTarget, GpuTexture depth = null)
                                     frame inside a shared texture target's
                                     pass; Submit ends the pass
-  HasUncapturedErrorHandler         false = uncaptured errors go to the
-                                    engine's default handling
+  HasUncapturedErrorHandler         false = uncaptured errors are only
+                                    logged (log callback, or else Trace)
   Dispose()     releases every tracked resource still alive (newest first),
                 then queue, device, adapter, instance (only its references
                 for a wrapped device)
@@ -2112,6 +2113,10 @@ GpuBuffer
   GetMappedSpan<T>() / GetMappedSpan<T>(byteOffset, count = -1) -> Span<T>
   ReadMapped<T>(Span<T>, byteOffset), WriteMapped<T>(ReadOnlySpan<T>, byteOffset)
                ReadMapped (and Read<T>) copy with the C runtime's memcpy
+               All of them throw GraphicsException when the device was lost
+               meanwhile, as do Map and MapAsync while they wait. A span you
+               got before must not be touched any more then: ask for a new one
+               after every call that waits for or polls the GPU
   Unmap()      spans become invalid
   Destroy()    frees GPU memory now and disposes the wrapper
   IsWrapped
@@ -2596,8 +2601,7 @@ A window from any toolkit (X11 shown; Wayland alike):
   On Wayland give the surface the wl_display and wl_surface
   (NativeWindowSource.FromWayland), on Windows the HINSTANCE and HWND
   (FromWin32), on macOS a CAMetalLayer (FromMetalLayer; SDL3 makes one with
-  SDL_Metal_CreateView / SDL_Metal_GetLayer). FromAndroid exists in the API,
-  but there is no Android platform package.
+  SDL_Metal_CreateView / SDL_Metal_GetLayer).
 
 
 PER-PLATFORM BACKENDS
@@ -2628,7 +2632,8 @@ LIMITS
     owner can check it.
   * A lost or destroyed device (IsLost) reports no validation errors of its
     own; every creation or submission through this library then throws
-    GraphicsException naming the loss.
+    GraphicsException naming the loss. So does a read-back whose device is
+    lost while it waits; nothing is copied then.
   * GpuTexture.Write / CreateTextureFromRgba generate mipmaps on the CPU, for
     RGBA8 / BGRA8 only (a box filter on the stored bytes); image loading and
     GraphicsContext.GenerateMipmaps generate them on the GPU (sRGB-correct).

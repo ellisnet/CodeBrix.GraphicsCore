@@ -16,9 +16,14 @@ public unsafe class Language : NativeObject
 	/// <remarks />
 	public static Language Default => defaultLanguage.Value;
 
+	// HarfBuzz never frees a language, so this one also serves after Dispose.
+	private readonly IntPtr language;
+	private string name;
+
 	internal Language (IntPtr handle)
 		: base (handle)
 	{
+		language = handle;
 	}
 
 	/// <summary>Initializes a new instance of the <see cref="T:CodeBrix.GraphicsCore.HarfBuzz.Language" /> class from a <see cref="T:System.Globalization.CultureInfo" />.</summary>
@@ -36,13 +41,14 @@ public unsafe class Language : NativeObject
 		: base (IntPtr.Zero)
 	{
 		Handle = HarfBuzzApi.hb_language_from_string (name, -1);
-		Name = Marshal.PtrToStringAnsi ((IntPtr)HarfBuzzApi.hb_language_to_string (Handle));
+		language = Handle;
 	}
 
 	/// <summary>Gets the BCP 47 language tag string representation.</summary>
 	/// <value>The language tag string.</value>
 	/// <remarks />
-	public string Name { get; }
+	public string Name =>
+		name ??= Marshal.PtrToStringAnsi ((IntPtr)HarfBuzzApi.hb_language_to_string (language));
 
 	/// <summary>Returns a string representation of the language.</summary>
 	/// <returns>The BCP 47 language tag string.</returns>
@@ -54,12 +60,12 @@ public unsafe class Language : NativeObject
 	/// <returns><see langword="true" /> if the objects are equal; otherwise, <see langword="false" />.</returns>
 	/// <remarks />
 	public override bool Equals (object obj) =>
-		obj is Language language && Handle == language.Handle;
+		obj is Language other && Handle == other.Handle;
 
 	/// <summary>Returns a hash code for this instance.</summary>
 	/// <returns>A hash code for the current object.</returns>
 	/// <remarks />
-	public override int GetHashCode () => Name != null ? Name.GetHashCode () : 0;
+	public override int GetHashCode () => language.GetHashCode ();
 
 	private class StaticLanguage : Language
 	{

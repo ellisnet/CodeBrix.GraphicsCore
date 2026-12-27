@@ -7,16 +7,16 @@ using CodeBrix.SvgParse;
 namespace CodeBrix.GraphicsCore.Svg; //Was previously: namespace Svg.Skia;
 
 /// <summary>
-/// Renders compiled <see cref="SvgSceneDocument"/> instances into <see cref="SKPicture"/> objects.
+/// Renders compiled <see cref="SvgSceneDocument"/> instances into <see cref="GfxPicture"/> objects.
 /// </summary>
 public static class SvgSceneRenderer
 {
     /// <summary>
-    /// Renders the specified scene document into an <see cref="SKPicture"/>.
+    /// Renders the specified scene document into a <see cref="GfxPicture"/>.
     /// </summary>
     /// <param name="sceneDocument">The scene document to render.</param>
-    /// <returns>An <see cref="SKPicture"/> representing the rendered scene, or <see langword="null"/> if the scene is empty.</returns>
-    public static SKPicture Render(SvgSceneDocument sceneDocument)
+    /// <returns>A <see cref="GfxPicture"/> representing the rendered scene, or <see langword="null"/> if the scene is empty.</returns>
+    public static GfxPicture Render(SvgSceneDocument sceneDocument)
     {
         if (sceneDocument is null)
         {
@@ -34,16 +34,16 @@ public static class SvgSceneRenderer
             return null;
         }
 
-        var recorder = new SKPictureRecorder();
+        var recorder = new GfxPictureRecorder();
         var canvas = recorder.BeginRecording(cullRect);
         RenderNodeToCanvas(sceneDocument, sceneDocument.Root, canvas);
         return recorder.EndRecording();
     }
 
-    internal static SKPicture RenderNodePicture(
+    internal static GfxPicture RenderNodePicture(
         SvgSceneDocument sceneDocument,
         SvgSceneNode node,
-        SKRect? clip = null,
+        GfxRect? clip = null,
         DrawAttributes ignoreAttributes = DrawAttributes.None,
         SvgSceneNode until = null,
         bool enableRootTransform = true,
@@ -55,7 +55,7 @@ public static class SvgSceneRenderer
             return null;
         }
 
-        var recorder = new SKPictureRecorder();
+        var recorder = new GfxPictureRecorder();
         var canvas = recorder.BeginRecording(cullRect);
         RenderNodeToCanvas(sceneDocument, node, canvas, ignoreAttributes, until, enableRootTransform, ignoreRootOpacity);
         return recorder.EndRecording();
@@ -64,7 +64,7 @@ public static class SvgSceneRenderer
     internal static bool RenderNodeToCanvas(
         SvgSceneDocument sceneDocument,
         SvgSceneNode node,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         DrawAttributes ignoreAttributes = DrawAttributes.None,
         SvgSceneNode until = null,
         bool enableTransform = true,
@@ -90,7 +90,7 @@ public static class SvgSceneRenderer
         var enableClip = !ignoreAttributes.HasFlag(DrawAttributes.ClipPath);
         if (node.Overflow is { } overflow)
         {
-            canvas.ClipRect(overflow, SKClipOperation.Intersect);
+            canvas.ClipRect(overflow, GfxClipOperation.Intersect);
         }
 
         if (enableTransform && !node.Transform.IsIdentity)
@@ -100,17 +100,17 @@ public static class SvgSceneRenderer
 
         if (node.Clip is { } clip)
         {
-            canvas.ClipRect(clip, SKClipOperation.Intersect);
+            canvas.ClipRect(clip, GfxClipOperation.Intersect);
         }
 
         if (node.ClipPath is { } clipPath && enableClip)
         {
-            canvas.ClipPath(clipPath, SKClipOperation.Intersect, node.IsAntialias);
+            canvas.ClipPath(clipPath, GfxClipOperation.Intersect, node.IsAntialias);
         }
 
         if (node.InnerClip is { } innerClip)
         {
-            canvas.ClipRect(innerClip, SKClipOperation.Intersect);
+            canvas.ClipRect(innerClip, GfxClipOperation.Intersect);
         }
 
         var enableMask = !ignoreAttributes.HasFlag(DrawAttributes.Mask);
@@ -131,7 +131,7 @@ public static class SvgSceneRenderer
         {
             if (node.FilterClip is { } filterClip)
             {
-                canvas.ClipRect(filterClip, SKClipOperation.Intersect);
+                canvas.ClipRect(filterClip, GfxClipOperation.Intersect);
             }
 
             canvas.SaveLayer(filter);
@@ -165,7 +165,7 @@ public static class SvgSceneRenderer
     internal static bool RenderBackgroundToCanvas(
         SvgSceneDocument sceneDocument,
         SvgSceneNode node,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         SvgSceneNode until,
         bool enableTransform = true)
     {
@@ -180,7 +180,7 @@ public static class SvgSceneRenderer
     private static bool RenderBackgroundToCanvasCore(
         SvgSceneDocument sceneDocument,
         SvgSceneNode node,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         SvgSceneNode until,
         bool enableTransform)
     {
@@ -205,7 +205,7 @@ public static class SvgSceneRenderer
 
         if (node.Overflow is { } overflow)
         {
-            canvas.ClipRect(overflow, SKClipOperation.Intersect);
+            canvas.ClipRect(overflow, GfxClipOperation.Intersect);
         }
 
         if (enableTransform && !node.Transform.IsIdentity)
@@ -215,17 +215,17 @@ public static class SvgSceneRenderer
 
         if (node.Clip is { } clip)
         {
-            canvas.ClipRect(clip, SKClipOperation.Intersect);
+            canvas.ClipRect(clip, GfxClipOperation.Intersect);
         }
 
         if (node.ClipPath is { } clipPath)
         {
-            canvas.ClipPath(clipPath, SKClipOperation.Intersect, node.IsAntialias);
+            canvas.ClipPath(clipPath, GfxClipOperation.Intersect, node.IsAntialias);
         }
 
         if (node.InnerClip is { } innerClip)
         {
-            canvas.ClipRect(innerClip, SKClipOperation.Intersect);
+            canvas.ClipRect(innerClip, GfxClipOperation.Intersect);
         }
 
         var enableMask = node.MaskPaint is not null && node.MaskNode is not null && !isOnUntilPath;
@@ -246,7 +246,7 @@ public static class SvgSceneRenderer
         {
             if (node.FilterClip is { } filterClip)
             {
-                canvas.ClipRect(filterClip, SKClipOperation.Intersect);
+                canvas.ClipRect(filterClip, GfxClipOperation.Intersect);
             }
 
             canvas.SaveLayer(node.Filter!);
@@ -291,7 +291,7 @@ public static class SvgSceneRenderer
     }
 
     private static void RestoreNode(
-        SKCanvas canvas,
+        GfxCanvas canvas,
         SvgSceneNode node,
         bool enableMask,
         bool enableOpacity,

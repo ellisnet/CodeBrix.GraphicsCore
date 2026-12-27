@@ -283,22 +283,27 @@ rm -rf "$HDR_ROOT"
 if readelf -d "$OUT/$SKIA_LIB_NAME" | grep -q 'libvulkan'; then gate FAIL "libCodeBrixSkia links libvulkan"; else gate ok "libCodeBrixSkia does not link libvulkan (Dawn loads it at run time)"; fi
 if readelf -d "$OUT/$SKIA_LIB_NAME" | grep -q 'SYMBOLIC'; then gate ok "libCodeBrixSkia is linked -Bsymbolic"; else gate FAIL "libCodeBrixSkia lacks DT_SYMBOLIC / -Bsymbolic"; fi
 
-# 5c. every native function the C# imports (EntryPoint = "..." in src/CodeBrix.GraphicsCore, mounted
-#     read-only at /csharp by build.sh) is exported by the library it is imported from - a missing
-#     one would be an EntryPointNotFoundException at run time.
+# 5c. every native function the C# imports (EntryPoint = "..." in
+#     src/CodeBrix.GraphicsCore.Desktop, mounted read-only at /csharp by build.sh) is exported by the
+#     library it is imported from - a missing one would be an EntryPointNotFoundException at run time.
+#     No import found at all is a failure: the declarations have moved, and nothing was checked.
 if [ -d /csharp ]; then
-    grep -rhoE 'EntryPoint *= *"[A-Za-z0-9_]+"' --include='*.cs' /csharp | sed -E 's/.*"(.*)"/\1/' | LC_ALL=C sort -u > "$OUT/unstripped/csharp-entry-points.txt"
+    (grep -rhoE 'EntryPoint *= *"[A-Za-z0-9_]+"' --include='*.cs' /csharp || true) | sed -E 's/.*"(.*)"/\1/' | LC_ALL=C sort -u > "$OUT/unstripped/csharp-entry-points.txt"
     CS_HB="$(grep -c '^codebrix_hb_' "$OUT/unstripped/csharp-entry-points.txt" || true)"
     CS_SK="$(grep '^codebrix_' "$OUT/unstripped/csharp-entry-points.txt" | grep -vc '^codebrix_hb_' || true)"
     CS_WG="$(grep -c '^wgpu' "$OUT/unstripped/csharp-entry-points.txt" || true)"
     grep '^codebrix_hb_' "$OUT/unstripped/csharp-entry-points.txt" | LC_ALL=C comm -23 - "$OUT/unstripped/exports-harfbuzz.txt" > /tmp/cs-missing-hb.txt || true
     grep -v '^codebrix_hb_' "$OUT/unstripped/csharp-entry-points.txt" | LC_ALL=C comm -23 - "$OUT/unstripped/exports-skia.txt" > /tmp/cs-missing-sk.txt || true
-    if [ -s /tmp/cs-missing-hb.txt ]; then
+    if [ "$CS_HB" -eq 0 ]; then
+        gate FAIL "no codebrix_hb_* import found in the C# mounted at /csharp (see build.sh)"
+    elif [ -s /tmp/cs-missing-hb.txt ]; then
         gate FAIL "C# imports $(wc -l < /tmp/cs-missing-hb.txt) codebrix_hb_* functions libcodebrix_harfbuzz does not export: $(head -20 /tmp/cs-missing-hb.txt | tr '\n' ' ')"
     else
         gate ok "every one of the C#'s $CS_HB codebrix_hb_* imports is exported by libcodebrix_harfbuzz"
     fi
-    if [ -s /tmp/cs-missing-sk.txt ]; then
+    if [ "$CS_SK" -eq 0 ] || [ "$CS_WG" -eq 0 ]; then
+        gate FAIL "$CS_SK codebrix_* and $CS_WG wgpu* imports found in the C# mounted at /csharp (see build.sh)"
+    elif [ -s /tmp/cs-missing-sk.txt ]; then
         if [ "$WITH_LAYER" != true ] && ! grep -qv '^wgpu' /tmp/cs-missing-sk.txt; then
             gate ok "every one of the C#'s $CS_SK codebrix_* imports is exported by libCodeBrixSkia ($(wc -l < /tmp/cs-missing-sk.txt) of $CS_WG wgpu* imports missing - interim build without the WebGPU layer)"
         else
@@ -312,7 +317,7 @@ if [ -d /csharp ]; then
     UNUSED_HB="$(LC_ALL=C comm -23 "$OUT/unstripped/exports-harfbuzz.txt" "$OUT/unstripped/csharp-entry-points.txt" | wc -l)"
     echo "  [info] exported but not imported by the C#: $UNUSED_SK codebrix_* (libCodeBrixSkia), $UNUSED_HB codebrix_hb_* (libcodebrix_harfbuzz)" | tee -a "$GATE_LOG"
 else
-    gate SKIPPED "C# import check: src/CodeBrix.GraphicsCore not mounted at /csharp (see build.sh)"
+    gate SKIPPED "C# import check: src/CodeBrix.GraphicsCore.Desktop not mounted at /csharp (see build.sh)"
 fi
 
 # 5d. coexistence with the real SkiaSharp natives in one process

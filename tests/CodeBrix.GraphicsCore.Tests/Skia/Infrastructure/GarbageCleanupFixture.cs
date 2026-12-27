@@ -23,7 +23,7 @@ public class GarbageCleanupFixture : IDisposable
 		var staticObjects = HandleDictionary.instances.Values
 			.Select(o => o.Target)
 			.Where(o => !IsExpectedToBeDead(o))
-			.Cast<SKObject>()
+			.Cast<GfxObject>()
 			.ToList();
 		var staticChildren = staticObjects
 			.SelectMany(o => o.OwnedObjects.Values)
@@ -33,7 +33,7 @@ public class GarbageCleanupFixture : IDisposable
 		var aliveObjects = HandleDictionary.instances.Values
 			.Select(o => o.Target)
 			.Where(o => IsExpectedToBeDead(o))
-			.Cast<SKObject>()
+			.Cast<GfxObject>()
 			.ToList();
 		foreach (var o in staticChildren)
 			aliveObjects.Remove(o);
@@ -62,7 +62,7 @@ public class GarbageCleanupFixture : IDisposable
 		if (instance == null)
 			return false;
 
-		var skobject = instance.Should().BeAssignableTo<SKObject>().Which;
+		var skobject = instance.Should().BeAssignableTo<GfxObject>().Which;
 
 		// Dispose-protected singleton wrappers are marked with IgnorePublicDispose = true
 		// and live for the process lifetime.

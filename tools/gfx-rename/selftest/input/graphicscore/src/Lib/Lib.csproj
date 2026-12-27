@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Update="SKSVG.cs" />
+    <Compile Update="SKCanvas.Something.cs" DependentUpon="SKPaint.cs" />
+    <Compile Update="Generated\DelegateProxies_SKGlyphPathProxy.generated.cs" />
+  </ItemGroup>
+</Project>

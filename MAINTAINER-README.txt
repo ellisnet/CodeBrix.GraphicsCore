@@ -31,7 +31,7 @@ platform packages.
     Consumer documentation: src/CodeBrix.GraphicsCore.Svg/AGENT-README.txt
 
     The platform packages - one per runtime identifier, each carrying that
-    platform's two native libraries:
+    platform's two native libraries and CodeBrix.GraphicsCore.Desktop.dll:
 
     PackageId:  CodeBrix.GraphicsCore.<Platform>.ApacheLicenseForever
     Assembly:   CodeBrix.GraphicsCore.<Platform>
@@ -47,6 +47,14 @@ platform packages.
         WindowsX64      win-x64         CodeBrixSkia.dll, codebrix_harfbuzz.dll
         WindowsArm64    win-arm64       CodeBrixSkia.dll, codebrix_harfbuzz.dll
 
+    The platform package of Android, which works in another way (THE ANDROID
+    LIBRARY below):
+
+    PackageId:  CodeBrix.GraphicsCore.Android.ApacheLicenseForever
+    Assembly:   CodeBrix.GraphicsCore.Android
+    Project:    src/CodeBrix.GraphicsCore.Android/CodeBrix.GraphicsCore.Android.csproj
+    Consumer documentation: src/CodeBrix.GraphicsCore.Android/AGENT-README.txt
+
     The platform names are the family's (the same as the
     CodeBrix.VideoProcessing.OpenCV5 platform packages). One Linux library
     serves both X11 and Wayland (Dawn loads the windowing libraries at run
@@ -61,9 +69,13 @@ platform packages.
                 THIRD-PARTY-NOTICES.txt; MIT is never added to the
                 expression.
 
-The main package does NOT depend on the platform packages: consumers add the
-platform package for each platform they run on. Each platform package depends
-on the main package.
+The main package is platform-neutral: it depends on nothing and declares no
+function of its native libraries. A library references it alone; an
+application adds the platform package for each platform it runs on. Each
+desktop platform package depends on the main package and on
+CodeBrix.Sdl3.ZlibLicenseForever, and on nothing else: never on SkiaSharp,
+HarfBuzzSharp or CodeBrix.WebGpu, and never on anything that needs a .NET
+workload. Those are dependencies of the Android package only.
 
 What the main assembly holds:
     Skia/, HarfBuzz/, Skottie/   the SkiaSharp-family C# (SkiaSharp,
@@ -74,15 +86,26 @@ What the main assembly holds:
                                  CodeBrix.WebGpu.Native, our own code, on
                                  libCodeBrixSkia instead of libcodebrix_wgpu)
     root                         GraphicsCoreNativeLibraries (+ exception),
+                                 NativeBackend.cs (finds the platform library:
+                                 THE PLATFORM LAYER below),
                                  RuntimeMarshalling.cs (the ONE
                                  [assembly: DisableRuntimeMarshalling] for the
                                  whole assembly - never add a second),
                                  InternalsVisibleTo.cs
 
+The main assembly declares no function of its own native libraries. Their
+declarations, and everything that finds and loads them, are in
+CodeBrix.GraphicsCore.Desktop, which is not a package: every platform package
+carries its assembly (PACKAGE-TO-PACKAGE REFERENCES).
+
 
 REPOSITORY LAYOUT
 =================
     src/CodeBrix.GraphicsCore/              the main library (managed code)
+    src/CodeBrix.GraphicsCore.Desktop/      the desktop platform library: native
+                                            declarations, library loading,
+                                            version checks (not a package:
+                                            inside every platform package)
     src/CodeBrix.GraphicsCore.Graphics3D/   the Graphics3D library, with its own
                                             README.md and AGENT-README.txt
     src/CodeBrix.GraphicsCore.Svg/          the SVG library (CodeBrix.SkiaSvg on
@@ -96,6 +119,16 @@ REPOSITORY LAYOUT
                                             licence files, .provenance.txt and
                                             a README.txt that is never packed)
                                             and the <Platform>Runtime constants
+    src/CodeBrix.GraphicsCore.Android/      the Android package: the platform
+                                            library of Android, with its own
+                                            README.md, AGENT-README.txt and
+                                            THIRD-PARTY-NOTICES.txt
+    tests/CodeBrix.GraphicsCore.Android.Tests/
+                                            tests of the Android library, on a
+                                            desktop (THE ANDROID LIBRARY below)
+    tests/CodeBrix.GraphicsCore.Android.DesktopScenes/
+                                            the program those tests start, to
+                                            compare with the desktop library
     tests/CodeBrix.GraphicsCore.Tests/      tests of the main library (Skia/,
                                             HarfBuzz/, Skottie/, WebGpu/,
                                             Content/ test assets) and of the
@@ -123,6 +156,14 @@ REPOSITORY LAYOUT
                                             and its README.txt)
     tools/binding-regeneration/             the scripts that regenerate the WebGPU
                                             binding (README.txt there)
+    tools/native-layer/                     the script that splits native
+                                            declarations between the main library
+                                            and the desktop library (THE PLATFORM
+                                            LAYER below)
+    tools/gfx-rename/                       the script that gives SkiaSharp's type
+                                            names the names used here, with its
+                                            name lists, and the comparison of the
+                                            public API (THE GFX NAMES below)
 
     Root files:
       CodeBrix.GraphicsCore.slnx   the solution. Its Solution Items folder
@@ -132,7 +173,7 @@ REPOSITORY LAYOUT
                                    LICENSE, MAINTAINER-README.txt,
                                    nuget.config, README-INDEX.txt, README.md
                                    and THIRD-PARTY-NOTICES.txt; its Tests
-                                   folder holds the three test projects; its
+                                   folder holds the test projects; its
                                    Samples folder holds the eight sample
                                    projects (two Cores, six heads).
       global.json                  selects the Microsoft.Testing.Platform test
@@ -152,6 +193,10 @@ BUILDING
 ========
     dotnet build --configuration Release CodeBrix.GraphicsCore.slnx
 
+The whole solution needs the .NET 11 SDK with its android workload, because of
+CodeBrix.GraphicsCore.Android. Every other project builds without the workload
+(dotnet build <project>).
+
 The build must report 0 warnings and 0 errors, in Debug and Release.
 GenerateDocumentationFile is on for every packable project, so CS1591 is
 fixed by writing the doc comment - never with NoWarn.
@@ -164,7 +209,10 @@ solution also builds without them (it prints a plain message, never a
 warning). Projects in this repository that reference a platform project (the
 test projects, the samples' heads) get its natives in their output under
 runtimes/<rid>/native/, which the assembly's import resolver probes for the
-machine's own RID.
+machine's own RID. They also reference CodeBrix.GraphicsCore.Desktop
+themselves, because the platform projects do not pass it on (PACKAGE-TO-PACKAGE
+REFERENCES); without it the first drawing call reports a missing platform
+package.
 
 
 NATIVE FIX LIST - DO THESE AT THE NEXT NATIVE REBUILD
@@ -286,7 +334,7 @@ Not faults, but they also need a rebuild - decide on each at that time:
     an endless timeout (vulkan/SwapChainVk.cpp), so SurfaceGetCurrentTexture
     can block the calling thread (about 1 s per frame was measured on X11
     with the monitor off).
-  - SKGraphiteContext.IsDeviceLost is always false: Skia's Dawn shared
+  - GfxGpuContext.IsDeviceLost is always false: Skia's Dawn shared
     context does not override isDeviceLost(). Documented; use the device-lost
     callback.
   - SurfaceSourceSwapChainPanel (WinUI) is not translated for Dawn. The C#
@@ -388,8 +436,8 @@ THE C API RENAME (codebrix_ prefix)
   gen_c_api_exports.py generates a forced-include header (#define sk_x
   codebrix_sk_x for every name) passed to every compile, plus the linker
   version script and the expected export list - no vendored C API file is
-  edited. The C# keeps its internal method names and points every import at
-  the prefixed name: [LibraryImport(SKIA, EntryPoint = "codebrix_<C name>")]
+  edited. The C# keeps its internal method names and points every import (in
+  CodeBrix.GraphicsCore.Desktop) at the prefixed name: [LibraryImport(SKIA, EntryPoint = "codebrix_<C name>")]
   (SKIA = GraphicsCoreNativeLibraries.SkiaLibraryName = "CodeBrixSkia").
   A few Ganesh-typed sk_* functions stay exported (the rule is "every C API
   function minus gr_*") but are not imported, and some return null without
@@ -445,8 +493,8 @@ THE WEBGPU LAYER (graphicscore-native-tools/codebrix/webgpu/)
   (run_dawn_generator.py runs Dawn's own generator with the vendored
   jinja2/markupsafe and writes nothing into the vendored tree.)
 
-  The C# binding (src/CodeBrix.GraphicsCore/WebGpu/Native/Generated/*.g.cs)
-  and the layer's generated/proc_status.inc, struct_layouts.inc,
+  The C# binding (src/CodeBrix.GraphicsCore/WebGpu/Native/Generated/*.g.cs and
+  the desktop library's DesktopFunctions.g.cs) and the layer's generated/proc_status.inc, struct_layouts.inc,
   binding-exports.txt and include/codebrix_wgpu_procs.h are generated by
   CodeBrix.WebGpu's binding generator on specifications trimmed to this
   library's API:
@@ -470,22 +518,376 @@ THE WEBGPU LAYER (graphicscore-native-tools/codebrix/webgpu/)
   DawnExtensionsTests checks them against include-dawn/dawn/webgpu.h, so look
   at that header again after a Dawn update.
   WebGpu.GetTextureFormatFeatures (C#) clears flags that the native table
-  (src/capabilities.cpp) promises and Dawn refuses. It only clears, so it
+  (src/capabilities.cpp) promises and Dawn refuses; the rule is
+  DesktopWebGpu.RefusedFormatFeatures. It only clears, so it
   stays right when the table is corrected; TextureFormatFeaturesTests compares
   the answers with what Dawn accepts.
 
-NATIVE LOADING (managed side)
-  One DllImportResolver for the whole assembly
-  (WebGpu/Native/Interop/WgpuLibrary.cs, installed by the static
-  constructors of WebGpu, SkiaApi and HarfBuzzApi) resolves both
-  "CodeBrixSkia" and "codebrix_harfbuzz": runtimes/<rid>/native/ under the
-  application base folder, then the base folder, then the assembly's folder
-  the same way, then the operating system's search.
-  GraphicsCoreNativeLibraries uses the same probing. SkiaApi's static
-  constructor turns a DllNotFoundException into
-  GraphicsCoreNativeLibraryException naming the platform package; the
-  version check (SkiaSharpVersion, NativeMinimum from
-  Skia/VersionConstants.cs) compares the milestone the native reports.
+NATIVE LOADING (managed side, in CodeBrix.GraphicsCore.Desktop)
+  One DllImportResolver for the whole assembly (WgpuLibrary.cs, installed when
+  DesktopSkiaApi, DesktopHarfBuzzApi or DesktopWebGpu is created) resolves
+  both "CodeBrixSkia" and "codebrix_harfbuzz": runtimes/<rid>/native/ under
+  the application base folder, then the base folder, then the assembly's
+  folder the same way, then the operating system's search. The assembly's
+  folder (another one than the application's for a plug-in) is searched by the
+  runtime, through DllImportSearchPath.AssemblyDirectory: never use
+  Assembly.Location there, it gives everyone who publishes with PublishAot
+  warning IL3000.
+  GraphicsCoreNativeLibraries uses the same probing. The constructors of
+  DesktopSkiaApi and DesktopHarfBuzzApi turn a DllNotFoundException into
+  GraphicsCoreNativeLibraryException naming the platform package.
+  DesktopSkiaApi's also checks the version (NativeMinimum from the main
+  library's Skia/VersionConstants.cs) against the milestone the native
+  reports; WgpuLibrary.EnsureLoaded checks the WebGPU contract version.
+
+
+THE PLATFORM LAYER
+==================
+The main library works through a platform library that it finds by name:
+CodeBrix.GraphicsCore.Desktop on Linux, macOS and Windows,
+CodeBrix.GraphicsCore.Android on Android (NativeBackend.cs). All of it is
+internal, shared through InternalsVisibleTo. Without a platform library the
+first native operation throws GraphicsCoreNativeLibraryException, which names
+the platform package to add.
+
+A platform library from another version of the layer is refused. NuGet can
+combine a newer main package with an older platform package, when another
+library asks for the newer one; the platform library would then lack
+operations. NativeLayerContract.Hash, in the main library, is a hash of all
+operations' names and signatures and of NativeBackend's abstract members. It is
+a constant, so the platform library carries the value it was compiled with, and
+reports it (NativeBackend.ContractHash). Another value, or a platform library
+that does not load against this main library, gives a
+GraphicsCoreNativeLibraryException that names both assembly versions. The
+versions themselves are not compared: the packages are stamped per build and
+can differ by a minute within one release.
+
+  NativeBackend       what a platform library supplies: one object per native
+                      API, library loading, and the answers that depend on the
+                      native library (export names, the function table for
+                      native modules, texture format flags the engine refuses,
+                      the renderer versions that are accepted)
+  Native<Api>         one abstract class per native API: SkiaApi, SkottieApi,
+                      SceneGraphApi, ResourcesApi, HarfBuzzApi, WebGpu. One
+                      virtual method per native function; not overridden, it
+                      throws PlatformNotSupportedException naming the function
+  <Api>               the static class the library's code calls. Each method
+                      passes the call to the platform library's object
+  Desktop<Api>        in CodeBrix.GraphicsCore.Desktop: overrides every method
+                      with the LibraryImport declaration in its nested class
+                      Native
+
+Calls into the operating system stay in the main library: Kernel32.dll
+(PlatformLock), ole32.dll (GfxAutoCoInitialize), the C library in the two
+PlatformConfiguration.cs files, and memcpy (FastMemory).
+
+Both assemblies need [assembly: DisableRuntimeMarshalling]; without it, bool
+and struct parameters are passed differently.
+
+THE THREE PARTS ARE WRITTEN BY A SCRIPT, tools/native-layer/native_layer.py
+(python3, standard library only):
+
+    python3 -I tools/native-layer/native_layer.py split
+    python3 -I tools/native-layer/native_layer.py check
+    python3 -I tools/native-layer/native_layer.py join
+
+  split   turns every LibraryImport declaration it finds in an API class of
+          src/CodeBrix.GraphicsCore into the three parts: the forwarder in the
+          same file, Native<file name> beside it, and Desktop<file name> in
+          the same folder of src/CodeBrix.GraphicsCore.Desktop. It also
+          rewrites the last two from forwarders that are already there, and
+          writes the hash (NativeLayerContract.cs), so running it again
+          changes nothing. Never edit the last two or the hash by hand.
+  check   changes nothing and fails when split would change a file.
+  join    the reverse: puts the declarations back into the API files and
+          deletes the other two parts and the hash.
+
+  Run split after any change of an operation, of NativeBackend's abstract
+  members, or of the name of a type they use: the hash depends on them.
+  After changing the script itself, run its self-test:
+      python3 -I tools/native-layer/selftest/run.py
+
+  Merging a new upstream SkiaSharp binding: run join, merge upstream's changes
+  into the *.generated.cs files as LibraryImport declarations with codebrix_
+  entry points (the form join leaves), rename (THE GFX NAMES), run split,
+  build, test.
+  One new or changed function: write its LibraryImport declaration into the
+  API file (in place of the old forwarder) and run split. To remove one,
+  delete its forwarder and run split.
+  The WebGPU binding: tools/binding-regeneration/regenerate.sh runs split.
+
+  A desktop operation that needs more than the call: override it by hand in
+  Desktop<Api>.cs, as DesktopWebGpu.cs does, and run split, which then leaves
+  its own override out.
+
+  The script stops on a declaration form it does not know. The libraries it
+  moves are the ones in its LIBRARIES; everything else is an operating-system
+  call and stays.
+
+NativeBackendTests (CodeBrix.GraphicsCore.Tests) fails when an operation has no
+desktop override, when an import is not exported by the native library of the
+machine running the tests, when the main library imports one of its own native
+libraries, and when a platform library with another hash is not refused.
+
+
+THE ANDROID LIBRARY
+===================
+src/CodeBrix.GraphicsCore.Android/ is the platform library of Android. It
+overrides the operations of THE PLATFORM LAYER with calls to the public C# API
+of SkiaSharp, HarfBuzzSharp and CodeBrix.WebGpu.Native. It never calls their
+native libraries itself, and uses no reflection on them.
+
+  AndroidBackend.cs     what NativeBackend asks for
+  HandleTable.cs        the handles. The main library calls an object by an
+                        IntPtr; here that is a number for a SkiaSharp object,
+                        counted. Its remarks say which method to use for what
+                        a native function promises its caller
+  NotOnAndroid.cs       the list of operations that are not supported: an
+                        attribute with the reason, on an override that throws
+  NativeRelease.cs      a release function of the main library as a delegate
+  Skia/, HarfBuzz/, Skottie/
+                        one file for each header of the C API, named like the
+                        generated files. Android<Api>.Objects.cs has what the
+                        operations of an API share
+  WebGpu/               the WebGPU operations
+  GpuSharing/           one GPU device for WebGPU and Skia; see below
+
+An operation is an override with the native function's name:
+  - Read what the C function returns: a reference or a borrowed pointer.
+    graphicscore-native-tools/skia/src/c/ has the C functions.
+  - Structs and enums that are the same in both libraries are cast. Add each
+    one to LayoutTests, which fails when a new version of SkiaSharp changes it.
+  - Never return something made up. Not possible with the public API at all:
+    NotOnAndroid (the attribute and the exception). Not possible with these
+    arguments: throw NotOnAndroid.With ("...").
+
+The WebGPU operations: CodeBrix.WebGpu.Native is a binding of the same C headers
+to another engine (wgpu), with the same names, signatures, structs and values.
+So most operations only cast, and a script writes those:
+
+    python3 -I tools/native-layer/android_webgpu.py split      (or check)
+
+  WebGpu/Generated/     what it writes: AndroidFunctions.g.cs, the overrides, and
+                        SharedGpuCalls.g.cs, the functions that make, drop, use or
+                        submit something WebGPU and Skia can share, and the one
+                        for the engine's build information (the list SHARED in
+                        the script). Those go through an object whose
+                        methods are virtual, given to AndroidWebGpu when it is
+                        created. Never call one of them past that object
+  WebGpu/AndroidWebGpu*.cs
+                        the overrides written by hand, where the engines differ.
+                        The script leaves out what it finds there
+
+  - Run it after native_layer.py split changed the WebGPU operations, and after
+    adding or removing an override by hand. regenerate.sh runs it.
+  - A new version of CodeBrix.WebGpu.Native: change it in both .csproj files (the
+    library's and the tests'), run the tests. WebGpuBindingTests compares the two
+    compiled bindings with WebGpu/accepted-binding-differences.txt and fails for
+    anything that list does not have. It says how to accept a change.
+  - The engine's natives are built with changes of its own, whose names are in its
+    build information. Skia needs some of them: AndroidWebGpu.RequireChangesForSkia
+    refuses an engine without them. When Skia needs another, name it there.
+  - The two contract versions (Constants.ApiVersion in each binding) number two
+    different contracts. Never compare them with each other.
+  - A device without an uncaptured-error callback gets one from the library
+    (UncapturedErrorLog in the main library, which the desktop library uses too):
+    such errors go to the application's log callback, or else to
+    System.Diagnostics Trace, which Android writes to its log.
+
+One GPU for WebGPU and Skia (GpuSharing/): GfxGpuContext.CreateWebGpu makes a
+Graphite context of SkiaSharp on the Vulkan device behind the WebGPU device. The
+two renderers know nothing of each other, so DeviceSharing, the object the calls
+of SHARED go through, and SharedGpuDevice keep these rules:
+
+  - Lock: one lock for each device around EVERY submit to its queue: WebGPU's,
+    Skia's, the present, the fences, and the making of a Skia context, which
+    submits work of its own. Never held while waiting for the GPU. A waiting
+    wgpuDevicePoll waits on a Vulkan fence and then polls without waiting, because
+    the engine lets no submit through while it waits.
+  - Queue handles: the engine makes a NEW handle whenever it is asked for the
+    device's queue. Every one has to be known (DeviceGetQueue is in SHARED): two
+    threads on the Vulkan queue at once hang the GPU.
+  - Whose image: always the engine's. Skia draws only into images with the
+    input-attachment usage, which the engine gives to every color target with one
+    sample, not to depth textures, multisampled ones, or those of a surface. Skia
+    makes its own depth and multisample attachments. Textures that fit
+    SharedTextureRules get the usages Skia needs in addition, and are noted while
+    the application has a handle; no other texture is given to Skia to draw into.
+  - Lifetime of a texture: the engine frees the image when its own work is done
+    and no handle is left. It does not know of Skia's work, so the library holds a
+    reference from Skia's first wrapper until Skia has released the last, which it
+    does when the GPU has finished. The reference goes in Collect, never inside
+    Skia's callback. No wgpuTextureDestroy reaches the engine while Skia uses the
+    texture: it would free the image at once.
+  - New textures: the engine clears a texture before the first use it knows of.
+    Skia's use is none, so a texture Skia draws into first would be cleared
+    afterwards. The first hand-over has a pass that loads the texture and draws
+    nothing: the engine then clears it before Skia comes, if nothing is in it yet.
+  - Memory: the engine frees nothing before the GPU has finished with it, so a loop
+    that makes and drops textures faster than the GPU works would fill the memory.
+    Beyond MaxDroppedBytes a new texture waits for the GPU.
+  - Loss of the device: the engine destroys its textures in the next poll. An image
+    it has handed out (CodebrixTextureGetVulkanInfo, which HasImage calls before
+    Skia sees the texture) lives on until the last wgpuTextureRelease, which then
+    frees it at once and waits for nothing: hence the reference above. The engine's
+    image views do not live on; Skia has its own.
+    Nothing can be inserted into a Skia context after a loss (BeginInsert), because
+    the engine hands out no image and moves no texture any more. Wrapping a texture
+    and drawing go on without effect, for the application that does not know yet.
+    For what was inserted before:
+      wgpuDeviceDestroy  the textures are moved to Skia's layout first, and the
+                         engine's call waits until Skia has submitted and drawn
+      a loss the engine  Skia still submits. The layouts are not known, so
+      finds itself       DiscardForSkia changes them without the content, and
+                         read-backs that wait for that submit give null
+    SharedLossTests lose devices of the second kind, over a memory budget. The
+    library hears of every loss (NoteLoss), also without the application's callback.
+  - Layouts: while Skia has wrappers, both sides meet in one "home" layout.
+    Before Skia's submit WebGPU moves the image there (hand-over). For a texture
+    that is there already the engine puts no barrier, so the library adds one
+    behind the color writes: Skia's covers its drawing, but not the change of
+    layout its render pass begins with. An operation that is not drawing on a
+    canvas (snapshot, read-back, copy, drawing a surface) leaves another layout:
+    GraphiteRecorder.Disturb notes it, it counts from the moment the recording
+    is inserted, and a last invisible draw puts the image back (settle). The
+    next WebGPU submit begins with a change of state that makes the engine wait
+    for what Skia did (hand-back).
+  - Lifetime: Skia crashes when anything with GPU memory is deleted after its
+    context, so recorders, recordings, surfaces and images hold the context
+    (HandleTable.Attach), and the context holds the device. So does whatever is
+    made of such an image: a shader, a filter, a paint, a recorded picture
+    (GraphiteHold). An operation that makes something of an object which may have
+    GPU memory in it returns Holding (...); a test finds one that does not.
+  - Surfaces are deleted on their recorder's thread: GfxGpuRecorder does that.
+  - Image providers: SkiaSharp ends the object a provider returns. An uploaded
+    image can be given many times because it has a cache of SkiaSharp's own
+    (GraphiteUpload).
+  - The Backend property of a context made from a WebGPU device says WebGpu, as on
+    the desktop.
+
+Pixels prove little about layouts and barriers: with each of those safeguards
+switched off they stay right on the GPUs tried. The Khronos validation layer shows
+it. After any change in GpuSharing/, run the tests under it (it comes with the
+Android emulator, in emulator/lib64/vulkan/layers of the SDK):
+
+    VK_ADD_LAYER_PATH=<that folder> VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation
+    VK_LAYER_VALIDATE_SYNC=1 VK_LAYER_DEBUG_ACTION=VK_DBG_LAYER_ACTION_LOG_MSG
+    VK_LAYER_REPORT_FLAGS=error,warn VK_LAYER_LOG_FILENAME=stdout
+
+  - Log to stdout, not to a file: the layer empties the file for every new Vulkan
+    instance, and nearly every test makes one.
+  - Run SharedLossTests under it as well: with an engine that frees the images they
+    crash or give errors about them.
+  - SHARED_GPU_FAULTS=NoHandOver (or NoSettle, NoHandBack) switches a safeguard
+    off; SharedTextureTests must then give errors, or the layer is not at work.
+  - Use the newest layer there is: an older one does not check everything. The one
+    for Android is a library in the release files of the Vulkan-ValidationLayers
+    repository. Put it into a test application's APK (lib/<ABI>/) and make the
+    WebGPU instance with InstanceFlag.Validation; the messages go to the log
+    callback. It can be loaded only about a hundred times in one process, once for
+    each instance, so run the tests in parts.
+  - Expected: SYNC-HAZARD-WRITE-AFTER-WRITE about the depth aspect of an
+    attachment (Skia's own), and for shaders of the WebGPU tests
+    VUID-StandaloneSpirv-None-10684 (the engine's).
+
+On a device (compared with the desktop library on an x64 PC), these differences
+are expected and are not faults:
+  - The 32-bit color type of the platform is RGBA, not BGRA. Compare with red and
+    blue exchanged; the text of a scene that names the type differs too.
+  - The edges of letters: SkiaSharp's Android build of Skia smooths text with a
+    fixed gamma (skia_use_fixed_gamma_text), the desktop builds do not.
+  - System fonts, and single color values by 1 or 2 (gradients, rotated images,
+    noise), because another processor or GPU rounds in another way.
+  - Texts of .NET exceptions: a trimmed Release application has keys in their
+    place.
+
+tests/CodeBrix.GraphicsCore.Android.Tests compiles that source for net10.0 and
+runs it on Linux, macOS or Windows. NativeBackend.UseForTests, which only the
+tests can reach, chooses it in place of the desktop library.
+  - OperationTests: every operation is implemented or on the list.
+  - PackageTests: the package's dependencies, and that its AGENT-README names every
+    operation on the list that an application can reach.
+  - SceneTests: every method marked [Scene] is drawn there and, in a second
+    process (CodeBrix.GraphicsCore.Android.DesktopScenes), with the desktop
+    library; the results have to be equal byte for byte. Pictures (Scene.Picture)
+    are also drawn by the GPU, through Graphite into a WebGPU texture, and compared
+    the same way; differences of the shader compilers are listed in the test. That
+    comparison turns Skia's internal multisampling off: by default Skia
+    antialiases paths with four samples, but not on Intel through Vulkan, so on
+    such a machine path edges look different from the desktop's.
+  - GpuSharing/: both renderers on one device.
+  - With -p:WithMainTests=true the main library's own tests, and those of
+    Graphics3D, run on it as well. Expected to fail there: the WebGPU tests that
+    check something only the desktop's engine does (its version, build
+    information, export names, function table and function states, timed waits,
+    that it refuses other people's Vulkan images, compiler warnings in the log),
+    three GfxColorSpaceTests that read the reference count of a native object,
+    which SkiaSharp does not tell, pdf_metadata_has_the_dates_with_their_offsets,
+    because SkiaSharp writes a wrong offset, and
+    issue3817_sk_font_manager_default_does_not_throw_from_cold_start, whose
+    second copy of the main library looks for the desktop library.
+
+
+THE GFX NAMES
+=============
+No public type here is named like a SkiaSharp type, so that both libraries can
+be used in one file:
+
+    types              SK... -> Gfx...            SKCanvas -> GfxCanvas
+                       Skia... -> GfxSkia...      SkiaExtensions -> GfxSkiaExtensions
+                       SKGraphite... -> GfxGpu... SKGraphiteContext -> GfxGpuContext
+                       SkiaSharpVersion -> GfxSkiaVersion
+    method names       ...SK... -> ...Gfx...      ToSKColor -> ToGfxColor
+    "Dawn"             WebGpu, or dropped         CreateDawn -> CreateWebGpu
+
+Types without the prefix keep their names, and so do the internal classes named
+after a native API (SkiaApi, HarfBuzzApi ...), the native entry points, the
+SkiaLibraryName constants (the native library's name) and the property
+GfxSvg.SkiaModel.
+
+Merging SkiaSharp code (upstream still uses the old names): EVERY merge needs
+the rename. Bring the namespaces to this repository's form first, because a
+name written SkiaSharp.SKPaint is taken for the real SkiaSharp's and kept. Then
+run tools/gfx-rename/gfx_rename.py (python3, standard library only) on the
+folder that holds the new code, which can be this repository:
+
+    python3 -B tools/gfx-rename/gfx_rename.py --profile graphicscore --dry-run --report <file.txt> <folder>
+    python3 -B tools/gfx-rename/gfx_rename.py --profile graphicscore <folder>
+
+  * It renames whole identifiers in code, doc comments, strings, project files
+    and docs, and the files named after a type. It never changes a
+    "//was previously:" comment, graphicscore-native-tools/, its own folder or
+    src/CodeBrix.GraphicsCore.Android/, whose code uses the real SkiaSharp.
+    A second run changes nothing.
+  * It works from the lists in names/, never from a pattern. A new upstream
+    name is reported under "Unlisted ... names" and not changed: add it to the
+    list it belongs to and run again, until none is reported.
+        names/types-public.txt, types-internal.txt    types
+        names/members.txt                             members with SK in the name
+        names/scoped.txt                              members renamed only for
+                                                      certain types
+        names/tests-graphicscore.txt                  test classes and methods
+        names/keep.txt                                names that stay
+        names/keep-tables.txt                         lines that stay: rename
+                                                      tables in the docs
+  * Afterwards run tools/native-layer/native_layer.py split: the names are part
+    of the platform layer's hash.
+  * After changing the script, run its self-test:
+        python3 -B tools/gfx-rename/selftest/run.py
+  * The profiles consumer and platform do the same for repositories that use
+    this one. They skip files that use the real SkiaSharp. make_aliases.py
+    drafts alias files for source compiled against both libraries;
+    check_clashes.py looks for a new name that is already taken.
+    build_names.py made the first lists; running it again loses the lines added
+    by hand.
+
+The public API of a build against that of 1.0.361.30, the last release with the
+old names, once the names are translated (exit code 0: no difference):
+
+    tools/gfx-rename/compare-api/run-compare.sh <this repository> Release <folder for the report>
+
+It also says when CodeBrix.GraphicsCore.Desktop.dll has a public type; it must
+have none.
 
 
 TESTING
@@ -511,7 +913,8 @@ run summary:" block.
 
 Test dependencies: xunit.v3, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk
 and SilverAssertions.ApacheLicenseForever. No coverage collector is referenced.
-Every test project references all seven platform projects, so the committed
+Every test project references CodeBrix.GraphicsCore.Desktop and all seven
+platform projects, so the committed
 native libraries are copied into the test output (each under
 runtimes/<rid>/native/; the resolver picks the machine's own). The Svg tests also reference
 CodeBrix.Imaging.ApacheLicenseForever (reading and comparing rendered PNGs;
@@ -582,9 +985,9 @@ means adding an asset with a known licence first.
 
 PACKAGE-TO-PACKAGE REFERENCES
 =============================
-The ten packages are published in LOCKSTEP: one build, one version, all ten
-pushed together - never a subset. Graphics3D, Svg and the seven platform
-projects reference the main project by ProjectReference, and that stays so:
+The packages are published in LOCKSTEP: one build, one version, all of them
+pushed together - never a subset. Graphics3D, Svg, Android and the seven desktop
+platform projects reference the main project by ProjectReference, and that stays so:
 at pack time a ProjectReference becomes a package dependency on the main
 package at the version of that same build, which is always one that is
 published with it. Do not switch these references to PackageReferences.
@@ -598,8 +1001,25 @@ the main package). The animation code uses SvgParse internals
 (SvgElementAddress), granted to the assembly name CodeBrix.GraphicsCore.Svg
 by InternalsVisibleTo in CodeBrix.SvgParse (published from 1.0.353.1380).
 
-CodeBrix.Sdl3.ZlibLicenseForever is pinned in src/CodeBrix.GraphicsCore and
-in samples/GraphicsCoreDemo/GraphicsCoreDemo.Core; bump the two together.
+CodeBrix.GraphicsCore.Desktop has no package. Each platform project references
+it with PrivateAssets="all", which keeps it out of the package's dependencies,
+and its target IncludeDesktopAssemblyInPackage puts the assembly into
+lib/net10.0. No XML documentation goes with it: it has no public types. An
+application with several platform packages gets the file once, because it is
+the same file in all of them. PlatformPackageTests (CodeBrix.GraphicsCore.Tests)
+opens the packages of the build and fails when the assembly is missing or a
+dependency is wrong. PrivateAssets has a price in the solution: see BUILDING.
+
+Android pins SkiaSharp, SkiaSharp.Skottie, HarfBuzzSharp and
+CodeBrix.WebGpu.Native.MitLicenseForever. NuGet treats these versions as the
+minimum for every application, so they are also the oldest versions the library
+supports. The Android tests pin the same versions; bump both together
+(PackageTests compares them).
+
+CodeBrix.Sdl3.ZlibLicenseForever is pinned in the seven platform projects and
+in the two samples' Core projects (GraphicsCoreDemo.Core, HelloWorld.Core);
+bump all of them together. Nothing else here uses it: the main library's code
+must not.
 
 
 PACKAGING AND PUBLISHING
@@ -607,25 +1027,41 @@ PACKAGING AND PUBLISHING
 Every packable csproj carries the family's date-stamped version block
 (1.<years since 2026>.<UTC day of year>.<UTC minute of day>) and
 GeneratePackageOnBuild, so every build produces fresh packages under
-src/<project>/bin/<Configuration>/, all ten at the same version.
+src/<project>/bin/<Configuration>/, all at the same version. (A build takes less
+than a minute as a rule; when it crosses a full minute the versions can differ
+by one. Then build again.)
+"dotnet pack" does not build (that is how it works with GeneratePackageOnBuild):
+it packs what the last build left, under a new version number. So build, and
+use "dotnet pack -o <folder>" only right after a build, to collect the packages
+in one folder.
 
 Publishing (lockstep, see PACKAGE-TO-PACKAGE REFERENCES):
   1. Commit the natives of all seven platforms (each built from the same
      source - every .provenance.txt lists the same patches).
-  2. Delete the old packages in src/*/bin/Release/ (each build adds ten more
+  2. Delete the old packages in src/*/bin/Release/ (each build adds new ones
      beside the earlier ones).
   3. dotnet build --configuration Release CodeBrix.GraphicsCore.slnx
-  4. Push the ten packages of that build: the main package first, then the
-     other nine.
+  4. Push all packages of that build: the main package first, then the others.
 
 Each package contains its assembly and XML docs, icon-codebrix-128.png,
 README.md, AGENT-README.txt and THIRD-PARTY-NOTICES.txt (the main and
-platform packages share the root README.md / AGENT-README.txt; Graphics3D
-and Svg pack their own). Each platform package also contains
+desktop platform packages share the root README.md / AGENT-README.txt;
+Graphics3D, Svg and Android pack their own, Android its own notices too).
+
+A DOCUMENT THAT SHIPS IN A DESKTOP PACKAGE SAYS ONE THING ABOUT ANDROID: which
+package an application adds there. The root README.md and AGENT-README.txt have
+one passage each for that, with Android in one line that names the package. Who
+builds for a desktop needs no workload and should never wonder about one, so
+everything else is in src/CodeBrix.GraphicsCore.Android/. PlatformPackageTests
+checks the packages of the root documents. (The Svg package names Android's VectorDrawable format, and
+the WebGPU binding the standard's surface type for Android; that is meant.)
+
+Each desktop platform package also contains
+CodeBrix.GraphicsCore.Desktop.dll in lib/net10.0 and
 runtimes/<rid>/native/ with the native libraries and the licence text
 beside each (LICENSE-CodeBrixSkia.txt, LICENSE-CodeBrixHarfBuzz.txt) - unzip
 the package after any change to its pack lines. The macOS and Windows
-natives are built on those machines and committed there (adopt), so all ten
+natives are built on those machines and committed there (adopt), so all
 packages are packed together from one machine. Graphics3D's
 PackageContentTests check its package. The main package also carries the
 native-module headers under include/ (webgpu/webgpu.h from the vendored
@@ -660,12 +1096,12 @@ CODING CONVENTIONS
   reference-cycle departures), including this repository's two: a missing
   external SVG font document no longer fails rendering
   (SvgFontTextRenderer.TryGetSvgFont) and ToXps returns false where Skia
-  has no XPS backend (SKPictureExtensions).
-- Svg: SKSvg and the scene-graph / animation / interaction types are in the
+  has no XPS backend (GfxPictureExtensions).
+- Svg: GfxSvg and the scene-graph / animation / interaction types are in the
   plain CodeBrix.GraphicsCore.Svg namespace despite their source folders
   (public API - do not add sub-namespaces). Where the shim types
   (CodeBrix.GraphicsCore.Svg.ShimSkia) and the real Skia types meet, the
-  source qualifies the real ones in full (CodeBrix.GraphicsCore.Skia.SKPicture).
+  source qualifies the real ones in full (CodeBrix.GraphicsCore.Skia.GfxPicture).
 - SkiaSharp's global-using aliases (NativeAliases) are not allowed here:
   every ported file declares the file-local "using sk_xxx_t =
   System.IntPtr;" aliases it uses.
@@ -697,8 +1133,36 @@ ported file keeps the nullable context it had in its source project:
   * New code follows the family rule (no "?" on reference types, no "!").
 
 API PARITY RULES (main assembly)
-  * Public type and member names are SkiaSharp's (and CodeBrix.WebGpu's);
-    only namespaces change. Do not rename for style.
+  * The Skia API's members, overloads and defaults are SkiaSharp's; its types
+    have the names of THE GFX NAMES, and the WebGPU binding has
+    CodeBrix.WebGpu's names. Do not rename anything beyond those rules, and
+    never give a public type a name that a SkiaSharp type has.
+  * Departures from SkiaSharp in the Graphite types, to keep in a merge:
+    GC.KeepAlive after every native call that takes a managed object's handle,
+    and a surface nobody disposed is deleted by its recorder
+    (GfxSurface.Dispose (bool), GfxGpuRecorder.AdoptSurface), never on the
+    finalizer thread, where Skia crashes while the recorder is in use. That
+    holds for every GfxSurface object of a Graphite surface: a second object
+    finds the recorder in GfxGpuRecorder's table of native surfaces. So a new
+    operation that returns an existing native surface must make its object
+    with GfxSurface.GetObjectOfCanvas, never with GfxSurface.GetObject. A
+    recorder also keeps its context.
+  * Departures from SkiaSharp in who keeps whom, to keep in a merge. SkiaSharp
+    lets the owner of native memory be collected while an object that uses the
+    memory is still held, which then reads or writes freed memory:
+      - GfxObject.OwnedBy also keeps the owner from the child (a surface's
+        canvas and properties, a picture recorder's and a document's canvas).
+        Use it for every new object whose native memory another one owns.
+      - GfxNWayCanvas and GfxOverdrawCanvas keep their canvases, a GfxRunBuffer
+        its builder.
+      - GfxSurface.Create, GfxImage.FromPixels and GfxBitmap.InstallPixels keep
+        the owner of a pixmap's pixels (GfxPixmap.pixelSource). Image and bitmap
+        do it with Skia's release callback, because native objects such as a
+        picture keep the pixels longer than the managed object lives.
+      - The finalizer of a GfxDocument aborts it, and that of an SVG canvas
+        leaves the native canvas alone, when their stream is being collected
+        too (OutputStreamReference): deleting them writes to the stream.
+      - HarfBuzz Blob.FromStream pins its bytes until HarfBuzz releases them.
   * Ganesh stays out: no GR* type, no member taking one, no gr_* import
     (ApiTests enforces the imports).
   * SkiaSharp's [Obsolete(..., error: true)] public members are left out,

@@ -1,0 +1,16 @@
+# The SkiaSharp.Views add-in of CodeBrix.Platform, old name -> new name.
+# These types take REAL SkiaSharp types (the add-in is the bridge for applications that must use SkiaSharp), so its
+# files keep every other SK... name. The names below are renamed also in those files.
+# CodeBrix.Platform:  on by default; leave the group out with  --without views
+# Consumers:          off by default; add it with  --with views.  It is applied only in projects that reference the
+#                     add-in's package, because WinUI and WPF projects may use SkiaSharp's own SKXamlCanvas.
+
+ISKXamlCanvasPlatform -> IGfxXamlCanvasPlatform
+SKPaintSurfaceEventArgs -> GfxPaintSurfaceEventArgs
+SKPaintSurfaceEventArgsTests -> GfxPaintSurfaceEventArgsTests
+SKXamlCanvas -> GfxXamlCanvas
+SKXamlCanvasDirectDrawingTests -> GfxXamlCanvasDirectDrawingTests
+SKXamlCanvasScaledTests -> GfxXamlCanvasScaledTests
+SKXamlCanvasSkiaPlatform -> GfxXamlCanvasSkiaPlatform
+SKXamlCanvasTests -> GfxXamlCanvasTests
+SKXamlCanvases -> GfxXamlCanvases

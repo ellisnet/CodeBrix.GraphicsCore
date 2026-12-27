@@ -52,7 +52,7 @@ public class CloneCoreTests
     public void sk_typeface_clone_deep_clone_copies_properties()
     {
         //Act + Assert
-        var typeface = SKTypeface.FromFamilyName("Test", SKFontStyleWeight.Bold, SKFontStyleWidth.Condensed, SKFontStyleSlant.Italic);
+        var typeface = GfxTypeface.FromFamilyName("Test", GfxFontStyleWeight.Bold, GfxFontStyleWidth.Condensed, GfxFontStyleSlant.Italic);
 
         AssertTypefaceClone(typeface, typeface.Clone());
         AssertTypefaceClone(typeface, typeface.DeepClone());
@@ -75,7 +75,7 @@ public class CloneCoreTests
         var pathClip = new PathClip
         {
             Path = CloneTestData.CreatePath(),
-            Transform = SKMatrix.CreateTranslation(2, 3),
+            Transform = GfxMatrix.CreateTranslation(2, 3),
             Clip = CloneTestData.CreateClipPath()
         };
 
@@ -108,13 +108,13 @@ public class CloneCoreTests
     public void sk_canvas_clone_deep_clone_copies_commands_and_state()
     {
         //Act + Assert
-        var recorder = new SKPictureRecorder();
-        var canvas = recorder.BeginRecording(SKRect.Create(0, 0, 10, 10));
+        var recorder = new GfxPictureRecorder();
+        var canvas = recorder.BeginRecording(GfxRect.Create(0, 0, 10, 10));
         var paint = CloneTestData.CreatePaint();
 
-        canvas.SetMatrix(SKMatrix.CreateTranslation(1, 2));
+        canvas.SetMatrix(GfxMatrix.CreateTranslation(1, 2));
         canvas.Save();
-        canvas.SetMatrix(SKMatrix.CreateScale(2, 3));
+        canvas.SetMatrix(GfxMatrix.CreateScale(2, 3));
         canvas.DrawText("Clone", 1, 2, paint);
 
         AssertCanvasClone(canvas, canvas.Clone(), paint);
@@ -125,8 +125,8 @@ public class CloneCoreTests
     public void sk_canvas_deep_clone_preserves_shared_path_and_paint()
     {
         //Arrange
-        var recorder = new SKPictureRecorder();
-        var canvas = recorder.BeginRecording(SKRect.Create(0, 0, 10, 10));
+        var recorder = new GfxPictureRecorder();
+        var canvas = recorder.BeginRecording(GfxRect.Create(0, 0, 10, 10));
         var path = CloneTestData.CreatePath();
         var paint = CloneTestData.CreatePaint();
 
@@ -150,9 +150,9 @@ public class CloneCoreTests
     public void sk_canvas_deep_clone_preserves_shared_shader_across_paints()
     {
         //Arrange
-        var recorder = new SKPictureRecorder();
-        var canvas = recorder.BeginRecording(SKRect.Create(0, 0, 10, 10));
-        var shader = SKShader.CreateColor(new SKColor(1, 2, 3, 4), SKColorSpace.Srgb);
+        var recorder = new GfxPictureRecorder();
+        var canvas = recorder.BeginRecording(GfxRect.Create(0, 0, 10, 10));
+        var shader = GfxShader.CreateColor(new GfxColor(1, 2, 3, 4), GfxColorSpace.Srgb);
         var paintA = CloneTestData.CreatePaint();
         var paintB = CloneTestData.CreatePaint();
         paintA.Shader = shader;
@@ -183,7 +183,7 @@ public class CloneCoreTests
         AssertRecorderClone(recorder, recorder.DeepClone());
     }
 
-    private static void AssertPaintClone(SKPaint original, SKPaint clone)
+    private static void AssertPaintClone(GfxPaint original, GfxPaint clone)
     {
         clone.Should().NotBeSameAs(original);
         clone.Style.Should().Be(original.Style);
@@ -227,7 +227,7 @@ public class CloneCoreTests
         clone.PathEffect.Should().NotBeSameAs(original.PathEffect);
     }
 
-    private static void AssertPathClone(SKPath original, SKPath clone)
+    private static void AssertPathClone(GfxPath original, GfxPath clone)
     {
         clone.Should().NotBeSameAs(original);
         clone.FillType.Should().Be(original.FillType);
@@ -240,7 +240,7 @@ public class CloneCoreTests
         clonedPoly.Points.Should().Equal(originalPoly.Points);
     }
 
-    private static void AssertImageClone(SKImage original, SKImage clone)
+    private static void AssertImageClone(GfxImage original, GfxImage clone)
     {
         clone.Should().NotBeSameAs(original);
         clone.Width.Should().Be(original.Width);
@@ -249,7 +249,7 @@ public class CloneCoreTests
         clone.Data.Should().Equal(original.Data);
     }
 
-    private static void AssertTextBlobClone(SKTextBlob original, SKTextBlob clone)
+    private static void AssertTextBlobClone(GfxTextBlob original, GfxTextBlob clone)
     {
         clone.Should().NotBeSameAs(original);
         clone.Text.Should().Be(original.Text);
@@ -257,7 +257,7 @@ public class CloneCoreTests
         clone.Points.Should().Equal(original.Points);
     }
 
-    private static void AssertTypefaceClone(SKTypeface original, SKTypeface clone)
+    private static void AssertTypefaceClone(GfxTypeface original, GfxTypeface clone)
     {
         clone.Should().NotBeSameAs(original);
         clone.FamilyName.Should().Be(original.FamilyName);
@@ -291,7 +291,7 @@ public class CloneCoreTests
         clone.Path!.Commands.Should().NotBeSameAs(original.Path!.Commands);
     }
 
-    private static void AssertCanvasClone(SKCanvas original, SKCanvas clone, SKPaint originalPaint)
+    private static void AssertCanvasClone(GfxCanvas original, GfxCanvas clone, GfxPaint originalPaint)
     {
         clone.Should().NotBeSameAs(original);
         clone.TotalMatrix.Should().Be(original.TotalMatrix);
@@ -305,10 +305,10 @@ public class CloneCoreTests
         clonedDrawText.Text.Should().Be(originalDrawText.Text);
 
         clone.Restore();
-        clone.TotalMatrix.Should().Be(SKMatrix.CreateTranslation(1, 2));
+        clone.TotalMatrix.Should().Be(GfxMatrix.CreateTranslation(1, 2));
     }
 
-    private static void AssertRecorderClone(SKPictureRecorder original, SKPictureRecorder clone)
+    private static void AssertRecorderClone(GfxPictureRecorder original, GfxPictureRecorder clone)
     {
         clone.Should().NotBeSameAs(original);
         clone.CullRect.Should().Be(original.CullRect);

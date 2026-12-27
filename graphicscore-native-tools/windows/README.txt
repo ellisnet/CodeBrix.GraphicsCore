@@ -118,8 +118,8 @@ GATES (all must pass or be SKIPPED; adopt refuses a build with a failed gate)
     plus exactly the WebGPU layer's wgpu* names - nothing else; no gr_* function is linked (link
     map).
   * codebrix_harfbuzz.dll exports exactly codebrix_<every public hb_* function> - nothing else.
-  * Every native function the C# in src\CodeBrix.GraphicsCore imports (EntryPoint = "...") is
-    exported by its library.
+  * Every native function the C# in src\CodeBrix.GraphicsCore.Desktop imports
+    (EntryPoint = "...") is exported by its library; finding no import there fails too.
   * Imports: Windows system DLLs only (pins.txt WINDOWS_ALLOWED_IMPORTS + the api-ms-win-* / ext-ms-* API sets);
     no vcruntime / msvcp / ucrtbase / api-ms-win-crt (the C runtime is static); no dxcompiler /
     dxil; no dxcompiler.dll / dxil.dll built anywhere.

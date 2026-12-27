@@ -10,18 +10,18 @@ internal sealed class TestAssetLoader : ISvgAssetLoader
 {
     public bool EnableSvgFonts => false;
 
-    public SKImage LoadImage(Stream stream)
-        => new() { Data = SKImage.FromStream(stream) };
+    public GfxImage LoadImage(Stream stream)
+        => new() { Data = GfxImage.FromStream(stream) };
 
-    public List<TypefaceSpan> FindTypefaces(string text, SKPaint paintPreferredTypeface)
+    public List<TypefaceSpan> FindTypefaces(string text, GfxPaint paintPreferredTypeface)
         => new();
 
-    public SKFontMetrics GetFontMetrics(SKPaint paint)
+    public GfxFontMetrics GetFontMetrics(GfxPaint paint)
         => default;
 
-    public float MeasureText(string text, SKPaint paint, ref SKRect bounds)
+    public float MeasureText(string text, GfxPaint paint, ref GfxRect bounds)
         => 0f;
 
-    public SKPath GetTextPath(string text, SKPaint paint, float x, float y)
-        => new SKPath();
+    public GfxPath GetTextPath(string text, GfxPaint paint, float x, float y)
+        => new GfxPath();
 }

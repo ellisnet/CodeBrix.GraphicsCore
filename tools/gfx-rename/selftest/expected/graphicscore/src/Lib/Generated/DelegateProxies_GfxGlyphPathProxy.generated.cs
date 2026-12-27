@@ -1,0 +1,1 @@
+class A { GfxGlyphPathProxy p; }

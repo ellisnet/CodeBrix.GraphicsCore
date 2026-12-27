@@ -11,12 +11,12 @@ public class SvgSceneFilterContextTests
 {
     private const string SvgHeader = "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"240\" height=\"160\" viewBox=\"0 0 240 160\">";
 
-    private static List<SKImageFilter> CompileImageFilters(string body)
+    private static List<GfxImageFilter> CompileImageFilters(string body)
     {
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(SvgHeader + body + "</svg>");
 
-        var filters = new List<SKImageFilter>();
+        var filters = new List<GfxImageFilter>();
         svg.Model.Should().NotBeNull();
         foreach (var saveLayer in svg.Model.FindCommands<SaveLayerCanvasCommand>())
         {
@@ -26,7 +26,7 @@ public class SvgSceneFilterContextTests
         return filters;
     }
 
-    private static void CollectImageFilters(SKImageFilter imageFilter, List<SKImageFilter> filters)
+    private static void CollectImageFilters(GfxImageFilter imageFilter, List<GfxImageFilter> filters)
     {
         if (imageFilter is null)
         {
@@ -50,7 +50,7 @@ public class SvgSceneFilterContextTests
                 CollectImageFilters(f.Input, filters);
                 break;
             case MergeImageFilter f:
-                foreach (var child in f.Filters ?? new SKImageFilter[0])
+                foreach (var child in f.Filters ?? new GfxImageFilter[0])
                 {
                     CollectImageFilters(child, filters);
                 }
@@ -71,11 +71,11 @@ public class SvgSceneFilterContextTests
         }
     }
 
-    private static TFilter Single<TFilter>(IEnumerable<SKImageFilter> filters)
-        where TFilter : SKImageFilter
+    private static TFilter Single<TFilter>(IEnumerable<GfxImageFilter> filters)
+        where TFilter : GfxImageFilter
         => filters.OfType<TFilter>().Should().ContainSingle().Which;
 
-    private static IEnumerable<SKShader> Shaders(IEnumerable<SKImageFilter> filters)
+    private static IEnumerable<GfxShader> Shaders(IEnumerable<GfxImageFilter> filters)
         => filters.OfType<PaintImageFilter>().Select(f => f.Paint?.Shader).Where(s => s is not null);
 
     [Fact]
@@ -93,7 +93,7 @@ public class SvgSceneFilterContextTests
         var shader = Shaders(CompileImageFilters(body)).Should().ContainSingle().Which.Should().BeOfType<PerlinNoiseFractalNoiseShader>().Which;
 
         //Assert
-        shader.TileSize.Should().Be(new SKPointI(60, 40));
+        shader.TileSize.Should().Be(new GfxPointI(60, 40));
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class SvgSceneFilterContextTests
         var shader = Shaders(CompileImageFilters(body)).Should().ContainSingle().Which.Should().BeOfType<PerlinNoiseTurbulenceShader>().Which;
 
         //Assert
-        shader.TileSize.Should().Be(new SKPointI(100, 50));
+        shader.TileSize.Should().Be(new GfxPointI(100, 50));
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class SvgSceneFilterContextTests
         var shader = Shaders(CompileImageFilters(body)).Should().ContainSingle().Which.Should().BeOfType<PerlinNoiseTurbulenceShader>().Which;
 
         //Assert
-        shader.TileSize.Should().Be(SKPointI.Empty);
+        shader.TileSize.Should().Be(GfxPointI.Empty);
     }
 
     [Fact]
@@ -189,8 +189,8 @@ public class SvgSceneFilterContextTests
         var specular = Single<PointLitSpecularImageFilter>(filters);
 
         //Assert
-        diffuse.LightColor.Should().Be(new SKColor(55, 55, 55, 255));
-        specular.LightColor.Should().Be(new SKColor(55, 55, 55, 255));
+        diffuse.LightColor.Should().Be(new GfxColor(55, 55, 55, 255));
+        specular.LightColor.Should().Be(new GfxColor(55, 55, 55, 255));
     }
 
     [Fact]
@@ -210,8 +210,8 @@ public class SvgSceneFilterContextTests
         var specular = Single<DistantLitSpecularImageFilter>(filters);
 
         //Assert
-        diffuse.LightColor.Should().Be(new SKColor(128, 128, 128, 255));
-        specular.LightColor.Should().Be(new SKColor(128, 128, 128, 255));
+        diffuse.LightColor.Should().Be(new GfxColor(128, 128, 128, 255));
+        specular.LightColor.Should().Be(new GfxColor(128, 128, 128, 255));
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public class SvgSceneFilterContextTests
         var convolve = Single<MatrixConvolutionImageFilter>(CompileImageFilters(body));
 
         //Assert
-        convolve.KernelUnitLength.Should().Be(new SKSize(2f, 3f));
+        convolve.KernelUnitLength.Should().Be(new GfxSize(2f, 3f));
     }
 
     [Theory]
@@ -267,8 +267,8 @@ public class SvgSceneFilterContextTests
         var filters = CompileImageFilters(body);
 
         //Assert
-        Single<DistantLitDiffuseImageFilter>(filters).KernelUnitLength.Should().Be(new SKSize(1.5f, 1.5f));
-        Single<PointLitSpecularImageFilter>(filters).KernelUnitLength.Should().Be(new SKSize(2f, 0.5f));
+        Single<DistantLitDiffuseImageFilter>(filters).KernelUnitLength.Should().Be(new GfxSize(1.5f, 1.5f));
+        Single<PointLitSpecularImageFilter>(filters).KernelUnitLength.Should().Be(new GfxSize(2f, 0.5f));
         Single<SpotLitDiffuseImageFilter>(filters).KernelUnitLength.Should().BeNull();
     }
 
@@ -285,7 +285,7 @@ public class SvgSceneFilterContextTests
         var convolve = Single<MatrixConvolutionImageFilter>(CompileImageFilters(body));
 
         //Assert
-        convolve.KernelUnitLength.Should().Be(new SKSize(10f, 10f));
+        convolve.KernelUnitLength.Should().Be(new GfxSize(10f, 10f));
     }
 
     [Fact]
@@ -306,6 +306,6 @@ public class SvgSceneFilterContextTests
         var image = Single<PictureImageFilter>(CompileImageFilters(body).Where(f => f is PictureImageFilter { Picture.Commands.Count: > 0 }));
 
         //Assert
-        image.Clip.Should().Be(SKRect.Create(130f, 10f, 100f, 140f));
+        image.Clip.Should().Be(GfxRect.Create(130f, 10f, 100f, 140f));
     }
 }

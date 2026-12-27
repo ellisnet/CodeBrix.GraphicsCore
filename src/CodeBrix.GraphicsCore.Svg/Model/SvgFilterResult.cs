@@ -11,11 +11,11 @@ internal class SvgFilterResult
 {
     public string Key { get; }
 
-    public SKImageFilter Filter { get; }
+    public GfxImageFilter Filter { get; }
 
     public SvgColorInterpolation ColorSpace { get; }
 
-    public SvgFilterResult(string key, SKImageFilter filter, SvgColorInterpolation colorSpace)
+    public SvgFilterResult(string key, GfxImageFilter filter, SvgColorInterpolation colorSpace)
     {
         Key = key;
         Filter = filter;

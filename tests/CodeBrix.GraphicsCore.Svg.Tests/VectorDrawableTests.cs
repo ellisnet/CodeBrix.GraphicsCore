@@ -15,7 +15,7 @@ public class VectorDrawableTests
     {
         //Arrange
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(FilledVectorDrawable));
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
 
         //Act
         var picture = svg.LoadVectorDrawable(stream);
@@ -36,7 +36,7 @@ public class VectorDrawableTests
         //Assert
         try
         {
-            using var svg = new SKSvg();
+            using var svg = new GfxSvg();
             var picture = svg.Load(path);
 
             picture.Should().NotBeNull();
@@ -66,8 +66,8 @@ public class VectorDrawableTests
 
     private static void AssertRenderedEqual(string vectorDrawableXml, string svgXml)
     {
-        using var vector = new SKSvg();
-        using var svg = new SKSvg();
+        using var vector = new GfxSvg();
+        using var svg = new GfxSvg();
 
         vector.FromVectorDrawable(vectorDrawableXml).Should().NotBeNull();
         svg.FromSvg(svgXml).Should().NotBeNull();
@@ -75,18 +75,18 @@ public class VectorDrawableTests
         svg.Picture.Should().NotBeNull();
 
         using var vectorBitmap = vector.Picture!.ToBitmap(
-            SKColors.Transparent,
+            GfxColors.Transparent,
             1f,
             1f,
-            SKColorType.Rgba8888,
-            SKAlphaType.Unpremul,
+            GfxColorType.Rgba8888,
+            GfxAlphaType.Unpremul,
             vector.Settings.Srgb);
         using var svgBitmap = svg.Picture!.ToBitmap(
-            SKColors.Transparent,
+            GfxColors.Transparent,
             1f,
             1f,
-            SKColorType.Rgba8888,
-            SKAlphaType.Unpremul,
+            GfxColorType.Rgba8888,
+            GfxAlphaType.Unpremul,
             svg.Settings.Srgb);
 
         vectorBitmap.Should().NotBeNull();

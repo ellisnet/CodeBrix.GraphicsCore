@@ -1,0 +1,67 @@
+{
+  "description": "CodeBrix.Platform: the consumer names, Platform's own SK types, and the SkiaSharp.Views add-in.",
+  "names": [
+    "types-public",
+    "types-internal",
+    "members",
+    "n1",
+    "words",
+    "platform"
+  ],
+  "files": [
+    "files"
+  ],
+  "scoped": [
+    "scoped"
+  ],
+  "keep": [
+    "keep",
+    "keep-consumers"
+  ],
+  "extensions": [
+    ".cs",
+    ".xaml",
+    ".csproj",
+    ".props",
+    ".targets",
+    ".slnx",
+    ".nuspec",
+    ".feature",
+    ".xml",
+    ".json",
+    ".md",
+    ".txt"
+  ],
+  "skip-paths": [
+    "LICENSE*",
+    "**/LICENSE*",
+    "src-platforms/**",
+    "**/*TypeAliases.cs"
+  ],
+  "all-files-use-graphicscore": false,
+  "project-default": "graphicscore",
+  "docs": "all",
+  "keep-lines": [
+    "keep-lines"
+  ],
+  "groups": {
+    "element": {
+      "names": [
+        "platform-element"
+      ]
+    },
+    "views": {
+      "names": [
+        "platform-views"
+      ]
+    }
+  },
+  "skiasharp-paths": [
+    "src/AddIns/CodeBrix.Platform.SkiaSharp.Views/**",
+    "src/AddIns/CodeBrix.Platform.SkiaSharp.Views.Tests/**",
+    "src/UIReqs/Platform.UI.AddIn.SkiaSharpViews/**",
+    "src/UIReqs/Platform.UI.AddIn.SkiaSharpViews.Portrait/**",
+    "samples/CodeBrixPlatform/SkiaSharpViewsDemo/**",
+    "build/nuget/CodeBrix.Platform.SkiaSharp.Views.nuspec"
+  ]
+}

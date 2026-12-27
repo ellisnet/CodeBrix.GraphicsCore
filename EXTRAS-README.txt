@@ -37,14 +37,14 @@ GraphicsCoreDemo.Core/):
 
     Rendering/FinalTarget.cs     one texture that is both a Graphics3D
                                  IWebGpuTextureTarget and a Graphite surface
-    Rendering/DemoRenderer.cs    CreateGraphite(): SKGraphiteContext on the
+    Rendering/DemoRenderer.cs    CreateGraphite(): GfxGpuContext on the
                                  Graphics3D context's instance/device/queue
     Hosting/SdlVideo.cs          the SDL video driver each head runs on
     Hosting/SdlWindowHandles.cs  SDL3 window -> X11 / Wayland / Win32 handles
                                  or a macOS CAMetalLayer -> NativeWindowSource
                                  -> WebGPU surface
     Scenes/SkiaGraphiteScene.cs  paths, gradients, text, an uploaded image
-    Scenes/SvgScene.cs           SKSvg documents (Assets/svg) on Graphite,
+    Scenes/SvgScene.cs           GfxSvg documents (Assets/svg) on Graphite,
                                  SMIL animation, SVG text with the sample's
                                  Roboto font
 
@@ -52,9 +52,11 @@ GraphicsCoreDemo.Core is a class library: it references
 src/CodeBrix.GraphicsCore.Graphics3D and src/CodeBrix.GraphicsCore.Svg by
 ProjectReference and CodeBrix.Sdl3 by package; it needs no SkiaSharp
 package. Each head is a plain net10.0 executable (a csproj and a Program.cs
-that calls DemoApp.Run with its platform) that also references its
-operating system's platform projects by ProjectReference, whose native
-libraries arrive in its output under runtimes/<rid>/native/:
+that calls DemoApp.Run with its platform) that also references
+src/CodeBrix.GraphicsCore.Desktop (the calls into the native libraries; in the
+packages it is part of every platform package) and its operating system's
+platform projects by ProjectReference, whose native libraries arrive in its
+output under runtimes/<rid>/native/:
 
     GraphicsCoreDemo.Linux     LinuxX64, LinuxArm64, LinuxRiscv64
     GraphicsCoreDemo.Windows   WindowsX64, WindowsArm64
@@ -124,19 +126,19 @@ SAMPLE: HelloWorld
 
 "Hello World" in a window with the minimum of the stack: SDL3 opens the
 window, Dawn makes the WebGPU device and the window's surface, and Graphite
-draws the text straight into the surface's texture - no Graphics3D, no Svg.
-It prints how long each start-up step took, measured from process start, up
-to the first frame presented. The device is one WebGpuDevice on the render
-path --render-path gpu-auto|gpu-no-fallback|cpu asks for (default gpu-auto,
-the same values as GraphicsCoreDemo's); its timing line says which runs (Gpu
-or Cpu) and the adapter's name. HelloWorld.Core is a class library that
-references src/CodeBrix.GraphicsCore by ProjectReference (CodeBrix.Sdl3
-comes with CodeBrix.GraphicsCore), and the published
-CodeBrix.Platform.Fonts.Roboto.OflLicenseForever package for its font: the
-build copies Roboto-Regular.ttf and the package's OFL.txt from the restored
-package to Fonts/ in the output of each head. Each head is a plain net10.0
-executable (a csproj and a Program.cs that calls HelloWorldApp.Run with its
-platform) that references its operating system's platform projects, as
+draws the text straight into the surface's texture - no Graphics3D, no Svg. It
+prints how long each start-up step took, measured from process start, up to
+the first frame presented. The device is one WebGpuDevice on the render path
+--render-path gpu-auto|gpu-no-fallback|cpu asks for (default gpu-auto, the
+same values as GraphicsCoreDemo's); its timing line says which runs (Gpu or
+Cpu) and the adapter's name. HelloWorld.Core is a class library that
+references src/CodeBrix.GraphicsCore by ProjectReference, CodeBrix.Sdl3 by
+package, and the published CodeBrix.Platform.Fonts.Roboto.OflLicenseForever
+package for its font: the build copies Roboto-Regular.ttf and the package's
+OFL.txt from the restored package to Fonts/ in the output of each head. Each
+head is a plain net10.0 executable (a csproj and a Program.cs that calls
+HelloWorldApp.Run with its platform) that references
+CodeBrix.GraphicsCore.Desktop and its operating system's platform projects, as
 GraphicsCoreDemo's heads do. The heads choose SDL's video driver by the same
 rule as GraphicsCoreDemo's (on Linux: SDL_VIDEO_DRIVER when set, otherwise
 wayland in a Wayland session, otherwise x11; no fallback). All four projects
@@ -198,8 +200,16 @@ TEST PROJECTS
         skipped on Linux (Common/LinuxTestGate.cs), and upstream's
         not-yet-passing cases carry Skip = "TODO".
 
-xUnit v3; all three reference the seven platform projects, so the committed
-natives are in their output (the resolver picks the machine's own). Run them as described in MAINTAINER-README.txt (TESTING).
+    tests/CodeBrix.GraphicsCore.Android.Tests/
+        the Android library, compiled for a desktop and run there: every
+        operation, scenes compared with the desktop library (which
+        tests/CodeBrix.GraphicsCore.Android.DesktopScenes/ draws), and WebGPU
+        and Skia on one device
+
+xUnit v3; the first three reference CodeBrix.GraphicsCore.Desktop and the seven
+desktop platform projects, so the committed natives are in their output (the resolver
+picks the machine's own). Run them as described in MAINTAINER-README.txt
+(TESTING).
 
 RestrictedDriverScenarios.cs (in the first two) tests the render paths on a
 machine with only the software adapter, or with no adapter: each scenario

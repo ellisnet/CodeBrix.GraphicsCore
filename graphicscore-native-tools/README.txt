@@ -117,7 +117,7 @@ HOW THE BUILD WORKS
      their args printed and recorded in BUILD-INFO.txt; patches/codebrix/0010 adapts Skia's Dawn
      build to them.
   4. The libraries are stripped and gated (exported names == expected lists; every function the
-     C# in src/CodeBrix.GraphicsCore imports is exported; NEEDED only glibc + libfontconfig;
+     C# in src/CodeBrix.GraphicsCore.Desktop imports is exported; NEEDED only glibc + libfontconfig;
      glibc floor 2.28; no C++ runtime versions; no libvulkan link; -Bsymbolic; coexistence with
      SkiaSharp's natives in one process). macOS and Windows have the same export, C# import and
      coexistence gates, plus their own: macOS - thin arch, system-only dependencies, minimum

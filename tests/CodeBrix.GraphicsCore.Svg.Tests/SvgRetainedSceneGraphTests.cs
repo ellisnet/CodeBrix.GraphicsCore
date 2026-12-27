@@ -14,10 +14,10 @@ using CodeBrix.SvgParse.FilterEffects;
 using CodeBrix.SvgParse.Primitives;
 using SilverAssertions;
 using Xunit;
-using SkiaAlphaType = CodeBrix.GraphicsCore.Skia.SKAlphaType;
-using SkiaBitmap = CodeBrix.GraphicsCore.Skia.SKBitmap;
-using SkiaColors = CodeBrix.GraphicsCore.Skia.SKColors;
-using SkiaColorType = CodeBrix.GraphicsCore.Skia.SKColorType;
+using SkiaAlphaType = CodeBrix.GraphicsCore.Skia.GfxAlphaType;
+using SkiaBitmap = CodeBrix.GraphicsCore.Skia.GfxBitmap;
+using SkiaColors = CodeBrix.GraphicsCore.Skia.GfxColors;
+using SkiaColorType = CodeBrix.GraphicsCore.Skia.GfxColorType;
 
 namespace CodeBrix.GraphicsCore.Svg.Tests; //Was previously: namespace Svg.Skia.UnitTests;
 
@@ -27,7 +27,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_builds_indexes_for_simple_document()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(SimpleSvg);
 
         //Act
@@ -46,7 +46,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void svg_scene_runtime_creates_model_for_simple_document()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         var document = SvgService.FromSvg(SimpleSvg);
 
         //Act
@@ -62,7 +62,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_compiles_document_root_with_direct_retained_strategy()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(SimpleSvg);
 
         //Act
@@ -78,7 +78,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_compiles_core_shape_primitives_with_direct_retained_strategy()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(PrimitiveShapesSvg);
 
         //Act + Assert
@@ -98,7 +98,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_compiles_structural_wrappers_with_direct_retained_strategy()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(StructuralWrappersSvg);
 
         //Act + Assert
@@ -114,7 +114,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_compiles_text_with_direct_retained_strategy()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(TextSvg);
 
         //Act + Assert
@@ -139,7 +139,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(positionedTextSvg);
 
         //Act + Assert
@@ -160,13 +160,13 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             .SelectMany(static cmd => cmd.TextBlob!.Points!)
             .Concat(retainedModel.FindCommands<DrawTextCanvasCommand>()
                 .Where(static cmd => cmd.Text is "a" or "b" or "😋")
-                .Select(static cmd => new SKPoint(cmd.X, cmd.Y)))
+                .Select(static cmd => new GfxPoint(cmd.X, cmd.Y)))
             .ToList();
 
         positionedPoints.Count.Should().Be(3);
-        positionedPoints.Should().Contain(new SKPoint(10f, 20f));
-        positionedPoints.Should().Contain(new SKPoint(30f, 40f));
-        positionedPoints.Should().Contain(new SKPoint(50f, 20f));
+        positionedPoints.Should().Contain(new GfxPoint(10f, 20f));
+        positionedPoints.Should().Contain(new GfxPoint(30f, 40f));
+        positionedPoints.Should().Contain(new GfxPoint(50f, 20f));
 
         var tailCommand = retainedModel.FindCommands<DrawTextCanvasCommand>().Should().ContainSingle(static cmd => cmd.X == 70f && cmd.Y == 40f).Which;
         tailCommand.Text.Should().Be("c");
@@ -186,7 +186,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.Settings.EnableSvgFonts = enableSvgFonts;
         svg.FromSvg(positionedTextSvg);
 
@@ -213,7 +213,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(dxDySvg);
 
         //Act + Assert
@@ -223,10 +223,10 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         var origins = retainedModel!
             .FindCommands<DrawTextCanvasCommand>()
             .Where(static cmd => cmd.Text.Contains("Text", StringComparison.Ordinal))
-            .Select(static cmd => new SKPoint(cmd.X, cmd.Y))
+            .Select(static cmd => new GfxPoint(cmd.X, cmd.Y))
             .Concat(retainedModel.FindCommands<DrawTextBlobCanvasCommand>()
                 .Where(static cmd => cmd.TextBlob is not null)
-                .Select(static cmd => new SKPoint(cmd.X, cmd.Y)))
+                .Select(static cmd => new GfxPoint(cmd.X, cmd.Y)))
             .ToList();
 
         origins.Should().Contain(static point => Math.Abs(point.X - 33f) < 1f && Math.Abs(point.Y - 20f) < 1f);
@@ -242,7 +242,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.Settings.EnableSvgFonts = false;
         svg.FromSvg(baselineShiftSvg);
 
@@ -278,10 +278,10 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_preserves_inter_tspan_spaces_for_nested_rotate_fixture()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.Settings.EnableSvgFonts = false;
         svg.Settings.EnableTextReferences = false;
-        svg.Settings.StandaloneViewport = CodeBrix.GraphicsCore.Skia.SKRect.Create(0f, 0f, 480f, 360f);
+        svg.Settings.StandaloneViewport = CodeBrix.GraphicsCore.Skia.GfxRect.Create(0f, 0f, 480f, 360f);
         svg.Load(TestPaths.Asset("Svg", "text-tspan-02-b.svg"));
 
         //Act + Assert
@@ -293,8 +293,8 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             .Where(static cmd =>
                 cmd.Text == " "
                 && Math.Abs(cmd.Y - 180f) < 0.5f
-                && cmd.Paint?.Color is SKColor color
-                && color.Equals(new SKColor(0x00, 0x80, 0x00, 0xFF)))
+                && cmd.Paint?.Color is GfxColor color
+                && color.Equals(new GfxColor(0x00, 0x80, 0x00, 0xFF)))
             .Select(static cmd => cmd.X)
             .OrderBy(static x => x)
             .ToList();
@@ -322,7 +322,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         SetTypefaceProviders(svg.Settings);
         svg.FromSvg(dxDySvg);
 
@@ -336,7 +336,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             .SelectMany(static cmd => cmd.TextBlob!.Points!)
             .Concat(retainedModel.FindCommands<DrawTextCanvasCommand>()
                 .Where(static cmd => cmd.Text is "T" or "e" or "x" or "t")
-                .Select(static cmd => new SKPoint(cmd.X, cmd.Y)))
+                .Select(static cmd => new GfxPoint(cmd.X, cmd.Y)))
             .OrderBy(static point => point.X)
             .ToList();
 
@@ -364,7 +364,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(arcTextSvg);
 
         //Act + Assert
@@ -373,7 +373,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
 
         var matrix = retainedModel!.FindCommands<SetMatrixCanvasCommand>().Should().ContainSingle().Which;
         var drawText = retainedModel.FindCommands<DrawTextCanvasCommand>().Should().ContainSingle(static cmd => cmd.Text == "A").Which;
-        var anchorPoint = matrix.TotalMatrix.MapPoint(new SKPoint(drawText.X, drawText.Y));
+        var anchorPoint = matrix.TotalMatrix.MapPoint(new GfxPoint(drawText.X, drawText.Y));
 
         anchorPoint.X.Should().BeInRange(55f, 65f);
         (anchorPoint.Y < 30f).Should().BeTrue($"Expected 50% startOffset to land on the sampled arc midpoint instead of the straight chord, but anchor point was {anchorPoint} from matrix {matrix.DeltaMatrix}.");
@@ -389,7 +389,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         SetTypefaceProviders(svg.Settings);
         svg.FromSvg(textLengthSvg);
 
@@ -419,7 +419,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         SetTypefaceProviders(svg.Settings);
         svg.FromSvg(lengthAdjustSvg);
 
@@ -455,11 +455,11 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var enabledSvg = new SKSvg();
+        using var enabledSvg = new GfxSvg();
         enabledSvg.Settings.EnableTextReferences = true;
         enabledSvg.FromSvg(textRefSvg);
 
-        using var disabledSvg = new SKSvg();
+        using var disabledSvg = new GfxSvg();
         disabledSvg.Settings.EnableTextReferences = false;
         //Act
         disabledSvg.FromSvg(textRefSvg);
@@ -490,7 +490,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.Settings.EnableSvgFonts = false;
         svg.Settings.EnableTextReferences = true;
         svg.FromSvg(inlineTextRefSvg);
@@ -521,11 +521,11 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var disabledSvg = new SKSvg();
+        using var disabledSvg = new GfxSvg();
         disabledSvg.Settings.EnableSvgFonts = false;
         disabledSvg.FromSvg(systemTextSvg);
 
-        using var enabledSvg = new SKSvg();
+        using var enabledSvg = new GfxSvg();
         enabledSvg.Settings.EnableSvgFonts = true;
         //Act + Assert
         enabledSvg.FromSvg(systemTextSvg);
@@ -557,14 +557,14 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var defaultSvg = new SKSvg();
+        using var defaultSvg = new GfxSvg();
         defaultSvg.FromSvg(svgFontGlyphSvg);
 
-        using var enabledSvg = new SKSvg();
+        using var enabledSvg = new GfxSvg();
         enabledSvg.Settings.EnableSvgFonts = true;
         enabledSvg.FromSvg(svgFontGlyphSvg);
 
-        using var disabledSvg = new SKSvg();
+        using var disabledSvg = new GfxSvg();
         disabledSvg.Settings.EnableSvgFonts = false;
         //Act + Assert
         disabledSvg.FromSvg(svgFontGlyphSvg);
@@ -613,7 +613,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.Settings.EnableSvgFonts = true;
         //Act + Assert
         svg.FromSvg(arabicFormSvg);
@@ -664,7 +664,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.Settings.EnableSvgFonts = true;
         //Act + Assert
         svg.FromSvg(ligatureSvg);
@@ -723,11 +723,11 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var actualSvg = new SKSvg();
+        using var actualSvg = new GfxSvg();
         actualSvg.Settings.EnableSvgFonts = true;
         actualSvg.FromSvg(actualSvgMarkup);
 
-        using var expectedSvg = new SKSvg();
+        using var expectedSvg = new GfxSvg();
         expectedSvg.Settings.EnableSvgFonts = true;
         //Act + Assert
         expectedSvg.FromSvg(expectedSvgMarkup);
@@ -771,11 +771,11 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var actualSvg = new SKSvg();
+        using var actualSvg = new GfxSvg();
         actualSvg.Settings.EnableSvgFonts = true;
         actualSvg.FromSvg(actualSvgMarkup);
 
-        using var expectedSvg = new SKSvg();
+        using var expectedSvg = new GfxSvg();
         expectedSvg.Settings.EnableSvgFonts = true;
         //Act + Assert
         expectedSvg.FromSvg(expectedSvgMarkup);
@@ -809,10 +809,10 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
             </svg>
             """;
 
-        using var actualSvg = new SKSvg();
+        using var actualSvg = new GfxSvg();
         actualSvg.FromSvg(actualSvgMarkup);
 
-        using var expectedSvg = new SKSvg();
+        using var expectedSvg = new GfxSvg();
         //Act + Assert
         expectedSvg.FromSvg(expectedSvgMarkup);
 
@@ -825,7 +825,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_resolves_retained_mask_payloads_for_direct_nodes()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(MaskedSvg);
 
         //Act + Assert
@@ -844,7 +844,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_resolves_retained_filter_payloads_for_direct_nodes()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(FilteredSvg);
 
         //Act + Assert
@@ -861,7 +861,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_resolves_retained_filter_payloads_for_fe_image_documents()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(FilteredImageSvg);
 
         //Act + Assert
@@ -878,7 +878,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_assigns_retained_resource_keys_for_clip_mask_and_filter()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(ClippedMaskedAndFilteredSvg);
 
         //Act
@@ -903,7 +903,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_resolves_retained_clip_payloads_for_direct_nodes()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(ClippedMaskedAndFilteredSvg);
 
         //Act + Assert
@@ -921,7 +921,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_assigns_retained_visual_interaction_and_background_state()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(VisualStateSvg);
 
         //Act
@@ -938,14 +938,14 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         hiddenNode!.IsDisplayNone.Should().BeTrue();
         hiddenNode.IsVisible.Should().BeFalse();
         backgroundNode!.CreatesBackgroundLayer.Should().BeTrue();
-        backgroundNode.BackgroundClip.Should().Be(SKRect.Create(1, 2, 30, 10));
+        backgroundNode.BackgroundClip.Should().Be(GfxRect.Create(1, 2, 30, 10));
     }
 
     [Fact]
     public void retained_scene_graph_compiles_use_switch_and_image_with_direct_retained_strategy()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(UseSwitchAndImageSvg);
 
         //Act + Assert
@@ -966,7 +966,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_compiles_marker_children_with_direct_retained_strategy()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(UseAndMarkerSvg);
 
         //Act + Assert
@@ -987,8 +987,8 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         //Arrange
         var path = TestPaths.Asset("Svg", "painting-marker-07-f.svg");
 
-        using var svg = new SKSvg();
-        svg.Settings.StandaloneViewport = new CodeBrix.GraphicsCore.Skia.SKRect(0f, 0f, 480f, 360f);
+        using var svg = new GfxSvg();
+        svg.Settings.StandaloneViewport = new CodeBrix.GraphicsCore.Skia.GfxRect(0f, 0f, 480f, 360f);
         svg.Load(path);
 
         //Act + Assert
@@ -1012,16 +1012,16 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_compiles_hard_documents_without_drawable_bridge()
     {
         //Act + Assert
-        using var maskedSvg = new SKSvg();
+        using var maskedSvg = new GfxSvg();
         maskedSvg.FromSvg(MaskedSvg);
 
-        using var filteredSvg = new SKSvg();
+        using var filteredSvg = new GfxSvg();
         filteredSvg.FromSvg(FilteredImageSvg);
 
-        using var richTextSvg = new SKSvg();
+        using var richTextSvg = new GfxSvg();
         richTextSvg.FromSvg(RichTextSvg);
 
-        using var complexSvg = new SKSvg();
+        using var complexSvg = new GfxSvg();
         complexSvg.FromSvg(MaskedRichTextSvg);
 
         AssertNoDrawableBridge(maskedSvg.RetainedSceneGraph);
@@ -1034,7 +1034,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_compiles_non_rendering_containers_without_drawable_bridge()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(NonRenderingContainerSvg);
 
         //Act + Assert
@@ -1069,7 +1069,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         var svgPath = GetW3CTestSvgPath(fileName);
         File.Exists(svgPath).Should().BeTrue();
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         using var _ = svg.Load(svgPath);
 
         AssertNoDrawableBridge(svg.RetainedSceneGraph);
@@ -1082,7 +1082,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         var svgPath = GetW3CTestSvgPath("struct-image-12-b.svg");
         File.Exists(svgPath).Should().BeTrue();
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         using var _ = svg.Load(svgPath);
         using var retainedPicture = svg.CreateRetainedSceneGraphPicture();
 
@@ -1099,7 +1099,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         var svgPath = GetResvgSvgPath("e-mask-023.svg");
         File.Exists(svgPath).Should().BeTrue();
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         using var _ = svg.Load(svgPath);
         using var retainedPicture = svg.CreateRetainedSceneGraphPicture();
 
@@ -1120,7 +1120,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void create_retained_scene_graph_picture_matches_current_picture_for_inherited_group_markers()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(GroupMarkerSvg);
 
         //Act + Assert
@@ -1135,7 +1135,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void create_retained_scene_graph_picture_matches_current_picture_for_fe_image_filter_document()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(FilteredImageSvg);
 
         //Act + Assert
@@ -1150,7 +1150,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_renders_background_image_from_same_filtered_container()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(EnableBackgroundOnSameContainerSvg);
 
@@ -1170,7 +1170,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_suppresses_visuals_with_invalid_filter_output()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(InvalidFilterSvg);
 
@@ -1189,7 +1189,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_handles_conditional_attributes_with_chrome_compatible_behavior()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(ConditionalReferenceSvg);
 
         //Act + Assert
@@ -1224,7 +1224,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_allows_visible_child_inside_hidden_group()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(VisibilityOverrideSvg);
 
         //Act + Assert
@@ -1249,7 +1249,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_indexes_shared_use_targets_as_multiple_nodes()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(SharedUseSvg);
 
         //Act + Assert
@@ -1271,7 +1271,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void create_retained_scene_graph_picture_matches_current_picture_for_simple_document()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(SimpleSvg);
 
         //Act + Assert
@@ -1286,7 +1286,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void create_retained_scene_graph_picture_matches_current_picture_for_use_and_marker_document()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(UseAndMarkerSvg);
 
         //Act + Assert
@@ -1301,7 +1301,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void create_retained_scene_graph_picture_matches_current_picture_for_use_switch_and_image_document()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(UseSwitchAndImageSvg);
 
         //Act + Assert
@@ -1316,7 +1316,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_rebuilds_after_animation_frame_update()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(AnimatedSvg);
 
         var initialScene = svg.RetainedSceneGraph;
@@ -1346,7 +1346,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_apply_mutation_updates_use_dependents()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(SharedUseSvg);
 
         //Act + Assert
@@ -1363,7 +1363,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         (result.CompilationRootCount >= 2).Should().BeTrue();
 
         using var retainedPicture = svg.CreateRetainedSceneGraphPicture();
-        using var expectedSvg = new SKSvg();
+        using var expectedSvg = new GfxSvg();
         expectedSvg.FromSvgDocument((SvgDocument)sourceDocument.DeepCopy());
 
         retainedPicture.Should().NotBeNull();
@@ -1375,7 +1375,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void create_retained_scene_graph_picture_matches_current_picture_for_pattern_document()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(PatternSvg);
 
         //Act + Assert
@@ -1390,7 +1390,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void create_retained_scene_graph_picture_matches_current_picture_for_rich_text_document()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(RichTextSvg);
 
         //Act + Assert
@@ -1405,7 +1405,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_apply_mutation_updates_gradient_resource_dependents()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(GradientSvg);
 
         //Act + Assert
@@ -1426,7 +1426,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         (result.ResourceCount >= 1).Should().BeTrue();
 
         using var retainedPicture = svg.CreateRetainedSceneGraphPicture();
-        using var expectedSvg = new SKSvg();
+        using var expectedSvg = new GfxSvg();
         expectedSvg.FromSvgDocument((SvgDocument)sourceDocument.DeepCopy());
 
         retainedPicture.Should().NotBeNull();
@@ -1438,7 +1438,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_apply_mutation_updates_pattern_resource_dependents()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(PatternSvg);
 
         //Act + Assert
@@ -1459,7 +1459,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         (result.ResourceCount >= 1).Should().BeTrue();
 
         using var retainedPicture = svg.CreateRetainedSceneGraphPicture();
-        using var expectedSvg = new SKSvg();
+        using var expectedSvg = new GfxSvg();
         expectedSvg.FromSvgDocument((SvgDocument)sourceDocument.DeepCopy());
 
         retainedPicture.Should().NotBeNull();
@@ -1471,7 +1471,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_tooling_apis_support_lookup_node_rendering_and_mutation()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(GradientSvg);
 
@@ -1501,7 +1501,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         (result.ResourceCount >= 1).Should().BeTrue();
 
         using var retainedPicture = svg.CreateRetainedSceneGraphPicture();
-        using var expectedSvg = new SKSvg();
+        using var expectedSvg = new GfxSvg();
         expectedSvg.FromSvgDocument((SvgDocument)sourceDocument.DeepCopy());
 
         retainedPicture.Should().NotBeNull();
@@ -1513,7 +1513,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_apply_mutation_updates_mask_resource_dependents()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(MaskedSvg);
 
@@ -1528,7 +1528,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         (result.ResourceCount >= 1).Should().BeTrue();
 
         using var retainedPicture = svg.CreateRetainedSceneGraphPicture();
-        using var expectedSvg = new SKSvg();
+        using var expectedSvg = new GfxSvg();
         expectedSvg.FromSvgDocument((SvgDocument)sourceDocument.DeepCopy());
 
         retainedPicture.Should().NotBeNull();
@@ -1540,7 +1540,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_apply_mutation_updates_filter_resource_dependents()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(FilteredSvg);
 
@@ -1555,7 +1555,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         (result.ResourceCount >= 1).Should().BeTrue();
 
         using var retainedPicture = svg.CreateRetainedSceneGraphPicture();
-        using var expectedSvg = new SKSvg();
+        using var expectedSvg = new GfxSvg();
         expectedSvg.FromSvgDocument((SvgDocument)sourceDocument.DeepCopy());
 
         retainedPicture.Should().NotBeNull();
@@ -1567,7 +1567,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void create_retained_scene_graph_picture_matches_current_picture_for_masked_rich_text_document()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(MaskedRichTextSvg);
 
         //Act + Assert
@@ -1582,7 +1582,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
     public void retained_scene_graph_tooling_apis_support_element_lookup_and_retained_node_hit_testing()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(
             "<svg width=\"80\" height=\"40\">" +
@@ -1602,18 +1602,18 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         using var retainedElementPicture = svg.CreateRetainedScenePicture(rectElement);
         retainedElementPicture.Should().NotBeNull();
 
-        var hitNodes = svg.HitTestSceneNodes(new SKPoint(16, 12)).ToList();
+        var hitNodes = svg.HitTestSceneNodes(new GfxPoint(16, 12)).ToList();
         hitNodes.Should().Contain(static node => node.ElementId == "rect-a");
 
-        var topmostNode = svg.HitTestTopmostSceneNode(new SKPoint(16, 12));
+        var topmostNode = svg.HitTestTopmostSceneNode(new GfxPoint(16, 12));
         topmostNode.Should().NotBeNull();
         topmostNode!.ElementId.Should().Be("rect-a");
 
-        var canvasMatrix = SKMatrix.CreateTranslation(4f, 3f);
-        var transformedHitNodes = svg.HitTestSceneNodes(new SKPoint(20, 15), canvasMatrix).ToList();
+        var canvasMatrix = GfxMatrix.CreateTranslation(4f, 3f);
+        var transformedHitNodes = svg.HitTestSceneNodes(new GfxPoint(20, 15), canvasMatrix).ToList();
         transformedHitNodes.Should().Contain(static node => node.ElementId == "rect-a");
 
-        var transformedTopmostNode = svg.HitTestTopmostSceneNode(new SKPoint(20, 15), canvasMatrix);
+        var transformedTopmostNode = svg.HitTestTopmostSceneNode(new GfxPoint(20, 15), canvasMatrix);
         transformedTopmostNode.Should().NotBeNull();
         transformedTopmostNode!.ElementId.Should().Be("rect-a");
     }
@@ -1628,7 +1628,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         var svgPath = GetW3CTestSvgPath(fileName);
         File.Exists(svgPath).Should().BeTrue();
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         using var _ = svg.Load(svgPath);
         using var retainedPicture = svg.CreateRetainedSceneGraphPicture();
 
@@ -1653,7 +1653,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         scene!.Traverse().Should().AllSatisfy(static node => node.CompilationStrategy.Should().Be(SvgSceneCompilationStrategy.DirectRetained));
     }
 
-    private static void AssertPicturesEqual(SKSvg svg, CodeBrix.GraphicsCore.Skia.SKPicture expected, CodeBrix.GraphicsCore.Skia.SKPicture actual)
+    private static void AssertPicturesEqual(GfxSvg svg, CodeBrix.GraphicsCore.Skia.GfxPicture expected, CodeBrix.GraphicsCore.Skia.GfxPicture actual)
     {
         using var expectedBitmap = ToBitmap(svg, expected);
         using var actualBitmap = ToBitmap(svg, actual);
@@ -1670,7 +1670,7 @@ public class SvgRetainedSceneGraphTests : SvgUnitTest
         }
     }
 
-    private static SkiaBitmap ToBitmap(SKSvg svg, CodeBrix.GraphicsCore.Skia.SKPicture picture)
+    private static SkiaBitmap ToBitmap(GfxSvg svg, CodeBrix.GraphicsCore.Skia.GfxPicture picture)
     {
         var bitmap = picture.ToBitmap(
             SkiaColors.Transparent,

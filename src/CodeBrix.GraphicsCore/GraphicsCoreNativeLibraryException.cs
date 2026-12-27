@@ -4,7 +4,8 @@ namespace CodeBrix.GraphicsCore;
 
 /// <summary>
 /// The exception thrown when a native library of CodeBrix.GraphicsCore cannot be loaded, usually because the
-/// application lacks the platform package for the platform it runs on.
+/// application lacks the platform package for the platform it runs on, or has it in another version than
+/// CodeBrix.GraphicsCore.
 /// </summary>
 public sealed class GraphicsCoreNativeLibraryException : Exception
 {

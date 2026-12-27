@@ -3,7 +3,7 @@ namespace CodeBrix.GraphicsCore.Skia;
 /// <summary>
 /// The version of the native Skia C API this library is built against: Skia milestone 159, increment 0. The native
 /// library reports its own values through <c>sk_version_get_milestone</c> and <c>sk_version_get_increment</c>, and
-/// <see cref="SkiaSharpVersion" /> compares the two.
+/// <see cref="GfxSkiaVersion" /> compares the two.
 /// </summary>
 internal static class VersionConstants
 {

@@ -7,7 +7,7 @@ namespace CodeBrix.GraphicsCore.Skia.SceneGraph; //was previously: SkiaSharp.Sce
 
 /// <summary>Controls invalidation tracking for scene graph animations.</summary>
 /// <remarks>This class is used with Skottie animations to track which regions of the scene graph need to be redrawn. Call <see cref="M:CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController.Begin" /> before seeking/ticking an animation, then <see cref="M:CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController.End" /> afterward to capture the invalidated bounds.</remarks>
-public unsafe class InvalidationController : SKObject, ISKSkipObjectRegistration
+public unsafe class InvalidationController : GfxObject, IGfxSkipObjectRegistration
 {
 	/// <summary>Creates a new instance of <see cref="T:CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController" />.</summary>
 	/// <remarks />
@@ -32,7 +32,7 @@ public unsafe class InvalidationController : SKObject, ISKSkipObjectRegistration
 	/// <param name="rect">The local-space rectangle to mark as invalidated.</param>
 	/// <param name="matrix">The transformation matrix to apply to the rectangle.</param>
 	/// <remarks>The rectangle is transformed by the specified matrix before being added to the accumulated invalidated bounds.</remarks>
-	public unsafe void Invalidate (SKRect rect, SKMatrix matrix)
+	public unsafe void Invalidate (GfxRect rect, GfxMatrix matrix)
 	{
 		SceneGraphApi.sksg_invalidation_controller_inval (Handle, &rect, &matrix);
 		GC.KeepAlive (this);
@@ -41,9 +41,9 @@ public unsafe class InvalidationController : SKObject, ISKSkipObjectRegistration
 	/// <summary>Gets the bounding rectangle encompassing all invalidated regions.</summary>
 	/// <value>The accumulated bounds of all invalidated areas since the last <see cref="M:CodeBrix.GraphicsCore.Skia.SceneGraph.InvalidationController.Reset" /> or construction.</value>
 	/// <remarks />
-	public unsafe SKRect Bounds {
+	public unsafe GfxRect Bounds {
 		get {
-			SKRect rect;
+			GfxRect rect;
 			SceneGraphApi.sksg_invalidation_controller_get_bounds (Handle, &rect);
 			GC.KeepAlive (this);
 			return rect;

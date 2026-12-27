@@ -9,17 +9,17 @@ namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 
 internal static class HandleDictionary
 {
-	private static readonly Type SkipObjectRegistrationType = typeof (ISKSkipObjectRegistration);
+	private static readonly Type SkipObjectRegistrationType = typeof (IGfxSkipObjectRegistration);
 
 	// Whether a given wrapper type skips registration in the global dictionary is a compile-time
-	// invariant (it depends only on whether the type implements ISKSkipObjectRegistration), yet the
+	// invariant (it depends only on whether the type implements IGfxSkipObjectRegistration), yet the
 	// original code re-evaluated it with a reflection call (Type.IsAssignableFrom) on EVERY
 	// GetObject/GetOrAddObject/GetInstance — i.e. on every native-object wrap. Cache the result per
 	// TSkiaObject in a generic static holder so the reflection runs exactly once per type and every
 	// subsequent lookup is a plain static-field read. Behaviour is identical: the cached value is
 	// exactly what IsAssignableFrom returned.
 	internal static class SkipObjectRegistration<TSkiaObject>
-		where TSkiaObject : SKObject
+		where TSkiaObject : GfxObject
 	{
 		internal static readonly bool Value =
 			SkipObjectRegistrationType.IsAssignableFrom (typeof (TSkiaObject));
@@ -39,7 +39,7 @@ internal static class HandleDictionary
 	/// <summary>Retrieve the living instance if there is one, or null if not.</summary>
 	/// <returns>The instance if it is alive, or null if there is none.</returns>
 	internal static bool GetInstance<TSkiaObject> (IntPtr handle, out TSkiaObject instance)
-		where TSkiaObject : SKObject
+		where TSkiaObject : GfxObject
 	{
 		if (handle == IntPtr.Zero) {
 			instance = null;
@@ -62,13 +62,13 @@ internal static class HandleDictionary
 	/// <summary>Retrieve or create an instance for the native handle.</summary>
 	/// <returns>The instance, or null if the handle was null.</returns>
 	internal static TSkiaObject GetOrAddObject<TSkiaObject> (IntPtr handle, bool owns, bool unrefExisting, Func<IntPtr, bool, TSkiaObject> objectFactory)
-		where TSkiaObject : SKObject =>
+		where TSkiaObject : GfxObject =>
 		GetOrAddObject (handle, owns, unrefExisting, disposeProtected: false, objectFactory);
 
 	/// <summary>Retrieve or create an instance for the native handle. When<paramref name="disposeProtected" />is true, IgnorePublicDispose is set via PreventPublicDisposal on the wrapper that is returned (whether an existing one was found or a new one was created). This is safe because this method holds the upgradeable-read lock for its whole duration, which is mutually exclusive with the write lock public Dispose() holds around its IgnorePublicDispose check — so the flag set cannot race a concurrent public disposal. (PreventPublicDisposal itself takes no lock.)</summary>
 	/// <returns>The instance, or null if the handle was null.</returns>
 	internal static TSkiaObject GetOrAddObject<TSkiaObject> (IntPtr handle, bool owns, bool unrefExisting, bool disposeProtected, Func<IntPtr, bool, TSkiaObject> objectFactory)
-		where TSkiaObject : SKObject
+		where TSkiaObject : GfxObject
 	{
 		if (handle == IntPtr.Zero)
 			return null;
@@ -88,7 +88,7 @@ internal static class HandleDictionary
 			if (GetInstanceNoLocks<TSkiaObject> (handle, out var instance)) {
 				// some object get automatically referenced on the native side,
 				// but managed code just has the same reference
-				if (unrefExisting && instance is ISKReferenceCounted refcnt) {
+				if (unrefExisting && instance is IGfxReferenceCounted refcnt) {
 #if DEBUG
 					if (refcnt.GetReferenceCount () == 1)
 						throw new InvalidOperationException (
@@ -121,7 +121,7 @@ internal static class HandleDictionary
 	}
 
 	private static bool GetInstanceNoLocks<TSkiaObject> (IntPtr handle, out TSkiaObject instance)
-		where TSkiaObject : SKObject
+		where TSkiaObject : GfxObject
 	{
 		if (instances.TryGetValue (handle, out var weak) && weak.IsAlive) {
 			if (weak.Target is TSkiaObject match) {
@@ -130,7 +130,7 @@ internal static class HandleDictionary
 					return true;
 				}
 #if DEBUG
-			} else if (weak.Target is SKObject obj) {
+			} else if (weak.Target is GfxObject obj) {
 				if (!obj.IsDisposed && obj.OwnsHandle) {
 					throw new InvalidOperationException (
 						$"A managed object exists for the handle, but is not the expected type. " +
@@ -149,19 +149,19 @@ internal static class HandleDictionary
 	}
 
 	/// <summary>Registers the specified instance with the dictionary.</summary>
-	internal static void RegisterHandle (IntPtr handle, SKObject instance)
+	internal static void RegisterHandle (IntPtr handle, GfxObject instance)
 	{
 		if (handle == IntPtr.Zero || instance == null)
 			return;
 
-		if (instance is ISKSkipObjectRegistration)
+		if (instance is IGfxSkipObjectRegistration)
 			return;
 
-		SKObject objectToDispose = null;
+		GfxObject objectToDispose = null;
 
 		instancesLock.EnterWriteLock ();
 		try {
-			if (instances.TryGetValue (handle, out var oldValue) && oldValue.Target is SKObject obj && !obj.IsDisposed) {
+			if (instances.TryGetValue (handle, out var oldValue) && oldValue.Target is GfxObject obj && !obj.IsDisposed) {
 #if DEBUG
 				if (obj.OwnsHandle) {
 					// a mostly recoverable error
@@ -188,12 +188,12 @@ internal static class HandleDictionary
 	}
 
 	/// <summary>Removes the registered instance from the dictionary.</summary>
-	internal static void DeregisterHandle (IntPtr handle, SKObject instance)
+	internal static void DeregisterHandle (IntPtr handle, GfxObject instance)
 	{
 		if (handle == IntPtr.Zero)
 			return;
 
-		if (instance is ISKSkipObjectRegistration)
+		if (instance is IGfxSkipObjectRegistration)
 			return;
 
 		instancesLock.EnterWriteLock ();
@@ -217,7 +217,7 @@ internal static class HandleDictionary
 							$"A managed object did not exist for the specified native object. " +
 							$"H: {handle.ToString ("x")} Type: {instance.GetType ()}");
 					}
-				} else if (weak.Target is SKObject o && o != instance) {
+				} else if (weak.Target is GfxObject o && o != instance) {
 					// there was an object in the dictionary, but it was NOT this object
 
 					if (!instance.IsDisposed) {

@@ -8,7 +8,7 @@ namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
 // Equivalence / parity coverage for the HandleDictionary "skip global registration?" fast path.
 //
 // GetInstance / GetOrAddObject decide, on EVERY native-object wrap, whether the wrapper type
-// implements ISKSkipObjectRegistration. That decision is a compile-time invariant, but it used to
+// implements IGfxSkipObjectRegistration. That decision is a compile-time invariant, but it used to
 // be recomputed with a reflection call (Type.IsAssignableFrom) on every call. It is now cached per
 // type in HandleDictionary.SkipObjectRegistration<T>.Value.
 //
@@ -16,38 +16,38 @@ namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
 // bit-identical to what the original reflection check returned, for skip AND non-skip types, and
 // the observable GetInstance / GetOrAddObject tracking behaviour must be unchanged. The oracle is
 // the exact original expression, evaluated live here and compared to the cached value.
-public class HandleDictionarySkipRegistrationParityTests : SKTest
+public class HandleDictionarySkipRegistrationParityTests : GfxTest
 {
-	private static readonly Type SkipInterface = typeof (ISKSkipObjectRegistration);
+	private static readonly Type SkipInterface = typeof (IGfxSkipObjectRegistration);
 
 	// The original, pre-optimization predicate — used verbatim as the oracle.
 	private static bool ReflectionOracle<T> ()
-		where T : SKObject =>
+		where T : GfxObject =>
 		SkipInterface.IsAssignableFrom (typeof (T));
 
 	private static void AssertParity<T> ()
-		where T : SKObject =>
+		where T : GfxObject =>
 		HandleDictionary.SkipObjectRegistration<T>.Value.Should().Be(ReflectionOracle<T> ());
 
 	[Fact]
 	public void cached_value_matches_reflection_for_skip_registration_types ()
 	{
 		//Arrange
-		// Types that implement ISKSkipObjectRegistration — oracle is true.
-		AssertParity<SKPaint> ();
-		AssertParity<SKPath> ();
-		AssertParity<SKBitmap> ();
-		AssertParity<SKRegion> ();
-		AssertParity<SKPictureRecorder> ();
-		AssertParity<SKVertices> ();
-		AssertParity<SKRoundRect> ();
+		// Types that implement IGfxSkipObjectRegistration — oracle is true.
+		AssertParity<GfxPaint> ();
+		AssertParity<GfxPath> ();
+		AssertParity<GfxBitmap> ();
+		AssertParity<GfxRegion> ();
+		AssertParity<GfxPictureRecorder> ();
+		AssertParity<GfxVertices> ();
+		AssertParity<GfxRoundRect> ();
 		//Act
-		AssertParity<SKTextBlob> ();
+		AssertParity<GfxTextBlob> ();
 
 		//Assert
 		// And confirm the oracle really is true for these (guards against a vacuous test).
-		HandleDictionary.SkipObjectRegistration<SKPaint>.Value.Should().BeTrue();
-		HandleDictionary.SkipObjectRegistration<SKPath>.Value.Should().BeTrue();
+		HandleDictionary.SkipObjectRegistration<GfxPaint>.Value.Should().BeTrue();
+		HandleDictionary.SkipObjectRegistration<GfxPath>.Value.Should().BeTrue();
 	}
 
 	[Fact]
@@ -55,20 +55,20 @@ public class HandleDictionarySkipRegistrationParityTests : SKTest
 	{
 		//Arrange
 		// Types that do NOT skip registration — oracle is false.
-		AssertParity<SKImage> ();
-		AssertParity<SKShader> ();
-		AssertParity<SKColorSpace> ();
-		AssertParity<SKData> ();
-		AssertParity<SKColorFilter> ();
-		AssertParity<SKImageFilter> ();
-		AssertParity<SKSurface> ();
+		AssertParity<GfxImage> ();
+		AssertParity<GfxShader> ();
+		AssertParity<GfxColorSpace> ();
+		AssertParity<GfxData> ();
+		AssertParity<GfxColorFilter> ();
+		AssertParity<GfxImageFilter> ();
+		AssertParity<GfxSurface> ();
 		//Act
-		AssertParity<SKCanvas> ();
+		AssertParity<GfxCanvas> ();
 
 		//Assert
 		// And confirm the oracle really is false for these.
-		HandleDictionary.SkipObjectRegistration<SKImage>.Value.Should().BeFalse();
-		HandleDictionary.SkipObjectRegistration<SKShader>.Value.Should().BeFalse();
+		HandleDictionary.SkipObjectRegistration<GfxImage>.Value.Should().BeFalse();
+		HandleDictionary.SkipObjectRegistration<GfxShader>.Value.Should().BeFalse();
 	}
 
 	[Fact]
@@ -78,7 +78,7 @@ public class HandleDictionarySkipRegistrationParityTests : SKTest
 		// End-to-end behaviour parity for a non-skip type: GetOrAddObject must register the wrapper
 		// and hand back the SAME instance on a second lookup, and GetInstance must find it. A wrong
 		// cached value (true) for this type would bypass registration and break both.
-		var handle = SKHandleDictionaryTestHelpers.NextHandle ();
+		var handle = GfxHandleDictionaryTestHelpers.NextHandle ();
 
 		//Act
 		var first = HandleDictionary.GetOrAddObject<ParityTrackedObject> (
@@ -111,14 +111,14 @@ public class HandleDictionarySkipRegistrationParityTests : SKTest
 		//Act
 		// A skip-registration type is never stored, so GetInstance must return false without ever
 		// touching the dictionary — this is the branch the cached value gates.
-		var handle = SKHandleDictionaryTestHelpers.NextHandle ();
+		var handle = GfxHandleDictionaryTestHelpers.NextHandle ();
 		//Assert
 		HandleDictionary.GetInstance<ParitySkippedObject> (handle, out var instance).Should().BeFalse();
 		instance.Should().BeNull();
 	}
 
 	// A non-owning, native-memory-free wrapper that does NOT skip registration.
-	private sealed class ParityTrackedObject : SKObject
+	private sealed class ParityTrackedObject : GfxObject
 	{
 		public ParityTrackedObject (IntPtr handle)
 			: base (handle, owns: false)
@@ -131,7 +131,7 @@ public class HandleDictionarySkipRegistrationParityTests : SKTest
 	}
 
 	// A non-owning wrapper that DOES skip registration.
-	private sealed class ParitySkippedObject : SKObject, ISKSkipObjectRegistration
+	private sealed class ParitySkippedObject : GfxObject, IGfxSkipObjectRegistration
 	{
 		public ParitySkippedObject (IntPtr handle)
 			: base (handle, owns: false)

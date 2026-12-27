@@ -4,7 +4,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
-using CodeBrix.GraphicsCore.WebGpu.Native.Interop;
 
 namespace CodeBrix.GraphicsCore.WebGpu.Native;
 
@@ -29,7 +28,7 @@ public static unsafe class CodeBrixWebGpuNative
     /// </exception>
     public static void EnsureLoaded()
     {
-        WgpuLibrary.EnsureLoaded();
+        EnsureLibraryLoaded();
         lock (Gate)
         {
             if (layoutsVerified) return;
@@ -48,17 +47,35 @@ public static unsafe class CodeBrixWebGpuNative
     {
         get
         {
-            WgpuLibrary.EnsureLoaded();
+            EnsureLibraryLoaded();
             return WebGpu.CodebrixGetApiVersion();
         }
     }
 
-    /// <summary>Where the native library was loaded from, or null before it has been.</summary>
-    public static string LoadedPath => WgpuLibrary.LoadedPath;
+    /// <summary>
+    /// Where the native library was loaded from, or null before it has been. This is the full path when the library was in
+    /// the application's folder; otherwise the file name, and whether the .NET runtime or the operating system found it.
+    /// </summary>
+    public static string LoadedPath => NativeBackend.Current?.WebGpuLibraryPath;
 
     /// <summary>The runtime identifier whose native this process uses (for example <c>linux-x64</c>).</summary>
     /// <exception cref="WgpuException">The package has no native for this platform.</exception>
-    public static string RuntimeIdentifier => WgpuLibrary.RuntimeIdentifier;
+    public static string RuntimeIdentifier
+    {
+        get
+        {
+            string runtimeIdentifier = GraphicsCoreNativeLibraries.CurrentRuntimeIdentifier;
+            if (GraphicsCoreNativeLibraries.GetPlatformPackageId(runtimeIdentifier) == null)
+            {
+                throw new WgpuException(
+                    "CodeBrix.GraphicsCore has no platform package with native libraries for " + runtimeIdentifier
+                    + " (this process is running on " + RuntimeInformation.OSDescription + " / "
+                    + RuntimeInformation.ProcessArchitecture + ").");
+            }
+
+            return runtimeIdentifier;
+        }
+    }
 
     /// <summary>The Skia milestone the native library is built from, as <c>wgpuGetVersion</c> packs it (one byte per part, most significant first).</summary>
     /// <exception cref="WgpuException">The library cannot be loaded or speaks another contract version.</exception>
@@ -66,7 +83,7 @@ public static unsafe class CodeBrixWebGpuNative
     {
         get
         {
-            WgpuLibrary.EnsureLoaded();
+            EnsureLibraryLoaded();
             return WebGpu.GetVersion();
         }
     }
@@ -81,7 +98,7 @@ public static unsafe class CodeBrixWebGpuNative
     {
         get
         {
-            WgpuLibrary.EnsureLoaded();
+            EnsureLibraryLoaded();
             CodebrixBuildInfo info = default;
             WebGpu.CodebrixGetBuildInfo(&info);
             return new WgpuBuildInfo(
@@ -117,31 +134,7 @@ public static unsafe class CodeBrixWebGpuNative
         {
             if (procTableAddress != 0) return (CodebrixProcTable*)procTableAddress;
 
-            IntPtr library = WgpuLibrary.Handle;
-            IReadOnlyList<string> symbols = CodebrixProcTable.Symbols;
-            CodebrixProcTable* table = (CodebrixProcTable*)NativeMemory.AlignedAlloc((nuint)sizeof(CodebrixProcTable), 16);
-            NativeMemory.Clear(table, (nuint)sizeof(CodebrixProcTable));
-            nint* entries = (nint*)((byte*)table + CodebrixProcTable.HeaderSize);
-            List<string> missing = null;
-            for (int index = 0; index < symbols.Count; index++)
-            {
-                if (NativeLibrary.TryGetExport(library, ExportName(symbols[index]), out IntPtr address)) entries[index] = address;
-                else (missing ??= new List<string>()).Add(symbols[index]);
-            }
-
-            if (missing != null)
-            {
-                NativeMemory.AlignedFree(table);
-                throw new WgpuException(
-                    "The native CodeBrixSkia library at '" + LoadedPath + "' does not export " + missing.Count
-                    + " function(s) the function table needs: " + string.Join(", ", missing));
-            }
-
-            table->Size = (uint)sizeof(CodebrixProcTable);
-            table->ApiVersion = WebGpu.CodebrixGetApiVersion();
-            table->FunctionCount = CodebrixProcTable.EntryCount;
-            table->Reserved = 0;
-            table->SignatureHash = CodebrixProcTable.ExpectedSignatureHash;
+            CodebrixProcTable* table = NativeBackend.Current.CreateProcTable();
             Volatile.Write(ref procTableAddress, (nint)table);
             return table;
         }
@@ -159,9 +152,8 @@ public static unsafe class CodeBrixWebGpuNative
     public static CodebrixProcStatus GetProcStatus(string symbol)
     {
         ArgumentNullException.ThrowIfNull(symbol);
-        WgpuLibrary.EnsureLoaded();
-        int ordinal = ProcOrdinal(symbol);
-        return ordinal < 0 ? CodebrixProcStatus.Unknown : WebGpu.CodebrixGetProcStatus((uint)ordinal);
+        EnsureLibraryLoaded();
+        return NativeBackend.Current.GetProcStatus(symbol);
     }
 
     /// <summary>The function-table ordinal of a C symbol (its index in <see cref="CodebrixProcTable.Symbols" />), or -1.</summary>
@@ -195,15 +187,11 @@ public static unsafe class CodeBrixWebGpuNative
     /// <param name="symbol">The C symbol of the function-table entry.</param>
     /// <returns>The name of the export that implements it.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="symbol" /> is null.</exception>
+    /// <exception cref="GraphicsCoreNativeLibraryException">The application has no platform package.</exception>
     public static string ExportName(string symbol)
     {
         ArgumentNullException.ThrowIfNull(symbol);
-        return symbol switch
-        {
-            "wgpuRenderPassEncoderMultiDrawIndirect" => "wgpuCodebrixRenderPassEncoderMultiDrawIndirect",
-            "wgpuRenderPassEncoderMultiDrawIndexedIndirect" => "wgpuCodebrixRenderPassEncoderMultiDrawIndexedIndirect",
-            _ => symbol,
-        };
+        return NativeBackend.Require(GraphicsCoreNativeLibraries.SkiaLibraryName).ExportName(symbol);
     }
 
     /// <summary>Splits a <c>wgpuGetVersion</c> value into its four bytes.</summary>
@@ -223,7 +211,7 @@ public static unsafe class CodeBrixWebGpuNative
     public static StructLayoutInfo? NativeStructLayout(string cName)
     {
         ArgumentNullException.ThrowIfNull(cName);
-        WgpuLibrary.EnsureLoaded();
+        EnsureLibraryLoaded();
         byte[] utf8 = Encoding.UTF8.GetBytes(cName);
         nuint size = 0;
         nuint alignment = 0;
@@ -262,6 +250,22 @@ public static unsafe class CodeBrixWebGpuNative
         }
 
         throw new WgpuException(message.ToString());
+    }
+
+    /// <summary>Has the platform library load the native library and check its contract version.</summary>
+    /// <exception cref="WgpuException">
+    /// The application has no platform library, or the native library is missing or has another contract version.
+    /// </exception>
+    private static void EnsureLibraryLoaded()
+    {
+        NativeBackend backend = NativeBackend.Current;
+        if (backend == null)
+        {
+            throw new WgpuException(GraphicsCoreNativeLibraries.BuildMissingLibraryMessage(
+                GraphicsCoreNativeLibraries.SkiaLibraryName, GraphicsCoreNativeLibraries.CurrentRuntimeIdentifier, NativeBackend.MissingReason));
+        }
+
+        backend.EnsureWebGpuLoaded();
     }
 }
 

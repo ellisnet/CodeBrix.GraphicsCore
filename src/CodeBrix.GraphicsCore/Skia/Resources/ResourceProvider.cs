@@ -5,7 +5,7 @@ namespace CodeBrix.GraphicsCore.Skia.Resources; //was previously: SkiaSharp.Reso
 
 /// <summary>An interface that lets rich-content modules defer loading of external resources (images, fonts, etc.) to embedding clients.</summary>
 /// <remarks><para>ResourceProvider is used by <see cref="T:CodeBrix.GraphicsCore.Skottie.AnimationBuilder" /> to load external assets referenced by Lottie animations, such as images, fonts, and nested animations.</para><para>Several built-in implementations are available: <see cref="T:CodeBrix.GraphicsCore.Skia.Resources.FileResourceProvider" /> for loading from the file system, <see cref="T:CodeBrix.GraphicsCore.Skia.Resources.CachingResourceProvider" /> for caching loaded assets, and <see cref="T:CodeBrix.GraphicsCore.Skia.Resources.DataUriResourceProvider" /> for loading embedded data URIs.</para></remarks>
-public abstract unsafe class ResourceProvider : SKObject, ISKReferenceCounted, ISKSkipObjectRegistration
+public abstract unsafe class ResourceProvider : GfxObject, IGfxReferenceCounted, IGfxSkipObjectRegistration
 {
 	internal ResourceProvider (IntPtr handle, bool owns)
 		: base (handle, owns)
@@ -16,7 +16,7 @@ public abstract unsafe class ResourceProvider : SKObject, ISKReferenceCounted, I
 	/// <param name="resourceName">The name of the resource to load.</param>
 	/// <returns>The resource data, or <see langword="null" /> if the resource could not be loaded.</returns>
 	/// <remarks>This is equivalent to calling <see cref="M:CodeBrix.GraphicsCore.Skia.Resources.ResourceProvider.Load(System.String,System.String)" /> with an empty path.</remarks>
-	public SKData? Load (string resourceName) =>
+	public GfxData? Load (string resourceName) =>
 		Load ("", resourceName);
 
 	/// <summary>Loads a generic resource specified by path and name, and returns it as data.</summary>
@@ -24,9 +24,9 @@ public abstract unsafe class ResourceProvider : SKObject, ISKReferenceCounted, I
 	/// <param name="resourceName">The name of the resource to load.</param>
 	/// <returns>The resource data, or <see langword="null" /> if the resource could not be loaded.</returns>
 	/// <remarks>This method is typically used to load nested animations or other generic data assets.</remarks>
-	public SKData? Load (string resourcePath, string resourceName)
+	public GfxData? Load (string resourcePath, string resourceName)
 	{
-		var r = SKData.GetObject (ResourcesApi.skresources_resource_provider_load (Handle, resourcePath, resourceName));
+		var r = GfxData.GetObject (ResourcesApi.skresources_resource_provider_load (Handle, resourcePath, resourceName));
 		GC.KeepAlive (this);
 		return r;
 	}
@@ -93,7 +93,7 @@ public sealed class FileResourceProvider : ResourceProvider
 
 	private static IntPtr Create (string baseDirectory, bool preDecode)
 	{
-		using var baseDir = new SKString(baseDirectory ?? throw new ArgumentNullException (nameof (baseDirectory)));
+		using var baseDir = new GfxString(baseDirectory ?? throw new ArgumentNullException (nameof (baseDirectory)));
 		return ResourcesApi.skresources_file_resource_provider_make (baseDir.Handle, preDecode);
 	}
 }

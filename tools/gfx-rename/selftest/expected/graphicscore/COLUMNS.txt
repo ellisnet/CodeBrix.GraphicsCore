@@ -1,0 +1,5 @@
+Columns:
+    GfxPaint            a paint      GfxPaint
+    GfxGpuRecorder      a recorder   x
+    GfxPath  short gap
+  indented   GfxPath    kept

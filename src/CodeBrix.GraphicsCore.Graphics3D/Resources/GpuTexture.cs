@@ -154,7 +154,7 @@ public sealed unsafe partial class GpuTexture : GraphicsResource
     /// <exception cref="ObjectDisposedException">The texture has been disposed.</exception>
     /// <exception cref="InvalidOperationException">The texture cannot be copied (usage or format).</exception>
     /// <exception cref="ArgumentException"><paramref name="destination" /> is too small.</exception>
-    /// <exception cref="GraphicsException">The staging buffer could not be mapped.</exception>
+    /// <exception cref="GraphicsException">The staging buffer could not be mapped, or the device was lost while the call waited (nothing is copied).</exception>
     public void ReadPixels(Span<byte> destination, int mipLevel = 0)
     {
         ThrowIfDisposed();
@@ -187,8 +187,7 @@ public sealed unsafe partial class GpuTexture : GraphicsResource
             WebGpu.Native.WebGpu.QueueSubmit(Context.Queue, 1, &commands);
             WebGpu.Native.WebGpu.CommandBufferRelease(commands);
             WebGpu.Native.WebGpu.CommandEncoderRelease(encoder);
-            if (!GpuRequests.MapRead(Context.Device, staging, (nuint)size, out string message)) throw new GraphicsException("The readback buffer could not be mapped: " + message);
-            byte* mapped = (byte*)WebGpu.Native.WebGpu.BufferGetConstMappedRange(staging, 0, (nuint)size);
+            byte* mapped = GpuRequests.MapReadback(Context, staging, (nuint)size);
             fixed (byte* pixels = destination)
             {
                 WebGpu.Native.Interop.FastMemory.CopyRows(mapped, paddedRow, pixels, (nuint)tightRow, (nuint)tightRow, (nuint)height);

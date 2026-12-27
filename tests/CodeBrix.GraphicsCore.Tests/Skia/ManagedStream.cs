@@ -3,7 +3,7 @@ using CodeBrix.GraphicsCore.Skia;
 
 namespace CodeBrix.GraphicsCore.Tests.Skia; //was previously: SkiaSharp.Tests;
 
-public class ManagedStream : SKAbstractManagedStream
+public class ManagedStream : GfxAbstractManagedStream
 {
 	protected internal override IntPtr OnRead (IntPtr buffer, IntPtr size) => (IntPtr)0;
 

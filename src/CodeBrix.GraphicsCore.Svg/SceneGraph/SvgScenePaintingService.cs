@@ -15,7 +15,7 @@ internal static class SvgScenePaintingService
         return Math.Min(Math.Max(opacity, 0f), 1f);
     }
 
-    internal static SKPaint GetOpacityPaint(float opacity)
+    internal static GfxPaint GetOpacityPaint(float opacity)
     {
         var adjustedOpacity = AdjustSvgOpacity(opacity);
         if (adjustedOpacity >= 1f)
@@ -23,11 +23,11 @@ internal static class SvgScenePaintingService
             return null;
         }
 
-        return new SKPaint
+        return new GfxPaint
         {
             IsAntialias = true,
-            Color = new SKColor(255, 255, 255, (byte)Math.Round(adjustedOpacity * 255f)),
-            Style = SKPaintStyle.StrokeAndFill
+            Color = new GfxColor(255, 255, 255, (byte)Math.Round(adjustedOpacity * 255f)),
+            Style = GfxPaintStyle.StrokeAndFill
         };
     }
 
@@ -37,7 +37,7 @@ internal static class SvgScenePaintingService
         return fill is not null && fill != SvgPaintServer.None;
     }
 
-    internal static bool IsValidStroke(SvgElement svgElement, SKRect skBounds)
+    internal static bool IsValidStroke(SvgElement svgElement, GfxRect skBounds)
     {
         var stroke = svgElement.Stroke;
         var strokeWidth = svgElement.StrokeWidth;
@@ -46,16 +46,16 @@ internal static class SvgScenePaintingService
             && strokeWidth.ToDeviceValue(UnitRenderingType.Other, svgElement, skBounds) > 0f;
     }
 
-    internal static SKPaint GetFillPaint(
+    internal static GfxPaint GetFillPaint(
         SvgVisualElement svgVisualElement,
-        SKRect skBounds,
+        GfxRect skBounds,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes)
     {
-        var skPaint = new SKPaint
+        var skPaint = new GfxPaint
         {
             IsAntialias = PaintingService.IsAntialias(svgVisualElement),
-            Style = SKPaintStyle.Fill
+            Style = GfxPaintStyle.Fill
         };
 
         var opacity = AdjustSvgOpacity(svgVisualElement.FillOpacity);
@@ -64,16 +64,16 @@ internal static class SvgScenePaintingService
             : null;
     }
 
-    internal static SKPaint GetStrokePaint(
+    internal static GfxPaint GetStrokePaint(
         SvgVisualElement svgVisualElement,
-        SKRect skBounds,
+        GfxRect skBounds,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes)
     {
-        var skPaint = new SKPaint
+        var skPaint = new GfxPaint
         {
             IsAntialias = PaintingService.IsAntialias(svgVisualElement),
-            Style = SKPaintStyle.Stroke
+            Style = GfxPaintStyle.Stroke
         };
 
         var opacity = AdjustSvgOpacity(svgVisualElement.StrokeOpacity);
@@ -84,16 +84,16 @@ internal static class SvgScenePaintingService
 
         skPaint.StrokeCap = svgVisualElement.StrokeLineCap switch
         {
-            SvgStrokeLineCap.Round => SKStrokeCap.Round,
-            SvgStrokeLineCap.Square => SKStrokeCap.Square,
-            _ => SKStrokeCap.Butt
+            SvgStrokeLineCap.Round => GfxStrokeCap.Round,
+            SvgStrokeLineCap.Square => GfxStrokeCap.Square,
+            _ => GfxStrokeCap.Butt
         };
 
         skPaint.StrokeJoin = svgVisualElement.StrokeLineJoin switch
         {
-            SvgStrokeLineJoin.Round => SKStrokeJoin.Round,
-            SvgStrokeLineJoin.Bevel => SKStrokeJoin.Bevel,
-            _ => SKStrokeJoin.Miter
+            SvgStrokeLineJoin.Round => GfxStrokeJoin.Round,
+            SvgStrokeLineJoin.Bevel => GfxStrokeJoin.Bevel,
+            _ => GfxStrokeJoin.Miter
         };
 
         skPaint.StrokeMiter = svgVisualElement.StrokeMiterLimit;
@@ -111,8 +111,8 @@ internal static class SvgScenePaintingService
         SvgVisualElement svgVisualElement,
         SvgPaintServer server,
         float opacity,
-        SKRect skBounds,
-        SKPaint skPaint,
+        GfxRect skBounds,
+        GfxPaint skPaint,
         bool forStroke,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes)
@@ -148,7 +148,7 @@ internal static class SvgScenePaintingService
                 {
                     var colorInterpolation = GetColorInterpolation(svgVisualElement);
                     var isLinearRgb = colorInterpolation == SvgColorInterpolation.LinearRGB;
-                    var skColorSpace = isLinearRgb ? SKColorSpace.SrgbLinear : SKColorSpace.Srgb;
+                    var skColorSpace = isLinearRgb ? GfxColorSpace.SrgbLinear : GfxColorSpace.Srgb;
                     var skPatternShader = CreatePatternShader(svgPatternServer, skBounds, svgVisualElement, opacity, assetLoader, ignoreAttributes);
                     if (skPatternShader is not null)
                     {
@@ -164,7 +164,7 @@ internal static class SvgScenePaintingService
                     svgLinearGradientServer = GetAcyclicGradient(svgLinearGradientServer, svgVisualElement);
                     var colorInterpolation = GetColorInterpolation(svgLinearGradientServer);
                     var isLinearRgb = colorInterpolation == SvgColorInterpolation.LinearRGB;
-                    var skColorSpace = isLinearRgb ? SKColorSpace.SrgbLinear : SKColorSpace.Srgb;
+                    var skColorSpace = isLinearRgb ? GfxColorSpace.SrgbLinear : GfxColorSpace.Srgb;
 
                     if (svgLinearGradientServer.GradientUnits == SvgCoordinateUnits.ObjectBoundingBox &&
                         (skBounds.Width == 0f || skBounds.Height == 0f))
@@ -187,7 +187,7 @@ internal static class SvgScenePaintingService
                     svgRadialGradientServer = GetAcyclicGradient(svgRadialGradientServer, svgVisualElement);
                     var colorInterpolation = GetColorInterpolation(svgRadialGradientServer);
                     var isLinearRgb = colorInterpolation == SvgColorInterpolation.LinearRGB;
-                    var skColorSpace = isLinearRgb ? SKColorSpace.SrgbLinear : SKColorSpace.Srgb;
+                    var skColorSpace = isLinearRgb ? GfxColorSpace.SrgbLinear : GfxColorSpace.Srgb;
 
                     if (svgRadialGradientServer.GradientUnits == SvgCoordinateUnits.ObjectBoundingBox &&
                         (skBounds.Width == 0f || skBounds.Height == 0f))
@@ -217,7 +217,7 @@ internal static class SvgScenePaintingService
         SvgVisualElement svgVisualElement,
         SvgColorServer SvgColorServer,
         float opacity,
-        SKPaint skPaint,
+        GfxPaint skPaint,
         DrawAttributes ignoreAttributes)
     {
         var skColor = GetColor(SvgColorServer, opacity, ignoreAttributes);
@@ -231,13 +231,13 @@ internal static class SvgScenePaintingService
             return true;
         }
 
-        var skColorSpace = isLinearRgb ? SKColorSpace.SrgbLinear : SKColorSpace.Srgb;
+        var skColorSpace = isLinearRgb ? GfxColorSpace.SrgbLinear : GfxColorSpace.Srgb;
         if (isLinearRgb)
         {
             skColor = ToLinear(skColor);
         }
 
-        var shader = SKShader.CreateColor(skColor, skColorSpace);
+        var shader = GfxShader.CreateColor(skColor, skColorSpace);
         if (shader is null)
         {
             return false;
@@ -250,9 +250,9 @@ internal static class SvgScenePaintingService
     private static bool TryApplyFallbackColor(
         SvgPaintServer fallbackServer,
         float opacity,
-        SKPaint skPaint,
+        GfxPaint skPaint,
         DrawAttributes ignoreAttributes,
-        SKColorSpace skColorSpace)
+        GfxColorSpace skColorSpace)
     {
         if (fallbackServer is not SvgColorServer SvgColorServerFallback)
         {
@@ -260,19 +260,19 @@ internal static class SvgScenePaintingService
         }
 
         var skColor = GetColor(SvgColorServerFallback, opacity, ignoreAttributes);
-        if (skColorSpace == SKColorSpace.Srgb)
+        if (skColorSpace == GfxColorSpace.Srgb)
         {
             skPaint.Color = skColor;
             skPaint.Shader = null;
             return true;
         }
 
-        if (skColorSpace == SKColorSpace.SrgbLinear)
+        if (skColorSpace == GfxColorSpace.SrgbLinear)
         {
             skColor = ToLinear(skColor);
         }
 
-        var shader = SKShader.CreateColor(skColor, skColorSpace);
+        var shader = GfxShader.CreateColor(skColor, skColorSpace);
         if (shader is null)
         {
             return false;
@@ -282,14 +282,14 @@ internal static class SvgScenePaintingService
         return true;
     }
 
-    private static SKColor GetColor(SvgColorServer SvgColorServer, float opacity, DrawAttributes ignoreAttributes)
+    private static GfxColor GetColor(SvgColorServer SvgColorServer, float opacity, DrawAttributes ignoreAttributes)
     {
         var colour = SvgColorServer.ColorValue;
         var alpha = ignoreAttributes.HasFlag(DrawAttributes.Opacity)
             ? SvgColorServer.ColorValue.A
             : CombineWithOpacity(SvgColorServer.ColorValue.A, opacity);
 
-        return new SKColor(colour.R, colour.G, colour.B, alpha);
+        return new GfxColor(colour.R, colour.G, colour.B, alpha);
     }
 
     private static byte CombineWithOpacity(byte alpha, float opacity)
@@ -297,12 +297,12 @@ internal static class SvgScenePaintingService
         return (byte)Math.Round(opacity * (alpha / 255.0) * 255.0);
     }
 
-    private static SKColor ToLinear(SKColor color)
+    private static GfxColor ToLinear(GfxColor color)
     {
         var r = (byte)Math.Round(FilterEffectsService.SRGBToLinear(color.Red / 255f) * 255f);
         var g = (byte)Math.Round(FilterEffectsService.SRGBToLinear(color.Green / 255f) * 255f);
         var b = (byte)Math.Round(FilterEffectsService.SRGBToLinear(color.Blue / 255f) * 255f);
-        return new SKColor(r, g, b, color.Alpha);
+        return new GfxColor(r, g, b, color.Alpha);
     }
 
     private static SvgColorInterpolation GetColorInterpolation(SvgElement svgElement)
@@ -315,7 +315,7 @@ internal static class SvgScenePaintingService
         };
     }
 
-    private static SKPathEffect CreateDash(SvgElement svgElement, SKRect skBounds)
+    private static GfxPathEffect CreateDash(SvgElement svgElement, GfxRect skBounds)
     {
         var strokeDashArray = svgElement.StrokeDashArray;
         var strokeDashOffset = svgElement.StrokeDashOffset;
@@ -352,10 +352,10 @@ internal static class SvgScenePaintingService
         }
 
         var phase = strokeDashOffset.ToDeviceValue(UnitRenderingType.Other, svgElement, skBounds);
-        return SKPathEffect.CreateDash(intervals, phase);
+        return GfxPathEffect.CreateDash(intervals, phase);
     }
 
-    private static void SetDash(SvgVisualElement svgVisualElement, SKPaint skPaint, SKRect skBounds)
+    private static void SetDash(SvgVisualElement svgVisualElement, GfxPaint skPaint, GfxRect skBounds)
     {
         if (CreateDash(svgVisualElement, skBounds) is { } dash)
         {
@@ -466,8 +466,8 @@ internal static class SvgScenePaintingService
 
     private static void GetStops(
         List<SvgGradientServer> svgReferencedGradientServers,
-        SKRect skBounds,
-        List<SKColor> colors,
+        GfxRect skBounds,
+        List<GfxColor> colors,
         List<float> colorPos,
         SvgVisualElement svgVisualElement,
         float opacity,
@@ -533,9 +533,9 @@ internal static class SvgScenePaintingService
         }
     }
 
-    private static SKColorF[] ToSkColorF(IReadOnlyList<SKColor> skColors)
+    private static GfxColorF[] ToSkColorF(IReadOnlyList<GfxColor> skColors)
     {
-        var skColorsF = new SKColorF[skColors.Count];
+        var skColorsF = new GfxColorF[skColors.Count];
         for (var i = 0; i < skColors.Count; i++)
         {
             skColorsF[i] = skColors[i];
@@ -544,13 +544,13 @@ internal static class SvgScenePaintingService
         return skColorsF;
     }
 
-    private static SKShader CreateLinearGradient(
+    private static GfxShader CreateLinearGradient(
         SvgLinearGradientServer svgLinearGradientServer,
-        SKRect skBounds,
+        GfxRect skBounds,
         SvgVisualElement svgVisualElement,
         float opacity,
         DrawAttributes ignoreAttributes,
-        SKColorSpace skColorSpace)
+        GfxColorSpace skColorSpace)
     {
         var svgReferencedGradientServers = GetLinkedGradientServers(svgLinearGradientServer, svgVisualElement);
 
@@ -624,37 +624,37 @@ internal static class SvgScenePaintingService
         var x2 = normalizedX2.ToDeviceValue(UnitRenderingType.Horizontal, svgLinearGradientServer, skBounds);
         var y2 = normalizedY2.ToDeviceValue(UnitRenderingType.Vertical, svgLinearGradientServer, skBounds);
 
-        var colors = new List<SKColor>();
+        var colors = new List<GfxColor>();
         var colorPos = new List<float>();
-        var isLinearRgb = skColorSpace == SKColorSpace.SrgbLinear;
+        var isLinearRgb = skColorSpace == GfxColorSpace.SrgbLinear;
         GetStops(svgReferencedGradientServers, skBounds, colors, colorPos, svgVisualElement, opacity, ignoreAttributes, isLinearRgb);
         AdjustStopColorPos(colorPos);
 
         var shaderTileMode = svgSpreadMethod switch
         {
-            SvgGradientSpreadMethod.Reflect => SKShaderTileMode.Mirror,
-            SvgGradientSpreadMethod.Repeat => SKShaderTileMode.Repeat,
-            _ => SKShaderTileMode.Clamp
+            SvgGradientSpreadMethod.Reflect => GfxShaderTileMode.Mirror,
+            SvgGradientSpreadMethod.Repeat => GfxShaderTileMode.Repeat,
+            _ => GfxShaderTileMode.Clamp
         };
 
         if (colors.Count == 0)
         {
-            return SKShader.CreateColor(new SKColor(0xFF, 0xFF, 0xFF, 0x00), skColorSpace);
+            return GfxShader.CreateColor(new GfxColor(0xFF, 0xFF, 0xFF, 0x00), skColorSpace);
         }
 
         if (colors.Count == 1)
         {
-            return SKShader.CreateColor(colors[0], skColorSpace);
+            return GfxShader.CreateColor(colors[0], skColorSpace);
         }
 
         var skColorsF = ToSkColorF(colors);
         var skColorPos = colorPos.ToArray();
-        var skStart = new SKPoint(x1, y1);
-        var skEnd = new SKPoint(x2, y2);
+        var skStart = new GfxPoint(x1, y1);
+        var skEnd = new GfxPoint(x2, y2);
 
         if (svgGradientUnits == SvgCoordinateUnits.ObjectBoundingBox)
         {
-            var skBoundingBoxTransform = new SKMatrix
+            var skBoundingBoxTransform = new GfxMatrix
             {
                 ScaleX = skBounds.Width,
                 ScaleY = skBounds.Height,
@@ -668,24 +668,24 @@ internal static class SvgScenePaintingService
                 skBoundingBoxTransform = skBoundingBoxTransform.PreConcat(TransformsService.ToMatrix(svgGradientTransform));
             }
 
-            return SKShader.CreateLinearGradient(skStart, skEnd, skColorsF, skColorSpace, skColorPos, shaderTileMode, skBoundingBoxTransform);
+            return GfxShader.CreateLinearGradient(skStart, skEnd, skColorsF, skColorSpace, skColorPos, shaderTileMode, skBoundingBoxTransform);
         }
 
         if (svgGradientTransform is { Count: > 0 })
         {
-            return SKShader.CreateLinearGradient(skStart, skEnd, skColorsF, skColorSpace, skColorPos, shaderTileMode, TransformsService.ToMatrix(svgGradientTransform));
+            return GfxShader.CreateLinearGradient(skStart, skEnd, skColorsF, skColorSpace, skColorPos, shaderTileMode, TransformsService.ToMatrix(svgGradientTransform));
         }
 
-        return SKShader.CreateLinearGradient(skStart, skEnd, skColorsF, skColorSpace, skColorPos, shaderTileMode);
+        return GfxShader.CreateLinearGradient(skStart, skEnd, skColorsF, skColorSpace, skColorPos, shaderTileMode);
     }
 
-    private static SKShader CreateTwoPointConicalGradient(
+    private static GfxShader CreateTwoPointConicalGradient(
         SvgRadialGradientServer svgRadialGradientServer,
-        SKRect skBounds,
+        GfxRect skBounds,
         SvgVisualElement svgVisualElement,
         float opacity,
         DrawAttributes ignoreAttributes,
-        SKColorSpace skColorSpace)
+        GfxColorSpace skColorSpace)
     {
         var svgReferencedGradientServers = GetLinkedGradientServers(svgRadialGradientServer, svgVisualElement);
 
@@ -761,43 +761,43 @@ internal static class SvgScenePaintingService
         var focalX = focalXUnit.Normalize(svgGradientUnits).ToDeviceValue(UnitRenderingType.Horizontal, svgRadialGradientServer, skBounds);
         var focalY = focalYUnit.Normalize(svgGradientUnits).ToDeviceValue(UnitRenderingType.Vertical, svgRadialGradientServer, skBounds);
 
-        var colors = new List<SKColor>();
+        var colors = new List<GfxColor>();
         var colorPos = new List<float>();
-        var isLinearRgb = skColorSpace == SKColorSpace.SrgbLinear;
+        var isLinearRgb = skColorSpace == GfxColorSpace.SrgbLinear;
         GetStops(svgReferencedGradientServers, skBounds, colors, colorPos, svgVisualElement, opacity, ignoreAttributes, isLinearRgb);
         AdjustStopColorPos(colorPos);
 
         var shaderTileMode = svgSpreadMethod switch
         {
-            SvgGradientSpreadMethod.Reflect => SKShaderTileMode.Mirror,
-            SvgGradientSpreadMethod.Repeat => SKShaderTileMode.Repeat,
-            _ => SKShaderTileMode.Clamp
+            SvgGradientSpreadMethod.Reflect => GfxShaderTileMode.Mirror,
+            SvgGradientSpreadMethod.Repeat => GfxShaderTileMode.Repeat,
+            _ => GfxShaderTileMode.Clamp
         };
 
         if (colors.Count == 0)
         {
-            return SKShader.CreateColor(new SKColor(0xFF, 0xFF, 0xFF, 0x00), skColorSpace);
+            return GfxShader.CreateColor(new GfxColor(0xFF, 0xFF, 0xFF, 0x00), skColorSpace);
         }
 
         if (colors.Count == 1)
         {
-            return SKShader.CreateColor(colors[0], skColorSpace);
+            return GfxShader.CreateColor(colors[0], skColorSpace);
         }
 
         if (radius == 0f)
         {
-            return SKShader.CreateColor(colors[colors.Count - 1], skColorSpace);
+            return GfxShader.CreateColor(colors[colors.Count - 1], skColorSpace);
         }
 
         var skColorsF = ToSkColorF(colors);
         var skColorPos = colorPos.ToArray();
-        var skCenter = new SKPoint(centerX, centerY);
-        var skFocal = new SKPoint(focalX, focalY);
+        var skCenter = new GfxPoint(centerX, centerY);
+        var skFocal = new GfxPoint(focalX, focalY);
         var isRadialGradient = skCenter.X == skFocal.X && skCenter.Y == skFocal.Y;
 
         if (svgGradientUnits == SvgCoordinateUnits.ObjectBoundingBox)
         {
-            var skBoundingBoxTransform = new SKMatrix
+            var skBoundingBoxTransform = new GfxMatrix
             {
                 ScaleX = skBounds.Width,
                 ScaleY = skBounds.Height,
@@ -812,21 +812,21 @@ internal static class SvgScenePaintingService
             }
 
             return isRadialGradient
-                ? SKShader.CreateRadialGradient(skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode, skBoundingBoxTransform)
-                : SKShader.CreateTwoPointConicalGradient(skFocal, 0f, skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode, skBoundingBoxTransform);
+                ? GfxShader.CreateRadialGradient(skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode, skBoundingBoxTransform)
+                : GfxShader.CreateTwoPointConicalGradient(skFocal, 0f, skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode, skBoundingBoxTransform);
         }
 
         if (svgGradientTransform is { Count: > 0 })
         {
             var gradientTransform = TransformsService.ToMatrix(svgGradientTransform);
             return isRadialGradient
-                ? SKShader.CreateRadialGradient(skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode, gradientTransform)
-                : SKShader.CreateTwoPointConicalGradient(skFocal, 0f, skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode, gradientTransform);
+                ? GfxShader.CreateRadialGradient(skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode, gradientTransform)
+                : GfxShader.CreateTwoPointConicalGradient(skFocal, 0f, skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode, gradientTransform);
         }
 
         return isRadialGradient
-            ? SKShader.CreateRadialGradient(skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode)
-            : SKShader.CreateTwoPointConicalGradient(skFocal, 0f, skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode);
+            ? GfxShader.CreateRadialGradient(skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode)
+            : GfxShader.CreateTwoPointConicalGradient(skFocal, 0f, skCenter, radius, skColorsF, skColorSpace, skColorPos, shaderTileMode);
     }
 
     // A pattern whose content is painted (directly or through other resources) with the same
@@ -834,9 +834,9 @@ internal static class SvgScenePaintingService
     // paint falls back to its fallback colour, or to none (what the resvg test suite shows).
     //was previously: CreatePatternShader compiled the content unguarded, so such a pattern
     // recursed until the stack overflowed and the process ended.
-    private static SKShader CreatePatternShader(
+    private static GfxShader CreatePatternShader(
         SvgPatternServer svgPatternServer,
-        SKRect skBounds,
+        GfxRect skBounds,
         SvgVisualElement svgVisualElement,
         float opacity,
         ISvgAssetLoader assetLoader,
@@ -857,9 +857,9 @@ internal static class SvgScenePaintingService
         }
     }
 
-    private static SKShader CreatePatternShaderCore(
+    private static GfxShader CreatePatternShaderCore(
         SvgPatternServer svgPatternServer,
-        SKRect skBounds,
+        GfxRect skBounds,
         SvgVisualElement svgVisualElement,
         float opacity,
         ISvgAssetLoader assetLoader,
@@ -887,6 +887,6 @@ internal static class SvgScenePaintingService
         var picture = SvgSceneRenderer.Render(patternScene);
         return picture is null
             ? null
-            : SKShader.CreatePicture(picture, SKShaderTileMode.Repeat, SKShaderTileMode.Repeat, patternState.ShaderMatrix, picture.CullRect);
+            : GfxShader.CreatePicture(picture, GfxShaderTileMode.Repeat, GfxShaderTileMode.Repeat, patternState.ShaderMatrix, picture.CullRect);
     }
 }

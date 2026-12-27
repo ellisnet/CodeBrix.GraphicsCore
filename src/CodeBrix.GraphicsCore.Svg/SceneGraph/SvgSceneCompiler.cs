@@ -61,7 +61,7 @@ public static class SvgSceneCompiler
     /// <returns><see langword="true"/> if compilation succeeded; otherwise, <see langword="false"/>.</returns>
     public static bool TryCompile(
         SvgDocument sourceDocument,
-        SKRect cullRect,
+        GfxRect cullRect,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         out SvgSceneDocument sceneDocument)
@@ -77,7 +77,7 @@ public static class SvgSceneCompiler
 
     private static bool TryCompile(
         SvgDocument sourceDocument,
-        SKRect cullRect,
+        GfxRect cullRect,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         SvgSceneCompileContext compileContext,
@@ -93,7 +93,7 @@ public static class SvgSceneCompiler
         var viewport = cullRect;
         if (viewport.IsEmpty)
         {
-            viewport = SKRect.Create(SvgService.GetDimensions(sourceDocument));
+            viewport = GfxRect.Create(SvgService.GetDimensions(sourceDocument));
         }
 
         if (viewport.IsEmpty)
@@ -111,7 +111,7 @@ public static class SvgSceneCompiler
             var rootNode = CompileElementNode(
                 sourceDocument,
                 viewport,
-                SKMatrix.Identity,
+                GfxMatrix.Identity,
                 assetLoader,
                 ignoreAttributes,
                 compilationRootKey: null,
@@ -140,8 +140,8 @@ public static class SvgSceneCompiler
 
     internal static bool TryCompileFragment(
         SvgFragment sourceFragment,
-        SKRect cullRect,
-        SKRect viewport,
+        GfxRect cullRect,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         out SvgSceneDocument sceneDocument)
@@ -158,8 +158,8 @@ public static class SvgSceneCompiler
 
     private static bool TryCompileFragment(
         SvgFragment sourceFragment,
-        SKRect cullRect,
-        SKRect viewport,
+        GfxRect cullRect,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         SvgSceneCompileContext compileContext,
@@ -183,7 +183,7 @@ public static class SvgSceneCompiler
             var rootNode = CompileElementNode(
                 sourceFragment,
                 viewport,
-                SKMatrix.Identity,
+                GfxMatrix.Identity,
                 assetLoader,
                 ignoreAttributes,
                 compilationRootKey: null,
@@ -256,7 +256,7 @@ public static class SvgSceneCompiler
                 var replacement = CompileElementNode(
                     currentElement,
                     sceneDocument.CompilationViewport,
-                    currentNode.Parent?.TotalTransform ?? SKMatrix.Identity,
+                    currentNode.Parent?.TotalTransform ?? GfxMatrix.Identity,
                     sceneDocument.AssetLoader,
                     sceneDocument.IgnoreAttributes,
                     compilationRootKey,
@@ -399,8 +399,8 @@ public static class SvgSceneCompiler
 
     private static SvgSceneNode CompileElementNode(
         SvgElement element,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         string compilationRootKey,
@@ -504,7 +504,7 @@ public static class SvgSceneCompiler
 
     private static bool TryCompileDirectNonRenderingNode(
         SvgElement element,
-        SKMatrix parentTotalTransform,
+        GfxMatrix parentTotalTransform,
         string compilationRootKey,
         bool createOwnCompilationRootBoundary,
         out SvgSceneNode node)
@@ -537,7 +537,7 @@ public static class SvgSceneCompiler
         };
         var transform = element is SvgVisualElement visualElement
             ? TransformsService.ToMatrix(visualElement.Transforms)
-            : SKMatrix.Identity;
+            : GfxMatrix.Identity;
 
         node = new SvgSceneNode(
             kind,
@@ -562,8 +562,8 @@ public static class SvgSceneCompiler
 
     private static bool TryCompileDirectStructuralNode(
         SvgElement element,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         DrawAttributes ignoreAttributes,
         string compilationRootKey,
         bool createOwnCompilationRootBoundary,
@@ -584,7 +584,7 @@ public static class SvgSceneCompiler
                             PaintingService.IsAntialias(svgDocument),
                             isRenderable: false,
                             suppressSubtreeRendering: true,
-                            SKMatrix.Identity,
+                            GfxMatrix.Identity,
                             parentTotalTransform);
                         return true;
                     }
@@ -613,12 +613,12 @@ public static class SvgSceneCompiler
                             break;
                         default:
                             node.Overflow = size.IsEmpty
-                                ? SKRect.Create(
+                                ? GfxRect.Create(
                                     x,
                                     y,
                                     Math.Abs(fragmentViewport.Left) + fragmentViewport.Width,
                                     Math.Abs(fragmentViewport.Top) + fragmentViewport.Height)
-                                : SKRect.Create(x, y, size.Width, size.Height);
+                                : GfxRect.Create(x, y, size.Width, size.Height);
                             break;
                     }
 
@@ -680,7 +680,7 @@ public static class SvgSceneCompiler
                             PaintingService.IsAntialias(svgFragment),
                             isRenderable: false,
                             suppressSubtreeRendering: true,
-                            SKMatrix.Identity,
+                            GfxMatrix.Identity,
                             parentTotalTransform);
                         return true;
                     }
@@ -709,12 +709,12 @@ public static class SvgSceneCompiler
                             break;
                         default:
                             node.Overflow = size.IsEmpty
-                                ? SKRect.Create(
+                                ? GfxRect.Create(
                                     x,
                                     y,
                                     Math.Abs(fragmentViewport.Left) + fragmentViewport.Width,
                                     Math.Abs(fragmentViewport.Top) + fragmentViewport.Height)
-                                : SKRect.Create(x, y, size.Width, size.Height);
+                                : GfxRect.Create(x, y, size.Width, size.Height);
                             break;
                     }
 
@@ -732,8 +732,8 @@ public static class SvgSceneCompiler
         bool isAntialias,
         bool isRenderable,
         bool suppressSubtreeRendering,
-        SKMatrix transform,
-        SKMatrix parentTotalTransform)
+        GfxMatrix transform,
+        GfxMatrix parentTotalTransform)
     {
         var elementAddressKey = TryGetElementAddressKey(element);
         var effectiveCompilationRootKey = createOwnCompilationRootBoundary
@@ -765,8 +765,8 @@ public static class SvgSceneCompiler
     private static void FinalizeDirectStructuralNode(
         SvgSceneNode node,
         SvgElement element,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         DrawAttributes ignoreAttributes)
     {
         switch (element)
@@ -792,7 +792,7 @@ public static class SvgSceneCompiler
     private static void FinalizeDirectGroupNode(
         SvgSceneNode node,
         SvgGroup svgGroup,
-        SKMatrix parentTotalTransform,
+        GfxMatrix parentTotalTransform,
         DrawAttributes ignoreAttributes)
     {
         FinalizeDirectStructuralBounds(node, parentTotalTransform);
@@ -812,7 +812,7 @@ public static class SvgSceneCompiler
     private static void FinalizeDirectAnchorNode(
         SvgSceneNode node,
         SvgAnchor svgAnchor,
-        SKMatrix parentTotalTransform,
+        GfxMatrix parentTotalTransform,
         DrawAttributes ignoreAttributes)
     {
         FinalizeDirectStructuralBounds(node, parentTotalTransform);
@@ -832,7 +832,7 @@ public static class SvgSceneCompiler
     private static void FinalizeDirectSwitchNode(
         SvgSceneNode node,
         SvgSwitch svgSwitch,
-        SKMatrix parentTotalTransform,
+        GfxMatrix parentTotalTransform,
         DrawAttributes ignoreAttributes)
     {
         FinalizeDirectStructuralBounds(node, parentTotalTransform);
@@ -852,8 +852,8 @@ public static class SvgSceneCompiler
     private static void FinalizeDirectFragmentNode(
         SvgSceneNode node,
         SvgFragment svgFragment,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         DrawAttributes ignoreAttributes)
     {
         FinalizeDirectStructuralBounds(node, parentTotalTransform);
@@ -872,7 +872,7 @@ public static class SvgSceneCompiler
 
     private static void FinalizeDirectStructuralBounds(
         SvgSceneNode node,
-        SKMatrix parentTotalTransform)
+        GfxMatrix parentTotalTransform)
     {
         var bounds = node.GeometryBounds;
         for (var i = 0; i < node.Children.Count; i++)
@@ -896,7 +896,7 @@ public static class SvgSceneCompiler
 
             bounds = bounds.IsEmpty
                 ? childBounds
-                : SKRect.Union(bounds, childBounds);
+                : GfxRect.Union(bounds, childBounds);
         }
 
         node.GeometryBounds = bounds;
@@ -904,12 +904,12 @@ public static class SvgSceneCompiler
         node.TransformedBounds = node.TotalTransform.MapRect(bounds);
     }
 
-    private static SKRect GetFragmentViewport(
+    private static GfxRect GetFragmentViewport(
         SvgFragment svgFragment,
-        SKRect viewport,
+        GfxRect viewport,
         out float x,
         out float y,
-        out SKSize size)
+        out GfxSize size)
     {
         var svgFragmentParent = svgFragment.Parent;
 
@@ -919,16 +919,16 @@ public static class SvgSceneCompiler
 
         if (size.Width > 0f && size.Height > 0f)
         {
-            return SKRect.Create(x, y, size.Width, size.Height);
+            return GfxRect.Create(x, y, size.Width, size.Height);
         }
 
-        return viewport.IsEmpty ? SKRect.Empty : viewport;
+        return viewport.IsEmpty ? GfxRect.Empty : viewport;
     }
 
     private static bool TryCompileDirectElementNode(
         SvgElement element,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         string compilationRootKey,
@@ -1015,7 +1015,7 @@ public static class SvgSceneCompiler
         var isRenderable = hasFeatures && canDraw;
         node.IsRenderable = isRenderable;
         node.IsAntialias = PaintingService.IsAntialias(visualElement);
-        node.GeometryBounds = path?.Bounds ?? SKRect.Empty;
+        node.GeometryBounds = path?.Bounds ?? GfxRect.Empty;
         node.Transform = TransformsService.ToMatrix(visualElement.Transforms);
         node.TotalTransform = parentTotalTransform.PreConcat(node.Transform);
         node.TransformedBounds = node.TotalTransform.MapRect(node.GeometryBounds);
@@ -1097,8 +1097,8 @@ public static class SvgSceneCompiler
 
     private static bool TryCompileDirectUseNode(
         SvgUse svgUse,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         string compilationRootKey,
@@ -1152,7 +1152,7 @@ public static class SvgSceneCompiler
         var useTransform = TransformsService.ToMatrix(svgUse.Transforms);
         if (referencedElement is not SvgSymbol)
         {
-            useTransform = useTransform.PreConcat(SKMatrix.CreateTranslation(x, y));
+            useTransform = useTransform.PreConcat(GfxMatrix.CreateTranslation(x, y));
         }
 
         if (referencedElement is SvgFragment svgFragment &&
@@ -1221,9 +1221,9 @@ public static class SvgSceneCompiler
         SvgFragment svgFragment,
         float width,
         float height,
-        out SKMatrix transform)
+        out GfxMatrix transform)
     {
-        transform = SKMatrix.Identity;
+        transform = GfxMatrix.Identity;
 
         var viewBox = svgFragment.ViewBox;
         if (viewBox == SvgViewBox.Empty ||
@@ -1235,14 +1235,14 @@ public static class SvgSceneCompiler
             return false;
         }
 
-        transform = SKMatrix.CreateScale(width / viewBox.Width, height / viewBox.Height);
+        transform = GfxMatrix.CreateScale(width / viewBox.Width, height / viewBox.Height);
         return true;
     }
 
     private static bool TryCompileDirectImageNode(
         SvgImage svgImage,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         string compilationRootKey,
@@ -1297,7 +1297,7 @@ public static class SvgSceneCompiler
         }
 
         var image = SvgService.GetImage(svgImage.Href, svgImage, assetLoader);
-        if (image is not SKImage && image is not SvgDocument)
+        if (image is not GfxImage && image is not SvgDocument)
         {
             node.IsRenderable = false;
             return true;
@@ -1305,9 +1305,9 @@ public static class SvgSceneCompiler
 
         var srcRect = image switch
         {
-            SKImage skImage => SKRect.Create(0f, 0f, skImage.Width, skImage.Height),
+            GfxImage skImage => GfxRect.Create(0f, 0f, skImage.Width, skImage.Height),
             SvgDocument svgDocument => CreateSourceRect(svgDocument),
-            _ => SKRect.Empty
+            _ => GfxRect.Empty
         };
 
         if (srcRect.IsEmpty)
@@ -1316,7 +1316,7 @@ public static class SvgSceneCompiler
             return true;
         }
 
-        var destClip = SKRect.Create(x, y, width, height);
+        var destClip = GfxRect.Create(x, y, width, height);
         var destRect = TransformsService.CalculateRect(svgImage.AspectRatio, srcRect, destClip);
         var usesReferencedSvgViewport =
             image is SvgDocument svgDocumentImage &&
@@ -1329,7 +1329,7 @@ public static class SvgSceneCompiler
 
         switch (image)
         {
-            case SKImage skImage:
+            case GfxImage skImage:
                 node.LocalModel = CreateDirectImageModel(skImage, srcRect, destRect);
                 if (node.LocalModel is null)
                 {
@@ -1377,8 +1377,8 @@ public static class SvgSceneCompiler
         float y,
         float width,
         float height,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         string compilationRootKey,
@@ -1434,7 +1434,7 @@ public static class SvgSceneCompiler
 
         if (svgOverflow is not SvgOverflow.Auto and not SvgOverflow.Visible and not SvgOverflow.Inherit)
         {
-            node.Overflow = SKRect.Create(x, y, width, height);
+            node.Overflow = GfxRect.Create(x, y, width, height);
         }
 
         for (var i = 0; i < svgSymbol.Children.Count; i++)
@@ -1460,11 +1460,11 @@ public static class SvgSceneCompiler
     private static SvgSceneNode CompileEmbeddedImageSceneNode(
         SvgImage svgImage,
         SvgDocument imageDocument,
-        SKRect srcRect,
-        SKRect destRect,
+        GfxRect srcRect,
+        GfxRect destRect,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
-        SKMatrix parentTotalTransform,
+        GfxMatrix parentTotalTransform,
         string compilationRootKey,
         SvgSceneCompileContext compileContext)
     {
@@ -1480,8 +1480,8 @@ public static class SvgSceneCompiler
             return null;
         }
 
-        var fragmentTransform = SKMatrix.CreateTranslation(destRect.Left, destRect.Top)
-            .PreConcat(SKMatrix.CreateScale(destRect.Width / srcRect.Width, destRect.Height / srcRect.Height));
+        var fragmentTransform = GfxMatrix.CreateTranslation(destRect.Left, destRect.Top)
+            .PreConcat(GfxMatrix.CreateScale(destRect.Width / srcRect.Width, destRect.Height / srcRect.Height));
         var totalTransform = parentTotalTransform.PreConcat(fragmentTransform);
 
         var node = new SvgSceneNode(
@@ -1508,14 +1508,14 @@ public static class SvgSceneCompiler
     private static SvgSceneNode CompileEmbeddedSvgDocumentImageSceneNode(
         SvgImage svgImage,
         SvgDocument imageDocument,
-        SKRect destClip,
+        GfxRect destClip,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
-        SKMatrix parentTotalTransform,
+        GfxMatrix parentTotalTransform,
         string compilationRootKey,
         SvgSceneCompileContext compileContext)
     {
-        var nestedViewport = SKRect.Create(0f, 0f, destClip.Width, destClip.Height);
+        var nestedViewport = GfxRect.Create(0f, 0f, destClip.Width, destClip.Height);
         if (!TryCompile(imageDocument, nestedViewport, assetLoader, ignoreAttributes, compileContext, out var imageSceneDocument) ||
             imageSceneDocument is null)
         {
@@ -1528,7 +1528,7 @@ public static class SvgSceneCompiler
             return null;
         }
 
-        var fragmentTransform = SKMatrix.CreateTranslation(destClip.Left, destClip.Top);
+        var fragmentTransform = GfxMatrix.CreateTranslation(destClip.Left, destClip.Top);
         var totalTransform = parentTotalTransform.PreConcat(fragmentTransform);
 
         var node = new SvgSceneNode(
@@ -1571,7 +1571,7 @@ public static class SvgSceneCompiler
                Math.Abs(imageDocument.Height.Value - 100f) <= float.Epsilon;
     }
 
-    private static SKPicture CreateDirectImageModel(SKImage image, SKRect srcRect, SKRect destRect)
+    private static GfxPicture CreateDirectImageModel(GfxImage image, GfxRect srcRect, GfxRect destRect)
     {
         var cullRect = CreateLocalCullRect(destRect);
         if (cullRect.IsEmpty)
@@ -1579,28 +1579,28 @@ public static class SvgSceneCompiler
             return null;
         }
 
-        var recorder = new SKPictureRecorder();
+        var recorder = new GfxPictureRecorder();
         var canvas = recorder.BeginRecording(cullRect);
         canvas.DrawImage(
             image,
             srcRect,
             destRect,
-            new SKPaint
+            new GfxPaint
             {
                 IsAntialias = true,
-                FilterQuality = SKFilterQuality.High
+                FilterQuality = GfxFilterQuality.High
             });
 
         var picture = recorder.EndRecording();
         return picture.Commands is { Count: > 0 } ? picture : null;
     }
 
-    private static SKRect CreateSourceRect(SvgDocument svgDocument)
+    private static GfxRect CreateSourceRect(SvgDocument svgDocument)
     {
         var size = SvgService.GetDimensions(svgDocument);
         return size.Width > 0f && size.Height > 0f
-            ? SKRect.Create(0f, 0f, size.Width, size.Height)
-            : SKRect.Empty;
+            ? GfxRect.Create(0f, 0f, size.Width, size.Height)
+            : GfxRect.Empty;
     }
 
     private static bool TryGetActiveSwitchChild(SvgSwitch svgSwitch, out SvgElement activeChild)
@@ -1631,9 +1631,9 @@ public static class SvgSceneCompiler
     private static void AppendDirectMarkers(
         SvgSceneNode node,
         SvgMarkerElement markerElement,
-        SKPath path,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxPath path,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         SvgSceneCompileContext compileContext)
@@ -1823,7 +1823,7 @@ public static class SvgSceneCompiler
         return (pathType & (byte)PathingService.PathPointType.CloseSubpath) != 0;
     }
 
-    private static int GetSubpathStartIndex(IReadOnlyList<(SKPoint Point, byte Type)> pathTypes, int index)
+    private static int GetSubpathStartIndex(IReadOnlyList<(GfxPoint Point, byte Type)> pathTypes, int index)
     {
         for (var current = index; current >= 0; current--)
         {
@@ -1839,12 +1839,12 @@ public static class SvgSceneCompiler
     private static bool TryCompileDirectMarkerNode(
         SvgMarker svgMarker,
         SvgVisualElement owner,
-        SKPoint referencePoint,
-        SKPoint markerPoint1,
-        SKPoint markerPoint2,
+        GfxPoint referencePoint,
+        GfxPoint markerPoint1,
+        GfxPoint markerPoint2,
         bool isStartMarker,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         string compilationRootKey,
@@ -1880,12 +1880,12 @@ public static class SvgSceneCompiler
     private static bool TryCompileDirectMarkerNode(
         SvgMarker svgMarker,
         SvgVisualElement owner,
-        SKPoint referencePoint,
-        SKPoint markerPoint1,
-        SKPoint markerPoint2,
-        SKPoint markerPoint3,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxPoint referencePoint,
+        GfxPoint markerPoint1,
+        GfxPoint markerPoint2,
+        GfxPoint markerPoint3,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         string compilationRootKey,
@@ -1921,10 +1921,10 @@ public static class SvgSceneCompiler
     private static bool TryCompileDirectMarkerNode(
         SvgMarker svgMarker,
         SvgVisualElement owner,
-        SKPoint referencePoint,
+        GfxPoint referencePoint,
         float angle,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         string compilationRootKey,
@@ -1950,10 +1950,10 @@ public static class SvgSceneCompiler
     private static bool TryCompileDirectMarkerNodeCore(
         SvgMarker svgMarker,
         SvgVisualElement owner,
-        SKPoint referencePoint,
+        GfxPoint referencePoint,
         float angle,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         string compilationRootKey,
@@ -1968,9 +1968,9 @@ public static class SvgSceneCompiler
             return false;
         }
 
-        var markerMatrix = SKMatrix.Identity;
-        markerMatrix = markerMatrix.PreConcat(SKMatrix.CreateTranslation(referencePoint.X, referencePoint.Y));
-        markerMatrix = markerMatrix.PreConcat(SKMatrix.CreateRotationDegrees(svgMarker.Orient.IsAuto ? angle : svgMarker.Orient.Angle));
+        var markerMatrix = GfxMatrix.Identity;
+        markerMatrix = markerMatrix.PreConcat(GfxMatrix.CreateTranslation(referencePoint.X, referencePoint.Y));
+        markerMatrix = markerMatrix.PreConcat(GfxMatrix.CreateRotationDegrees(svgMarker.Orient.IsAuto ? angle : svgMarker.Orient.Angle));
 
         var strokeWidth = owner.StrokeWidth.ToDeviceValue(UnitRenderingType.Other, svgMarker, viewport);
         var refX = svgMarker.RefX.ToDeviceValue(UnitRenderingType.Horizontal, svgMarker, viewport);
@@ -1983,7 +1983,7 @@ public static class SvgSceneCompiler
         switch (svgMarker.MarkerUnits)
         {
             case SvgMarkerUnits.StrokeWidth:
-                markerMatrix = markerMatrix.PreConcat(SKMatrix.CreateScale(strokeWidth, strokeWidth));
+                markerMatrix = markerMatrix.PreConcat(GfxMatrix.CreateScale(strokeWidth, strokeWidth));
 
                 var viewBoxWidth = svgMarker.ViewBox.Width;
                 var viewBoxHeight = svgMarker.ViewBox.Height;
@@ -1992,11 +1992,11 @@ public static class SvgSceneCompiler
                 viewBoxScaleX = Math.Min(scaleFactorWidth, scaleFactorHeight);
                 viewBoxScaleY = Math.Min(scaleFactorWidth, scaleFactorHeight);
 
-                markerMatrix = markerMatrix.PreConcat(SKMatrix.CreateTranslation(-refX * viewBoxScaleX, -refY * viewBoxScaleY));
-                markerMatrix = markerMatrix.PreConcat(SKMatrix.CreateScale(viewBoxScaleX, viewBoxScaleY));
+                markerMatrix = markerMatrix.PreConcat(GfxMatrix.CreateTranslation(-refX * viewBoxScaleX, -refY * viewBoxScaleY));
+                markerMatrix = markerMatrix.PreConcat(GfxMatrix.CreateScale(viewBoxScaleX, viewBoxScaleY));
                 break;
             case SvgMarkerUnits.UserSpaceOnUse:
-                markerMatrix = markerMatrix.PreConcat(SKMatrix.CreateTranslation(-refX, -refY));
+                markerMatrix = markerMatrix.PreConcat(GfxMatrix.CreateTranslation(-refX, -refY));
                 break;
         }
 
@@ -2031,7 +2031,7 @@ public static class SvgSceneCompiler
             case SvgOverflow.Inherit:
                 break;
             default:
-                node.InnerClip = SKRect.Create(
+                node.InnerClip = GfxRect.Create(
                     svgMarker.ViewBox.MinX,
                     svgMarker.ViewBox.MinY,
                     markerWidth / viewBoxScaleX,
@@ -2151,9 +2151,9 @@ public static class SvgSceneCompiler
     internal static SvgSceneDocument CompileTemporaryChildrenScene(
         SvgElement owner,
         SvgElementCollection children,
-        SKRect cullRect,
-        SKRect viewport,
-        SKMatrix rootTransform,
+        GfxRect cullRect,
+        GfxRect viewport,
+        GfxMatrix rootTransform,
         float opacity,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes)
@@ -2209,7 +2209,7 @@ public static class SvgSceneCompiler
             compileContext.Exit(documentKey);
         }
 
-        FinalizeDirectStructuralBounds(root, SKMatrix.Identity);
+        FinalizeDirectStructuralBounds(root, GfxMatrix.Identity);
         return new SvgSceneDocument(
             owner.OwnerDocument,
             GetEffectiveDocumentCullRect(cullRect, root),
@@ -2224,7 +2224,7 @@ public static class SvgSceneCompiler
         return SvgService.ExtendImageReferences(null, element.OwnerDocument);
     }
 
-    private static bool TryGetDirectVisualPath(SvgElement element, SKRect viewport, out SKPath path)
+    private static bool TryGetDirectVisualPath(SvgElement element, GfxRect viewport, out GfxPath path)
     {
         path = element switch
         {
@@ -2258,18 +2258,18 @@ public static class SvgSceneCompiler
         return visualElement is not null;
     }
 
-    private static SKPicture CreateDirectPathModel(
+    private static GfxPicture CreateDirectPathModel(
         SvgVisualElement visualElement,
-        SKPath path,
-        SKRect geometryBounds,
+        GfxPath path,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes,
         out bool canKeepRenderable)
     {
         canKeepRenderable = true;
 
-        var fill = default(SKPaint);
-        var stroke = default(SKPaint);
+        var fill = default(GfxPaint);
+        var stroke = default(GfxPaint);
         var canDrawFill = true;
         var canDrawStroke = true;
 
@@ -2308,7 +2308,7 @@ public static class SvgSceneCompiler
             return null;
         }
 
-        var recorder = new SKPictureRecorder();
+        var recorder = new GfxPictureRecorder();
         var canvas = recorder.BeginRecording(cullRect);
         if (fill is not null)
         {
@@ -2324,7 +2324,7 @@ public static class SvgSceneCompiler
         return picture.Commands is { Count: > 0 } ? picture : null;
     }
 
-    private static SKRect GetEffectiveDocumentCullRect(SKRect cullRect, SvgSceneNode rootNode)
+    private static GfxRect GetEffectiveDocumentCullRect(GfxRect cullRect, SvgSceneNode rootNode)
     {
         if (HasPositiveArea(cullRect))
         {
@@ -2344,7 +2344,7 @@ public static class SvgSceneCompiler
             : cullRect;
     }
 
-    private static bool HasPositiveArea(SKRect rect)
+    private static bool HasPositiveArea(GfxRect rect)
     {
         return rect.Width > 0f && rect.Height > 0f;
     }
@@ -2512,7 +2512,7 @@ public static class SvgSceneCompiler
         return true;
     }
 
-    private static bool TryParseEnableBackground(SvgElement element, out SKRect? clip)
+    private static bool TryParseEnableBackground(SvgElement element, out GfxRect? clip)
     {
         clip = null;
         if (!element.TryGetAttribute("enable-background", out var enableBackground) ||
@@ -2544,7 +2544,7 @@ public static class SvgSceneCompiler
 
         if (values.Length == 4)
         {
-            clip = SKRect.Create(values[0], values[1], values[2], values[3]);
+            clip = GfxRect.Create(values[0], values[1], values[2], values[3]);
         }
 
         return true;
@@ -2602,14 +2602,14 @@ public static class SvgSceneCompiler
         return depth;
     }
 
-    private static SKRect CreateLocalCullRect(SKRect bounds)
+    private static GfxRect CreateLocalCullRect(GfxRect bounds)
     {
         if (bounds.IsEmpty)
         {
-            return SKRect.Empty;
+            return GfxRect.Empty;
         }
 
-        return SKRect.Create(
+        return GfxRect.Create(
             0f,
             0f,
             Math.Abs(bounds.Left) + bounds.Width,
@@ -2618,8 +2618,8 @@ public static class SvgSceneCompiler
 
     internal static SvgSceneNode CompileMaskNode(
         SvgMask svgMask,
-        SKRect targetBounds,
-        SKRect compilationViewport,
+        GfxRect targetBounds,
+        GfxRect compilationViewport,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes)
     {
@@ -2639,14 +2639,14 @@ public static class SvgSceneCompiler
         }
 
         var childViewport = svgMask.MaskContentUnits == SvgCoordinateUnits.ObjectBoundingBox
-            ? SKRect.Create(0f, 0f, 1f, 1f)
+            ? GfxRect.Create(0f, 0f, 1f, 1f)
             : (compilationViewport.IsEmpty ? targetBounds : compilationViewport);
 
-        var transform = SKMatrix.Identity;
+        var transform = GfxMatrix.Identity;
         if (svgMask.MaskContentUnits == SvgCoordinateUnits.ObjectBoundingBox)
         {
-            transform = transform.PreConcat(SKMatrix.CreateTranslation(targetBounds.Left, targetBounds.Top));
-            transform = transform.PreConcat(SKMatrix.CreateScale(targetBounds.Width, targetBounds.Height));
+            transform = transform.PreConcat(GfxMatrix.CreateTranslation(targetBounds.Left, targetBounds.Top));
+            transform = transform.PreConcat(GfxMatrix.CreateScale(targetBounds.Width, targetBounds.Height));
         }
 
         var node = new SvgSceneNode(

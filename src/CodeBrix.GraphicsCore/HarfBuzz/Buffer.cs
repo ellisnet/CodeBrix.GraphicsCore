@@ -163,10 +163,10 @@ public unsafe class Buffer : NativeObject
 
 	/// <summary>Gets or sets the Unicode functions used by the buffer.</summary>
 	/// <value>The Unicode functions.</value>
-	/// <remarks>Unicode functions provide character property lookups needed during shaping.</remarks>
+	/// <remarks>Unicode functions provide character property lookups needed during shaping. The buffer keeps the functions it is given alive, so the original object can be disposed. The returned object belongs to the buffer: it can be used as long as the buffer uses these functions, and disposing it does not release them.</remarks>
 	public UnicodeFunctions UnicodeFunctions {
 		get {
-			var r = new UnicodeFunctions (HarfBuzzApi.hb_buffer_get_unicode_funcs (Handle));
+			var r = new UnicodeFunctions.BorrowedUnicodeFunctions (HarfBuzzApi.hb_buffer_get_unicode_funcs (Handle));
 			GC.KeepAlive (this);
 			return r;
 		}
@@ -648,6 +648,7 @@ public unsafe class Buffer : NativeObject
 	/// <param name="flags">Flags that control serialization behavior.</param>
 	/// <returns>A string containing the serialized glyph data.</returns>
 	/// <remarks />
+	/// <exception cref="T:System.ArgumentException"><paramref name="format" /> is neither <see cref="F:CodeBrix.GraphicsCore.HarfBuzz.SerializeFormat.Text" /> nor <see cref="F:CodeBrix.GraphicsCore.HarfBuzz.SerializeFormat.Json" />.</exception>
 	public string SerializeGlyphs (Font font, SerializeFormat format, SerializeFlag flags) =>
 		SerializeGlyphs (0, -1, font, format, flags);
 
@@ -659,12 +660,15 @@ public unsafe class Buffer : NativeObject
 	/// <param name="flags">Flags that control serialization behavior.</param>
 	/// <returns>A string containing the serialized glyph data.</returns>
 	/// <remarks />
+	/// <exception cref="T:System.ArgumentException"><paramref name="format" /> is neither <see cref="F:CodeBrix.GraphicsCore.HarfBuzz.SerializeFormat.Text" /> nor <see cref="F:CodeBrix.GraphicsCore.HarfBuzz.SerializeFormat.Json" />.</exception>
 	public unsafe string SerializeGlyphs (int start, int end, Font font, SerializeFormat format, SerializeFlag flags)
 	{
 		if (Length == 0)
 			throw new InvalidOperationException ("Buffer should not be empty.");
 		if (ContentType != ContentType.Glyphs)
 			throw new InvalidOperationException ("ContentType should be of type Glyphs.");
+		if (format != SerializeFormat.Text && format != SerializeFormat.Json)
+			throw new ArgumentException ("The format must be Text or Json.", nameof (format));
 
 		if (end == -1)
 			end = Length;
@@ -678,7 +682,7 @@ public unsafe class Buffer : NativeObject
 
 		while (currentPosition < end) {
 			uint consumed;
-			currentPosition += HarfBuzzApi.hb_buffer_serialize_glyphs (
+			var serialized = HarfBuzzApi.hb_buffer_serialize_glyphs (
 				Handle,
 				(uint)currentPosition,
 				(uint)end,
@@ -689,6 +693,11 @@ public unsafe class Buffer : NativeObject
 				format,
 				flags);
 
+			// nothing more to write, for example when the end is behind the last glyph
+			if (serialized == 0)
+				break;
+
+			currentPosition += serialized;
 			builder.Append (Marshal.PtrToStringAnsi ((IntPtr)pinned.Pointer, (int)consumed));
 		}
 

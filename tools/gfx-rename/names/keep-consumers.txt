@@ -1,0 +1,11 @@
+# Additions to keep.txt for the repositories that use CodeBrix.GraphicsCore. There "Skia" inside a name is that
+# repository's own word (SkiaVideoPresenter, NoSkiaModel, IsSkiaWindows, SkiaPlatformBootstrap), never a name of ours.
+# CodeBrix.GraphicsCore itself does not use this file, so that a new Skia... name there is reported.
+
+re:(\w*[a-z])?Skia[A-Z]\w*
+re:\w+Skia
+re:\w+_Skia_\w+
+re:_?(is|no)Skia\w*
+re:NoSkia\w*
+re:\w*NOSKIA
+re:ISkia\w+

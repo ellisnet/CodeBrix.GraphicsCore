@@ -3,7 +3,7 @@ using CodeBrix.GraphicsCore.Skia;
 
 namespace CodeBrix.GraphicsCore.HarfBuzz; //was previously: SkiaSharp.HarfBuzz;
 
-/// <summary>Various extension methods to integrate a SkiaSharp <see cref="T:CodeBrix.GraphicsCore.Skia.SKCanvas" /> and HarfBuzz.</summary>
+/// <summary>Various extension methods to integrate a SkiaSharp <see cref="T:CodeBrix.GraphicsCore.Skia.GfxCanvas" /> and HarfBuzz.</summary>
 /// <remarks />
 public static class CanvasExtensions
 {
@@ -13,8 +13,8 @@ public static class CanvasExtensions
 	/// <param name="p">The point at which to draw the text.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	[Obsolete("Use DrawShapedText(string text, SKPoint p, SKTextAlign textAlign, SKFont font, SKPaint paint) instead.", error: true)]
-	public static void DrawShapedText(this SKCanvas canvas, string text, SKPoint p, SKPaint paint) =>
+	[Obsolete("Use DrawShapedText(string text, GfxPoint p, GfxTextAlign textAlign, GfxFont font, GfxPaint paint) instead.", error: true)]
+	public static void DrawShapedText(this GfxCanvas canvas, string text, GfxPoint p, GfxPaint paint) =>
 		canvas.DrawShapedText(text, p.X, p.Y, paint.GetLegacyTextAlign(), paint.GetLegacyFont(), paint);
 
 	/// <summary>Draws shaped text on the canvas at the specified point.</summary>
@@ -24,8 +24,8 @@ public static class CanvasExtensions
 	/// <param name="font">The font to use when shaping and drawing the text.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	[Obsolete("Use the overload with SKTextAlign parameter instead.")]
-	public static void DrawShapedText(this SKCanvas canvas, string text, SKPoint p, SKFont font, SKPaint paint) =>
+	[Obsolete("Use the overload with GfxTextAlign parameter instead.")]
+	public static void DrawShapedText(this GfxCanvas canvas, string text, GfxPoint p, GfxFont font, GfxPaint paint) =>
 		canvas.DrawShapedText(text, p.X, p.Y, paint.GetLegacyTextAlign(), font, paint);
 
 	/// <summary>Draws shaped text on the canvas at the specified point with the specified alignment.</summary>
@@ -36,7 +36,7 @@ public static class CanvasExtensions
 	/// <param name="font">The font to use when shaping and drawing the text.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	public static void DrawShapedText(this SKCanvas canvas, string text, SKPoint p, SKTextAlign textAlign, SKFont font, SKPaint paint) =>
+	public static void DrawShapedText(this GfxCanvas canvas, string text, GfxPoint p, GfxTextAlign textAlign, GfxFont font, GfxPaint paint) =>
 		canvas.DrawShapedText(text, p.X, p.Y, textAlign, font, paint);
 
 	/// <summary>Draws shaped text on the canvas at the specified coordinates.</summary>
@@ -46,8 +46,8 @@ public static class CanvasExtensions
 	/// <param name="y">The y-coordinate of the origin of the text being drawn.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	[Obsolete("Use DrawShapedText(string text, float x, float y, SKTextAlign textAlign, SKFont font, SKPaint paint) instead.", error: true)]
-	public static void DrawShapedText(this SKCanvas canvas, string text, float x, float y, SKPaint paint) =>
+	[Obsolete("Use DrawShapedText(string text, float x, float y, GfxTextAlign textAlign, GfxFont font, GfxPaint paint) instead.", error: true)]
+	public static void DrawShapedText(this GfxCanvas canvas, string text, float x, float y, GfxPaint paint) =>
 		canvas.DrawShapedText(text, x, y, paint.GetLegacyTextAlign(), paint.GetLegacyFont(), paint);
 
 	/// <summary>Draws shaped text on the canvas at the specified coordinates.</summary>
@@ -58,8 +58,8 @@ public static class CanvasExtensions
 	/// <param name="font">The font to use when shaping and drawing the text.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	[Obsolete("Use the overload with SKTextAlign parameter instead.")]
-	public static void DrawShapedText(this SKCanvas canvas, string text, float x, float y, SKFont font, SKPaint paint) =>
+	[Obsolete("Use the overload with GfxTextAlign parameter instead.")]
+	public static void DrawShapedText(this GfxCanvas canvas, string text, float x, float y, GfxFont font, GfxPaint paint) =>
 		canvas.DrawShapedText(text, x, y, paint.GetLegacyTextAlign(), font, paint);
 
 	/// <summary>Draws shaped text on the canvas at the specified coordinates with the specified alignment.</summary>
@@ -71,12 +71,12 @@ public static class CanvasExtensions
 	/// <param name="font">The font to use when shaping and drawing the text.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	public static void DrawShapedText(this SKCanvas canvas, string text, float x, float y, SKTextAlign textAlign, SKFont font, SKPaint paint)
+	public static void DrawShapedText(this GfxCanvas canvas, string text, float x, float y, GfxTextAlign textAlign, GfxFont font, GfxPaint paint)
 	{
 		if (string.IsNullOrEmpty(text))
 			return;
 
-		using var shaper = new SKShaper(font.Typeface);
+		using var shaper = new GfxShaper(font.Typeface);
 		canvas.DrawShapedText(shaper, text, x, y, textAlign, font, paint);
 	}
 
@@ -87,8 +87,8 @@ public static class CanvasExtensions
 	/// <param name="p">The point at which to draw the text.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	[Obsolete("Use DrawShapedText(SKShaper shaper, string text, SKPoint p, SKTextAlign textAlign, SKFont font, SKPaint paint) instead.", error: true)]
-	public static void DrawShapedText(this SKCanvas canvas, SKShaper shaper, string text, SKPoint p, SKPaint paint) =>
+	[Obsolete("Use DrawShapedText(GfxShaper shaper, string text, GfxPoint p, GfxTextAlign textAlign, GfxFont font, GfxPaint paint) instead.", error: true)]
+	public static void DrawShapedText(this GfxCanvas canvas, GfxShaper shaper, string text, GfxPoint p, GfxPaint paint) =>
 		canvas.DrawShapedText(shaper, text, p.X, p.Y, paint.GetLegacyTextAlign(), paint.GetLegacyFont(), paint);
 
 	/// <summary>Draws shaped text on the canvas at the specified point using the provided shaper.</summary>
@@ -99,8 +99,8 @@ public static class CanvasExtensions
 	/// <param name="font">The font to use when shaping and drawing the text.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	[Obsolete("Use the overload with SKTextAlign parameter instead.")]
-	public static void DrawShapedText(this SKCanvas canvas, SKShaper shaper, string text, SKPoint p, SKFont font, SKPaint paint) =>
+	[Obsolete("Use the overload with GfxTextAlign parameter instead.")]
+	public static void DrawShapedText(this GfxCanvas canvas, GfxShaper shaper, string text, GfxPoint p, GfxFont font, GfxPaint paint) =>
 		canvas.DrawShapedText(shaper, text, p.X, p.Y, paint.GetLegacyTextAlign(), font, paint);
 
 	/// <summary>Draws shaped text on the canvas at the specified point with the specified alignment using the provided shaper.</summary>
@@ -112,7 +112,7 @@ public static class CanvasExtensions
 	/// <param name="font">The font to use when shaping and drawing the text.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	public static void DrawShapedText(this SKCanvas canvas, SKShaper shaper, string text, SKPoint p, SKTextAlign textAlign, SKFont font, SKPaint paint) =>
+	public static void DrawShapedText(this GfxCanvas canvas, GfxShaper shaper, string text, GfxPoint p, GfxTextAlign textAlign, GfxFont font, GfxPaint paint) =>
 		canvas.DrawShapedText(shaper, text, p.X, p.Y, textAlign, font, paint);
 
 	/// <summary>Draws shaped text on the canvas at the specified coordinates.</summary>
@@ -123,8 +123,8 @@ public static class CanvasExtensions
 	/// <param name="y">The y-coordinate of the origin of the text being drawn.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	[Obsolete("Use DrawShapedText(SKShaper shaper, string text, float x, float y, SKTextAlign textAlign, SKFont font, SKPaint paint) instead.", error: true)]
-	public static void DrawShapedText(this SKCanvas canvas, SKShaper shaper, string text, float x, float y, SKPaint paint) =>
+	[Obsolete("Use DrawShapedText(GfxShaper shaper, string text, float x, float y, GfxTextAlign textAlign, GfxFont font, GfxPaint paint) instead.", error: true)]
+	public static void DrawShapedText(this GfxCanvas canvas, GfxShaper shaper, string text, float x, float y, GfxPaint paint) =>
 		canvas.DrawShapedText(shaper, text, x, y, paint.GetLegacyTextAlign(), paint.GetLegacyFont(), paint);
 
 	/// <summary>Draws shaped text on the canvas at the specified coordinates using the provided shaper.</summary>
@@ -136,8 +136,8 @@ public static class CanvasExtensions
 	/// <param name="font">The font to use when shaping and drawing the text.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	[Obsolete("Use the overload with SKTextAlign parameter instead.")]
-	public static void DrawShapedText(this SKCanvas canvas, SKShaper shaper, string text, float x, float y, SKFont font, SKPaint paint) =>
+	[Obsolete("Use the overload with GfxTextAlign parameter instead.")]
+	public static void DrawShapedText(this GfxCanvas canvas, GfxShaper shaper, string text, float x, float y, GfxFont font, GfxPaint paint) =>
 		canvas.DrawShapedText(shaper, text, x, y, paint.GetLegacyTextAlign(), font, paint);
 
 	/// <summary>Draws shaped text on the canvas at the specified coordinates with the specified alignment using the provided shaper.</summary>
@@ -150,7 +150,7 @@ public static class CanvasExtensions
 	/// <param name="font">The font to use when shaping and drawing the text.</param>
 	/// <param name="paint">The paint to use when drawing the text.</param>
 	/// <remarks />
-	public static void DrawShapedText(this SKCanvas canvas, SKShaper shaper, string text, float x, float y, SKTextAlign textAlign, SKFont font, SKPaint paint)
+	public static void DrawShapedText(this GfxCanvas canvas, GfxShaper shaper, string text, float x, float y, GfxTextAlign textAlign, GfxFont font, GfxPaint paint)
 	{
 		if (string.IsNullOrEmpty(text))
 			return;
@@ -168,7 +168,7 @@ public static class CanvasExtensions
 		var result = shaper.Shape(text, x, y, font);
 
 		// create the text blob
-		using var builder = new SKTextBlobBuilder();
+		using var builder = new GfxTextBlobBuilder();
 		var run = builder.AllocateRawPositionedRun(font, result.Codepoints.Length, null);
 
 		// copy the glyphs
@@ -185,10 +185,10 @@ public static class CanvasExtensions
 
 		// adjust alignment
 		var xOffset = 0f;
-		if (textAlign != SKTextAlign.Left)
+		if (textAlign != GfxTextAlign.Left)
 		{
 			var width = result.Width;
-			if (textAlign == SKTextAlign.Center)
+			if (textAlign == GfxTextAlign.Center)
 				width *= 0.5f;
 			xOffset -= width;
 		}

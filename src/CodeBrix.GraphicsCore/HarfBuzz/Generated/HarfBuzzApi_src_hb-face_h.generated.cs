@@ -13,151 +13,120 @@ internal unsafe partial class HarfBuzzApi
 	#region hb-face.h
 
 	// extern hb_bool_t hb_face_builder_add_table(hb_face_t* face, hb_tag_t tag, hb_blob_t* blob)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_builder_add_table")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool hb_face_builder_add_table (hb_face_t face, UInt32 tag, hb_blob_t blob);
+	internal static bool hb_face_builder_add_table (hb_face_t face, UInt32 tag, hb_blob_t blob) =>
+		Backend.hb_face_builder_add_table (face, tag, blob);
 
 	// extern hb_face_t* hb_face_builder_create()
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_builder_create")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial hb_face_t hb_face_builder_create ();
+	internal static hb_face_t hb_face_builder_create () =>
+		Backend.hb_face_builder_create ();
 
 	// extern void hb_face_builder_sort_tables(hb_face_t* face, const hb_tag_t* tags)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_builder_sort_tables")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void hb_face_builder_sort_tables (hb_face_t face, UInt32* tags);
+	internal static void hb_face_builder_sort_tables (hb_face_t face, UInt32* tags) =>
+		Backend.hb_face_builder_sort_tables (face, tags);
 
 	// extern void hb_face_collect_nominal_glyph_mapping(hb_face_t* face, hb_map_t* mapping, hb_set_t* unicodes)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_collect_nominal_glyph_mapping")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void hb_face_collect_nominal_glyph_mapping (hb_face_t face, hb_map_t mapping, hb_set_t unicodes);
+	internal static void hb_face_collect_nominal_glyph_mapping (hb_face_t face, hb_map_t mapping, hb_set_t unicodes) =>
+		Backend.hb_face_collect_nominal_glyph_mapping (face, mapping, unicodes);
 
 	// extern void hb_face_collect_unicodes(hb_face_t* face, hb_set_t* out)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_collect_unicodes")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void hb_face_collect_unicodes (hb_face_t face, hb_set_t @out);
+	internal static void hb_face_collect_unicodes (hb_face_t face, hb_set_t @out) =>
+		Backend.hb_face_collect_unicodes (face, @out);
 
 	// extern void hb_face_collect_variation_selectors(hb_face_t* face, hb_set_t* out)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_collect_variation_selectors")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void hb_face_collect_variation_selectors (hb_face_t face, hb_set_t @out);
+	internal static void hb_face_collect_variation_selectors (hb_face_t face, hb_set_t @out) =>
+		Backend.hb_face_collect_variation_selectors (face, @out);
 
 	// extern void hb_face_collect_variation_unicodes(hb_face_t* face, hb_codepoint_t variation_selector, hb_set_t* out)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_collect_variation_unicodes")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void hb_face_collect_variation_unicodes (hb_face_t face, UInt32 variation_selector, hb_set_t @out);
+	internal static void hb_face_collect_variation_unicodes (hb_face_t face, UInt32 variation_selector, hb_set_t @out) =>
+		Backend.hb_face_collect_variation_unicodes (face, variation_selector, @out);
 
 	// extern unsigned int hb_face_count(hb_blob_t* blob)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_count")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial UInt32 hb_face_count (hb_blob_t blob);
+	internal static UInt32 hb_face_count (hb_blob_t blob) =>
+		Backend.hb_face_count (blob);
 
 	// extern hb_face_t* hb_face_create(hb_blob_t* blob, unsigned int index)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_create")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial hb_face_t hb_face_create (hb_blob_t blob, UInt32 index);
+	internal static hb_face_t hb_face_create (hb_blob_t blob, UInt32 index) =>
+		Backend.hb_face_create (blob, index);
 
 	// extern hb_face_t* hb_face_create_for_tables(hb_reference_table_func_t reference_table_func, void* user_data, hb_destroy_func_t destroy)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_create_for_tables")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial hb_face_t hb_face_create_for_tables (void* reference_table_func, void* user_data, void* destroy);
+	internal static hb_face_t hb_face_create_for_tables (void* reference_table_func, void* user_data, void* destroy) =>
+		Backend.hb_face_create_for_tables (reference_table_func, user_data, destroy);
 
 	// extern hb_face_t* hb_face_create_from_file_or_fail(const char* file_name, unsigned int index)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_create_from_file_or_fail")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial hb_face_t hb_face_create_from_file_or_fail (/* char */ void* file_name, UInt32 index);
+	internal static hb_face_t hb_face_create_from_file_or_fail (void* file_name, UInt32 index) =>
+		Backend.hb_face_create_from_file_or_fail (file_name, index);
 
 	// extern hb_face_t* hb_face_create_from_file_or_fail_using(const char* file_name, unsigned int index, const char* loader_name)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_create_from_file_or_fail_using")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial hb_face_t hb_face_create_from_file_or_fail_using (/* char */ void* file_name, UInt32 index, /* char */ void* loader_name);
+	internal static hb_face_t hb_face_create_from_file_or_fail_using (void* file_name, UInt32 index, void* loader_name) =>
+		Backend.hb_face_create_from_file_or_fail_using (file_name, index, loader_name);
 
 	// extern hb_face_t* hb_face_create_or_fail(hb_blob_t* blob, unsigned int index)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_create_or_fail")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial hb_face_t hb_face_create_or_fail (hb_blob_t blob, UInt32 index);
+	internal static hb_face_t hb_face_create_or_fail (hb_blob_t blob, UInt32 index) =>
+		Backend.hb_face_create_or_fail (blob, index);
 
 	// extern hb_face_t* hb_face_create_or_fail_using(hb_blob_t* blob, unsigned int index, const char* loader_name)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_create_or_fail_using")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial hb_face_t hb_face_create_or_fail_using (hb_blob_t blob, UInt32 index, /* char */ void* loader_name);
+	internal static hb_face_t hb_face_create_or_fail_using (hb_blob_t blob, UInt32 index, void* loader_name) =>
+		Backend.hb_face_create_or_fail_using (blob, index, loader_name);
 
 	// extern void hb_face_destroy(hb_face_t* face)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_destroy")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void hb_face_destroy (hb_face_t face);
+	internal static void hb_face_destroy (hb_face_t face) =>
+		Backend.hb_face_destroy (face);
 
 	// extern hb_face_t* hb_face_get_empty()
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_get_empty")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial hb_face_t hb_face_get_empty ();
+	internal static hb_face_t hb_face_get_empty () =>
+		Backend.hb_face_get_empty ();
 
 	// extern unsigned int hb_face_get_glyph_count(const hb_face_t* face)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_get_glyph_count")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial UInt32 hb_face_get_glyph_count (hb_face_t face);
+	internal static UInt32 hb_face_get_glyph_count (hb_face_t face) =>
+		Backend.hb_face_get_glyph_count (face);
 
 	// extern unsigned int hb_face_get_index(const hb_face_t* face)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_get_index")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial UInt32 hb_face_get_index (hb_face_t face);
+	internal static UInt32 hb_face_get_index (hb_face_t face) =>
+		Backend.hb_face_get_index (face);
 
 	// extern unsigned int hb_face_get_table_tags(const hb_face_t* face, unsigned int start_offset, unsigned int* table_count, hb_tag_t* table_tags)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_get_table_tags")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial UInt32 hb_face_get_table_tags (hb_face_t face, UInt32 start_offset, UInt32* table_count, UInt32* table_tags);
+	internal static UInt32 hb_face_get_table_tags (hb_face_t face, UInt32 start_offset, UInt32* table_count, UInt32* table_tags) =>
+		Backend.hb_face_get_table_tags (face, start_offset, table_count, table_tags);
 
 	// extern unsigned int hb_face_get_upem(const hb_face_t* face)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_get_upem")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial UInt32 hb_face_get_upem (hb_face_t face);
+	internal static UInt32 hb_face_get_upem (hb_face_t face) =>
+		Backend.hb_face_get_upem (face);
 
 	// extern hb_bool_t hb_face_is_immutable(hb_face_t* face)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_is_immutable")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	[return: MarshalAs (UnmanagedType.I1)]
-	internal static partial bool hb_face_is_immutable (hb_face_t face);
+	internal static bool hb_face_is_immutable (hb_face_t face) =>
+		Backend.hb_face_is_immutable (face);
 
 	// extern const char** hb_face_list_loaders()
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_list_loaders")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial /* char */ void** hb_face_list_loaders ();
+	internal static void** hb_face_list_loaders () =>
+		Backend.hb_face_list_loaders ();
 
 	// extern void hb_face_make_immutable(hb_face_t* face)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_make_immutable")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void hb_face_make_immutable (hb_face_t face);
+	internal static void hb_face_make_immutable (hb_face_t face) =>
+		Backend.hb_face_make_immutable (face);
 
 	// extern hb_face_t* hb_face_reference(hb_face_t* face)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_reference")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial hb_face_t hb_face_reference (hb_face_t face);
+	internal static hb_face_t hb_face_reference (hb_face_t face) =>
+		Backend.hb_face_reference (face);
 
 	// extern hb_blob_t* hb_face_reference_blob(hb_face_t* face)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_reference_blob")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial hb_blob_t hb_face_reference_blob (hb_face_t face);
+	internal static hb_blob_t hb_face_reference_blob (hb_face_t face) =>
+		Backend.hb_face_reference_blob (face);
 
 	// extern hb_blob_t* hb_face_reference_table(const hb_face_t* face, hb_tag_t tag)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_reference_table")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial hb_blob_t hb_face_reference_table (hb_face_t face, UInt32 tag);
+	internal static hb_blob_t hb_face_reference_table (hb_face_t face, UInt32 tag) =>
+		Backend.hb_face_reference_table (face, tag);
 
 	// extern void hb_face_set_glyph_count(hb_face_t* face, unsigned int glyph_count)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_set_glyph_count")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void hb_face_set_glyph_count (hb_face_t face, UInt32 glyph_count);
+	internal static void hb_face_set_glyph_count (hb_face_t face, UInt32 glyph_count) =>
+		Backend.hb_face_set_glyph_count (face, glyph_count);
 
 	// extern void hb_face_set_index(hb_face_t* face, unsigned int index)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_set_index")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void hb_face_set_index (hb_face_t face, UInt32 index);
+	internal static void hb_face_set_index (hb_face_t face, UInt32 index) =>
+		Backend.hb_face_set_index (face, index);
 
 	// extern void hb_face_set_upem(hb_face_t* face, unsigned int upem)
-	[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_face_set_upem")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial void hb_face_set_upem (hb_face_t face, UInt32 upem);
+	internal static void hb_face_set_upem (hb_face_t face, UInt32 upem) =>
+		Backend.hb_face_set_upem (face, upem);
 
 	#endregion
 

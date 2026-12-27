@@ -66,15 +66,15 @@ public static unsafe class HelloWorldApp
         // 1. The font, copied to Fonts/ in the output from the CodeBrix.Platform.Fonts.Roboto package. Without it Skia
         //    would quietly fall back to a system font, so a missing file stops the program before anything is opened.
         string fontPath = Path.Combine(AppContext.BaseDirectory, "Fonts", "Roboto-Regular.ttf");
-        using SKTypeface typeface = SKTypeface.FromFile(fontPath);
+        using GfxTypeface typeface = GfxTypeface.FromFile(fontPath);
         if (typeface == null)
         {
             Console.Error.WriteLine("The font could not be loaded: " + fontPath);
             return 1;
         }
 
-        using SKPaint paint = new SKPaint { IsAntialias = true, Color = SKColors.White };
-        using SKPaint labelPaint = new SKPaint { IsAntialias = true, Color = SKColors.Red };
+        using GfxPaint paint = new GfxPaint { IsAntialias = true, Color = GfxColors.White };
+        using GfxPaint labelPaint = new GfxPaint { IsAntialias = true, Color = GfxColors.Red };
         Mark("font loaded (" + typeface.FamilyName + ")");
 
         // 2. SDL3 opens the window, on the video driver the head's platform calls for (SdlVideo); on macOS the window
@@ -137,17 +137,17 @@ public static unsafe class HelloWorldApp
         // 4. The window's WebGPU surface, from the native handles SDL reports, in a format Graphite can draw into.
         Surface surface = CreateSurface(instance, window, metalLayer);
         TextureFormat format = ChooseFormat(surface, adapter);
-        SKColorType colorType = format == TextureFormat.BGRA8Unorm ? SKColorType.Bgra8888 : SKColorType.Rgba8888;
+        GfxColorType colorType = format == TextureFormat.BGRA8Unorm ? GfxColorType.Bgra8888 : GfxColorType.Rgba8888;
         int width, height;
         SDL_GetWindowSizeInPixels(window, &width, &height);
         Configure(surface, device, format, width, height);
         Mark("WebGPU window surface configured (" + format + ", " + width + "x" + height + ")");
 
         // 5. Skia's Graphite renderer on the same device.
-        using SKGraphiteDawnBackendContext backend = new SKGraphiteDawnBackendContext
-            { WgpuInstance = instance.Handle, WgpuDevice = device.Handle, WgpuQueue = queue.Handle };
-        using SKGraphiteContext graphite = SKGraphiteContext.CreateDawn(backend);
-        using SKGraphiteRecorder recorder = graphite.CreateRecorder();
+        using GfxWebGpuBackendContext backend = new GfxWebGpuBackendContext
+            { Instance = instance.Handle, Device = device.Handle, Queue = queue.Handle };
+        using GfxGpuContext graphite = GfxGpuContext.CreateWebGpu(backend);
+        using GfxGpuRecorder recorder = graphite.CreateRecorder();
         Mark("Graphite context and recorder");
 
         // 6. Draw once, then sleep in SDL_WaitEvent; draw again only when the window is resized or exposed.
@@ -226,8 +226,8 @@ public static unsafe class HelloWorldApp
     /// Draws "Hello World" centred in the window's current texture, and the window-system label (when there is one)
     /// small in the bottom-right corner, and presents it.
     /// </summary>
-    private static bool Draw(Surface surface, SKGraphiteContext graphite, SKGraphiteRecorder recorder, SKColorType colorType,
-        SKTypeface typeface, SKPaint paint, string label, SKPaint labelPaint, int width, int height)
+    private static bool Draw(Surface surface, GfxGpuContext graphite, GfxGpuRecorder recorder, GfxColorType colorType,
+        GfxTypeface typeface, GfxPaint paint, string label, GfxPaint labelPaint, int width, int height)
     {
         if (width <= 0 || height <= 0) return false;
 
@@ -240,23 +240,23 @@ public static unsafe class HelloWorldApp
             return false;
         }
 
-        using (SKGraphiteBackendTexture target = SKGraphiteBackendTexture.CreateDawn(frame.Texture.Handle))
-        using (SKSurface canvasSurface = SKSurface.Create(recorder, target, colorType))
-        using (SKFont font = new SKFont(typeface, Math.Min(width / 6f, height / 3f)))
+        using (GfxGpuBackendTexture target = GfxGpuBackendTexture.CreateWebGpu(frame.Texture.Handle))
+        using (GfxSurface canvasSurface = GfxSurface.Create(recorder, target, colorType))
+        using (GfxFont font = new GfxFont(typeface, Math.Min(width / 6f, height / 3f)))
         {
-            SKCanvas canvas = canvasSurface.Canvas;
-            canvas.Clear(SKColors.MidnightBlue);
-            SKFontMetrics metrics = font.Metrics;
+            GfxCanvas canvas = canvasSurface.Canvas;
+            canvas.Clear(GfxColors.MidnightBlue);
+            GfxFontMetrics metrics = font.Metrics;
             float baseline = height / 2f - (metrics.Ascent + metrics.Descent) / 2f;
-            canvas.DrawText("Hello World", width / 2f, baseline, SKTextAlign.Center, font, paint);
+            canvas.DrawText("Hello World", width / 2f, baseline, GfxTextAlign.Center, font, paint);
             if (label != null)
             {
-                using SKFont labelFont = new SKFont(typeface, Math.Max(12f, height / 30f));
+                using GfxFont labelFont = new GfxFont(typeface, Math.Max(12f, height / 30f));
                 float margin = labelFont.Size * 0.6f;
-                canvas.DrawText(label, width - margin, height - margin - labelFont.Metrics.Descent, SKTextAlign.Right, labelFont, labelPaint);
+                canvas.DrawText(label, width - margin, height - margin - labelFont.Metrics.Descent, GfxTextAlign.Right, labelFont, labelPaint);
             }
 
-            using SKGraphiteRecording recording = recorder.Snap();
+            using GfxGpuRecording recording = recorder.Snap();
             graphite.InsertRecording(recording);
             graphite.Submit();
         }

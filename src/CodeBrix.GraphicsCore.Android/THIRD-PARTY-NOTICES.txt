@@ -1,0 +1,123 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+CodeBrix.GraphicsCore.Android (NuGet package
+CodeBrix.GraphicsCore.Android.ApacheLicenseForever)
+
+This file covers what this package itself contains: one managed assembly,
+CodeBrix.GraphicsCore.Android.dll. The package contains no native library.
+The packages it depends on - CodeBrix.GraphicsCore, SkiaSharp,
+SkiaSharp.Skottie, HarfBuzzSharp and CodeBrix.WebGpu.Native - reach an
+application through NuGet, each under its own licence and with its own
+notices.
+
+The assembly's code was written for CodeBrix.GraphicsCore. It follows the
+following interfaces of other projects:
+
+  1. THE DRAWING, TEXT AND ANIMATION OPERATIONS carry the function names and
+     parameter lists of the C interfaces that SkiaSharp and HarfBuzzSharp call
+     (mono/SkiaSharp, MIT), as CodeBrix.GraphicsCore declares them, in the
+     order of their headers. Licence text: section 1 below.
+
+  2. THE WEBGPU OPERATIONS (WebGpu/Generated/) are generated from
+     CodeBrix.GraphicsCore's WebGPU binding, which is itself generated from
+     webgpu-headers' API description (BSD-3-Clause) and from a transcription
+     of wgpu-native's extension API (MIT). Licence texts: sections 2 and 3
+     below.
+
+  3. THE VULKAN DECLARATIONS (GpuSharing/VulkanApi.cs) state in C# the few
+     structures, values and functions of the Vulkan API that the package
+     calls through the operating system's Vulkan loader. The names and layouts
+     are those of the Khronos Group's Vulkan-Headers (Apache License 2.0 OR
+     MIT; used under the Apache License 2.0, the licence of this project).
+
+Jeremy Ellis and contributors license the CodeBrix.GraphicsCore project to you
+under the terms set forth in the LICENSE file, which is located at the root of
+the repository:
+https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/LICENSE
+
+If you have any questions about any third-party code referenced here, or if you
+believe that any third-party code has been included in CodeBrix.GraphicsCore in
+error, please open a new issue at:
+https://github.com/ellisnet/CodeBrix.GraphicsCore/issues
+
+================================================================================
+1. SkiaSharp
+   https://github.com/mono/SkiaSharp  (tag v4.159.0)
+   License: MIT - LICENSE.md, verbatim:
+================================================================================
+
+Copyright (c) 2015-2016 Xamarin, Inc.
+Copyright (c) 2017-2018 Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+================================================================================
+2. wgpu-native (the extension API of the WebGPU binding)
+   https://github.com/gfx-rs/wgpu-native
+   License: MIT (chosen from "MIT OR Apache-2.0") - LICENSE.MIT, verbatim:
+================================================================================
+
+================================================================================
+
+MIT License
+
+Copyright (c) 2021 The gfx-rs developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+3. webgpu-headers
+   https://github.com/webgpu-native/webgpu-headers
+   License: BSD-3-Clause - LICENSE, verbatim:
+================================================================================
+
+BSD 3-Clause License
+
+Copyright (c) 2019, "WebGPU native" developers
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+END OF THIRD-PARTY SOFTWARE NOTICES AND INFORMATION

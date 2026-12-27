@@ -194,6 +194,25 @@ public class WebGpuDeviceTests
     }
 
     [Fact]
+    public void Dispose_while_somebody_else_holds_the_device_is_not_a_loss()
+    {
+        //Arrange
+        AdapterInventory.RequireHardware();
+        ConcurrentQueue<DeviceLostReason> reasons = new ConcurrentQueue<DeviceLostReason>();
+        WebGpuDevice device = WebGpuDevice.Create(new WebGpuDeviceOptions { DeviceLost = (reason, message) => reasons.Enqueue(reason) });
+        Device held = device.Device;
+        WebGpu.DeviceAddRef(held);
+
+        //Act
+        device.Dispose();
+
+        //Assert
+        device.IsLost.Should().BeFalse();
+        reasons.Should().BeEmpty();
+        WebGpu.DeviceRelease(held);
+    }
+
+    [Fact]
     public void ToString_names_the_active_render_path_and_the_adapter()
     {
         //Arrange

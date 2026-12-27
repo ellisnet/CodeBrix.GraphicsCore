@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using CodeBrix.GraphicsCore.WebGpu.Native.Interop;
 
 namespace CodeBrix.GraphicsCore;
 
@@ -40,6 +39,8 @@ public static class GraphicsCoreNativeLibraries
         ["osx-x64"] = "CodeBrix.GraphicsCore.MacOSX64.ApacheLicenseForever",
         ["win-x64"] = "CodeBrix.GraphicsCore.WindowsX64.ApacheLicenseForever",
         ["win-arm64"] = "CodeBrix.GraphicsCore.WindowsArm64.ApacheLicenseForever",
+        ["android-arm64"] = "CodeBrix.GraphicsCore.Android.ApacheLicenseForever",
+        ["android-x64"] = "CodeBrix.GraphicsCore.Android.ApacheLicenseForever",
     };
 
     private static readonly object LoadLock = new object();
@@ -70,7 +71,8 @@ public static class GraphicsCoreNativeLibraries
     public static bool IsAvailable => TryLoad(SkiaLibraryName, out _) && TryLoad(HarfBuzzLibraryName, out _);
 
     /// <summary>
-    /// Loads both native libraries, or throws an exception that explains which platform package is missing.
+    /// Loads both native libraries, or throws an exception that explains which platform package is missing or that its
+    /// version does not fit this assembly.
     /// </summary>
     /// <exception cref="GraphicsCoreNativeLibraryException">A native library could not be loaded.</exception>
     public static void EnsureAvailable()
@@ -102,23 +104,15 @@ public static class GraphicsCoreNativeLibraries
                 return false;
             }
 
-            try
+            NativeBackend backend = NativeBackend.Current;
+            if (backend == null)
             {
-                // The same probing the import resolver uses (runtimes/<rid>/native/ folders first), so this check
-                // agrees with what the first native call will find; then the default search.
-                IntPtr handle = WgpuLibrary.ResolveForCheck(libraryName);
-                if (handle != IntPtr.Zero || (NativeLibrary.TryLoad(libraryName, typeof(GraphicsCoreNativeLibraries).Assembly, null, out handle) && handle != IntPtr.Zero))
-                {
-                    Loaded.Add(libraryName);
-                    reason = null;
-                    return true;
-                }
-
-                reason = "the library was not found in the application's output or on the native library search path";
+                reason = NativeBackend.MissingReason;
             }
-            catch (BadImageFormatException exception)
+            else if (backend.TryLoadLibrary(libraryName, out reason))
             {
-                reason = "the library was found but could not be loaded: " + exception.Message;
+                Loaded.Add(libraryName);
+                return true;
             }
 
             LoadFailures[libraryName] = reason;
@@ -128,11 +122,18 @@ public static class GraphicsCoreNativeLibraries
 
     internal static string BuildMissingLibraryMessage(string libraryName, string runtimeIdentifier, string reason)
     {
+        // Nothing is missing then, and adding the package would not help.
+        if (NativeBackend.VersionMismatch != null) return NativeBackend.VersionMismatch;
+
         string packageId = GetPlatformPackageId(runtimeIdentifier);
         string advice = packageId != null
             ? "Add the platform package " + packageId + " to the application."
             : "CodeBrix.GraphicsCore has no platform package for " + runtimeIdentifier + " yet.";
-        return "CodeBrix.GraphicsCore could not load its native library '" + libraryName + "' on " + runtimeIdentifier + " (" + reason + "). " + advice;
+        // The library names are those of the desktop packages. No file of such a name belongs in an Android application.
+        string problem = runtimeIdentifier.StartsWith("android-", StringComparison.Ordinal)
+            ? "CodeBrix.GraphicsCore cannot work on "
+            : "CodeBrix.GraphicsCore could not load its native library '" + libraryName + "' on ";
+        return problem + runtimeIdentifier + " (" + reason + "). " + advice;
     }
 
     internal static string BuildRuntimeIdentifier(string operatingSystemPart, Architecture architecture)

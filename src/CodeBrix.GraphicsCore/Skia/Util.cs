@@ -10,7 +10,7 @@ internal unsafe static class Utils
 {
 	internal const float NearlyZero = 1.0f / (1 << 12);
 
-	internal static int GetPreambleSize (SKData data)
+	internal static int GetPreambleSize (GfxData data)
 	{
 		_ = data ?? throw new ArgumentNullException (nameof (data));
 
@@ -78,7 +78,7 @@ internal unsafe static class Utils
 			? default
 			: new RentedArray<T> (length);
 
-	public static RentedArray<IntPtr> RentHandlesArray (ReadOnlySpan<SKObject> objects, bool nullIfEmpty = false)
+	public static RentedArray<IntPtr> RentHandlesArray (ReadOnlySpan<GfxObject> objects, bool nullIfEmpty = false)
 	{
 		var handles = RentArray<IntPtr> (objects.Length, nullIfEmpty);
 		for (var i = 0; i < handles.Length; i++) {
@@ -179,11 +179,11 @@ public unsafe static class StringUtilities
 {
 	// GetCharacterByteSize
 
-	internal static int GetCharacterByteSize (this SKTextEncoding encoding) =>
+	internal static int GetCharacterByteSize (this GfxTextEncoding encoding) =>
 		encoding switch {
-			SKTextEncoding.Utf8 => 1,
-			SKTextEncoding.Utf16 => 2,
-			SKTextEncoding.Utf32 => 4,
+			GfxTextEncoding.Utf8 => 1,
+			GfxTextEncoding.Utf16 => 2,
+			GfxTextEncoding.Utf32 => 4,
 			_ => throw new ArgumentOutOfRangeException (nameof (encoding), $"Encoding {encoding} is not supported.")
 		};
 
@@ -194,7 +194,7 @@ public unsafe static class StringUtilities
 	/// <param name="encoding">The encoding of the string.</param>
 	/// <returns>Returns the Unicode character code.</returns>
 	/// <remarks />
-	public static int GetUnicodeCharacterCode (string character, SKTextEncoding encoding)
+	public static int GetUnicodeCharacterCode (string character, GfxTextEncoding encoding)
 	{
 		if (character == null)
 			throw new ArgumentNullException (nameof (character));
@@ -218,10 +218,10 @@ public unsafe static class StringUtilities
 	/// <param name="encoding">The encoding to use.</param>
 	/// <returns>Returns the encoded text as a byte array.</returns>
 	/// <remarks />
-	public static byte[] GetEncodedText (string text, SKTextEncoding encoding) =>
+	public static byte[] GetEncodedText (string text, GfxTextEncoding encoding) =>
 		GetEncodedText (text.AsSpan (), encoding);
 
-	internal static byte[] GetEncodedText (string text, SKTextEncoding encoding, bool addNull)
+	internal static byte[] GetEncodedText (string text, GfxTextEncoding encoding, bool addNull)
 	{
 		var span = text.AsSpan ();
 
@@ -231,12 +231,12 @@ public unsafe static class StringUtilities
 		return GetEncodedTextWithNullTerminator (span, encoding);
 	}
 
-	private static byte[] GetEncodedTextWithNullTerminator (ReadOnlySpan<char> text, SKTextEncoding encoding)
+	private static byte[] GetEncodedTextWithNullTerminator (ReadOnlySpan<char> text, GfxTextEncoding encoding)
 	{
 		var enc = encoding switch {
-			SKTextEncoding.Utf8 => Encoding.UTF8,
-			SKTextEncoding.Utf16 => Encoding.Unicode,
-			SKTextEncoding.Utf32 => Encoding.UTF32,
+			GfxTextEncoding.Utf8 => Encoding.UTF8,
+			GfxTextEncoding.Utf16 => Encoding.Unicode,
+			GfxTextEncoding.Utf32 => Encoding.UTF32,
 			_ => throw new ArgumentOutOfRangeException (nameof (encoding), $"Encoding {encoding} is not supported."),
 		};
 
@@ -258,11 +258,11 @@ public unsafe static class StringUtilities
 	/// <param name="encoding">The encoding to use.</param>
 	/// <returns>Returns the encoded text as a byte array.</returns>
 	/// <remarks />
-	public static byte[] GetEncodedText (ReadOnlySpan<char> text, SKTextEncoding encoding) =>
+	public static byte[] GetEncodedText (ReadOnlySpan<char> text, GfxTextEncoding encoding) =>
 		encoding switch {
-			SKTextEncoding.Utf8 => Encoding.UTF8.GetBytes (text),
-			SKTextEncoding.Utf16 => Encoding.Unicode.GetBytes (text),
-			SKTextEncoding.Utf32 => Encoding.UTF32.GetBytes (text),
+			GfxTextEncoding.Utf8 => Encoding.UTF8.GetBytes (text),
+			GfxTextEncoding.Utf16 => Encoding.Unicode.GetBytes (text),
+			GfxTextEncoding.Utf32 => Encoding.UTF32.GetBytes (text),
 			_ => throw new ArgumentOutOfRangeException (nameof (encoding), $"Encoding {encoding} is not supported."),
 		};
 
@@ -274,7 +274,7 @@ public unsafe static class StringUtilities
 	/// <param name="encoding">The encoding to use.</param>
 	/// <returns>Returns the decoded text.</returns>
 	/// <remarks />
-	public static string GetString (IntPtr data, int dataLength, SKTextEncoding encoding) =>
+	public static string GetString (IntPtr data, int dataLength, GfxTextEncoding encoding) =>
 		GetString (data.AsReadOnlySpan (dataLength), 0, dataLength, encoding);
 
 	/// <summary>Decodes the specified bytes as a string.</summary>
@@ -282,7 +282,7 @@ public unsafe static class StringUtilities
 	/// <param name="encoding">The encoding to use.</param>
 	/// <returns>Returns the decoded text.</returns>
 	/// <remarks />
-	public static string GetString (byte[] data, SKTextEncoding encoding)
+	public static string GetString (byte[] data, GfxTextEncoding encoding)
 	{
 		if (data == null)
 			throw new ArgumentNullException (nameof (data));
@@ -297,15 +297,15 @@ public unsafe static class StringUtilities
 	/// <param name="encoding">The encoding to use.</param>
 	/// <returns>Returns the decoded text.</returns>
 	/// <remarks />
-	public static string GetString (byte[] data, int index, int count, SKTextEncoding encoding)
+	public static string GetString (byte[] data, int index, int count, GfxTextEncoding encoding)
 	{
 		if (data == null)
 			throw new ArgumentNullException (nameof (data));
 
 		return encoding switch {
-			SKTextEncoding.Utf8 => Encoding.UTF8.GetString (data, index, count),
-			SKTextEncoding.Utf16 => Encoding.Unicode.GetString (data, index, count),
-			SKTextEncoding.Utf32 => Encoding.UTF32.GetString (data, index, count),
+			GfxTextEncoding.Utf8 => Encoding.UTF8.GetString (data, index, count),
+			GfxTextEncoding.Utf16 => Encoding.Unicode.GetString (data, index, count),
+			GfxTextEncoding.Utf32 => Encoding.UTF32.GetString (data, index, count),
 			_ => throw new ArgumentOutOfRangeException (nameof (encoding), $"Encoding {encoding} is not supported."),
 		};
 	}
@@ -315,7 +315,7 @@ public unsafe static class StringUtilities
 	/// <param name="encoding">The encoding to use.</param>
 	/// <returns>Returns the decoded text.</returns>
 	/// <remarks />
-	public static string GetString (ReadOnlySpan<byte> data, SKTextEncoding encoding) =>
+	public static string GetString (ReadOnlySpan<byte> data, GfxTextEncoding encoding) =>
 		GetString (data, 0, data.Length, encoding);
 
 	/// <summary>Decodes the specified bytes as a string.</summary>
@@ -325,7 +325,7 @@ public unsafe static class StringUtilities
 	/// <param name="encoding">The encoding to use.</param>
 	/// <returns>Returns the decoded text.</returns>
 	/// <remarks />
-	public static string GetString (ReadOnlySpan<byte> data, int index, int count, SKTextEncoding encoding)
+	public static string GetString (ReadOnlySpan<byte> data, int index, int count, GfxTextEncoding encoding)
 	{
 		data = data.Slice (index, count);
 
@@ -334,9 +334,9 @@ public unsafe static class StringUtilities
 
 		fixed (byte* bp = data) {
 			return encoding switch {
-				SKTextEncoding.Utf8 => Encoding.UTF8.GetString (bp, data.Length),
-				SKTextEncoding.Utf16 => Encoding.Unicode.GetString (bp, data.Length),
-				SKTextEncoding.Utf32 => Encoding.UTF32.GetString (bp, data.Length),
+				GfxTextEncoding.Utf8 => Encoding.UTF8.GetString (bp, data.Length),
+				GfxTextEncoding.Utf16 => Encoding.Unicode.GetString (bp, data.Length),
+				GfxTextEncoding.Utf32 => Encoding.UTF32.GetString (bp, data.Length),
 				_ => throw new ArgumentOutOfRangeException (nameof (encoding), $"Encoding {encoding} is not supported."),
 			};
 		}

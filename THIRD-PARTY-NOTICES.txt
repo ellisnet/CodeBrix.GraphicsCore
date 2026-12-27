@@ -1,12 +1,14 @@
 THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
 
-This repository produces ten packages: CodeBrix.GraphicsCore (the managed
+This file covers these packages: CodeBrix.GraphicsCore (the managed
 graphics stack: 2D drawing, text shaping, vector animation and a WebGPU API),
 CodeBrix.GraphicsCore.Graphics3D (a 2D and 3D graphics layer over that WebGPU
 API), CodeBrix.GraphicsCore.Svg (SVG loading and rendering on that 2D API)
-and seven platform packages carrying the native libraries -
+and seven platform packages carrying the native libraries and the assembly
+that calls them, CodeBrix.GraphicsCore.Desktop.dll -
 CodeBrix.GraphicsCore.LinuxX64, .LinuxArm64, .LinuxRiscv64, .MacOSArm64,
-.MacOSX64, .WindowsX64 and .WindowsArm64.
+.MacOSX64, .WindowsX64 and .WindowsArm64. (Another package of this repository
+has its own notices beside its project.)
 Several things in this repository and in the packages come from other people;
 all of them are covered below.
 
@@ -60,9 +62,14 @@ all of them are covered below.
      renamed (SkiaSharp -> CodeBrix.GraphicsCore.Skia, SkiaSharp.Skottie ->
      CodeBrix.GraphicsCore.Skottie, HarfBuzzSharp and SkiaSharp.HarfBuzz ->
      CodeBrix.GraphicsCore.HarfBuzz), every ported file's namespace line
-     marked "//was previously: <namespace>;", the Ganesh GPU API and the
-     code for platforms other than desktop .NET removed, and the native
-     imports pointed at this repository's native libraries. The tests under
+     marked "//was previously: <namespace>;", types renamed (SKCanvas -> GfxCanvas,
+     SkiaExtensions -> GfxSkiaExtensions, SKGraphiteContext -> GfxGpuContext,
+     and so on, with the files named after them and the method names that
+     contain SK), the Ganesh GPU API and the code for platforms other than
+     desktop .NET removed, and the native imports pointed at this
+     repository's native libraries and moved to
+     src/CodeBrix.GraphicsCore.Desktop/ (Skia/, HarfBuzz/, Skottie/; the
+     CodeBrix.GraphicsCore.Desktop.dll in each platform package). The tests under
      tests/CodeBrix.GraphicsCore.Tests/Skia/, /HarfBuzz/ and /Skottie/ are
      ported from SkiaSharp's tests (MIT). Two files,
      src/CodeBrix.GraphicsCore/Skia/Shared/HashCode.cs and
@@ -71,7 +78,8 @@ all of them are covered below.
      Licence texts: section 1 and section 2 below.
 
   4. THE WEBGPU BINDING. The generated C# in
-     src/CodeBrix.GraphicsCore/WebGpu/Native/Generated/ is generated from
+     src/CodeBrix.GraphicsCore/WebGpu/Native/Generated/ (and its native
+     imports in src/CodeBrix.GraphicsCore.Desktop/WebGpu/) is generated from
      webgpu-headers' webgpu.yml (BSD-3-Clause; the API description and its
      documentation text, which becomes the generated members' XML
      documentation) and from a transcription of wgpu-native's ffi/wgpu.h
@@ -189,7 +197,7 @@ all of them are covered below.
      upstream namespace; namespaces renamed (CodeBrix.SkiaSvg ->
      CodeBrix.GraphicsCore.Svg, .ShimSkiaSharp -> .ShimSkia, SkiaSharp ->
      CodeBrix.GraphicsCore.Skia, HarfBuzzSharp -> CodeBrix.GraphicsCore.
-     HarfBuzz). The tests in tests/CodeBrix.GraphicsCore.Svg.Tests/ are
+     HarfBuzz) and types renamed (SKSvg -> GfxSvg, SkiaModel -> GfxSkiaModel, and so on). The tests in tests/CodeBrix.GraphicsCore.Svg.Tests/ are
      ported the same way (many from Svg.Skia's tests, MIT). The package
      references CodeBrix.SvgParse.MsplLicenseForever (Microsoft Public
      License) as an ordinary package dependency, reaching an application

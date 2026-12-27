@@ -2,6 +2,7 @@
 # Copies the binding generator's C# output (run on the trimmed specs) into CodeBrix.GraphicsCore:
 # namespace CodeBrix.WebGpu.Native -> CodeBrix.GraphicsCore.WebGpu.Native, library codebrix_wgpu -> CodeBrixSkia,
 # the wgpu.h MultiDrawIndirect pair pointed at their wgpuCodebrix* exports, generator banners removed.
+# Functions.g.cs is written with its LibraryImport declarations; tools/native-layer/native_layer.py must run next.
 # Usage: python3 -I port_generated.py <generator scratch root> <CodeBrix.GraphicsCore repo root>
 import os
 import re
@@ -18,6 +19,8 @@ MULTI = {
 }
 
 DOC_FIXES = [
+    # The declarations end up in CodeBrix.GraphicsCore.Desktop (tools/native-layer/native_layer.py).
+    ('one <c>LibraryImport</c> per C function,', 'one method per C function,'),
     ('Not implemented by the engine: calling it ENDS THE PROCESS. Never call it.',
      'Not implemented by the engine. Never call it.'),
     ('Implemented, but ENDS THE PROCESS on the inputs or states its note names',

@@ -1,19 +1,19 @@
 using System;
-using CodeBrix.GraphicsCore.WebGpu.Native.Interop;
 
 namespace CodeBrix.GraphicsCore.WebGpu.Native;
 
-/// <summary>The hand-written half of the generated <see cref="WebGpu" /> import class.</summary>
+/// <summary>The hand-written half of the generated <see cref="WebGpu" /> class.</summary>
 public static unsafe partial class WebGpu
 {
     /// <summary>The library name every import asks for; the resolver maps it to the platform's file.</summary>
-    public const string LibraryName = WgpuLibrary.LibraryName;
+    public const string LibraryName = GraphicsCoreNativeLibraries.SkiaLibraryName;
 
-    // Installs the DllImportResolver before any import can run, so a first call that does not go through
-    // CodeBrixWebGpuNative.EnsureLoaded still finds the native under runtimes/<rid>/native/.
+    private static readonly NativeWebGpu Backend;
+
+    // An explicit static constructor, so that nothing is created before the first call.
     static WebGpu()
     {
-        WgpuLibrary.EnsureResolverInstalled();
+        Backend = NativeBackend.Require(LibraryName).CreateWebGpu();
     }
 
     /// <summary>
@@ -57,10 +57,12 @@ public static unsafe partial class WebGpu
     /// <remarks>
     /// The answer is for a device that is created with every feature of the adapter that concerns the format. The engine
     /// goes by the features enabled on the DEVICE, so request them: <see cref="FeatureName.TextureFormatsTier1" />,
-    /// <see cref="DawnFeatures.Unorm16TextureFormats" /> and <see cref="DawnFeatures.Unorm16Filterable" /> for the 16-bit
-    /// normalised formats. The raw call <see cref="CodebrixAdapterGetTextureFormatFeatures" />, and native modules that
-    /// use the function table, get the uncorrected answer: R32Uint and R32Sint as multisampled, and the 16-bit normalised
-    /// formats as resolvable, blendable and filterable whatever the features.
+    /// <see cref="WebGpuExtendedFeatures.Unorm16TextureFormats" /> and <see cref="WebGpuExtendedFeatures.Unorm16Filterable" /> for the 16-bit
+    /// normalised formats, and <see cref="NativeFeature.TextureAdapterSpecificFormatFeatures" /> where the adapter has it,
+    /// for what it can do with any format beyond the WebGPU standard. The raw call
+    /// <see cref="CodebrixAdapterGetTextureFormatFeatures" />, and native modules that use the function table, get the
+    /// uncorrected answer: R32Uint and R32Sint as multisampled, and the 16-bit normalised formats as resolvable, blendable
+    /// and filterable whatever the features.
     /// </remarks>
     /// <param name="adapter">The adapter.</param>
     /// <param name="format">The format.</param>
@@ -74,45 +76,7 @@ public static unsafe partial class WebGpu
             throw new WgpuException("wgpuCodebrixAdapterGetTextureFormatFeatures failed for format " + format + " (null adapter or unknown format).");
         }
 
-        features.Flags &= ~RefusedFormatFeatures(format, feature => AdapterHasFeature(adapter, feature) != 0);
+        features.Flags &= ~NativeBackend.Current.RefusedFormatFeatures(format, feature => AdapterHasFeature(adapter, feature) != 0);
         return features;
-    }
-
-    /// <summary>
-    /// The flags the engine refuses for a format, whatever the native library's own table says. The rules are Dawn's
-    /// (<c>ComputeFormatCapabilities</c> and <c>sampleTypeForNorm16Formats</c> in its <c>Format.cpp</c>).
-    /// </summary>
-    /// <param name="format">The format.</param>
-    /// <param name="hasFeature">Whether a feature is there.</param>
-    /// <returns>The flags to clear; none for a format the table has right.</returns>
-    internal static CodebrixTextureFormatFeatureFlags RefusedFormatFeatures(TextureFormat format, Func<FeatureName, bool> hasFeature)
-    {
-        CodebrixTextureFormatFeatureFlags refused = CodebrixTextureFormatFeatureFlags.None;
-        switch (format)
-        {
-            case TextureFormat.R32Uint:
-            case TextureFormat.R32Sint:
-                return CodebrixTextureFormatFeatureFlags.MultisampleX4;
-            case TextureFormat.R16Snorm:
-            case TextureFormat.RG16Snorm:
-            case TextureFormat.RGBA16Snorm:
-                refused |= CodebrixTextureFormatFeatureFlags.MultisampleResolve;
-                break;
-            case TextureFormat.R16Unorm:
-            case TextureFormat.RG16Unorm:
-            case TextureFormat.RGBA16Unorm:
-                if (!hasFeature(DawnFeatures.Unorm16TextureFormats)) refused |= CodebrixTextureFormatFeatureFlags.MultisampleResolve;
-                if (!hasFeature(FeatureName.TextureFormatsTier1)) refused |= CodebrixTextureFormatFeatureFlags.Blendable;
-                break;
-            default:
-                return refused;
-        }
-
-        if (!hasFeature(DawnFeatures.Unorm16TextureFormats) && !hasFeature(DawnFeatures.Unorm16Filterable))
-        {
-            refused |= CodebrixTextureFormatFeatureFlags.Filterable;
-        }
-
-        return refused;
     }
 }

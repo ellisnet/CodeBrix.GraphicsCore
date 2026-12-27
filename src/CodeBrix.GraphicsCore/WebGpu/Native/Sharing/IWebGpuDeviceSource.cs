@@ -20,7 +20,7 @@ namespace CodeBrix.GraphicsCore.WebGpu.Native;
 /// </para>
 /// <para>
 /// Errors: a consumer installs no callbacks of its own on a device it did not create. Check
-/// <see cref="HasUncapturedErrorHandler" /> before relying on uncaptured errors being reported rather than fatal.
+/// <see cref="HasUncapturedErrorHandler" /> before relying on uncaptured errors being reported to anybody.
 /// </para>
 /// </remarks>
 public interface IWebGpuDeviceSource
@@ -46,7 +46,7 @@ public interface IWebGpuDeviceSource
     /// <summary>
     /// True when the source installed an uncaptured-error callback on the device (so validation errors that no error
     /// scope catches are reported to the source). False when it did not: uncaptured errors are then
-    /// only logged by the engine and the call that caused them gives no other sign, so a consumer checks risky work
+    /// only logged (<see cref="WebGpu.SetLogCallback" />, or without one <see cref="System.Diagnostics.Trace" />) and the call that caused them gives no other sign, so a consumer checks risky work
     /// inside error scopes (<see cref="WebGpu.DevicePushErrorScope" /> /
     /// <see cref="WebGpu.DevicePopErrorScope" />).
     /// </summary>

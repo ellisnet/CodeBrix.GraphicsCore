@@ -24,10 +24,10 @@ public class SvgFilterRenderingTests
         var actualPng = Path.Combine(Path.GetTempPath(), $"CodeBrix.GraphicsCore.Svg.Tests-{name}-{Guid.NewGuid():N}.png");
         try
         {
-            using (var svg = new SKSvg())
+            using (var svg = new GfxSvg())
             {
                 using var _ = svg.Load(GetAssetPath(name + ".svg"));
-                svg.Save(actualPng, SKColors.Transparent, scaleX: 1f, scaleY: 1f).Should().BeTrue();
+                svg.Save(actualPng, GfxColors.Transparent, scaleX: 1f, scaleY: 1f).Should().BeTrue();
             }
 
             ImageHelper.CompareImages(name, actualPng, GetAssetPath(name + ".png"), ErrorThreshold);

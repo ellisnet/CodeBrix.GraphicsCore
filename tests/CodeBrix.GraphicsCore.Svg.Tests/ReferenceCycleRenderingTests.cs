@@ -15,16 +15,16 @@ public class ReferenceCycleRenderingTests
 {
     private const string Header = "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\">";
 
-    private static SKBitmap Render(string body)
+    private static GfxBitmap Render(string body)
     {
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(Header + body + "</svg>");
         svg.Picture.Should().NotBeNull();
-        return svg.Picture.ToBitmap(SKColors.Transparent, 1f, 1f, SKColorType.Rgba8888, SKAlphaType.Unpremul, svg.Settings.Srgb);
+        return svg.Picture.ToBitmap(GfxColors.Transparent, 1f, 1f, GfxColorType.Rgba8888, GfxAlphaType.Unpremul, svg.Settings.Srgb);
     }
 
     // Green content, anti-aliased edges included
-    private static int CountGreenPixels(SKBitmap bitmap)
+    private static int CountGreenPixels(GfxBitmap bitmap)
     {
         var count = 0;
         for (var y = 0; y < bitmap.Height; y++)
@@ -70,7 +70,7 @@ public class ReferenceCycleRenderingTests
         using var bitmap = Render(body);
 
         //Assert
-        bitmap.GetPixel(2, 10).Should().Be(new SKColor(0, 128, 0, 255));
+        bitmap.GetPixel(2, 10).Should().Be(new GfxColor(0, 128, 0, 255));
         ((int)bitmap.GetPixel(10, 10).Alpha).Should().Be(0);
     }
 
@@ -89,7 +89,7 @@ public class ReferenceCycleRenderingTests
         using var bitmap = Render(body);
 
         //Assert
-        bitmap.GetPixel(50, 50).Should().Be(new SKColor(255, 0, 0, 255));
+        bitmap.GetPixel(50, 50).Should().Be(new GfxColor(255, 0, 0, 255));
     }
 
     [Theory]
@@ -138,7 +138,7 @@ public class ReferenceCycleRenderingTests
 
         //Assert
         ((int)bitmap.GetPixel(5, 5).Alpha).Should().Be(0);
-        bitmap.GetPixel(95, 95).Should().Be(new SKColor(0, 128, 0, 255));
+        bitmap.GetPixel(95, 95).Should().Be(new GfxColor(0, 128, 0, 255));
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public class ReferenceCycleRenderingTests
             <marker id="m" markerWidth="20" markerHeight="20" markerUnits="userSpaceOnUse"><use xlink:href="#p"/><rect width="5" height="5" fill="#008000"/></marker>
             <path id="p" d="M10 10 L90 90" stroke="#000000" marker-start="url(#m)"/>
             """;
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
 
         //Act
         svg.FromSvg(Header + body + "</svg>");
@@ -178,7 +178,7 @@ public class ReferenceCycleRenderingTests
         }, TestContext.Current.CancellationToken);
 
         //Assert
-        color.Should().Be(new SKColor(0, 128, 0, 255));
+        color.Should().Be(new GfxColor(0, 128, 0, 255));
     }
 
     [Theory]
@@ -210,7 +210,7 @@ public class ReferenceCycleRenderingTests
         using var bitmap = Render(body);
 
         //Assert
-        bitmap.GetPixel(50, 50).Should().Be(new SKColor(0, 128, 0, 255));
+        bitmap.GetPixel(50, 50).Should().Be(new GfxColor(0, 128, 0, 255));
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public class ReferenceCycleRenderingTests
         var centre = bitmap.GetPixel(50, 50);
         var corner = bitmap.GetPixel(2, 2);
         (centre.Green > 120 && centre.Blue < 10).Should().BeTrue($"centre {centre}");
-        corner.Should().Be(new SKColor(0, 0, 255, 255));
+        corner.Should().Be(new GfxColor(0, 0, 255, 255));
     }
 
     [Fact]
@@ -251,7 +251,7 @@ public class ReferenceCycleRenderingTests
 
         //Assert
         ((int)bitmap.GetPixel(50, 50).Alpha).Should().Be(0);
-        bitmap.GetPixel(10, 50).Should().Be(new SKColor(0, 128, 0, 255));
+        bitmap.GetPixel(10, 50).Should().Be(new GfxColor(0, 128, 0, 255));
     }
 
     [Theory]
@@ -267,7 +267,7 @@ public class ReferenceCycleRenderingTests
     public void reference_cycles_that_were_already_guarded_still_compile(string body)
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
 
         //Act
         svg.FromSvg(Header + body + "</svg>");

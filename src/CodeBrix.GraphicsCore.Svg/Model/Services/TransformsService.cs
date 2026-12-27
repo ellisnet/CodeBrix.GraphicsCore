@@ -10,7 +10,7 @@ namespace CodeBrix.GraphicsCore.Svg.Model.Services; //Was previously: namespace 
 
 internal static class TransformsService
 {
-    internal static float ToDeviceValue(this SvgUnit svgUnit, UnitRenderingType renderType, SvgElement owner, SKRect skBounds)
+    internal static float ToDeviceValue(this SvgUnit svgUnit, UnitRenderingType renderType, SvgElement owner, GfxRect skBounds)
     {
         const float cmInInch = 2.54f;
         var ppi = SvgDocument.PointsPerInch;
@@ -18,7 +18,7 @@ internal static class TransformsService
         var value = svgUnit.Value;
         float? _deviceValue;
         float points;
-        float? ownerFontSize = owner?.FontSize.ToDeviceValue(UnitRenderingType.Other, null, SKRect.Empty);
+        float? ownerFontSize = owner?.FontSize.ToDeviceValue(UnitRenderingType.Other, null, GfxRect.Empty);
 
         switch (type)
         {
@@ -137,7 +137,7 @@ internal static class TransformsService
         }
     }
 
-    internal static float CalculateOtherPercentageValue(this SKRect skBounds)
+    internal static float CalculateOtherPercentageValue(this GfxRect skBounds)
     {
         return (float)(Math.Sqrt(skBounds.Width * skBounds.Width + skBounds.Height * skBounds.Height) / Math.Sqrt(2.0));
     }
@@ -149,7 +149,7 @@ internal static class TransformsService
             new SvgUnit(SvgUnitType.User, svgUnit.Value / 100) : svgUnit;
     }
 
-    internal static SKMatrix ToMatrix(this SvgMatrix svgMatrix)
+    internal static GfxMatrix ToMatrix(this SvgMatrix svgMatrix)
     {
         return new()
         {
@@ -165,9 +165,9 @@ internal static class TransformsService
         };
     }
 
-    internal static SKMatrix ToMatrix(this SvgTransformCollection svgTransformCollection)
+    internal static GfxMatrix ToMatrix(this SvgTransformCollection svgTransformCollection)
     {
-        var skMatrixTotal = SKMatrix.CreateIdentity();
+        var skMatrixTotal = GfxMatrix.CreateIdentity();
 
         if (svgTransformCollection is null)
         {
@@ -187,14 +187,14 @@ internal static class TransformsService
 
                 case SvgRotate svgRotate:
                     {
-                        var skMatrixRotate = SKMatrix.CreateRotationDegrees(svgRotate.Angle, svgRotate.CenterX, svgRotate.CenterY);
+                        var skMatrixRotate = GfxMatrix.CreateRotationDegrees(svgRotate.Angle, svgRotate.CenterX, svgRotate.CenterY);
                         skMatrixTotal = skMatrixTotal.PreConcat(skMatrixRotate);
                     }
                     break;
 
                 case SvgScale svgScale:
                     {
-                        var skMatrixScale = SKMatrix.CreateScale(svgScale.X, svgScale.Y);
+                        var skMatrixScale = GfxMatrix.CreateScale(svgScale.X, svgScale.Y);
                         skMatrixTotal = skMatrixTotal.PreConcat(skMatrixScale);
                     }
                     break;
@@ -203,14 +203,14 @@ internal static class TransformsService
                     {
                         var sx = (float)Math.Tan(Math.PI * svgSkew.AngleX / 180);
                         var sy = (float)Math.Tan(Math.PI * svgSkew.AngleY / 180);
-                        var skMatrixSkew = SKMatrix.CreateSkew(sx, sy);
+                        var skMatrixSkew = GfxMatrix.CreateSkew(sx, sy);
                         skMatrixTotal = skMatrixTotal.PreConcat(skMatrixSkew);
                     }
                     break;
 
                 case SvgTranslate svgTranslate:
                     {
-                        var skMatrixTranslate = SKMatrix.CreateTranslation(svgTranslate.X, svgTranslate.Y);
+                        var skMatrixTranslate = GfxMatrix.CreateTranslation(svgTranslate.X, svgTranslate.Y);
                         skMatrixTotal = skMatrixTotal.PreConcat(skMatrixTranslate);
                     }
                     break;
@@ -220,11 +220,11 @@ internal static class TransformsService
         return skMatrixTotal;
     }
 
-    internal static SKMatrix ToMatrix(this SvgViewBox svgViewBox, SvgAspectRatio svgAspectRatio, float x, float y, float width, float height)
+    internal static GfxMatrix ToMatrix(this SvgViewBox svgViewBox, SvgAspectRatio svgAspectRatio, float x, float y, float width, float height)
     {
         if (svgViewBox.Equals(SvgViewBox.Empty))
         {
-            return SKMatrix.CreateTranslation(x, y);
+            return GfxMatrix.CreateTranslation(x, y);
         }
 
         var fScaleX = width / svgViewBox.Width;
@@ -296,21 +296,21 @@ internal static class TransformsService
             }
         }
 
-        var skMatrixTotal = SKMatrix.CreateIdentity();
+        var skMatrixTotal = GfxMatrix.CreateIdentity();
 
-        var skMatrixXY = SKMatrix.CreateTranslation(x, y);
+        var skMatrixXY = GfxMatrix.CreateTranslation(x, y);
         skMatrixTotal = skMatrixTotal.PreConcat(skMatrixXY);
 
-        var skMatrixMinXY = SKMatrix.CreateTranslation(fMinX, fMinY);
+        var skMatrixMinXY = GfxMatrix.CreateTranslation(fMinX, fMinY);
         skMatrixTotal = skMatrixTotal.PreConcat(skMatrixMinXY);
 
-        var skMatrixScale = SKMatrix.CreateScale(fScaleX, fScaleY);
+        var skMatrixScale = GfxMatrix.CreateScale(fScaleX, fScaleY);
         skMatrixTotal = skMatrixTotal.PreConcat(skMatrixScale);
 
         return skMatrixTotal;
     }
 
-    internal static SKRect? CalculateRect(SvgUnit xUnit, SvgUnit yUnit, SvgUnit widthUnit, SvgUnit heightUnit, SvgCoordinateUnits coordinateUnits, SKRect skBounds, SKRect skViewport, SvgElement svgElement)
+    internal static GfxRect? CalculateRect(SvgUnit xUnit, SvgUnit yUnit, SvgUnit widthUnit, SvgUnit heightUnit, SvgCoordinateUnits coordinateUnits, GfxRect skBounds, GfxRect skViewport, SvgElement svgElement)
     {
         var useBoundingBox = coordinateUnits == SvgCoordinateUnits.ObjectBoundingBox;
 
@@ -362,14 +362,14 @@ internal static class TransformsService
             }
         }
 
-        return SKRect.Create(x, y, width, height);
+        return GfxRect.Create(x, y, width, height);
     }
 
-    internal static SKRect CalculateRect(SvgAspectRatio svgAspectRatio, SKRect srcRect, SKRect destRect)
+    internal static GfxRect CalculateRect(SvgAspectRatio svgAspectRatio, GfxRect srcRect, GfxRect destRect)
     {
         if (svgAspectRatio.Align == SvgPreserveAspectRatio.none)
         {
-            return new SKRect(destRect.Left, destRect.Top, destRect.Right, destRect.Bottom);
+            return new GfxRect(destRect.Left, destRect.Top, destRect.Right, destRect.Bottom);
         }
 
         var fScaleX = destRect.Width / srcRect.Width;
@@ -430,7 +430,7 @@ internal static class TransformsService
                 break;
         }
 
-        return SKRect.Create(
+        return GfxRect.Create(
             destRect.Left + xOffset,
             destRect.Top + yOffset,
             srcRect.Width * fScaleX,

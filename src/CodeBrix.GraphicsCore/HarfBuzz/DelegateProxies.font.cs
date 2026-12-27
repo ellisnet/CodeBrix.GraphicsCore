@@ -1,4 +1,8 @@
 using System;
+using System.Buffers;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Unicode;
 
 namespace CodeBrix.GraphicsCore.HarfBuzz; //was previously: HarfBuzzSharp;
 
@@ -140,10 +144,25 @@ internal static unsafe partial class DelegateProxies
 	private static partial uint FontGetNominalGlyphsProxyImplementation (IntPtr font, void* font_data, uint count, uint* first_unicode, uint unicode_stride, uint* first_glyph, uint glyph_stride, void* user_data)
 	{
 		var del = GetMulti<NominalGlyphsDelegate> ((IntPtr)user_data, out _);
-		var unicodes = new ReadOnlySpan<uint> (first_unicode, (int)count);
-		var glyphs = new Span<uint> (first_glyph, (int)count);
 		var userData = GetMultiUserData<FontUserData> ((IntPtr)font_data, out _);
-		return del.Invoke (userData.Font, userData.FontData, count, unicodes, glyphs);
+		if (IsContiguous (count, unicode_stride) && IsContiguous (count, glyph_stride)) {
+			var unicodes = new ReadOnlySpan<uint> (first_unicode, (int)count);
+			var glyphs = new Span<uint> (first_glyph, (int)count);
+			return del.Invoke (userData.Font, userData.FontData, count, unicodes, glyphs);
+		}
+
+		var unicodesArray = RentElements<uint> (first_unicode, count, unicode_stride);
+		var glyphsArray = ArrayPool<uint>.Shared.Rent ((int)count);
+		var glyphsSpan = glyphsArray.AsSpan (0, (int)count);
+		glyphsSpan.Clear ();
+
+		var found = del.Invoke (userData.Font, userData.FontData, count, unicodesArray.AsSpan (0, (int)count), glyphsSpan);
+
+		// only the glyphs that were found are for the caller
+		SetElements<uint> (glyphsSpan.Slice (0, (int)Math.Min (found, count)), first_glyph, glyph_stride);
+		ArrayPool<uint>.Shared.Return (unicodesArray);
+		ArrayPool<uint>.Shared.Return (glyphsArray);
+		return found;
 	}
 
 	private static partial int FontGetVariationGlyphProxyImplementation (IntPtr font, void* font_data, uint unicode, uint variation_selector, uint* glyph, void* user_data)
@@ -166,10 +185,24 @@ internal static unsafe partial class DelegateProxies
 	private static partial void FontGetGlyphAdvancesProxyImplementation (IntPtr font, void* font_data, uint count, uint* first_glyph, uint glyph_stride, int* first_advance, uint advance_stride, void* user_data)
 	{
 		var del = GetMulti<GlyphAdvancesDelegate> ((IntPtr)user_data, out _);
-		var glyphs = new ReadOnlySpan<uint> (first_glyph, (int)count);
-		var advances = new Span<int> (first_advance, (int)count);
 		var userData = GetMultiUserData<FontUserData> ((IntPtr)font_data, out _);
-		del.Invoke (userData.Font, userData.FontData, count, glyphs, advances);
+		if (IsContiguous (count, glyph_stride) && IsContiguous (count, advance_stride)) {
+			var glyphs = new ReadOnlySpan<uint> (first_glyph, (int)count);
+			var advances = new Span<int> (first_advance, (int)count);
+			del.Invoke (userData.Font, userData.FontData, count, glyphs, advances);
+			return;
+		}
+
+		var glyphsArray = RentElements<uint> (first_glyph, count, glyph_stride);
+		var advancesArray = ArrayPool<int>.Shared.Rent ((int)count);
+		var advancesSpan = advancesArray.AsSpan (0, (int)count);
+		advancesSpan.Clear ();
+
+		del.Invoke (userData.Font, userData.FontData, count, glyphsArray.AsSpan (0, (int)count), advancesSpan);
+
+		SetElements<int> (advancesSpan, first_advance, advance_stride);
+		ArrayPool<uint>.Shared.Return (glyphsArray);
+		ArrayPool<int>.Shared.Return (advancesArray);
 	}
 
 	private static partial int FontGetGlyphOriginProxyImplementation (IntPtr font, void* font_data, uint glyph, int* x, int* y, void* user_data)
@@ -221,9 +254,12 @@ internal static unsafe partial class DelegateProxies
 		if (!result)
 			return 0;
 
-		var nameSpan = realName.AsSpan ();
-		var bufferSpan = new Span<char> (name, (int)size);
-		nameSpan.CopyTo (bufferSpan);
+		// the name is UTF-8, closed with a zero, and as long as the buffer allows
+		if (size > 0) {
+			var bufferSpan = new Span<byte> (name, (int)size);
+			Utf8.FromUtf16 (realName, bufferSpan.Slice (0, bufferSpan.Length - 1), out _, out var written);
+			bufferSpan[written] = 0;
+		}
 
 		return 1;
 	}
@@ -233,13 +269,36 @@ internal static unsafe partial class DelegateProxies
 		var del = GetMulti<GlyphFromNameDelegate> ((IntPtr)user_data, out _);
 		var userData = GetMultiUserData<FontUserData> ((IntPtr)font_data, out _);
 
-		var actualName = len < 0
-			? new string ((char*)name)
-			: new string ((char*)name, 0, len);
+		var nameSpan = len < 0
+			? MemoryMarshal.CreateReadOnlySpanFromNullTerminated ((byte*)name)
+			: new ReadOnlySpan<byte> (name, len);
+		var actualName = Encoding.UTF8.GetString (nameSpan);
 
 		var result = del.Invoke (userData.Font, userData.FontData, actualName, out var glyphManaged);
 		if (glyph != null)
 			*glyph = glyphManaged;
 		return result ? 1 : 0;
+	}
+
+	// HarfBuzz passes the elements of its own arrays of structs, so the distance between two of them (the stride, in
+	// bytes) is usually more than the size of one. A single element can come with a stride of zero.
+
+	private static bool IsContiguous (uint count, uint stride) =>
+		count <= 1 || stride == sizeof (uint);
+
+	private static T[] RentElements<T> (void* first, uint count, uint stride)
+		where T : unmanaged
+	{
+		var elements = ArrayPool<T>.Shared.Rent ((int)count);
+		for (nuint i = 0; i < count; i++)
+			elements[i] = *(T*)((byte*)first + i * stride);
+		return elements;
+	}
+
+	private static void SetElements<T> (ReadOnlySpan<T> elements, void* first, uint stride)
+		where T : unmanaged
+	{
+		for (var i = 0; i < elements.Length; i++)
+			*(T*)((byte*)first + (nuint)i * stride) = elements[i];
 	}
 }

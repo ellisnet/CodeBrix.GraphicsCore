@@ -11,10 +11,10 @@ using CodeBrix.SvgParse;
 using CodeBrix.SvgParse.Transforms;
 using SilverAssertions;
 using Xunit;
-using SkiaAlphaType = CodeBrix.GraphicsCore.Skia.SKAlphaType;
-using SkiaBitmap = CodeBrix.GraphicsCore.Skia.SKBitmap;
-using SkiaColors = CodeBrix.GraphicsCore.Skia.SKColors;
-using SkiaColorType = CodeBrix.GraphicsCore.Skia.SKColorType;
+using SkiaAlphaType = CodeBrix.GraphicsCore.Skia.GfxAlphaType;
+using SkiaBitmap = CodeBrix.GraphicsCore.Skia.GfxBitmap;
+using SkiaColors = CodeBrix.GraphicsCore.Skia.GfxColors;
+using SkiaColorType = CodeBrix.GraphicsCore.Skia.GfxColorType;
 
 namespace CodeBrix.GraphicsCore.Svg.Tests; //Was previously: namespace Svg.Skia.UnitTests;
 
@@ -75,13 +75,13 @@ public class SvgAnimationControllerTests
     public void set_animation_time_rebuilds_rendered_state()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(HitTestAnimationSvg);
 
         svg.HasAnimations.Should().BeTrue();
         svg.AnimationController.Should().NotBeNull();
-        (svg.HitTestTopmostElement(new SKPoint(2, 2))?.ID).Should().Be("target");
+        (svg.HitTestTopmostElement(new GfxPoint(2, 2))?.ID).Should().Be("target");
 
         var invalidatedCount = 0;
         svg.AnimationInvalidated += (_, args) =>
@@ -93,36 +93,36 @@ public class SvgAnimationControllerTests
         svg.SetAnimationTime(TimeSpan.FromSeconds(2));
 
         invalidatedCount.Should().Be(1);
-        svg.HitTestTopmostElement(new SKPoint(2, 2)).Should().BeNull();
-        (svg.HitTestTopmostElement(new SKPoint(22, 2))?.ID).Should().Be("target");
+        svg.HitTestTopmostElement(new GfxPoint(2, 2)).Should().BeNull();
+        (svg.HitTestTopmostElement(new GfxPoint(22, 2))?.ID).Should().Be("target");
     }
 
     [Fact]
     public void set_animation_time_uses_animation_layer_caching_for_supported_top_level_animations()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(TopLevelLayeredAnimationSvg);
 
         svg.HasAnimations.Should().BeTrue();
         svg.UsesAnimationLayerCaching.Should().BeTrue();
-        (svg.HitTestTopmostElement(new SKPoint(2, 2))?.ID).Should().Be("static");
-        (svg.HitTestTopmostElement(new SKPoint(2, 14))?.ID).Should().Be("moving");
+        (svg.HitTestTopmostElement(new GfxPoint(2, 2))?.ID).Should().Be("static");
+        (svg.HitTestTopmostElement(new GfxPoint(2, 14))?.ID).Should().Be("moving");
 
         svg.SetAnimationTime(TimeSpan.FromSeconds(2));
 
         svg.UsesAnimationLayerCaching.Should().BeTrue();
-        (svg.HitTestTopmostElement(new SKPoint(2, 2))?.ID).Should().Be("static");
-        svg.HitTestTopmostElement(new SKPoint(2, 14)).Should().BeNull();
-        (svg.HitTestTopmostElement(new SKPoint(12, 14))?.ID).Should().Be("moving");
+        (svg.HitTestTopmostElement(new GfxPoint(2, 2))?.ID).Should().Be("static");
+        svg.HitTestTopmostElement(new GfxPoint(2, 14)).Should().BeNull();
+        (svg.HitTestTopmostElement(new GfxPoint(12, 14))?.ID).Should().Be("moving");
     }
 
     [Fact]
     public void set_animation_time_preserves_equivalent_unchanged_animated_subtree_content()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(SubtreeLayeredAnimationSvg);
 
@@ -144,26 +144,26 @@ public class SvgAnimationControllerTests
     public void set_animation_time_uses_animation_layer_caching_for_defs_backed_use_targets()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(DefsBackedAnimationSvg);
 
         svg.HasAnimations.Should().BeTrue();
         svg.UsesAnimationLayerCaching.Should().BeTrue();
-        (svg.HitTestTopmostElement(new SKPoint(2, 2))?.ID).Should().Be("instance");
+        (svg.HitTestTopmostElement(new GfxPoint(2, 2))?.ID).Should().Be("instance");
 
         svg.SetAnimationTime(TimeSpan.FromSeconds(2));
 
         svg.UsesAnimationLayerCaching.Should().BeTrue();
-        svg.HitTestTopmostElement(new SKPoint(2, 2)).Should().BeNull();
-        (svg.HitTestTopmostElement(new SKPoint(12, 2))?.ID).Should().Be("instance");
+        svg.HitTestTopmostElement(new GfxPoint(2, 2)).Should().BeNull();
+        (svg.HitTestTopmostElement(new GfxPoint(12, 2))?.ID).Should().Be("instance");
     }
 
     [Fact]
     public void set_animation_time_uses_animation_layer_caching_for_paint_server_targets()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(PaintServerAnimationSvg);
 
@@ -185,7 +185,7 @@ public class SvgAnimationControllerTests
     public void save_succeeds_when_animation_layer_caching_is_active()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(TopLevelLayeredAnimationSvg);
 
@@ -207,7 +207,7 @@ public class SvgAnimationControllerTests
     public void set_animation_time_rebuilds_inherited_stroke_animations_under_layer_caching()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(InheritedStrokeAnimationSvg);
 
@@ -234,7 +234,7 @@ public class SvgAnimationControllerTests
     public void set_animation_time_rebuilds_inherited_font_size_and_fill_animations_under_layer_caching()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(InheritedFontSizeAnimationSvg);
 
@@ -289,13 +289,13 @@ public class SvgAnimationControllerTests
     public void set_animation_time_rebuilds_root_view_box_animations()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(RootViewBoxAnimationSvg);
 
         svg.HasAnimations.Should().BeTrue();
-        (svg.HitTestTopmostElement(new SKPoint(65, 65))?.ID).Should().Be("target");
-        svg.HitTestTopmostElement(new SKPoint(25, 25)).Should().BeNull();
+        (svg.HitTestTopmostElement(new GfxPoint(65, 65))?.ID).Should().Be("target");
+        svg.HitTestTopmostElement(new GfxPoint(25, 25)).Should().BeNull();
 
         svg.SetAnimationTime(TimeSpan.FromSeconds(2));
 
@@ -304,15 +304,15 @@ public class SvgAnimationControllerTests
         renderedDocument.ViewBox.MinY.Should().BeApproximately(50f, 0.001f);
         renderedDocument.ViewBox.Width.Should().BeApproximately(50f, 0.001f);
         renderedDocument.ViewBox.Height.Should().BeApproximately(50f, 0.001f);
-        svg.HitTestTopmostElement(new SKPoint(65, 65)).Should().BeNull();
-        (svg.HitTestTopmostElement(new SKPoint(25, 25))?.ID).Should().Be("target");
+        svg.HitTestTopmostElement(new GfxPoint(65, 65)).Should().BeNull();
+        (svg.HitTestTopmostElement(new GfxPoint(25, 25))?.ID).Should().Be("target");
     }
 
     [Fact]
     public void set_animation_time_rebuilds_retained_scene_cull_rect_for_root_view_box_size_changes()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(RootViewBoxSizeAnimationSvg);
 
@@ -341,7 +341,7 @@ public class SvgAnimationControllerTests
         var path = GetW3CTestSvgPath("animate-elem-38-t.svg");
         File.Exists(path).Should().BeTrue();
 
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         using var _ = svg.Load(path);
 
         svg.HasAnimations.Should().BeTrue();
@@ -530,7 +530,7 @@ public class SvgAnimationControllerTests
     public void dispatcher_click_offset_event_starts_animation_at_scheduled_time()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(EventBeginSvg);
 
@@ -541,7 +541,7 @@ public class SvgAnimationControllerTests
 
         var dispatcher = new SvgInteractionDispatcher();
         var clickInput = new SvgPointerInput(
-            new SKPoint(20, 20),
+            new GfxPoint(20, 20),
             SvgPointerDeviceType.Mouse,
             SvgMouseButton.Left,
             1,
@@ -569,7 +569,7 @@ public class SvgAnimationControllerTests
     public void create_animated_document_parses_event_timing_with_dotted_ids()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(DottedIdEventBeginSvg);
 
@@ -580,7 +580,7 @@ public class SvgAnimationControllerTests
 
         var dispatcher = new SvgInteractionDispatcher();
         var moveInput = new SvgPointerInput(
-            new SKPoint(20, 20),
+            new GfxPoint(20, 20),
             SvgPointerDeviceType.Mouse,
             SvgMouseButton.None,
             0,
@@ -602,7 +602,7 @@ public class SvgAnimationControllerTests
     public void create_animated_document_parses_negative_event_offsets_without_whitespace()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(NegativeEventOffsetBeginSvg);
 
@@ -613,7 +613,7 @@ public class SvgAnimationControllerTests
 
         var dispatcher = new SvgInteractionDispatcher();
         var clickInput = new SvgPointerInput(
-            new SKPoint(20, 20),
+            new GfxPoint(20, 20),
             SvgPointerDeviceType.Mouse,
             SvgMouseButton.Left,
             1,
@@ -869,7 +869,7 @@ public class SvgAnimationControllerTests
     public void set_animation_time_skips_equivalent_frame_rebuilds()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(DelayedAnimationSvg);
 
@@ -895,7 +895,7 @@ public class SvgAnimationControllerTests
     public void set_animation_time_queues_pending_frame_when_throttled()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(HitTestAnimationSvg);
         //Act + Assert
         svg.AnimationMinimumRenderInterval = TimeSpan.FromSeconds(1);
@@ -922,33 +922,33 @@ public class SvgAnimationControllerTests
         invalidatedCount.Should().Be(1);
         svg.HasPendingAnimationFrame.Should().BeFalse();
         svg.Model.Should().NotBeSameAs(initialModel);
-        (svg.HitTestTopmostElement(new SKPoint(7, 2))?.ID).Should().Be("target");
+        (svg.HitTestTopmostElement(new GfxPoint(7, 2))?.ID).Should().Be("target");
     }
 
     [Fact]
     public void set_animation_time_reverts_removed_animated_state_when_animation_stops()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(TransientAnimationSvg);
 
         svg.HasAnimations.Should().BeTrue();
 
         svg.SetAnimationTime(TimeSpan.FromSeconds(0.5));
-        (svg.HitTestTopmostElement(new SKPoint(7, 2))?.ID).Should().Be("target");
-        svg.HitTestTopmostElement(new SKPoint(2, 2)).Should().BeNull();
+        (svg.HitTestTopmostElement(new GfxPoint(7, 2))?.ID).Should().Be("target");
+        svg.HitTestTopmostElement(new GfxPoint(2, 2)).Should().BeNull();
 
         svg.SetAnimationTime(TimeSpan.FromSeconds(2));
-        (svg.HitTestTopmostElement(new SKPoint(2, 2))?.ID).Should().Be("target");
-        svg.HitTestTopmostElement(new SKPoint(7, 2)).Should().BeNull();
+        (svg.HitTestTopmostElement(new GfxPoint(2, 2))?.ID).Should().Be("target");
+        svg.HitTestTopmostElement(new GfxPoint(7, 2)).Should().BeNull();
     }
 
     [Fact]
     public void set_animation_time_removes_animated_attribute_when_base_attribute_was_implicit()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         svg.FromSvg(TransientImplicitAttributeSvg);
 
         svg.SetAnimationTime(TimeSpan.FromSeconds(0.5));
@@ -971,7 +971,7 @@ public class SvgAnimationControllerTests
     public void reset_animation_at_zero_clears_event_driven_rendered_state()
     {
         //Arrange
-        using var svg = new SKSvg();
+        using var svg = new GfxSvg();
         //Act + Assert
         svg.FromSvg(ImmediateEventSetSvg);
 
@@ -979,7 +979,7 @@ public class SvgAnimationControllerTests
 
         var dispatcher = new SvgInteractionDispatcher();
         var clickInput = new SvgPointerInput(
-            new SKPoint(20, 20),
+            new GfxPoint(20, 20),
             SvgPointerDeviceType.Mouse,
             SvgMouseButton.Left,
             1,
@@ -992,8 +992,8 @@ public class SvgAnimationControllerTests
         _ = dispatcher.DispatchPointerPressed(svg, clickInput);
         _ = dispatcher.DispatchPointerReleased(svg, clickInput);
 
-        svg.HitTestTopmostElement(new SKPoint(2, 2)).Should().BeNull();
-        (svg.HitTestTopmostElement(new SKPoint(12, 2))?.ID).Should().Be("target");
+        svg.HitTestTopmostElement(new GfxPoint(2, 2)).Should().BeNull();
+        (svg.HitTestTopmostElement(new GfxPoint(12, 2))?.ID).Should().Be("target");
 
         var invalidatedCount = 0;
         svg.AnimationInvalidated += (_, args) =>
@@ -1005,11 +1005,11 @@ public class SvgAnimationControllerTests
         svg.ResetAnimation();
 
         invalidatedCount.Should().Be(1);
-        (svg.HitTestTopmostElement(new SKPoint(2, 2))?.ID).Should().Be("target");
-        svg.HitTestTopmostElement(new SKPoint(12, 2)).Should().BeNull();
+        (svg.HitTestTopmostElement(new GfxPoint(2, 2))?.ID).Should().Be("target");
+        svg.HitTestTopmostElement(new GfxPoint(12, 2)).Should().BeNull();
     }
 
-    private static SvgDocument GetRenderedDocument(SKSvg svg)
+    private static SvgDocument GetRenderedDocument(GfxSvg svg)
     {
         var sceneDocument = svg.RetainedSceneGraph;
         sceneDocument.Should().NotBeNull();
@@ -1533,7 +1533,7 @@ public class SvgAnimationControllerTests
         </svg>
         """;
 
-    private static System.Collections.Generic.List<CodeBrix.GraphicsCore.Svg.ShimSkia.SKPicture> GetAnimatedSubtreePictures(SKSvg svg)
+    private static System.Collections.Generic.List<CodeBrix.GraphicsCore.Svg.ShimSkia.GfxPicture> GetAnimatedSubtreePictures(GfxSvg svg)
     {
         var compositePicture = svg.Model;
         compositePicture.Should().NotBeNull();
@@ -1546,21 +1546,21 @@ public class SvgAnimationControllerTests
         return CollectLeafPictures(dynamicLayerPicture!);
     }
 
-    private static System.Collections.Generic.List<CodeBrix.GraphicsCore.Svg.ShimSkia.SKPicture> CollectLeafPictures(CodeBrix.GraphicsCore.Svg.ShimSkia.SKPicture picture)
+    private static System.Collections.Generic.List<CodeBrix.GraphicsCore.Svg.ShimSkia.GfxPicture> CollectLeafPictures(CodeBrix.GraphicsCore.Svg.ShimSkia.GfxPicture picture)
     {
         var nestedPictures = picture.Commands!
             .OfType<DrawPictureCanvasCommand>()
             .Select(static command => command.Picture)
             .Where(static nestedPicture => nestedPicture is not null)
-            .Cast<CodeBrix.GraphicsCore.Svg.ShimSkia.SKPicture>()
+            .Cast<CodeBrix.GraphicsCore.Svg.ShimSkia.GfxPicture>()
             .ToList();
 
         if (nestedPictures.Count == 0)
         {
-            return new System.Collections.Generic.List<CodeBrix.GraphicsCore.Svg.ShimSkia.SKPicture> { picture };
+            return new System.Collections.Generic.List<CodeBrix.GraphicsCore.Svg.ShimSkia.GfxPicture> { picture };
         }
 
-        var leafPictures = new System.Collections.Generic.List<SKPicture>();
+        var leafPictures = new System.Collections.Generic.List<GfxPicture>();
         for (var i = 0; i < nestedPictures.Count; i++)
         {
             leafPictures.AddRange(CollectLeafPictures(nestedPictures[i]));
@@ -1569,14 +1569,14 @@ public class SvgAnimationControllerTests
         return leafPictures;
     }
 
-    private static string GetPictureSignature(CodeBrix.GraphicsCore.Svg.ShimSkia.SKPicture picture)
+    private static string GetPictureSignature(CodeBrix.GraphicsCore.Svg.ShimSkia.GfxPicture picture)
     {
         var builder = new StringBuilder();
         AppendPictureSignature(builder, picture);
         return builder.ToString();
     }
 
-    private static void AppendPictureSignature(StringBuilder builder, CodeBrix.GraphicsCore.Svg.ShimSkia.SKPicture picture)
+    private static void AppendPictureSignature(StringBuilder builder, CodeBrix.GraphicsCore.Svg.ShimSkia.GfxPicture picture)
     {
         builder
             .Append('[')
@@ -1602,7 +1602,7 @@ public class SvgAnimationControllerTests
         }
     }
 
-    private static SkiaBitmap RenderBitmap(SKSvg svg)
+    private static SkiaBitmap RenderBitmap(GfxSvg svg)
     {
         svg.Picture.Should().NotBeNull();
         var bitmap = svg.Picture!.ToBitmap(

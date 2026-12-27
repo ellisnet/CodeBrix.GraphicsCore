@@ -9,7 +9,7 @@ namespace CodeBrix.GraphicsCore.Tests.HarfBuzz; //was previously: HarfBuzzSharp.
 
 public class ColorExtensionsTests : HBTests
 {
-	// HBColor -> SKColor
+	// HBColor -> GfxColor
 
 	[Fact]
 	public void to_sk_color_preserves_channels ()
@@ -17,7 +17,7 @@ public class ColorExtensionsTests : HBTests
 		//Arrange
 		var hb = new HBColor (0xAA, 0xBB, 0xCC, 0xFF);
 		//Act
-		var sk = hb.ToSKColor ();
+		var sk = hb.ToGfxColor ();
 
 		//Assert
 		sk.Red.Should().Be((byte)0xAA);
@@ -32,10 +32,10 @@ public class ColorExtensionsTests : HBTests
 		//Arrange
 		var hb = new HBColor (0, 0, 0, 255);
 		//Act
-		var sk = hb.ToSKColor ();
+		var sk = hb.ToGfxColor ();
 
 		//Assert
-		sk.Should().Be(CodeBrix.GraphicsCore.Skia.SKColors.Black);
+		sk.Should().Be(CodeBrix.GraphicsCore.Skia.GfxColors.Black);
 	}
 
 	[Fact]
@@ -44,10 +44,10 @@ public class ColorExtensionsTests : HBTests
 		//Arrange
 		var hb = new HBColor (255, 255, 255, 255);
 		//Act
-		var sk = hb.ToSKColor ();
+		var sk = hb.ToGfxColor ();
 
 		//Assert
-		sk.Should().Be(CodeBrix.GraphicsCore.Skia.SKColors.White);
+		sk.Should().Be(CodeBrix.GraphicsCore.Skia.GfxColors.White);
 	}
 
 	[Fact]
@@ -56,7 +56,7 @@ public class ColorExtensionsTests : HBTests
 		//Arrange
 		var hb = new HBColor (0, 0, 0, 0);
 		//Act
-		var sk = hb.ToSKColor ();
+		var sk = hb.ToGfxColor ();
 
 		//Assert
 		sk.Alpha.Should().Be((byte)0);
@@ -74,7 +74,7 @@ public class ColorExtensionsTests : HBTests
 		colors.Should().NotBeEmpty();
 
 		foreach (var hbColor in colors) {
-			var skColor = hbColor.ToSKColor ();
+			var skColor = hbColor.ToGfxColor ();
 
 			skColor.Red.Should().Be(hbColor.Red);
 			skColor.Green.Should().Be(hbColor.Green);
@@ -83,7 +83,7 @@ public class ColorExtensionsTests : HBTests
 		}
 	}
 
-	// HBColor -> SKColorF
+	// HBColor -> GfxColorF
 
 	[Fact]
 	public void to_sk_color_f_normalizes_channels ()
@@ -91,7 +91,7 @@ public class ColorExtensionsTests : HBTests
 		//Arrange
 		var hb = new HBColor (255, 128, 0, 204);
 		//Act
-		var skF = hb.ToSKColorF ();
+		var skF = hb.ToGfxColorF ();
 
 		//Assert
 		skF.Red.Should().BeApproximately(1.0f, 0.01f);
@@ -106,7 +106,7 @@ public class ColorExtensionsTests : HBTests
 		//Arrange
 		var hb = new HBColor (255, 255, 255, 255);
 		//Act
-		var skF = hb.ToSKColorF ();
+		var skF = hb.ToGfxColorF ();
 
 		//Assert
 		skF.Red.Should().BeApproximately(1.0f, 0.001f);
@@ -121,7 +121,7 @@ public class ColorExtensionsTests : HBTests
 		//Arrange
 		var hb = new HBColor (0, 0, 0, 0);
 		//Act
-		var skF = hb.ToSKColorF ();
+		var skF = hb.ToGfxColorF ();
 
 		//Assert
 		skF.Red.Should().Be(0.0f);
@@ -130,16 +130,16 @@ public class ColorExtensionsTests : HBTests
 		skF.Alpha.Should().Be(0.0f);
 	}
 
-	// SKColor -> HBColor
+	// GfxColor -> HBColor
 
 	[Fact]
 	public void sk_color_to_hb_color_roundtrips ()
 	{
 		//Arrange
-		var original = new CodeBrix.GraphicsCore.Skia.SKColor (0xAA, 0xBB, 0xCC, 0xFF);
+		var original = new CodeBrix.GraphicsCore.Skia.GfxColor (0xAA, 0xBB, 0xCC, 0xFF);
 		var hbColor = original.ToHBColor ();
 		//Act
-		var converted = hbColor.ToSKColor ();
+		var converted = hbColor.ToGfxColor ();
 
 		//Assert
 		converted.Should().Be(original);
@@ -149,7 +149,7 @@ public class ColorExtensionsTests : HBTests
 	public void sk_color_to_hb_color_preserves_channels ()
 	{
 		//Arrange
-		var sk = new CodeBrix.GraphicsCore.Skia.SKColor (10, 20, 30, 40);
+		var sk = new CodeBrix.GraphicsCore.Skia.GfxColor (10, 20, 30, 40);
 		//Act
 		var hb = sk.ToHBColor ();
 
@@ -160,13 +160,13 @@ public class ColorExtensionsTests : HBTests
 		hb.Alpha.Should().Be((byte)40);
 	}
 
-	// SKColorF -> HBColor
+	// GfxColorF -> HBColor
 
 	[Fact]
 	public void sk_color_f_to_hb_color_converts_correctly ()
 	{
 		//Arrange
-		var skF = new CodeBrix.GraphicsCore.Skia.SKColorF (1.0f, 0.5f, 0.0f, 0.8f);
+		var skF = new CodeBrix.GraphicsCore.Skia.GfxColorF (1.0f, 0.5f, 0.0f, 0.8f);
 		//Act
 		var hb = skF.ToHBColor ();
 
@@ -181,7 +181,7 @@ public class ColorExtensionsTests : HBTests
 	public void sk_color_f_to_hb_color_clamps_negative_values ()
 	{
 		//Arrange
-		var skF = new CodeBrix.GraphicsCore.Skia.SKColorF (-0.5f, -1.0f, 0.0f, 1.0f);
+		var skF = new CodeBrix.GraphicsCore.Skia.GfxColorF (-0.5f, -1.0f, 0.0f, 1.0f);
 		//Act
 		var hb = skF.ToHBColor ();
 
@@ -196,7 +196,7 @@ public class ColorExtensionsTests : HBTests
 	public void sk_color_f_to_hb_color_clamps_overflow_values ()
 	{
 		//Arrange
-		var skF = new CodeBrix.GraphicsCore.Skia.SKColorF (2.0f, 1.5f, 1.0f, 0.0f);
+		var skF = new CodeBrix.GraphicsCore.Skia.GfxColorF (2.0f, 1.5f, 1.0f, 0.0f);
 		//Act
 		var hb = skF.ToHBColor ();
 
@@ -212,10 +212,10 @@ public class ColorExtensionsTests : HBTests
 	{
 		//Arrange
 		// Due to 8-bit quantization, use values that map cleanly
-		var original = new CodeBrix.GraphicsCore.Skia.SKColorF (1.0f, 0.0f, 1.0f, 1.0f);
+		var original = new CodeBrix.GraphicsCore.Skia.GfxColorF (1.0f, 0.0f, 1.0f, 1.0f);
 		var hb = original.ToHBColor ();
 		//Act
-		var converted = hb.ToSKColorF ();
+		var converted = hb.ToGfxColorF ();
 
 		//Assert
 		converted.Red.Should().BeApproximately(original.Red, 0.01f);
@@ -224,7 +224,7 @@ public class ColorExtensionsTests : HBTests
 		converted.Alpha.Should().BeApproximately(original.Alpha, 0.01f);
 	}
 
-	// Batch: ToSKColors
+	// Batch: ToGfxColors
 
 	[Fact]
 	public void to_sk_colors_converts_array ()
@@ -236,7 +236,7 @@ public class ColorExtensionsTests : HBTests
 			new HBColor (0, 0, 255, 128),
 		};
 		//Act
-		var skColors = hbColors.ToSKColors ();
+		var skColors = hbColors.ToGfxColors ();
 
 		//Assert
 		skColors.Length.Should().Be(3);
@@ -261,7 +261,7 @@ public class ColorExtensionsTests : HBTests
 		//Arrange
 		HBColor[] hbColors = null;
 		//Act
-		var result = hbColors.ToSKColors ();
+		var result = hbColors.ToGfxColors ();
 
 		//Assert
 		result.Should().BeNull();
@@ -273,7 +273,7 @@ public class ColorExtensionsTests : HBTests
 		//Arrange
 		var hbColors = System.Array.Empty<HBColor> ();
 		//Act
-		var result = hbColors.ToSKColors ();
+		var result = hbColors.ToGfxColors ();
 
 		//Assert
 		result.Should().BeEmpty();

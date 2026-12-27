@@ -8,8 +8,8 @@ namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 internal static unsafe partial class DelegateProxies
 {
 /// Proxy for sk_managedtraceMemoryDump_dumpStringValue_proc native function.
-public static readonly delegate* unmanaged[Cdecl] <sk_managedtracememorydump_t, void*, /* char */ void*, /* char */ void*, /* char */ void*, void> SKManagedTraceMemoryDumpDumpStringValueProxy = &SKManagedTraceMemoryDumpDumpStringValueProxyImplementation;
+public static readonly delegate* unmanaged[Cdecl] <sk_managedtracememorydump_t, void*, /* char */ void*, /* char */ void*, /* char */ void*, void> GfxManagedTraceMemoryDumpDumpStringValueProxy = &GfxManagedTraceMemoryDumpDumpStringValueProxyImplementation;
 [UnmanagedCallersOnly(CallConvs = new [] {typeof(CallConvCdecl)})]
-private static partial void SKManagedTraceMemoryDumpDumpStringValueProxyImplementation(sk_managedtracememorydump_t d,void* context,/* char */ void* dumpName,/* char */ void* valueName,/* char */ void* value);
+private static partial void GfxManagedTraceMemoryDumpDumpStringValueProxyImplementation(sk_managedtracememorydump_t d,void* context,/* char */ void* dumpName,/* char */ void* valueName,/* char */ void* value);
 
 }

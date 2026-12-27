@@ -11,7 +11,7 @@ namespace CodeBrix.GraphicsCore.Svg; //Was previously: namespace Svg.Skia;
 
 internal static class SvgSceneClipCompiler
 {
-    public static ClipPath CompileClipPath(SvgClipPath svgClipPath, SKRect targetBounds, ISvgAssetLoader assetLoader)
+    public static ClipPath CompileClipPath(SvgClipPath svgClipPath, GfxRect targetBounds, ISvgAssetLoader assetLoader)
     {
         var clipPath = new ClipPath
         {
@@ -26,7 +26,7 @@ internal static class SvgSceneClipCompiler
 
     private static void PopulateClipPath(
         SvgClipPath svgClipPath,
-        SKRect targetBounds,
+        GfxRect targetBounds,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> uris,
         ClipPath clipPath,
@@ -37,11 +37,11 @@ internal static class SvgSceneClipCompiler
         var clipRule = GetSvgClipRule(svgClipPath) ?? svgClipPathClipRule;
         PopulateClipChildren(svgClipPath.Children, targetBounds, assetLoader, uris, clipPath, clipRule);
 
-        var transform = SKMatrix.CreateIdentity();
+        var transform = GfxMatrix.CreateIdentity();
         if (svgClipPath.ClipPathUnits == SvgCoordinateUnits.ObjectBoundingBox)
         {
-            transform = transform.PostConcat(SKMatrix.CreateScale(targetBounds.Width, targetBounds.Height));
-            transform = transform.PostConcat(SKMatrix.CreateTranslation(targetBounds.Left, targetBounds.Top));
+            transform = transform.PostConcat(GfxMatrix.CreateScale(targetBounds.Width, targetBounds.Height));
+            transform = transform.PostConcat(GfxMatrix.CreateTranslation(targetBounds.Left, targetBounds.Top));
         }
 
         transform = transform.PostConcat(TransformsService.ToMatrix(svgClipPath.Transforms));
@@ -51,15 +51,15 @@ internal static class SvgSceneClipCompiler
         {
             clipPath.Clips.Add(new PathClip
             {
-                Path = new SKPath(),
-                Transform = SKMatrix.CreateIdentity()
+                Path = new GfxPath(),
+                Transform = GfxMatrix.CreateIdentity()
             });
         }
     }
 
     private static void PopulateClipPathReference(
         SvgClipPath svgClipPath,
-        SKRect targetBounds,
+        GfxRect targetBounds,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> uris,
         ClipPath clipPath)
@@ -77,11 +77,11 @@ internal static class SvgSceneClipCompiler
 
         PopulateClipPath(referencedClipPath, targetBounds, assetLoader, uris, clipPath.Clip, svgClipPathClipRule: null);
 
-        var transform = SKMatrix.CreateIdentity();
+        var transform = GfxMatrix.CreateIdentity();
         if (referencedClipPath.ClipPathUnits == SvgCoordinateUnits.ObjectBoundingBox)
         {
-            transform = transform.PostConcat(SKMatrix.CreateScale(targetBounds.Width, targetBounds.Height));
-            transform = transform.PostConcat(SKMatrix.CreateTranslation(targetBounds.Left, targetBounds.Top));
+            transform = transform.PostConcat(GfxMatrix.CreateScale(targetBounds.Width, targetBounds.Height));
+            transform = transform.PostConcat(GfxMatrix.CreateTranslation(targetBounds.Left, targetBounds.Top));
         }
 
         transform = transform.PostConcat(TransformsService.ToMatrix(referencedClipPath.Transforms));
@@ -90,7 +90,7 @@ internal static class SvgSceneClipCompiler
 
     private static void PopulateClipChildren(
         SvgElementCollection children,
-        SKRect targetBounds,
+        GfxRect targetBounds,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> uris,
         ClipPath clipPath,
@@ -110,7 +110,7 @@ internal static class SvgSceneClipCompiler
 
     private static void PopulateVisualClip(
         SvgVisualElement visualElement,
-        SKRect targetBounds,
+        GfxRect targetBounds,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> uris,
         ClipPath clipPath,
@@ -150,7 +150,7 @@ internal static class SvgSceneClipCompiler
 
     private static void AddVisualPathClip(
         SvgVisualElement visualElement,
-        SKPath path,
+        GfxPath path,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> uris,
         ClipPath clipPath)
@@ -176,7 +176,7 @@ internal static class SvgSceneClipCompiler
 
     private static void PopulateUseClip(
         SvgUse svgUse,
-        SKRect targetBounds,
+        GfxRect targetBounds,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> uris,
         ClipPath clipPath,
@@ -207,7 +207,7 @@ internal static class SvgSceneClipCompiler
 
     private static void AddTextClip(
         SvgText svgText,
-        SKRect targetBounds,
+        GfxRect targetBounds,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> uris,
         ClipPath clipPath)
@@ -234,7 +234,7 @@ internal static class SvgSceneClipCompiler
 
     private static void PopulateNestedClipPath(
         SvgVisualElement visualElement,
-        SKRect targetBounds,
+        GfxRect targetBounds,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> uris,
         ClipPath clipPath)

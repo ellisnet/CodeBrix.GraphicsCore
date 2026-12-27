@@ -30,7 +30,7 @@ public class SvgFontTextRendererTests
         {
             var svgPath = Path.Combine(directory, "missing-font.svg");
             File.WriteAllText(svgPath, MissingExternalFontSvg);
-            using var svg = new SKSvg();
+            using var svg = new GfxSvg();
 
             //Act
             using var picture = svg.Load(svgPath);

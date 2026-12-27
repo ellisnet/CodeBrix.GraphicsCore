@@ -34,7 +34,7 @@ public class SvgPatternPaintStateResolverTests
         var resolved = SvgPatternPaintStateResolver.TryCreate(
             derived,
             target,
-            SKRect.Create(0f, 0f, 50f, 40f),
+            GfxRect.Create(0f, 0f, 50f, 40f),
             out var state);
 
         resolved.Should().BeTrue();

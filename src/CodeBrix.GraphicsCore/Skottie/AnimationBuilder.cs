@@ -9,7 +9,7 @@ namespace CodeBrix.GraphicsCore.Skottie; //was previously: SkiaSharp.Skottie;
 
 /// <summary>Provides a builder pattern for creating animations with custom configuration.</summary>
 /// <remarks><para>Use the builder to configure custom font managers and resource providers before loading an animation.</para><para>Create a builder using <see cref="M:CodeBrix.GraphicsCore.Skottie.Animation.CreateBuilder(CodeBrix.GraphicsCore.Skottie.AnimationBuilderFlags)" />.</para></remarks>
-public sealed unsafe class AnimationBuilder : SKObject, ISKSkipObjectRegistration
+public sealed unsafe class AnimationBuilder : GfxObject, IGfxSkipObjectRegistration
 {
 	internal AnimationBuilder (AnimationBuilderFlags flags)
 		: this (SkottieApi.skottie_animation_builder_new (flags), true)
@@ -25,7 +25,7 @@ public sealed unsafe class AnimationBuilder : SKObject, ISKSkipObjectRegistratio
 	/// <param name="fontManager">The font manager to use for text rendering.</param>
 	/// <returns>This builder instance for method chaining.</returns>
 	/// <remarks>Use this method to provide custom fonts for animations that contain text layers.</remarks>
-	public AnimationBuilder SetFontManager (SKFontManager fontManager)
+	public AnimationBuilder SetFontManager (GfxFontManager fontManager)
 	{
 		_ = fontManager ?? throw new ArgumentNullException (nameof (fontManager));
 		SkottieApi.skottie_animation_builder_set_font_manager (Handle, fontManager.Handle);
@@ -71,7 +71,7 @@ public sealed unsafe class AnimationBuilder : SKObject, ISKSkipObjectRegistratio
 	{
 		_ = stream ?? throw new ArgumentNullException (nameof (stream));
 
-		using var data = SKData.Create (stream);
+		using var data = GfxData.Create (stream);
 		return Build (data);
 	}
 
@@ -79,11 +79,11 @@ public sealed unsafe class AnimationBuilder : SKObject, ISKSkipObjectRegistratio
 	/// <param name="stream">A Skia stream containing Lottie animation JSON data.</param>
 	/// <returns>A new <see cref="T:CodeBrix.GraphicsCore.Skottie.Animation" /> instance, or <see langword="null" /> if the stream could not be parsed.</returns>
 	/// <remarks />
-	public Animation? Build (SKStream stream)
+	public Animation? Build (GfxStream stream)
 	{
 		_ = stream ?? throw new ArgumentNullException (nameof (stream));
 
-		using var data = SKData.Create (stream);
+		using var data = GfxData.Create (stream);
 		return Build (data);
 	}
 
@@ -91,7 +91,7 @@ public sealed unsafe class AnimationBuilder : SKObject, ISKSkipObjectRegistratio
 	/// <param name="data">The Lottie animation data in JSON format.</param>
 	/// <returns>A new <see cref="T:CodeBrix.GraphicsCore.Skottie.Animation" /> instance, or <see langword="null" /> if the data could not be parsed.</returns>
 	/// <remarks />
-	public Animation? Build (SKData data)
+	public Animation? Build (GfxData data)
 	{
 		_ = data ?? throw new ArgumentNullException (nameof (data));
 
@@ -116,7 +116,7 @@ public sealed unsafe class AnimationBuilder : SKObject, ISKSkipObjectRegistratio
 	{
 		_ = path ?? throw new ArgumentNullException (nameof (path));
 
-		using var data = SKData.Create (path);
+		using var data = GfxData.Create (path);
 		return Build (data);
 	}
 

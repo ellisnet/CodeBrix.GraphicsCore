@@ -1,0 +1,37 @@
+# CodeBrix.Platform's own names, old name -> new name: the internal SK... types, their
+# members and the tests named after them. Produced from the identifiers of an export of CodeBrix.Platform at 0dba3ca4,
+# minus the names GraphicsCore already has, checked by hand.
+# SKCanvasElement itself is in platform-element.txt, the types of the SkiaSharp.Views add-in in platform-views.txt.
+# Types with "Skia" in the name (SkiaPlatformBootstrap, SkiaExtensions, ...SkiaPlatform) are not SK types and keep it.
+
+BlueFillSKCanvasElement -> BlueFillGfxCanvasElement
+ChildrenSKPictureInvalid -> ChildrenGfxPictureInvalid
+CodeBrixSKRunBufferInternal -> CodeBrixGfxRunBufferInternal
+CreateSKFont -> CreateGfxFont
+FrameCounterSKCanvasElement -> FrameCounterGfxCanvasElement
+GetFilledSKPath -> GetFilledGfxPath
+GetSKPath -> GetGfxPath
+Given_SKCanvasElement -> Given_GfxCanvasElement
+LockWaitingSKCanvasElement -> LockWaitingGfxCanvasElement
+LottieSKCanvasElement -> LottieGfxCanvasElement
+SKCanvasElementDeviceNoticeTests -> GfxCanvasElementDeviceNoticeTests
+SKCanvasElementTests -> GfxCanvasElementTests
+SKCanvasElement_In_Xaml -> GfxCanvasElement_In_Xaml
+SKCanvasFixture -> GfxCanvasFixture
+SKCanvasHost -> GfxCanvasHost
+SKCanvasHostElement -> GfxCanvasHostElement
+SKCanvasVisual -> GfxCanvasVisual
+SKCanvasVisualBase -> GfxCanvasVisualBase
+SKCanvasVisualBaseFactory -> GfxCanvasVisualBaseFactory
+SKCanvasVisualFactory -> GfxCanvasVisualFactory
+SKCanvasVisualSkiaPlatform -> GfxCanvasVisualSkiaPlatform
+SKFontScaleX -> GfxFontScaleX
+SKFontSize -> GfxFontSize
+SolidSKCanvasElement -> SolidGfxCanvasElement
+StreamGeometry_GetSKPath_CheckFillType -> StreamGeometry_GetGfxPath_CheckFillType
+TaskWaitingSKCanvasElement -> TaskWaitingGfxCanvasElement
+ToSKAlphaType -> ToGfxAlphaType
+ToSKBitmap -> ToGfxBitmap
+ToSKColorType -> ToGfxColorType
+ToSKMatrix44 -> ToGfxMatrix44
+When_SKPicture_Collapsing_Optimization -> When_GfxPicture_Collapsing_Optimization

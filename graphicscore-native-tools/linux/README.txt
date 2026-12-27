@@ -41,9 +41,9 @@ FILES
                         one is the ONE networked step; it records the exact package and tool
                         versions in the image (copied into every BUILD-INFO.txt).
   build.sh              host side: builds the image if needed, then runs container-build.sh with
-                        --network none, mounting ../ as /work, src/CodeBrix.GraphicsCore read-only
-                        as /csharp (for the import gate) and SkiaSharp's two natives read-only as
-                        /skiasharp (for the coexistence gate)
+                        --network none, mounting ../ as /work, src/CodeBrix.GraphicsCore.Desktop
+                        read-only as /csharp (for the import gate) and SkiaSharp's two natives
+                        read-only as /skiasharp (for the coexistence gate)
   container-build.sh    container side: scratch tree, export lists, gn gen, ninja, strip, gates,
                         BUILD-INFO.txt
   coexistence-check.c   the coexistence gate's program (compiled and run inside the container)
@@ -74,8 +74,9 @@ GATES (all must pass; build.sh adopt refuses a build with a failed gate)
     plus exactly the wgpu* names of codebrix/webgpu/expected-exports.txt - nothing else; no gr_*
     function is in the library at all.
   * libcodebrix_harfbuzz exports exactly codebrix_<every public hb_* function> - nothing else.
-  * Every native function the C# in src/CodeBrix.GraphicsCore imports (each EntryPoint = "...")
-    is exported by its library (a missing one would be an EntryPointNotFoundException).
+  * Every native function the C# in src/CodeBrix.GraphicsCore.Desktop imports (each
+    EntryPoint = "...") is exported by its library (a missing one would be an
+    EntryPointNotFoundException); finding no import there fails too.
   * NEEDED entries only from pins.env's allowed lists (glibc libraries; libfontconfig.so.1 for
     libCodeBrixSkia); highest GLIBC_ symbol version <= the architecture's floor (2.28 for x64 and
     arm64, 2.39 for riscv64); no GLIBCXX_/CXXABI_/GCC_ versions (the C++ runtime is static);

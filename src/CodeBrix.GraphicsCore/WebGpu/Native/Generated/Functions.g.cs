@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace CodeBrix.GraphicsCore.WebGpu.Native;
 
 /// <summary>
-/// Every function the CodeBrixSkia native library exports, one <c>LibraryImport</c> per C function,
+/// Every function the CodeBrixSkia native library exports, one method per C function,
 /// named as the C function without its <c>wgpu</c> prefix. All parameters are blittable and passed
 /// exactly as the C declaration passes them; nothing is marshalled.
 /// </summary>
@@ -13,16 +13,16 @@ public static unsafe partial class WebGpu
     /// Adds one reference to the <see cref="Adapter" /> (<c>wgpuAdapterAddRef</c>).
     /// </summary>
     /// <param name="adapter">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuAdapterAddRef")]
-    public static partial void AdapterAddRef(Adapter adapter);
+    public static void AdapterAddRef(Adapter adapter) =>
+        Backend.AdapterAddRef(adapter);
 
     /// <summary>
     /// Get the list of <see cref="FeatureName" /> values supported by the adapter.
     /// </summary>
     /// <param name="adapter">The object.</param>
     /// <param name="features">The <c>features</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuAdapterGetFeatures")]
-    public static partial void AdapterGetFeatures(Adapter adapter, SupportedFeatures* features);
+    public static void AdapterGetFeatures(Adapter adapter, SupportedFeatures* features) =>
+        Backend.AdapterGetFeatures(adapter, features);
 
     /// <summary>
     /// Calls <c>wgpuAdapterGetInfo</c>.
@@ -30,8 +30,8 @@ public static unsafe partial class WebGpu
     /// <param name="adapter">The object.</param>
     /// <param name="info">The <c>info</c> argument.</param>
     /// <returns>Indicates if there was an OutStructChainError.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuAdapterGetInfo")]
-    public static partial Status AdapterGetInfo(Adapter adapter, AdapterInfo* info);
+    public static Status AdapterGetInfo(Adapter adapter, AdapterInfo* info) =>
+        Backend.AdapterGetInfo(adapter, info);
 
     /// <summary>
     /// Calls <c>wgpuAdapterGetLimits</c>.
@@ -39,8 +39,8 @@ public static unsafe partial class WebGpu
     /// <param name="adapter">The object.</param>
     /// <param name="limits">The <c>limits</c> argument.</param>
     /// <returns>Indicates if there was an OutStructChainError.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuAdapterGetLimits")]
-    public static partial Status AdapterGetLimits(Adapter adapter, Limits* limits);
+    public static Status AdapterGetLimits(Adapter adapter, Limits* limits) =>
+        Backend.AdapterGetLimits(adapter, limits);
 
     /// <summary>
     /// Calls <c>wgpuAdapterHasFeature</c>.
@@ -48,22 +48,22 @@ public static unsafe partial class WebGpu
     /// <param name="adapter">The object.</param>
     /// <param name="feature">The <c>feature</c> argument.</param>
     /// <returns>The value <c>wgpuAdapterHasFeature</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuAdapterHasFeature")]
-    public static partial uint AdapterHasFeature(Adapter adapter, FeatureName feature);
+    public static uint AdapterHasFeature(Adapter adapter, FeatureName feature) =>
+        Backend.AdapterHasFeature(adapter, feature);
 
     /// <summary>
     /// Frees members which were allocated by the API.
     /// </summary>
     /// <param name="adapterInfo">The struct whose API-allocated members are freed.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuAdapterInfoFreeMembers")]
-    public static partial void AdapterInfoFreeMembers(AdapterInfo adapterInfo);
+    public static void AdapterInfoFreeMembers(AdapterInfo adapterInfo) =>
+        Backend.AdapterInfoFreeMembers(adapterInfo);
 
     /// <summary>
     /// Releases one reference to the <see cref="Adapter" />; the object is destroyed when its last reference is released (<c>wgpuAdapterRelease</c>).
     /// </summary>
     /// <param name="adapter">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuAdapterRelease")]
-    public static partial void AdapterRelease(Adapter adapter);
+    public static void AdapterRelease(Adapter adapter) =>
+        Backend.AdapterRelease(adapter);
 
     /// <summary>
     /// Calls <c>wgpuAdapterRequestDevice</c>.
@@ -72,66 +72,66 @@ public static unsafe partial class WebGpu
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <param name="callbackInfo">How and when the result is delivered.</param>
     /// <returns>The future that completes when the callback has been called.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuAdapterRequestDevice")]
-    public static partial Future AdapterRequestDevice(Adapter adapter, DeviceDescriptor* descriptor, RequestDeviceCallbackInfo callbackInfo);
+    public static Future AdapterRequestDevice(Adapter adapter, DeviceDescriptor* descriptor, RequestDeviceCallbackInfo callbackInfo) =>
+        Backend.AdapterRequestDevice(adapter, descriptor, callbackInfo);
 
     /// <summary>
     /// Adds one reference to the <see cref="BindGroup" /> (<c>wgpuBindGroupAddRef</c>).
     /// </summary>
     /// <param name="bindGroup">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBindGroupAddRef")]
-    public static partial void BindGroupAddRef(BindGroup bindGroup);
+    public static void BindGroupAddRef(BindGroup bindGroup) =>
+        Backend.BindGroupAddRef(bindGroup);
 
     /// <summary>
     /// Adds one reference to the <see cref="BindGroupLayout" /> (<c>wgpuBindGroupLayoutAddRef</c>).
     /// </summary>
     /// <param name="bindGroupLayout">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBindGroupLayoutAddRef")]
-    public static partial void BindGroupLayoutAddRef(BindGroupLayout bindGroupLayout);
+    public static void BindGroupLayoutAddRef(BindGroupLayout bindGroupLayout) =>
+        Backend.BindGroupLayoutAddRef(bindGroupLayout);
 
     /// <summary>
     /// Releases one reference to the <see cref="BindGroupLayout" />; the object is destroyed when its last reference is released (<c>wgpuBindGroupLayoutRelease</c>).
     /// </summary>
     /// <param name="bindGroupLayout">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBindGroupLayoutRelease")]
-    public static partial void BindGroupLayoutRelease(BindGroupLayout bindGroupLayout);
+    public static void BindGroupLayoutRelease(BindGroupLayout bindGroupLayout) =>
+        Backend.BindGroupLayoutRelease(bindGroupLayout);
 
     /// <summary>
     /// Calls <c>wgpuBindGroupLayoutSetLabel</c>.
     /// </summary>
     /// <param name="bindGroupLayout">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBindGroupLayoutSetLabel")]
-    public static partial void BindGroupLayoutSetLabel(BindGroupLayout bindGroupLayout, StringView label);
+    public static void BindGroupLayoutSetLabel(BindGroupLayout bindGroupLayout, StringView label) =>
+        Backend.BindGroupLayoutSetLabel(bindGroupLayout, label);
 
     /// <summary>
     /// Releases one reference to the <see cref="BindGroup" />; the object is destroyed when its last reference is released (<c>wgpuBindGroupRelease</c>).
     /// </summary>
     /// <param name="bindGroup">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBindGroupRelease")]
-    public static partial void BindGroupRelease(BindGroup bindGroup);
+    public static void BindGroupRelease(BindGroup bindGroup) =>
+        Backend.BindGroupRelease(bindGroup);
 
     /// <summary>
     /// Calls <c>wgpuBindGroupSetLabel</c>.
     /// </summary>
     /// <param name="bindGroup">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBindGroupSetLabel")]
-    public static partial void BindGroupSetLabel(BindGroup bindGroup, StringView label);
+    public static void BindGroupSetLabel(BindGroup bindGroup, StringView label) =>
+        Backend.BindGroupSetLabel(bindGroup, label);
 
     /// <summary>
     /// Adds one reference to the <see cref="Buffer" /> (<c>wgpuBufferAddRef</c>).
     /// </summary>
     /// <param name="buffer">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferAddRef")]
-    public static partial void BufferAddRef(Buffer buffer);
+    public static void BufferAddRef(Buffer buffer) =>
+        Backend.BufferAddRef(buffer);
 
     /// <summary>
     /// Calls <c>wgpuBufferDestroy</c>.
     /// </summary>
     /// <param name="buffer">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferDestroy")]
-    public static partial void BufferDestroy(Buffer buffer);
+    public static void BufferDestroy(Buffer buffer) =>
+        Backend.BufferDestroy(buffer);
 
     /// <summary>
     /// <para>
@@ -153,16 +153,16 @@ public static unsafe partial class WebGpu
     /// The returned pointer is valid for exactly this many bytes.
     /// </param>
     /// <returns>The value <c>wgpuBufferGetConstMappedRange</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferGetConstMappedRange")]
-    public static partial void* BufferGetConstMappedRange(Buffer buffer, nuint offset, nuint size);
+    public static void* BufferGetConstMappedRange(Buffer buffer, nuint offset, nuint size) =>
+        Backend.BufferGetConstMappedRange(buffer, offset, size);
 
     /// <summary>
     /// Calls <c>wgpuBufferGetMapState</c>.
     /// </summary>
     /// <param name="buffer">The object.</param>
     /// <returns>The value <c>wgpuBufferGetMapState</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferGetMapState")]
-    public static partial BufferMapState BufferGetMapState(Buffer buffer);
+    public static BufferMapState BufferGetMapState(Buffer buffer) =>
+        Backend.BufferGetMapState(buffer);
 
     /// <summary>
     /// <para>
@@ -183,24 +183,24 @@ public static unsafe partial class WebGpu
     /// The returned pointer is valid for exactly this many bytes.
     /// </param>
     /// <returns>The value <c>wgpuBufferGetMappedRange</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferGetMappedRange")]
-    public static partial void* BufferGetMappedRange(Buffer buffer, nuint offset, nuint size);
+    public static void* BufferGetMappedRange(Buffer buffer, nuint offset, nuint size) =>
+        Backend.BufferGetMappedRange(buffer, offset, size);
 
     /// <summary>
     /// Calls <c>wgpuBufferGetSize</c>.
     /// </summary>
     /// <param name="buffer">The object.</param>
     /// <returns>The value <c>wgpuBufferGetSize</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferGetSize")]
-    public static partial ulong BufferGetSize(Buffer buffer);
+    public static ulong BufferGetSize(Buffer buffer) =>
+        Backend.BufferGetSize(buffer);
 
     /// <summary>
     /// Calls <c>wgpuBufferGetUsage</c>.
     /// </summary>
     /// <param name="buffer">The object.</param>
     /// <returns>The value <c>wgpuBufferGetUsage</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferGetUsage")]
-    public static partial BufferUsage BufferGetUsage(Buffer buffer);
+    public static BufferUsage BufferGetUsage(Buffer buffer) =>
+        Backend.BufferGetUsage(buffer);
 
     /// <summary>
     /// Calls <c>wgpuBufferMapAsync</c>.
@@ -214,8 +214,8 @@ public static unsafe partial class WebGpu
     /// </param>
     /// <param name="callbackInfo">How and when the result is delivered.</param>
     /// <returns>The future that completes when the callback has been called.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferMapAsync")]
-    public static partial Future BufferMapAsync(Buffer buffer, MapMode mode, nuint offset, nuint size, BufferMapCallbackInfo callbackInfo);
+    public static Future BufferMapAsync(Buffer buffer, MapMode mode, nuint offset, nuint size, BufferMapCallbackInfo callbackInfo) =>
+        Backend.BufferMapAsync(buffer, mode, offset, size, callbackInfo);
 
     /// <summary>
     /// <para>
@@ -235,30 +235,30 @@ public static unsafe partial class WebGpu
     /// (Note <see cref="Constants.WholeMapSize" /> is not accepted here.)
     /// </param>
     /// <returns><see cref="Status.Error" /> if the copy did not occur.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferReadMappedRange")]
-    public static partial Status BufferReadMappedRange(Buffer buffer, nuint offset, void* data, nuint size);
+    public static Status BufferReadMappedRange(Buffer buffer, nuint offset, void* data, nuint size) =>
+        Backend.BufferReadMappedRange(buffer, offset, data, size);
 
     /// <summary>
     /// Releases one reference to the <see cref="Buffer" />; the object is destroyed when its last reference is released (<c>wgpuBufferRelease</c>).
     /// </summary>
     /// <param name="buffer">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferRelease")]
-    public static partial void BufferRelease(Buffer buffer);
+    public static void BufferRelease(Buffer buffer) =>
+        Backend.BufferRelease(buffer);
 
     /// <summary>
     /// Calls <c>wgpuBufferSetLabel</c>.
     /// </summary>
     /// <param name="buffer">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferSetLabel")]
-    public static partial void BufferSetLabel(Buffer buffer, StringView label);
+    public static void BufferSetLabel(Buffer buffer, StringView label) =>
+        Backend.BufferSetLabel(buffer, label);
 
     /// <summary>
     /// Calls <c>wgpuBufferUnmap</c>.
     /// </summary>
     /// <param name="buffer">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferUnmap")]
-    public static partial void BufferUnmap(Buffer buffer);
+    public static void BufferUnmap(Buffer buffer) =>
+        Backend.BufferUnmap(buffer);
 
     /// <summary>
     /// <para>
@@ -278,8 +278,8 @@ public static unsafe partial class WebGpu
     /// (Note <see cref="Constants.WholeMapSize" /> is not accepted here.)
     /// </param>
     /// <returns><see cref="Status.Error" /> if the copy did not occur.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuBufferWriteMappedRange")]
-    public static partial Status BufferWriteMappedRange(Buffer buffer, nuint offset, void* data, nuint size);
+    public static Status BufferWriteMappedRange(Buffer buffer, nuint offset, void* data, nuint size) =>
+        Backend.BufferWriteMappedRange(buffer, offset, data, size);
 
     /// <summary>
     /// Fills <see cref="CodebrixDownlevelCapabilities" /> for an adapter.
@@ -287,8 +287,8 @@ public static unsafe partial class WebGpu
     /// <param name="adapter">The adapter.</param>
     /// <param name="capabilities">Receives the capabilities.</param>
     /// <returns><c>WGPUStatus_Success</c>, or <c>WGPUStatus_Error</c> for a null adapter or output.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixAdapterGetDownlevelCapabilities")]
-    public static partial Status CodebrixAdapterGetDownlevelCapabilities(Adapter adapter, CodebrixDownlevelCapabilities* capabilities);
+    public static Status CodebrixAdapterGetDownlevelCapabilities(Adapter adapter, CodebrixDownlevelCapabilities* capabilities) =>
+        Backend.CodebrixAdapterGetDownlevelCapabilities(adapter, capabilities);
 
     /// <summary>
     /// Fills <see cref="CodebrixTextureFormatFeatures" /> for one format on an adapter. Works for every format
@@ -299,8 +299,8 @@ public static unsafe partial class WebGpu
     /// <param name="format">The format.</param>
     /// <param name="features">Receives the format's capabilities.</param>
     /// <returns><c>WGPUStatus_Success</c>, or <c>WGPUStatus_Error</c> for a null adapter or output or an unknown format.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixAdapterGetTextureFormatFeatures")]
-    public static partial Status CodebrixAdapterGetTextureFormatFeatures(Adapter adapter, TextureFormat format, CodebrixTextureFormatFeatures* features);
+    public static Status CodebrixAdapterGetTextureFormatFeatures(Adapter adapter, TextureFormat format, CodebrixTextureFormatFeatures* features) =>
+        Backend.CodebrixAdapterGetTextureFormatFeatures(adapter, format, features);
 
     /// <summary>
     /// Declares that the whole texture is to be in <c>state</c> from here on. Dawn tracks texture states and
@@ -311,8 +311,8 @@ public static unsafe partial class WebGpu
     /// <param name="texture">The texture.</param>
     /// <param name="state">The target state.</param>
     /// <returns><c>WGPUStatus_Success</c>, or <c>WGPUStatus_Error</c> when the texture's usage does not permit <c>state</c>.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixCommandEncoderTransitionTexture")]
-    public static partial Status CodebrixCommandEncoderTransitionTexture(CommandEncoder commandEncoder, Texture texture, CodebrixTextureState state);
+    public static Status CodebrixCommandEncoderTransitionTexture(CommandEncoder commandEncoder, Texture texture, CodebrixTextureState state) =>
+        Backend.CodebrixCommandEncoderTransitionTexture(commandEncoder, texture, state);
 
     /// <summary>
     /// Adds a fault listener to a device (the native half of a host-owned fault dispatcher): its
@@ -327,8 +327,8 @@ public static unsafe partial class WebGpu
     /// The listener id (never 0), or 0 on failure (null device, both callbacks NULL, or called from
     /// inside a fault callback).
     /// </returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixDeviceAddFaultListener")]
-    public static partial ulong CodebrixDeviceAddFaultListener(Device device, CodebrixFaultCallbacks* callbacks);
+    public static ulong CodebrixDeviceAddFaultListener(Device device, CodebrixFaultCallbacks* callbacks) =>
+        Backend.CodebrixDeviceAddFaultListener(device, callbacks);
 
     /// <summary>
     /// Would wrap an application-owned <c>ID3D12Resource</c> as a texture. Not available with this engine on
@@ -339,8 +339,8 @@ public static unsafe partial class WebGpu
     /// <param name="descriptor">Describes the resource.</param>
     /// <param name="initialState">The state the resource is in now.</param>
     /// <returns>The texture, or NULL on failure.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixDeviceCreateTextureFromD3d12Resource")]
-    public static partial Texture CodebrixDeviceCreateTextureFromD3d12Resource(Device device, void* resource, TextureDescriptor* descriptor, CodebrixTextureState initialState);
+    public static Texture CodebrixDeviceCreateTextureFromD3d12Resource(Device device, void* resource, TextureDescriptor* descriptor, CodebrixTextureState initialState) =>
+        Backend.CodebrixDeviceCreateTextureFromD3d12Resource(device, resource, descriptor, initialState);
 
     /// <summary>
     /// Would wrap an application-owned <c>id&lt;MTLTexture&gt;</c> as a texture. Not available with this engine on any
@@ -351,8 +351,8 @@ public static unsafe partial class WebGpu
     /// <param name="descriptor">Describes the texture.</param>
     /// <param name="initialState">Ignored on Metal.</param>
     /// <returns>The texture, or NULL on failure.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixDeviceCreateTextureFromMetalTexture")]
-    public static partial Texture CodebrixDeviceCreateTextureFromMetalTexture(Device device, void* texture, TextureDescriptor* descriptor, CodebrixTextureState initialState);
+    public static Texture CodebrixDeviceCreateTextureFromMetalTexture(Device device, void* texture, TextureDescriptor* descriptor, CodebrixTextureState initialState) =>
+        Backend.CodebrixDeviceCreateTextureFromMetalTexture(device, texture, descriptor, initialState);
 
     /// <summary>
     /// Would wrap an application-owned <c>VkImage</c> as a texture. Dawn imports Vulkan memory only through
@@ -364,8 +364,8 @@ public static unsafe partial class WebGpu
     /// <param name="descriptor">Describes the image.</param>
     /// <param name="initialState">The state the image is in now.</param>
     /// <returns>The texture, or NULL on failure (not Vulkan, or a descriptor that does not match the image).</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixDeviceCreateTextureFromVulkanImage")]
-    public static partial Texture CodebrixDeviceCreateTextureFromVulkanImage(Device device, void* image, TextureDescriptor* descriptor, CodebrixTextureState initialState);
+    public static Texture CodebrixDeviceCreateTextureFromVulkanImage(Device device, void* image, TextureDescriptor* descriptor, CodebrixTextureState initialState) =>
+        Backend.CodebrixDeviceCreateTextureFromVulkanImage(device, image, descriptor, initialState);
 
     /// <summary>
     /// The backend the device runs on. The same value <c>wgpuDeviceGetAdapterInfo</c> reports, without
@@ -373,8 +373,8 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="device">The device.</param>
     /// <returns>The backend, or <c>WGPUBackendType_Undefined</c> for a null device.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixDeviceGetBackend")]
-    public static partial BackendType CodebrixDeviceGetBackend(Device device);
+    public static BackendType CodebrixDeviceGetBackend(Device device) =>
+        Backend.CodebrixDeviceGetBackend(device);
 
     /// <summary>
     /// Fills <see cref="CodebrixD3d12DeviceInfo" /> for a device on the Direct3D 12 backend.
@@ -385,8 +385,8 @@ public static unsafe partial class WebGpu
     /// <c>WGPUStatus_Success</c>, or <c>WGPUStatus_Error</c> when the device is not on Direct3D 12 or the library
     /// has no Direct3D 12 backend.
     /// </returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixDeviceGetD3d12Info")]
-    public static partial Status CodebrixDeviceGetD3d12Info(Device device, CodebrixD3d12DeviceInfo* info);
+    public static Status CodebrixDeviceGetD3d12Info(Device device, CodebrixD3d12DeviceInfo* info) =>
+        Backend.CodebrixDeviceGetD3d12Info(device, info);
 
     /// <summary>
     /// Fills <see cref="CodebrixVulkanDeviceInfo" /> for a device on the Vulkan backend.
@@ -397,8 +397,8 @@ public static unsafe partial class WebGpu
     /// <c>WGPUStatus_Success</c>, or <c>WGPUStatus_Error</c> when the device is not on Vulkan or the library has
     /// no Vulkan backend.
     /// </returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixDeviceGetVulkanInfo")]
-    public static partial Status CodebrixDeviceGetVulkanInfo(Device device, CodebrixVulkanDeviceInfo* info);
+    public static Status CodebrixDeviceGetVulkanInfo(Device device, CodebrixVulkanDeviceInfo* info) =>
+        Backend.CodebrixDeviceGetVulkanInfo(device, info);
 
     /// <summary>
     /// Polls or waits for the device's queue WITHOUT ever ending the process. Callbacks of finished work
@@ -422,8 +422,8 @@ public static unsafe partial class WebGpu
     /// <c>WGPUStatus_Success</c> when <c>result</c> is <c>QueueEmpty</c>, <c>WaitSucceeded</c> or <c>Poll</c>; <c>WGPUStatus_Error</c>
     /// otherwise (also for a null device, with <c>result</c> = <c>Error</c>).
     /// </returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixDevicePoll")]
-    public static partial Status CodebrixDevicePoll(Device device, uint wait, ulong timeoutNs, ulong* submissionIndex, CodebrixPollResult* result);
+    public static Status CodebrixDevicePoll(Device device, uint wait, ulong timeoutNs, ulong* submissionIndex, CodebrixPollResult* result) =>
+        Backend.CodebrixDevicePoll(device, wait, timeoutNs, submissionIndex, result);
 
     /// <summary>
     /// Removes a fault listener. When it returns, the listener's callbacks are not running and will not
@@ -435,23 +435,23 @@ public static unsafe partial class WebGpu
     /// <c>WGPUStatus_Success</c>, or <c>WGPUStatus_Error</c> when the device has no listener with that id (or when
     /// called from inside a fault callback).
     /// </returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixDeviceRemoveFaultListener")]
-    public static partial Status CodebrixDeviceRemoveFaultListener(Device device, ulong listenerId);
+    public static Status CodebrixDeviceRemoveFaultListener(Device device, ulong listenerId) =>
+        Backend.CodebrixDeviceRemoveFaultListener(device, listenerId);
 
     /// <summary>
     /// Returns the <c>api_version</c> constant this library was built from. Call it before anything else and
     /// refuse the library if it is not the value this binding was generated from.
     /// </summary>
     /// <returns>CODEBRIX_API_VERSION.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixGetApiVersion")]
-    public static partial uint CodebrixGetApiVersion();
+    public static uint CodebrixGetApiVersion() =>
+        Backend.CodebrixGetApiVersion();
 
     /// <summary>
     /// Fills <see cref="CodebrixBuildInfo" />. Never fails.
     /// </summary>
     /// <param name="info">Receives the build information.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixGetBuildInfo")]
-    public static partial void CodebrixGetBuildInfo(CodebrixBuildInfo* info);
+    public static void CodebrixGetBuildInfo(CodebrixBuildInfo* info) =>
+        Backend.CodebrixGetBuildInfo(info);
 
     /// <summary>
     /// What this library knows about one exported function: the function at <c>ordinal</c> in the function
@@ -461,8 +461,8 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="ordinal">The function-table index.</param>
     /// <returns>The status; <c>WGPUCodebrixProcStatus_Unknown</c> for an ordinal outside the table.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixGetProcStatus")]
-    public static partial CodebrixProcStatus CodebrixGetProcStatus(uint ordinal);
+    public static CodebrixProcStatus CodebrixGetProcStatus(uint ordinal) =>
+        Backend.CodebrixGetProcStatus(ordinal);
 
     /// <summary>
     /// Reports the native <c>sizeof</c> and <c>alignof</c> of a struct declared in webgpu.yml, wgpu.yml or this
@@ -474,8 +474,8 @@ public static unsafe partial class WebGpu
     /// <param name="size">Receives <c>sizeof</c>.</param>
     /// <param name="alignment">Receives <c>alignof</c>.</param>
     /// <returns><c>WGPUStatus_Success</c>, or <c>WGPUStatus_Error</c> when the name is unknown.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixGetStructLayout")]
-    public static partial Status CodebrixGetStructLayout(StringView structName, nuint* size, nuint* alignment);
+    public static Status CodebrixGetStructLayout(StringView structName, nuint* size, nuint* alignment) =>
+        Backend.CodebrixGetStructLayout(structName, size, alignment);
 
     /// <summary>
     /// Would opt the process in to IEEE floating point for every shader the Metal backend compiles. Dawn has
@@ -484,8 +484,8 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="enabled">True for IEEE floating point; false for Metal's default fast math.</param>
     /// <returns><c>WGPUStatus_Success</c> on a build with the Metal backend (macOS); <c>WGPUStatus_Error</c> elsewhere.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixSetMetalPreciseMath")]
-    public static partial Status CodebrixSetMetalPreciseMath(uint enabled);
+    public static Status CodebrixSetMetalPreciseMath(uint enabled) =>
+        Backend.CodebrixSetMetalPreciseMath(enabled);
 
     /// <summary>
     /// Fills <see cref="CodebrixD3d12TextureInfo" /> for a texture on the Direct3D 12 backend.
@@ -493,8 +493,8 @@ public static unsafe partial class WebGpu
     /// <param name="texture">The texture.</param>
     /// <param name="info">Receives the Direct3D 12 resource.</param>
     /// <returns><c>WGPUStatus_Success</c> or <c>WGPUStatus_Error</c>.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixTextureGetD3d12Info")]
-    public static partial Status CodebrixTextureGetD3d12Info(Texture texture, CodebrixD3d12TextureInfo* info);
+    public static Status CodebrixTextureGetD3d12Info(Texture texture, CodebrixD3d12TextureInfo* info) =>
+        Backend.CodebrixTextureGetD3d12Info(texture, info);
 
     /// <summary>
     /// Fills <see cref="CodebrixVulkanTextureInfo" /> for a texture on the Vulkan backend. Needs Dawn's texture
@@ -503,37 +503,37 @@ public static unsafe partial class WebGpu
     /// <param name="texture">The texture.</param>
     /// <param name="info">Receives the Vulkan image.</param>
     /// <returns><c>WGPUStatus_Success</c> or <c>WGPUStatus_Error</c>.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixTextureGetVulkanInfo")]
-    public static partial Status CodebrixTextureGetVulkanInfo(Texture texture, CodebrixVulkanTextureInfo* info);
+    public static Status CodebrixTextureGetVulkanInfo(Texture texture, CodebrixVulkanTextureInfo* info) =>
+        Backend.CodebrixTextureGetVulkanInfo(texture, info);
 
     /// <summary>
     /// Adds one reference to the <see cref="CommandBuffer" /> (<c>wgpuCommandBufferAddRef</c>).
     /// </summary>
     /// <param name="commandBuffer">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandBufferAddRef")]
-    public static partial void CommandBufferAddRef(CommandBuffer commandBuffer);
+    public static void CommandBufferAddRef(CommandBuffer commandBuffer) =>
+        Backend.CommandBufferAddRef(commandBuffer);
 
     /// <summary>
     /// Releases one reference to the <see cref="CommandBuffer" />; the object is destroyed when its last reference is released (<c>wgpuCommandBufferRelease</c>).
     /// </summary>
     /// <param name="commandBuffer">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandBufferRelease")]
-    public static partial void CommandBufferRelease(CommandBuffer commandBuffer);
+    public static void CommandBufferRelease(CommandBuffer commandBuffer) =>
+        Backend.CommandBufferRelease(commandBuffer);
 
     /// <summary>
     /// Calls <c>wgpuCommandBufferSetLabel</c>.
     /// </summary>
     /// <param name="commandBuffer">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandBufferSetLabel")]
-    public static partial void CommandBufferSetLabel(CommandBuffer commandBuffer, StringView label);
+    public static void CommandBufferSetLabel(CommandBuffer commandBuffer, StringView label) =>
+        Backend.CommandBufferSetLabel(commandBuffer, label);
 
     /// <summary>
     /// Adds one reference to the <see cref="CommandEncoder" /> (<c>wgpuCommandEncoderAddRef</c>).
     /// </summary>
     /// <param name="commandEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderAddRef")]
-    public static partial void CommandEncoderAddRef(CommandEncoder commandEncoder);
+    public static void CommandEncoderAddRef(CommandEncoder commandEncoder) =>
+        Backend.CommandEncoderAddRef(commandEncoder);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderBeginComputePass</c>.
@@ -541,8 +541,8 @@ public static unsafe partial class WebGpu
     /// <param name="commandEncoder">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuCommandEncoderBeginComputePass</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderBeginComputePass")]
-    public static partial ComputePassEncoder CommandEncoderBeginComputePass(CommandEncoder commandEncoder, ComputePassDescriptor* descriptor);
+    public static ComputePassEncoder CommandEncoderBeginComputePass(CommandEncoder commandEncoder, ComputePassDescriptor* descriptor) =>
+        Backend.CommandEncoderBeginComputePass(commandEncoder, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderBeginRenderPass</c>.
@@ -550,8 +550,8 @@ public static unsafe partial class WebGpu
     /// <param name="commandEncoder">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuCommandEncoderBeginRenderPass</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderBeginRenderPass")]
-    public static partial RenderPassEncoder CommandEncoderBeginRenderPass(CommandEncoder commandEncoder, RenderPassDescriptor* descriptor);
+    public static RenderPassEncoder CommandEncoderBeginRenderPass(CommandEncoder commandEncoder, RenderPassDescriptor* descriptor) =>
+        Backend.CommandEncoderBeginRenderPass(commandEncoder, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderClearBuffer</c>.
@@ -560,8 +560,8 @@ public static unsafe partial class WebGpu
     /// <param name="buffer">The <c>buffer</c> argument.</param>
     /// <param name="offset">The <c>offset</c> argument.</param>
     /// <param name="size">The <c>size</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderClearBuffer")]
-    public static partial void CommandEncoderClearBuffer(CommandEncoder commandEncoder, Buffer buffer, ulong offset, ulong size);
+    public static void CommandEncoderClearBuffer(CommandEncoder commandEncoder, Buffer buffer, ulong offset, ulong size) =>
+        Backend.CommandEncoderClearBuffer(commandEncoder, buffer, offset, size);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderCopyBufferToBuffer</c>.
@@ -572,8 +572,8 @@ public static unsafe partial class WebGpu
     /// <param name="destination">The <c>destination</c> argument.</param>
     /// <param name="destinationOffset">The <c>destinationOffset</c> argument.</param>
     /// <param name="size">The <c>size</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderCopyBufferToBuffer")]
-    public static partial void CommandEncoderCopyBufferToBuffer(CommandEncoder commandEncoder, Buffer source, ulong sourceOffset, Buffer destination, ulong destinationOffset, ulong size);
+    public static void CommandEncoderCopyBufferToBuffer(CommandEncoder commandEncoder, Buffer source, ulong sourceOffset, Buffer destination, ulong destinationOffset, ulong size) =>
+        Backend.CommandEncoderCopyBufferToBuffer(commandEncoder, source, sourceOffset, destination, destinationOffset, size);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderCopyBufferToTexture</c>.
@@ -582,8 +582,8 @@ public static unsafe partial class WebGpu
     /// <param name="source">The <c>source</c> argument.</param>
     /// <param name="destination">The <c>destination</c> argument.</param>
     /// <param name="copySize">The <c>copySize</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderCopyBufferToTexture")]
-    public static partial void CommandEncoderCopyBufferToTexture(CommandEncoder commandEncoder, TexelCopyBufferInfo* source, TexelCopyTextureInfo* destination, Extent3D* copySize);
+    public static void CommandEncoderCopyBufferToTexture(CommandEncoder commandEncoder, TexelCopyBufferInfo* source, TexelCopyTextureInfo* destination, Extent3D* copySize) =>
+        Backend.CommandEncoderCopyBufferToTexture(commandEncoder, source, destination, copySize);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderCopyTextureToBuffer</c>.
@@ -592,8 +592,8 @@ public static unsafe partial class WebGpu
     /// <param name="source">The <c>source</c> argument.</param>
     /// <param name="destination">The <c>destination</c> argument.</param>
     /// <param name="copySize">The <c>copySize</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderCopyTextureToBuffer")]
-    public static partial void CommandEncoderCopyTextureToBuffer(CommandEncoder commandEncoder, TexelCopyTextureInfo* source, TexelCopyBufferInfo* destination, Extent3D* copySize);
+    public static void CommandEncoderCopyTextureToBuffer(CommandEncoder commandEncoder, TexelCopyTextureInfo* source, TexelCopyBufferInfo* destination, Extent3D* copySize) =>
+        Backend.CommandEncoderCopyTextureToBuffer(commandEncoder, source, destination, copySize);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderCopyTextureToTexture</c>.
@@ -602,8 +602,8 @@ public static unsafe partial class WebGpu
     /// <param name="source">The <c>source</c> argument.</param>
     /// <param name="destination">The <c>destination</c> argument.</param>
     /// <param name="copySize">The <c>copySize</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderCopyTextureToTexture")]
-    public static partial void CommandEncoderCopyTextureToTexture(CommandEncoder commandEncoder, TexelCopyTextureInfo* source, TexelCopyTextureInfo* destination, Extent3D* copySize);
+    public static void CommandEncoderCopyTextureToTexture(CommandEncoder commandEncoder, TexelCopyTextureInfo* source, TexelCopyTextureInfo* destination, Extent3D* copySize) =>
+        Backend.CommandEncoderCopyTextureToTexture(commandEncoder, source, destination, copySize);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderFinish</c>.
@@ -611,38 +611,38 @@ public static unsafe partial class WebGpu
     /// <param name="commandEncoder">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuCommandEncoderFinish</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderFinish")]
-    public static partial CommandBuffer CommandEncoderFinish(CommandEncoder commandEncoder, CommandBufferDescriptor* descriptor);
+    public static CommandBuffer CommandEncoderFinish(CommandEncoder commandEncoder, CommandBufferDescriptor* descriptor) =>
+        Backend.CommandEncoderFinish(commandEncoder, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderInsertDebugMarker</c>.
     /// </summary>
     /// <param name="commandEncoder">The object.</param>
     /// <param name="markerLabel">The <c>markerLabel</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderInsertDebugMarker")]
-    public static partial void CommandEncoderInsertDebugMarker(CommandEncoder commandEncoder, StringView markerLabel);
+    public static void CommandEncoderInsertDebugMarker(CommandEncoder commandEncoder, StringView markerLabel) =>
+        Backend.CommandEncoderInsertDebugMarker(commandEncoder, markerLabel);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderPopDebugGroup</c>.
     /// </summary>
     /// <param name="commandEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderPopDebugGroup")]
-    public static partial void CommandEncoderPopDebugGroup(CommandEncoder commandEncoder);
+    public static void CommandEncoderPopDebugGroup(CommandEncoder commandEncoder) =>
+        Backend.CommandEncoderPopDebugGroup(commandEncoder);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderPushDebugGroup</c>.
     /// </summary>
     /// <param name="commandEncoder">The object.</param>
     /// <param name="groupLabel">The <c>groupLabel</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderPushDebugGroup")]
-    public static partial void CommandEncoderPushDebugGroup(CommandEncoder commandEncoder, StringView groupLabel);
+    public static void CommandEncoderPushDebugGroup(CommandEncoder commandEncoder, StringView groupLabel) =>
+        Backend.CommandEncoderPushDebugGroup(commandEncoder, groupLabel);
 
     /// <summary>
     /// Releases one reference to the <see cref="CommandEncoder" />; the object is destroyed when its last reference is released (<c>wgpuCommandEncoderRelease</c>).
     /// </summary>
     /// <param name="commandEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderRelease")]
-    public static partial void CommandEncoderRelease(CommandEncoder commandEncoder);
+    public static void CommandEncoderRelease(CommandEncoder commandEncoder) =>
+        Backend.CommandEncoderRelease(commandEncoder);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderResolveQuerySet</c>.
@@ -653,16 +653,16 @@ public static unsafe partial class WebGpu
     /// <param name="queryCount">The <c>queryCount</c> argument.</param>
     /// <param name="destination">The <c>destination</c> argument.</param>
     /// <param name="destinationOffset">The <c>destinationOffset</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderResolveQuerySet")]
-    public static partial void CommandEncoderResolveQuerySet(CommandEncoder commandEncoder, QuerySet querySet, uint firstQuery, uint queryCount, Buffer destination, ulong destinationOffset);
+    public static void CommandEncoderResolveQuerySet(CommandEncoder commandEncoder, QuerySet querySet, uint firstQuery, uint queryCount, Buffer destination, ulong destinationOffset) =>
+        Backend.CommandEncoderResolveQuerySet(commandEncoder, querySet, firstQuery, queryCount, destination, destinationOffset);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderSetLabel</c>.
     /// </summary>
     /// <param name="commandEncoder">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderSetLabel")]
-    public static partial void CommandEncoderSetLabel(CommandEncoder commandEncoder, StringView label);
+    public static void CommandEncoderSetLabel(CommandEncoder commandEncoder, StringView label) =>
+        Backend.CommandEncoderSetLabel(commandEncoder, label);
 
     /// <summary>
     /// Calls <c>wgpuCommandEncoderWriteTimestamp</c>.
@@ -670,15 +670,15 @@ public static unsafe partial class WebGpu
     /// <param name="commandEncoder">The object.</param>
     /// <param name="querySet">The <c>querySet</c> argument.</param>
     /// <param name="queryIndex">The <c>queryIndex</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCommandEncoderWriteTimestamp")]
-    public static partial void CommandEncoderWriteTimestamp(CommandEncoder commandEncoder, QuerySet querySet, uint queryIndex);
+    public static void CommandEncoderWriteTimestamp(CommandEncoder commandEncoder, QuerySet querySet, uint queryIndex) =>
+        Backend.CommandEncoderWriteTimestamp(commandEncoder, querySet, queryIndex);
 
     /// <summary>
     /// Adds one reference to the <see cref="ComputePassEncoder" /> (<c>wgpuComputePassEncoderAddRef</c>).
     /// </summary>
     /// <param name="computePassEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderAddRef")]
-    public static partial void ComputePassEncoderAddRef(ComputePassEncoder computePassEncoder);
+    public static void ComputePassEncoderAddRef(ComputePassEncoder computePassEncoder) =>
+        Backend.ComputePassEncoderAddRef(computePassEncoder);
 
     /// <summary>
     /// Calls <c>wgpuComputePassEncoderDispatchWorkgroups</c>.
@@ -687,8 +687,8 @@ public static unsafe partial class WebGpu
     /// <param name="workgroupCountX">The <c>workgroupCountX</c> argument.</param>
     /// <param name="workgroupCountY">The <c>workgroupCountY</c> argument.</param>
     /// <param name="workgroupCountZ">The <c>workgroupCountZ</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderDispatchWorkgroups")]
-    public static partial void ComputePassEncoderDispatchWorkgroups(ComputePassEncoder computePassEncoder, uint workgroupCountX, uint workgroupCountY, uint workgroupCountZ);
+    public static void ComputePassEncoderDispatchWorkgroups(ComputePassEncoder computePassEncoder, uint workgroupCountX, uint workgroupCountY, uint workgroupCountZ) =>
+        Backend.ComputePassEncoderDispatchWorkgroups(computePassEncoder, workgroupCountX, workgroupCountY, workgroupCountZ);
 
     /// <summary>
     /// Calls <c>wgpuComputePassEncoderDispatchWorkgroupsIndirect</c>.
@@ -696,45 +696,45 @@ public static unsafe partial class WebGpu
     /// <param name="computePassEncoder">The object.</param>
     /// <param name="indirectBuffer">The <c>indirectBuffer</c> argument.</param>
     /// <param name="indirectOffset">The <c>indirectOffset</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderDispatchWorkgroupsIndirect")]
-    public static partial void ComputePassEncoderDispatchWorkgroupsIndirect(ComputePassEncoder computePassEncoder, Buffer indirectBuffer, ulong indirectOffset);
+    public static void ComputePassEncoderDispatchWorkgroupsIndirect(ComputePassEncoder computePassEncoder, Buffer indirectBuffer, ulong indirectOffset) =>
+        Backend.ComputePassEncoderDispatchWorkgroupsIndirect(computePassEncoder, indirectBuffer, indirectOffset);
 
     /// <summary>
     /// Calls <c>wgpuComputePassEncoderEnd</c>.
     /// </summary>
     /// <param name="computePassEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderEnd")]
-    public static partial void ComputePassEncoderEnd(ComputePassEncoder computePassEncoder);
+    public static void ComputePassEncoderEnd(ComputePassEncoder computePassEncoder) =>
+        Backend.ComputePassEncoderEnd(computePassEncoder);
 
     /// <summary>
     /// Calls <c>wgpuComputePassEncoderInsertDebugMarker</c>.
     /// </summary>
     /// <param name="computePassEncoder">The object.</param>
     /// <param name="markerLabel">The <c>markerLabel</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderInsertDebugMarker")]
-    public static partial void ComputePassEncoderInsertDebugMarker(ComputePassEncoder computePassEncoder, StringView markerLabel);
+    public static void ComputePassEncoderInsertDebugMarker(ComputePassEncoder computePassEncoder, StringView markerLabel) =>
+        Backend.ComputePassEncoderInsertDebugMarker(computePassEncoder, markerLabel);
 
     /// <summary>
     /// Calls <c>wgpuComputePassEncoderPopDebugGroup</c>.
     /// </summary>
     /// <param name="computePassEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderPopDebugGroup")]
-    public static partial void ComputePassEncoderPopDebugGroup(ComputePassEncoder computePassEncoder);
+    public static void ComputePassEncoderPopDebugGroup(ComputePassEncoder computePassEncoder) =>
+        Backend.ComputePassEncoderPopDebugGroup(computePassEncoder);
 
     /// <summary>
     /// Calls <c>wgpuComputePassEncoderPushDebugGroup</c>.
     /// </summary>
     /// <param name="computePassEncoder">The object.</param>
     /// <param name="groupLabel">The <c>groupLabel</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderPushDebugGroup")]
-    public static partial void ComputePassEncoderPushDebugGroup(ComputePassEncoder computePassEncoder, StringView groupLabel);
+    public static void ComputePassEncoderPushDebugGroup(ComputePassEncoder computePassEncoder, StringView groupLabel) =>
+        Backend.ComputePassEncoderPushDebugGroup(computePassEncoder, groupLabel);
 
     /// <summary>
     /// Releases one reference to the <see cref="ComputePassEncoder" />; the object is destroyed when its last reference is released (<c>wgpuComputePassEncoderRelease</c>).
     /// </summary>
     /// <param name="computePassEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderRelease")]
-    public static partial void ComputePassEncoderRelease(ComputePassEncoder computePassEncoder);
+    public static void ComputePassEncoderRelease(ComputePassEncoder computePassEncoder) =>
+        Backend.ComputePassEncoderRelease(computePassEncoder);
 
     /// <summary>
     /// Calls <c>wgpuComputePassEncoderSetBindGroup</c>.
@@ -744,8 +744,8 @@ public static unsafe partial class WebGpu
     /// <param name="group">The <c>group</c> argument.</param>
     /// <param name="dynamicOffsetCount">The number of elements in <c>dynamicOffsets</c>.</param>
     /// <param name="dynamicOffsets">The <c>dynamicOffsets</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderSetBindGroup")]
-    public static partial void ComputePassEncoderSetBindGroup(ComputePassEncoder computePassEncoder, uint groupIndex, BindGroup group, nuint dynamicOffsetCount, uint* dynamicOffsets);
+    public static void ComputePassEncoderSetBindGroup(ComputePassEncoder computePassEncoder, uint groupIndex, BindGroup group, nuint dynamicOffsetCount, uint* dynamicOffsets) =>
+        Backend.ComputePassEncoderSetBindGroup(computePassEncoder, groupIndex, group, dynamicOffsetCount, dynamicOffsets);
 
     /// <summary>
     /// Calls <c>wgpuComputePassEncoderSetImmediates</c>.
@@ -754,24 +754,24 @@ public static unsafe partial class WebGpu
     /// <param name="offset">The <c>offset</c> argument.</param>
     /// <param name="data">The <c>data</c> argument.</param>
     /// <param name="size">The <c>size</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderSetImmediates")]
-    public static partial void ComputePassEncoderSetImmediates(ComputePassEncoder computePassEncoder, uint offset, void* data, nuint size);
+    public static void ComputePassEncoderSetImmediates(ComputePassEncoder computePassEncoder, uint offset, void* data, nuint size) =>
+        Backend.ComputePassEncoderSetImmediates(computePassEncoder, offset, data, size);
 
     /// <summary>
     /// Calls <c>wgpuComputePassEncoderSetLabel</c>.
     /// </summary>
     /// <param name="computePassEncoder">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderSetLabel")]
-    public static partial void ComputePassEncoderSetLabel(ComputePassEncoder computePassEncoder, StringView label);
+    public static void ComputePassEncoderSetLabel(ComputePassEncoder computePassEncoder, StringView label) =>
+        Backend.ComputePassEncoderSetLabel(computePassEncoder, label);
 
     /// <summary>
     /// Calls <c>wgpuComputePassEncoderSetPipeline</c>.
     /// </summary>
     /// <param name="computePassEncoder">The object.</param>
     /// <param name="pipeline">The <c>pipeline</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderSetPipeline")]
-    public static partial void ComputePassEncoderSetPipeline(ComputePassEncoder computePassEncoder, ComputePipeline pipeline);
+    public static void ComputePassEncoderSetPipeline(ComputePassEncoder computePassEncoder, ComputePipeline pipeline) =>
+        Backend.ComputePassEncoderSetPipeline(computePassEncoder, pipeline);
 
     /// <summary>
     /// Calls <c>wgpuComputePassEncoderWriteTimestamp</c>.
@@ -779,15 +779,15 @@ public static unsafe partial class WebGpu
     /// <param name="computePassEncoder">The <c>computePassEncoder</c> argument.</param>
     /// <param name="querySet">The <c>querySet</c> argument.</param>
     /// <param name="queryIndex">The <c>queryIndex</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePassEncoderWriteTimestamp")]
-    public static partial void ComputePassEncoderWriteTimestamp(ComputePassEncoder computePassEncoder, QuerySet querySet, uint queryIndex);
+    public static void ComputePassEncoderWriteTimestamp(ComputePassEncoder computePassEncoder, QuerySet querySet, uint queryIndex) =>
+        Backend.ComputePassEncoderWriteTimestamp(computePassEncoder, querySet, queryIndex);
 
     /// <summary>
     /// Adds one reference to the <see cref="ComputePipeline" /> (<c>wgpuComputePipelineAddRef</c>).
     /// </summary>
     /// <param name="computePipeline">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePipelineAddRef")]
-    public static partial void ComputePipelineAddRef(ComputePipeline computePipeline);
+    public static void ComputePipelineAddRef(ComputePipeline computePipeline) =>
+        Backend.ComputePipelineAddRef(computePipeline);
 
     /// <summary>
     /// Calls <c>wgpuComputePipelineGetBindGroupLayout</c>.
@@ -795,38 +795,38 @@ public static unsafe partial class WebGpu
     /// <param name="computePipeline">The object.</param>
     /// <param name="groupIndex">The <c>groupIndex</c> argument.</param>
     /// <returns>The value <c>wgpuComputePipelineGetBindGroupLayout</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePipelineGetBindGroupLayout")]
-    public static partial BindGroupLayout ComputePipelineGetBindGroupLayout(ComputePipeline computePipeline, uint groupIndex);
+    public static BindGroupLayout ComputePipelineGetBindGroupLayout(ComputePipeline computePipeline, uint groupIndex) =>
+        Backend.ComputePipelineGetBindGroupLayout(computePipeline, groupIndex);
 
     /// <summary>
     /// Releases one reference to the <see cref="ComputePipeline" />; the object is destroyed when its last reference is released (<c>wgpuComputePipelineRelease</c>).
     /// </summary>
     /// <param name="computePipeline">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePipelineRelease")]
-    public static partial void ComputePipelineRelease(ComputePipeline computePipeline);
+    public static void ComputePipelineRelease(ComputePipeline computePipeline) =>
+        Backend.ComputePipelineRelease(computePipeline);
 
     /// <summary>
     /// Calls <c>wgpuComputePipelineSetLabel</c>.
     /// </summary>
     /// <param name="computePipeline">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuComputePipelineSetLabel")]
-    public static partial void ComputePipelineSetLabel(ComputePipeline computePipeline, StringView label);
+    public static void ComputePipelineSetLabel(ComputePipeline computePipeline, StringView label) =>
+        Backend.ComputePipelineSetLabel(computePipeline, label);
 
     /// <summary>
     /// Create a WGPUInstance
     /// </summary>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuCreateInstance</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCreateInstance")]
-    public static partial Instance CreateInstance(InstanceDescriptor* descriptor);
+    public static Instance CreateInstance(InstanceDescriptor* descriptor) =>
+        Backend.CreateInstance(descriptor);
 
     /// <summary>
     /// Adds one reference to the <see cref="Device" /> (<c>wgpuDeviceAddRef</c>).
     /// </summary>
     /// <param name="device">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceAddRef")]
-    public static partial void DeviceAddRef(Device device);
+    public static void DeviceAddRef(Device device) =>
+        Backend.DeviceAddRef(device);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateBindGroup</c>.
@@ -834,8 +834,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateBindGroup</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateBindGroup")]
-    public static partial BindGroup DeviceCreateBindGroup(Device device, BindGroupDescriptor* descriptor);
+    public static BindGroup DeviceCreateBindGroup(Device device, BindGroupDescriptor* descriptor) =>
+        Backend.DeviceCreateBindGroup(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateBindGroupLayout</c>.
@@ -843,8 +843,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateBindGroupLayout</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateBindGroupLayout")]
-    public static partial BindGroupLayout DeviceCreateBindGroupLayout(Device device, BindGroupLayoutDescriptor* descriptor);
+    public static BindGroupLayout DeviceCreateBindGroupLayout(Device device, BindGroupLayoutDescriptor* descriptor) =>
+        Backend.DeviceCreateBindGroupLayout(device, descriptor);
 
     /// <summary>
     /// <para>
@@ -858,8 +858,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateBuffer</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateBuffer")]
-    public static partial Buffer DeviceCreateBuffer(Device device, BufferDescriptor* descriptor);
+    public static Buffer DeviceCreateBuffer(Device device, BufferDescriptor* descriptor) =>
+        Backend.DeviceCreateBuffer(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateCommandEncoder</c>.
@@ -867,8 +867,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateCommandEncoder</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateCommandEncoder")]
-    public static partial CommandEncoder DeviceCreateCommandEncoder(Device device, CommandEncoderDescriptor* descriptor);
+    public static CommandEncoder DeviceCreateCommandEncoder(Device device, CommandEncoderDescriptor* descriptor) =>
+        Backend.DeviceCreateCommandEncoder(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateComputePipeline</c>.
@@ -876,8 +876,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateComputePipeline</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateComputePipeline")]
-    public static partial ComputePipeline DeviceCreateComputePipeline(Device device, ComputePipelineDescriptor* descriptor);
+    public static ComputePipeline DeviceCreateComputePipeline(Device device, ComputePipelineDescriptor* descriptor) =>
+        Backend.DeviceCreateComputePipeline(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateComputePipelineAsync</c>.
@@ -886,8 +886,8 @@ public static unsafe partial class WebGpu
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <param name="callbackInfo">How and when the result is delivered.</param>
     /// <returns>The future that completes when the callback has been called.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateComputePipelineAsync")]
-    public static partial Future DeviceCreateComputePipelineAsync(Device device, ComputePipelineDescriptor* descriptor, CreateComputePipelineAsyncCallbackInfo callbackInfo);
+    public static Future DeviceCreateComputePipelineAsync(Device device, ComputePipelineDescriptor* descriptor, CreateComputePipelineAsyncCallbackInfo callbackInfo) =>
+        Backend.DeviceCreateComputePipelineAsync(device, descriptor, callbackInfo);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreatePipelineLayout</c>.
@@ -895,8 +895,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreatePipelineLayout</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreatePipelineLayout")]
-    public static partial PipelineLayout DeviceCreatePipelineLayout(Device device, PipelineLayoutDescriptor* descriptor);
+    public static PipelineLayout DeviceCreatePipelineLayout(Device device, PipelineLayoutDescriptor* descriptor) =>
+        Backend.DeviceCreatePipelineLayout(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateQuerySet</c>.
@@ -904,8 +904,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateQuerySet</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateQuerySet")]
-    public static partial QuerySet DeviceCreateQuerySet(Device device, QuerySetDescriptor* descriptor);
+    public static QuerySet DeviceCreateQuerySet(Device device, QuerySetDescriptor* descriptor) =>
+        Backend.DeviceCreateQuerySet(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateRenderBundleEncoder</c>.
@@ -913,8 +913,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateRenderBundleEncoder</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateRenderBundleEncoder")]
-    public static partial RenderBundleEncoder DeviceCreateRenderBundleEncoder(Device device, RenderBundleEncoderDescriptor* descriptor);
+    public static RenderBundleEncoder DeviceCreateRenderBundleEncoder(Device device, RenderBundleEncoderDescriptor* descriptor) =>
+        Backend.DeviceCreateRenderBundleEncoder(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateRenderPipeline</c>.
@@ -922,8 +922,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateRenderPipeline</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateRenderPipeline")]
-    public static partial RenderPipeline DeviceCreateRenderPipeline(Device device, RenderPipelineDescriptor* descriptor);
+    public static RenderPipeline DeviceCreateRenderPipeline(Device device, RenderPipelineDescriptor* descriptor) =>
+        Backend.DeviceCreateRenderPipeline(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateRenderPipelineAsync</c>.
@@ -932,8 +932,8 @@ public static unsafe partial class WebGpu
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <param name="callbackInfo">How and when the result is delivered.</param>
     /// <returns>The future that completes when the callback has been called.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateRenderPipelineAsync")]
-    public static partial Future DeviceCreateRenderPipelineAsync(Device device, RenderPipelineDescriptor* descriptor, CreateRenderPipelineAsyncCallbackInfo callbackInfo);
+    public static Future DeviceCreateRenderPipelineAsync(Device device, RenderPipelineDescriptor* descriptor, CreateRenderPipelineAsyncCallbackInfo callbackInfo) =>
+        Backend.DeviceCreateRenderPipelineAsync(device, descriptor, callbackInfo);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateSampler</c>.
@@ -941,8 +941,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateSampler</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateSampler")]
-    public static partial Sampler DeviceCreateSampler(Device device, SamplerDescriptor* descriptor);
+    public static Sampler DeviceCreateSampler(Device device, SamplerDescriptor* descriptor) =>
+        Backend.DeviceCreateSampler(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateShaderModule</c>.
@@ -950,8 +950,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateShaderModule</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateShaderModule")]
-    public static partial ShaderModule DeviceCreateShaderModule(Device device, ShaderModuleDescriptor* descriptor);
+    public static ShaderModule DeviceCreateShaderModule(Device device, ShaderModuleDescriptor* descriptor) =>
+        Backend.DeviceCreateShaderModule(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateShaderModuleSpirV</c>.
@@ -959,8 +959,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The <c>device</c> argument.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateShaderModuleSpirV</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateShaderModuleSpirV")]
-    public static partial ShaderModule DeviceCreateShaderModuleSpirV(Device device, ShaderModuleDescriptorSpirV* descriptor);
+    public static ShaderModule DeviceCreateShaderModuleSpirV(Device device, ShaderModuleDescriptorSpirV* descriptor) =>
+        Backend.DeviceCreateShaderModuleSpirV(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateShaderModuleTrusted</c>.
@@ -969,8 +969,8 @@ public static unsafe partial class WebGpu
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <param name="runtimeChecks">The <c>runtimeChecks</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateShaderModuleTrusted</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateShaderModuleTrusted")]
-    public static partial ShaderModule DeviceCreateShaderModuleTrusted(Device device, ShaderModuleDescriptor* descriptor, ShaderRuntimeChecks runtimeChecks);
+    public static ShaderModule DeviceCreateShaderModuleTrusted(Device device, ShaderModuleDescriptor* descriptor, ShaderRuntimeChecks runtimeChecks) =>
+        Backend.DeviceCreateShaderModuleTrusted(device, descriptor, runtimeChecks);
 
     /// <summary>
     /// Calls <c>wgpuDeviceCreateTexture</c>.
@@ -978,15 +978,15 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceCreateTexture</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateTexture")]
-    public static partial Texture DeviceCreateTexture(Device device, TextureDescriptor* descriptor);
+    public static Texture DeviceCreateTexture(Device device, TextureDescriptor* descriptor) =>
+        Backend.DeviceCreateTexture(device, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuDeviceDestroy</c>.
     /// </summary>
     /// <param name="device">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceDestroy")]
-    public static partial void DeviceDestroy(Device device);
+    public static void DeviceDestroy(Device device) =>
+        Backend.DeviceDestroy(device);
 
     /// <summary>
     /// Calls <c>wgpuDeviceGetAdapterInfo</c>.
@@ -994,16 +994,16 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="adapterInfo">The <c>adapterInfo</c> argument.</param>
     /// <returns>Indicates if there was an OutStructChainError.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceGetAdapterInfo")]
-    public static partial Status DeviceGetAdapterInfo(Device device, AdapterInfo* adapterInfo);
+    public static Status DeviceGetAdapterInfo(Device device, AdapterInfo* adapterInfo) =>
+        Backend.DeviceGetAdapterInfo(device, adapterInfo);
 
     /// <summary>
     /// Get the list of <see cref="FeatureName" /> values supported by the device.
     /// </summary>
     /// <param name="device">The object.</param>
     /// <param name="features">The <c>features</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceGetFeatures")]
-    public static partial void DeviceGetFeatures(Device device, SupportedFeatures* features);
+    public static void DeviceGetFeatures(Device device, SupportedFeatures* features) =>
+        Backend.DeviceGetFeatures(device, features);
 
     /// <summary>
     /// Calls <c>wgpuDeviceGetLimits</c>.
@@ -1011,16 +1011,16 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="limits">The <c>limits</c> argument.</param>
     /// <returns>Indicates if there was an OutStructChainError.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceGetLimits")]
-    public static partial Status DeviceGetLimits(Device device, Limits* limits);
+    public static Status DeviceGetLimits(Device device, Limits* limits) =>
+        Backend.DeviceGetLimits(device, limits);
 
     /// <summary>
     /// Calls <c>wgpuDeviceGetLostFuture</c>.
     /// </summary>
     /// <param name="device">The object.</param>
     /// <returns>The <see cref="Future" /> for the device-lost event of the device.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceGetLostFuture")]
-    public static partial Future DeviceGetLostFuture(Device device);
+    public static Future DeviceGetLostFuture(Device device) =>
+        Backend.DeviceGetLostFuture(device);
 
     /// <summary>
     /// <para>
@@ -1034,16 +1034,16 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="device">The <c>device</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceGetNativeMetalDevice</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceGetNativeMetalDevice")]
-    public static partial void* DeviceGetNativeMetalDevice(Device device);
+    public static void* DeviceGetNativeMetalDevice(Device device) =>
+        Backend.DeviceGetNativeMetalDevice(device);
 
     /// <summary>
     /// Calls <c>wgpuDeviceGetQueue</c>.
     /// </summary>
     /// <param name="device">The object.</param>
     /// <returns>The value <c>wgpuDeviceGetQueue</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceGetQueue")]
-    public static partial Queue DeviceGetQueue(Device device);
+    public static Queue DeviceGetQueue(Device device) =>
+        Backend.DeviceGetQueue(device);
 
     /// <summary>
     /// Calls <c>wgpuDeviceHasFeature</c>.
@@ -1051,8 +1051,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="feature">The <c>feature</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceHasFeature</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceHasFeature")]
-    public static partial uint DeviceHasFeature(Device device, FeatureName feature);
+    public static uint DeviceHasFeature(Device device, FeatureName feature) =>
+        Backend.DeviceHasFeature(device, feature);
 
     /// <summary>
     /// Returns true if the queue is empty, or false if there are more queue submissions still in flight.
@@ -1061,8 +1061,8 @@ public static unsafe partial class WebGpu
     /// <param name="wait">The <c>wait</c> argument.</param>
     /// <param name="submissionIndex">The <c>submissionIndex</c> argument.</param>
     /// <returns>The value <c>wgpuDevicePoll</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDevicePoll")]
-    public static partial uint DevicePoll(Device device, uint wait, ulong* submissionIndex);
+    public static uint DevicePoll(Device device, uint wait, ulong* submissionIndex) =>
+        Backend.DevicePoll(device, wait, submissionIndex);
 
     /// <summary>
     /// Pops an error scope to the current thread's error scope stack,
@@ -1071,8 +1071,8 @@ public static unsafe partial class WebGpu
     /// <param name="device">The object.</param>
     /// <param name="callbackInfo">How and when the result is delivered.</param>
     /// <returns>The future that completes when the callback has been called.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDevicePopErrorScope")]
-    public static partial Future DevicePopErrorScope(Device device, PopErrorScopeCallbackInfo callbackInfo);
+    public static Future DevicePopErrorScope(Device device, PopErrorScopeCallbackInfo callbackInfo) =>
+        Backend.DevicePopErrorScope(device, callbackInfo);
 
     /// <summary>
     /// Pushes an error scope to the current thread's error scope stack.
@@ -1080,23 +1080,23 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="device">The object.</param>
     /// <param name="filter">The <c>filter</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDevicePushErrorScope")]
-    public static partial void DevicePushErrorScope(Device device, ErrorFilter filter);
+    public static void DevicePushErrorScope(Device device, ErrorFilter filter) =>
+        Backend.DevicePushErrorScope(device, filter);
 
     /// <summary>
     /// Releases one reference to the <see cref="Device" />; the object is destroyed when its last reference is released (<c>wgpuDeviceRelease</c>).
     /// </summary>
     /// <param name="device">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceRelease")]
-    public static partial void DeviceRelease(Device device);
+    public static void DeviceRelease(Device device) =>
+        Backend.DeviceRelease(device);
 
     /// <summary>
     /// Calls <c>wgpuDeviceSetLabel</c>.
     /// </summary>
     /// <param name="device">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceSetLabel")]
-    public static partial void DeviceSetLabel(Device device, StringView label);
+    public static void DeviceSetLabel(Device device, StringView label) =>
+        Backend.DeviceSetLabel(device, label);
 
     /// <summary>
     /// Would start a graphics-debugger capture. Not available with this engine: returns false and does
@@ -1104,83 +1104,83 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="device">The <c>device</c> argument.</param>
     /// <returns>The value <c>wgpuDeviceStartGraphicsDebuggerCapture</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceStartGraphicsDebuggerCapture")]
-    public static partial uint DeviceStartGraphicsDebuggerCapture(Device device);
+    public static uint DeviceStartGraphicsDebuggerCapture(Device device) =>
+        Backend.DeviceStartGraphicsDebuggerCapture(device);
 
     /// <summary>
     /// Would stop a graphics-debugger capture. Not available with this engine: does nothing.
     /// </summary>
     /// <param name="device">The <c>device</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceStopGraphicsDebuggerCapture")]
-    public static partial void DeviceStopGraphicsDebuggerCapture(Device device);
+    public static void DeviceStopGraphicsDebuggerCapture(Device device) =>
+        Backend.DeviceStopGraphicsDebuggerCapture(device);
 
     /// <summary>
     /// Adds one reference to the <see cref="ExternalTexture" /> (<c>wgpuExternalTextureAddRef</c>).
     /// </summary>
     /// <param name="externalTexture">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuExternalTextureAddRef")]
-    public static partial void ExternalTextureAddRef(ExternalTexture externalTexture);
+    public static void ExternalTextureAddRef(ExternalTexture externalTexture) =>
+        Backend.ExternalTextureAddRef(externalTexture);
 
     /// <summary>
     /// Releases one reference to the <see cref="ExternalTexture" />; the object is destroyed when its last reference is released (<c>wgpuExternalTextureRelease</c>).
     /// </summary>
     /// <param name="externalTexture">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuExternalTextureRelease")]
-    public static partial void ExternalTextureRelease(ExternalTexture externalTexture);
+    public static void ExternalTextureRelease(ExternalTexture externalTexture) =>
+        Backend.ExternalTextureRelease(externalTexture);
 
     /// <summary>
     /// Calls <c>wgpuExternalTextureSetLabel</c>.
     /// </summary>
     /// <param name="externalTexture">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuExternalTextureSetLabel")]
-    public static partial void ExternalTextureSetLabel(ExternalTexture externalTexture, StringView label);
+    public static void ExternalTextureSetLabel(ExternalTexture externalTexture, StringView label) =>
+        Backend.ExternalTextureSetLabel(externalTexture, label);
 
     /// <summary>
     /// Get the list of <see cref="InstanceFeatureName" /> values supported by the instance.
     /// </summary>
     /// <param name="features">The <c>features</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuGetInstanceFeatures")]
-    public static partial void GetInstanceFeatures(SupportedInstanceFeatures* features);
+    public static void GetInstanceFeatures(SupportedInstanceFeatures* features) =>
+        Backend.GetInstanceFeatures(features);
 
     /// <summary>
     /// Get the limits supported by the instance.
     /// </summary>
     /// <param name="limits">The <c>limits</c> argument.</param>
     /// <returns>Indicates if there was an OutStructChainError.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuGetInstanceLimits")]
-    public static partial Status GetInstanceLimits(InstanceLimits* limits);
+    public static Status GetInstanceLimits(InstanceLimits* limits) =>
+        Backend.GetInstanceLimits(limits);
 
     /// <summary>
     /// Returns the "procedure address" (function pointer) of the named function.
     /// </summary>
     /// <param name="procName">The C name of the function, for example <c>wgpuCreateInstance</c>.</param>
     /// <returns>The function pointer, or null when the name is unknown. Cast it to the function's real signature.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuGetProcAddress")]
-    public static partial delegate* unmanaged[Cdecl]<void> GetProcAddress(StringView procName);
+    public static delegate* unmanaged[Cdecl]<void> GetProcAddress(StringView procName) =>
+        Backend.GetProcAddress(procName);
 
     /// <summary>
     /// Returns the Skia milestone this library is built from, packed as wgpu-native packs its version
     /// (one byte per part, most significant first): 0x9F000000 is milestone 159.
     /// </summary>
     /// <returns>The value <c>wgpuGetVersion</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuGetVersion")]
-    public static partial uint GetVersion();
+    public static uint GetVersion() =>
+        Backend.GetVersion();
 
     /// <summary>
     /// Check whether a particular <see cref="InstanceFeatureName" /> is supported by the instance.
     /// </summary>
     /// <param name="feature">The <c>feature</c> argument.</param>
     /// <returns>The value <c>wgpuHasInstanceFeature</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuHasInstanceFeature")]
-    public static partial uint HasInstanceFeature(InstanceFeatureName feature);
+    public static uint HasInstanceFeature(InstanceFeatureName feature) =>
+        Backend.HasInstanceFeature(feature);
 
     /// <summary>
     /// Adds one reference to the <see cref="Instance" /> (<c>wgpuInstanceAddRef</c>).
     /// </summary>
     /// <param name="instance">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuInstanceAddRef")]
-    public static partial void InstanceAddRef(Instance instance);
+    public static void InstanceAddRef(Instance instance) =>
+        Backend.InstanceAddRef(instance);
 
     /// <summary>
     /// Creates a <see cref="Surface" />, see Surface Creation for more details.
@@ -1188,8 +1188,8 @@ public static unsafe partial class WebGpu
     /// <param name="instance">The object.</param>
     /// <param name="descriptor">The description of the <see cref="Surface" /> to create.</param>
     /// <returns>A new <see cref="Surface" /> for this descriptor (or an error <see cref="Surface" />).</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuInstanceCreateSurface")]
-    public static partial Surface InstanceCreateSurface(Instance instance, SurfaceDescriptor* descriptor);
+    public static Surface InstanceCreateSurface(Instance instance, SurfaceDescriptor* descriptor) =>
+        Backend.InstanceCreateSurface(instance, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuInstanceEnumerateAdapters</c>.
@@ -1198,16 +1198,16 @@ public static unsafe partial class WebGpu
     /// <param name="options">The <c>options</c> argument.</param>
     /// <param name="adapters">The <c>adapters</c> argument.</param>
     /// <returns>The value <c>wgpuInstanceEnumerateAdapters</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuInstanceEnumerateAdapters")]
-    public static partial nuint InstanceEnumerateAdapters(Instance instance, InstanceEnumerateAdapterOptions* options, Adapter* adapters);
+    public static nuint InstanceEnumerateAdapters(Instance instance, InstanceEnumerateAdapterOptions* options, Adapter* adapters) =>
+        Backend.InstanceEnumerateAdapters(instance, options, adapters);
 
     /// <summary>
     /// Get the list of <see cref="WGSLLanguageFeatureName" /> values supported by the instance.
     /// </summary>
     /// <param name="instance">The object.</param>
     /// <param name="features">The <c>features</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuInstanceGetWGSLLanguageFeatures")]
-    public static partial void InstanceGetWGSLLanguageFeatures(Instance instance, SupportedWGSLLanguageFeatures* features);
+    public static void InstanceGetWGSLLanguageFeatures(Instance instance, SupportedWGSLLanguageFeatures* features) =>
+        Backend.InstanceGetWGSLLanguageFeatures(instance, features);
 
     /// <summary>
     /// Calls <c>wgpuInstanceHasWGSLLanguageFeature</c>.
@@ -1215,8 +1215,8 @@ public static unsafe partial class WebGpu
     /// <param name="instance">The object.</param>
     /// <param name="feature">The <c>feature</c> argument.</param>
     /// <returns>The value <c>wgpuInstanceHasWGSLLanguageFeature</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuInstanceHasWGSLLanguageFeature")]
-    public static partial uint InstanceHasWGSLLanguageFeature(Instance instance, WGSLLanguageFeatureName feature);
+    public static uint InstanceHasWGSLLanguageFeature(Instance instance, WGSLLanguageFeatureName feature) =>
+        Backend.InstanceHasWGSLLanguageFeature(instance, feature);
 
     /// <summary>
     /// <para>
@@ -1227,15 +1227,15 @@ public static unsafe partial class WebGpu
     /// </para>
     /// </summary>
     /// <param name="instance">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuInstanceProcessEvents")]
-    public static partial void InstanceProcessEvents(Instance instance);
+    public static void InstanceProcessEvents(Instance instance) =>
+        Backend.InstanceProcessEvents(instance);
 
     /// <summary>
     /// Releases one reference to the <see cref="Instance" />; the object is destroyed when its last reference is released (<c>wgpuInstanceRelease</c>).
     /// </summary>
     /// <param name="instance">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuInstanceRelease")]
-    public static partial void InstanceRelease(Instance instance);
+    public static void InstanceRelease(Instance instance) =>
+        Backend.InstanceRelease(instance);
 
     /// <summary>
     /// Calls <c>wgpuInstanceRequestAdapter</c>.
@@ -1244,8 +1244,8 @@ public static unsafe partial class WebGpu
     /// <param name="options">The <c>options</c> argument.</param>
     /// <param name="callbackInfo">How and when the result is delivered.</param>
     /// <returns>The future that completes when the callback has been called.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuInstanceRequestAdapter")]
-    public static partial Future InstanceRequestAdapter(Instance instance, RequestAdapterOptions* options, RequestAdapterCallbackInfo callbackInfo);
+    public static Future InstanceRequestAdapter(Instance instance, RequestAdapterOptions* options, RequestAdapterCallbackInfo callbackInfo) =>
+        Backend.InstanceRequestAdapter(instance, options, callbackInfo);
 
     /// <summary>
     /// <para>
@@ -1260,82 +1260,82 @@ public static unsafe partial class WebGpu
     /// <param name="futures">The <c>futures</c> argument.</param>
     /// <param name="timeoutNS">The <c>timeoutNS</c> argument.</param>
     /// <returns>The value <c>wgpuInstanceWaitAny</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuInstanceWaitAny")]
-    public static partial WaitStatus InstanceWaitAny(Instance instance, nuint futureCount, FutureWaitInfo* futures, ulong timeoutNS);
+    public static WaitStatus InstanceWaitAny(Instance instance, nuint futureCount, FutureWaitInfo* futures, ulong timeoutNS) =>
+        Backend.InstanceWaitAny(instance, futureCount, futures, timeoutNS);
 
     /// <summary>
     /// Adds one reference to the <see cref="PipelineLayout" /> (<c>wgpuPipelineLayoutAddRef</c>).
     /// </summary>
     /// <param name="pipelineLayout">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuPipelineLayoutAddRef")]
-    public static partial void PipelineLayoutAddRef(PipelineLayout pipelineLayout);
+    public static void PipelineLayoutAddRef(PipelineLayout pipelineLayout) =>
+        Backend.PipelineLayoutAddRef(pipelineLayout);
 
     /// <summary>
     /// Releases one reference to the <see cref="PipelineLayout" />; the object is destroyed when its last reference is released (<c>wgpuPipelineLayoutRelease</c>).
     /// </summary>
     /// <param name="pipelineLayout">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuPipelineLayoutRelease")]
-    public static partial void PipelineLayoutRelease(PipelineLayout pipelineLayout);
+    public static void PipelineLayoutRelease(PipelineLayout pipelineLayout) =>
+        Backend.PipelineLayoutRelease(pipelineLayout);
 
     /// <summary>
     /// Calls <c>wgpuPipelineLayoutSetLabel</c>.
     /// </summary>
     /// <param name="pipelineLayout">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuPipelineLayoutSetLabel")]
-    public static partial void PipelineLayoutSetLabel(PipelineLayout pipelineLayout, StringView label);
+    public static void PipelineLayoutSetLabel(PipelineLayout pipelineLayout, StringView label) =>
+        Backend.PipelineLayoutSetLabel(pipelineLayout, label);
 
     /// <summary>
     /// Adds one reference to the <see cref="QuerySet" /> (<c>wgpuQuerySetAddRef</c>).
     /// </summary>
     /// <param name="querySet">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQuerySetAddRef")]
-    public static partial void QuerySetAddRef(QuerySet querySet);
+    public static void QuerySetAddRef(QuerySet querySet) =>
+        Backend.QuerySetAddRef(querySet);
 
     /// <summary>
     /// Calls <c>wgpuQuerySetDestroy</c>.
     /// </summary>
     /// <param name="querySet">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQuerySetDestroy")]
-    public static partial void QuerySetDestroy(QuerySet querySet);
+    public static void QuerySetDestroy(QuerySet querySet) =>
+        Backend.QuerySetDestroy(querySet);
 
     /// <summary>
     /// Calls <c>wgpuQuerySetGetCount</c>.
     /// </summary>
     /// <param name="querySet">The object.</param>
     /// <returns>The value <c>wgpuQuerySetGetCount</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQuerySetGetCount")]
-    public static partial uint QuerySetGetCount(QuerySet querySet);
+    public static uint QuerySetGetCount(QuerySet querySet) =>
+        Backend.QuerySetGetCount(querySet);
 
     /// <summary>
     /// Calls <c>wgpuQuerySetGetType</c>.
     /// </summary>
     /// <param name="querySet">The object.</param>
     /// <returns>The value <c>wgpuQuerySetGetType</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQuerySetGetType")]
-    public static partial QueryType QuerySetGetType(QuerySet querySet);
+    public static QueryType QuerySetGetType(QuerySet querySet) =>
+        Backend.QuerySetGetType(querySet);
 
     /// <summary>
     /// Releases one reference to the <see cref="QuerySet" />; the object is destroyed when its last reference is released (<c>wgpuQuerySetRelease</c>).
     /// </summary>
     /// <param name="querySet">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQuerySetRelease")]
-    public static partial void QuerySetRelease(QuerySet querySet);
+    public static void QuerySetRelease(QuerySet querySet) =>
+        Backend.QuerySetRelease(querySet);
 
     /// <summary>
     /// Calls <c>wgpuQuerySetSetLabel</c>.
     /// </summary>
     /// <param name="querySet">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQuerySetSetLabel")]
-    public static partial void QuerySetSetLabel(QuerySet querySet, StringView label);
+    public static void QuerySetSetLabel(QuerySet querySet, StringView label) =>
+        Backend.QuerySetSetLabel(querySet, label);
 
     /// <summary>
     /// Adds one reference to the <see cref="Queue" /> (<c>wgpuQueueAddRef</c>).
     /// </summary>
     /// <param name="queue">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQueueAddRef")]
-    public static partial void QueueAddRef(Queue queue);
+    public static void QueueAddRef(Queue queue) =>
+        Backend.QueueAddRef(queue);
 
     /// <summary>
     /// <para>
@@ -1349,8 +1349,8 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="queue">The <c>queue</c> argument.</param>
     /// <returns>The value <c>wgpuQueueGetNativeMetalCommandQueue</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQueueGetNativeMetalCommandQueue")]
-    public static partial void* QueueGetNativeMetalCommandQueue(Queue queue);
+    public static void* QueueGetNativeMetalCommandQueue(Queue queue) =>
+        Backend.QueueGetNativeMetalCommandQueue(queue);
 
     /// <summary>
     /// Returns the number of nanoseconds per timestamp-query tick: always 1.0 with this engine, which
@@ -1358,8 +1358,8 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="queue">The <c>queue</c> argument.</param>
     /// <returns>The value <c>wgpuQueueGetTimestampPeriod</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQueueGetTimestampPeriod")]
-    public static partial float QueueGetTimestampPeriod(Queue queue);
+    public static float QueueGetTimestampPeriod(Queue queue) =>
+        Backend.QueueGetTimestampPeriod(queue);
 
     /// <summary>
     /// Calls <c>wgpuQueueOnSubmittedWorkDone</c>.
@@ -1367,23 +1367,23 @@ public static unsafe partial class WebGpu
     /// <param name="queue">The object.</param>
     /// <param name="callbackInfo">How and when the result is delivered.</param>
     /// <returns>The future that completes when the callback has been called.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQueueOnSubmittedWorkDone")]
-    public static partial Future QueueOnSubmittedWorkDone(Queue queue, QueueWorkDoneCallbackInfo callbackInfo);
+    public static Future QueueOnSubmittedWorkDone(Queue queue, QueueWorkDoneCallbackInfo callbackInfo) =>
+        Backend.QueueOnSubmittedWorkDone(queue, callbackInfo);
 
     /// <summary>
     /// Releases one reference to the <see cref="Queue" />; the object is destroyed when its last reference is released (<c>wgpuQueueRelease</c>).
     /// </summary>
     /// <param name="queue">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQueueRelease")]
-    public static partial void QueueRelease(Queue queue);
+    public static void QueueRelease(Queue queue) =>
+        Backend.QueueRelease(queue);
 
     /// <summary>
     /// Calls <c>wgpuQueueSetLabel</c>.
     /// </summary>
     /// <param name="queue">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQueueSetLabel")]
-    public static partial void QueueSetLabel(Queue queue, StringView label);
+    public static void QueueSetLabel(Queue queue, StringView label) =>
+        Backend.QueueSetLabel(queue, label);
 
     /// <summary>
     /// Calls <c>wgpuQueueSubmit</c>.
@@ -1391,8 +1391,8 @@ public static unsafe partial class WebGpu
     /// <param name="queue">The object.</param>
     /// <param name="commandCount">The number of elements in <c>commands</c>.</param>
     /// <param name="commands">The <c>commands</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQueueSubmit")]
-    public static partial void QueueSubmit(Queue queue, nuint commandCount, CommandBuffer* commands);
+    public static void QueueSubmit(Queue queue, nuint commandCount, CommandBuffer* commands) =>
+        Backend.QueueSubmit(queue, commandCount, commands);
 
     /// <summary>
     /// Identifies a particular call to queue_submit_for_index and can be used with device_poll.
@@ -1401,8 +1401,8 @@ public static unsafe partial class WebGpu
     /// <param name="commandCount">The number of elements in <c>commands</c>.</param>
     /// <param name="commands">The <c>commands</c> argument.</param>
     /// <returns>The value <c>wgpuQueueSubmitForIndex</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQueueSubmitForIndex")]
-    public static partial ulong QueueSubmitForIndex(Queue queue, nuint commandCount, CommandBuffer* commands);
+    public static ulong QueueSubmitForIndex(Queue queue, nuint commandCount, CommandBuffer* commands) =>
+        Backend.QueueSubmitForIndex(queue, commandCount, commands);
 
     /// <summary>
     /// Produces a DeviceError both content-timeline (<c>size</c> alignment) and device-timeline
@@ -1413,8 +1413,8 @@ public static unsafe partial class WebGpu
     /// <param name="bufferOffset">The <c>bufferOffset</c> argument.</param>
     /// <param name="data">The <c>data</c> argument.</param>
     /// <param name="size">The <c>size</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQueueWriteBuffer")]
-    public static partial void QueueWriteBuffer(Queue queue, Buffer buffer, ulong bufferOffset, void* data, nuint size);
+    public static void QueueWriteBuffer(Queue queue, Buffer buffer, ulong bufferOffset, void* data, nuint size) =>
+        Backend.QueueWriteBuffer(queue, buffer, bufferOffset, data, size);
 
     /// <summary>
     /// Calls <c>wgpuQueueWriteTexture</c>.
@@ -1425,22 +1425,22 @@ public static unsafe partial class WebGpu
     /// <param name="dataSize">The <c>dataSize</c> argument.</param>
     /// <param name="dataLayout">The <c>dataLayout</c> argument.</param>
     /// <param name="writeSize">The <c>writeSize</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuQueueWriteTexture")]
-    public static partial void QueueWriteTexture(Queue queue, TexelCopyTextureInfo* destination, void* data, nuint dataSize, TexelCopyBufferLayout* dataLayout, Extent3D* writeSize);
+    public static void QueueWriteTexture(Queue queue, TexelCopyTextureInfo* destination, void* data, nuint dataSize, TexelCopyBufferLayout* dataLayout, Extent3D* writeSize) =>
+        Backend.QueueWriteTexture(queue, destination, data, dataSize, dataLayout, writeSize);
 
     /// <summary>
     /// Adds one reference to the <see cref="RenderBundle" /> (<c>wgpuRenderBundleAddRef</c>).
     /// </summary>
     /// <param name="renderBundle">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleAddRef")]
-    public static partial void RenderBundleAddRef(RenderBundle renderBundle);
+    public static void RenderBundleAddRef(RenderBundle renderBundle) =>
+        Backend.RenderBundleAddRef(renderBundle);
 
     /// <summary>
     /// Adds one reference to the <see cref="RenderBundleEncoder" /> (<c>wgpuRenderBundleEncoderAddRef</c>).
     /// </summary>
     /// <param name="renderBundleEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderAddRef")]
-    public static partial void RenderBundleEncoderAddRef(RenderBundleEncoder renderBundleEncoder);
+    public static void RenderBundleEncoderAddRef(RenderBundleEncoder renderBundleEncoder) =>
+        Backend.RenderBundleEncoderAddRef(renderBundleEncoder);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderDraw</c>.
@@ -1450,8 +1450,8 @@ public static unsafe partial class WebGpu
     /// <param name="instanceCount">The <c>instanceCount</c> argument.</param>
     /// <param name="firstVertex">The <c>firstVertex</c> argument.</param>
     /// <param name="firstInstance">The <c>firstInstance</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderDraw")]
-    public static partial void RenderBundleEncoderDraw(RenderBundleEncoder renderBundleEncoder, uint vertexCount, uint instanceCount, uint firstVertex, uint firstInstance);
+    public static void RenderBundleEncoderDraw(RenderBundleEncoder renderBundleEncoder, uint vertexCount, uint instanceCount, uint firstVertex, uint firstInstance) =>
+        Backend.RenderBundleEncoderDraw(renderBundleEncoder, vertexCount, instanceCount, firstVertex, firstInstance);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderDrawIndexed</c>.
@@ -1462,8 +1462,8 @@ public static unsafe partial class WebGpu
     /// <param name="firstIndex">The <c>firstIndex</c> argument.</param>
     /// <param name="baseVertex">The <c>baseVertex</c> argument.</param>
     /// <param name="firstInstance">The <c>firstInstance</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderDrawIndexed")]
-    public static partial void RenderBundleEncoderDrawIndexed(RenderBundleEncoder renderBundleEncoder, uint indexCount, uint instanceCount, uint firstIndex, int baseVertex, uint firstInstance);
+    public static void RenderBundleEncoderDrawIndexed(RenderBundleEncoder renderBundleEncoder, uint indexCount, uint instanceCount, uint firstIndex, int baseVertex, uint firstInstance) =>
+        Backend.RenderBundleEncoderDrawIndexed(renderBundleEncoder, indexCount, instanceCount, firstIndex, baseVertex, firstInstance);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderDrawIndexedIndirect</c>.
@@ -1471,8 +1471,8 @@ public static unsafe partial class WebGpu
     /// <param name="renderBundleEncoder">The object.</param>
     /// <param name="indirectBuffer">The <c>indirectBuffer</c> argument.</param>
     /// <param name="indirectOffset">The <c>indirectOffset</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderDrawIndexedIndirect")]
-    public static partial void RenderBundleEncoderDrawIndexedIndirect(RenderBundleEncoder renderBundleEncoder, Buffer indirectBuffer, ulong indirectOffset);
+    public static void RenderBundleEncoderDrawIndexedIndirect(RenderBundleEncoder renderBundleEncoder, Buffer indirectBuffer, ulong indirectOffset) =>
+        Backend.RenderBundleEncoderDrawIndexedIndirect(renderBundleEncoder, indirectBuffer, indirectOffset);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderDrawIndirect</c>.
@@ -1480,8 +1480,8 @@ public static unsafe partial class WebGpu
     /// <param name="renderBundleEncoder">The object.</param>
     /// <param name="indirectBuffer">The <c>indirectBuffer</c> argument.</param>
     /// <param name="indirectOffset">The <c>indirectOffset</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderDrawIndirect")]
-    public static partial void RenderBundleEncoderDrawIndirect(RenderBundleEncoder renderBundleEncoder, Buffer indirectBuffer, ulong indirectOffset);
+    public static void RenderBundleEncoderDrawIndirect(RenderBundleEncoder renderBundleEncoder, Buffer indirectBuffer, ulong indirectOffset) =>
+        Backend.RenderBundleEncoderDrawIndirect(renderBundleEncoder, indirectBuffer, indirectOffset);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderFinish</c>.
@@ -1489,38 +1489,38 @@ public static unsafe partial class WebGpu
     /// <param name="renderBundleEncoder">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuRenderBundleEncoderFinish</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderFinish")]
-    public static partial RenderBundle RenderBundleEncoderFinish(RenderBundleEncoder renderBundleEncoder, RenderBundleDescriptor* descriptor);
+    public static RenderBundle RenderBundleEncoderFinish(RenderBundleEncoder renderBundleEncoder, RenderBundleDescriptor* descriptor) =>
+        Backend.RenderBundleEncoderFinish(renderBundleEncoder, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderInsertDebugMarker</c>.
     /// </summary>
     /// <param name="renderBundleEncoder">The object.</param>
     /// <param name="markerLabel">The <c>markerLabel</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderInsertDebugMarker")]
-    public static partial void RenderBundleEncoderInsertDebugMarker(RenderBundleEncoder renderBundleEncoder, StringView markerLabel);
+    public static void RenderBundleEncoderInsertDebugMarker(RenderBundleEncoder renderBundleEncoder, StringView markerLabel) =>
+        Backend.RenderBundleEncoderInsertDebugMarker(renderBundleEncoder, markerLabel);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderPopDebugGroup</c>.
     /// </summary>
     /// <param name="renderBundleEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderPopDebugGroup")]
-    public static partial void RenderBundleEncoderPopDebugGroup(RenderBundleEncoder renderBundleEncoder);
+    public static void RenderBundleEncoderPopDebugGroup(RenderBundleEncoder renderBundleEncoder) =>
+        Backend.RenderBundleEncoderPopDebugGroup(renderBundleEncoder);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderPushDebugGroup</c>.
     /// </summary>
     /// <param name="renderBundleEncoder">The object.</param>
     /// <param name="groupLabel">The <c>groupLabel</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderPushDebugGroup")]
-    public static partial void RenderBundleEncoderPushDebugGroup(RenderBundleEncoder renderBundleEncoder, StringView groupLabel);
+    public static void RenderBundleEncoderPushDebugGroup(RenderBundleEncoder renderBundleEncoder, StringView groupLabel) =>
+        Backend.RenderBundleEncoderPushDebugGroup(renderBundleEncoder, groupLabel);
 
     /// <summary>
     /// Releases one reference to the <see cref="RenderBundleEncoder" />; the object is destroyed when its last reference is released (<c>wgpuRenderBundleEncoderRelease</c>).
     /// </summary>
     /// <param name="renderBundleEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderRelease")]
-    public static partial void RenderBundleEncoderRelease(RenderBundleEncoder renderBundleEncoder);
+    public static void RenderBundleEncoderRelease(RenderBundleEncoder renderBundleEncoder) =>
+        Backend.RenderBundleEncoderRelease(renderBundleEncoder);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderSetBindGroup</c>.
@@ -1530,8 +1530,8 @@ public static unsafe partial class WebGpu
     /// <param name="group">The <c>group</c> argument.</param>
     /// <param name="dynamicOffsetCount">The number of elements in <c>dynamicOffsets</c>.</param>
     /// <param name="dynamicOffsets">The <c>dynamicOffsets</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderSetBindGroup")]
-    public static partial void RenderBundleEncoderSetBindGroup(RenderBundleEncoder renderBundleEncoder, uint groupIndex, BindGroup group, nuint dynamicOffsetCount, uint* dynamicOffsets);
+    public static void RenderBundleEncoderSetBindGroup(RenderBundleEncoder renderBundleEncoder, uint groupIndex, BindGroup group, nuint dynamicOffsetCount, uint* dynamicOffsets) =>
+        Backend.RenderBundleEncoderSetBindGroup(renderBundleEncoder, groupIndex, group, dynamicOffsetCount, dynamicOffsets);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderSetImmediates</c>.
@@ -1540,8 +1540,8 @@ public static unsafe partial class WebGpu
     /// <param name="offset">The <c>offset</c> argument.</param>
     /// <param name="data">The <c>data</c> argument.</param>
     /// <param name="size">The <c>size</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderSetImmediates")]
-    public static partial void RenderBundleEncoderSetImmediates(RenderBundleEncoder renderBundleEncoder, uint offset, void* data, nuint size);
+    public static void RenderBundleEncoderSetImmediates(RenderBundleEncoder renderBundleEncoder, uint offset, void* data, nuint size) =>
+        Backend.RenderBundleEncoderSetImmediates(renderBundleEncoder, offset, data, size);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderSetIndexBuffer</c>.
@@ -1551,24 +1551,24 @@ public static unsafe partial class WebGpu
     /// <param name="format">The <c>format</c> argument.</param>
     /// <param name="offset">The <c>offset</c> argument.</param>
     /// <param name="size">The <c>size</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderSetIndexBuffer")]
-    public static partial void RenderBundleEncoderSetIndexBuffer(RenderBundleEncoder renderBundleEncoder, Buffer buffer, IndexFormat format, ulong offset, ulong size);
+    public static void RenderBundleEncoderSetIndexBuffer(RenderBundleEncoder renderBundleEncoder, Buffer buffer, IndexFormat format, ulong offset, ulong size) =>
+        Backend.RenderBundleEncoderSetIndexBuffer(renderBundleEncoder, buffer, format, offset, size);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderSetLabel</c>.
     /// </summary>
     /// <param name="renderBundleEncoder">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderSetLabel")]
-    public static partial void RenderBundleEncoderSetLabel(RenderBundleEncoder renderBundleEncoder, StringView label);
+    public static void RenderBundleEncoderSetLabel(RenderBundleEncoder renderBundleEncoder, StringView label) =>
+        Backend.RenderBundleEncoderSetLabel(renderBundleEncoder, label);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderSetPipeline</c>.
     /// </summary>
     /// <param name="renderBundleEncoder">The object.</param>
     /// <param name="pipeline">The <c>pipeline</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderSetPipeline")]
-    public static partial void RenderBundleEncoderSetPipeline(RenderBundleEncoder renderBundleEncoder, RenderPipeline pipeline);
+    public static void RenderBundleEncoderSetPipeline(RenderBundleEncoder renderBundleEncoder, RenderPipeline pipeline) =>
+        Backend.RenderBundleEncoderSetPipeline(renderBundleEncoder, pipeline);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleEncoderSetVertexBuffer</c>.
@@ -1578,38 +1578,38 @@ public static unsafe partial class WebGpu
     /// <param name="buffer">The <c>buffer</c> argument.</param>
     /// <param name="offset">The <c>offset</c> argument.</param>
     /// <param name="size">The <c>size</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleEncoderSetVertexBuffer")]
-    public static partial void RenderBundleEncoderSetVertexBuffer(RenderBundleEncoder renderBundleEncoder, uint slot, Buffer buffer, ulong offset, ulong size);
+    public static void RenderBundleEncoderSetVertexBuffer(RenderBundleEncoder renderBundleEncoder, uint slot, Buffer buffer, ulong offset, ulong size) =>
+        Backend.RenderBundleEncoderSetVertexBuffer(renderBundleEncoder, slot, buffer, offset, size);
 
     /// <summary>
     /// Releases one reference to the <see cref="RenderBundle" />; the object is destroyed when its last reference is released (<c>wgpuRenderBundleRelease</c>).
     /// </summary>
     /// <param name="renderBundle">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleRelease")]
-    public static partial void RenderBundleRelease(RenderBundle renderBundle);
+    public static void RenderBundleRelease(RenderBundle renderBundle) =>
+        Backend.RenderBundleRelease(renderBundle);
 
     /// <summary>
     /// Calls <c>wgpuRenderBundleSetLabel</c>.
     /// </summary>
     /// <param name="renderBundle">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderBundleSetLabel")]
-    public static partial void RenderBundleSetLabel(RenderBundle renderBundle, StringView label);
+    public static void RenderBundleSetLabel(RenderBundle renderBundle, StringView label) =>
+        Backend.RenderBundleSetLabel(renderBundle, label);
 
     /// <summary>
     /// Adds one reference to the <see cref="RenderPassEncoder" /> (<c>wgpuRenderPassEncoderAddRef</c>).
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderAddRef")]
-    public static partial void RenderPassEncoderAddRef(RenderPassEncoder renderPassEncoder);
+    public static void RenderPassEncoderAddRef(RenderPassEncoder renderPassEncoder) =>
+        Backend.RenderPassEncoderAddRef(renderPassEncoder);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderBeginOcclusionQuery</c>.
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
     /// <param name="queryIndex">The <c>queryIndex</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderBeginOcclusionQuery")]
-    public static partial void RenderPassEncoderBeginOcclusionQuery(RenderPassEncoder renderPassEncoder, uint queryIndex);
+    public static void RenderPassEncoderBeginOcclusionQuery(RenderPassEncoder renderPassEncoder, uint queryIndex) =>
+        Backend.RenderPassEncoderBeginOcclusionQuery(renderPassEncoder, queryIndex);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderDraw</c>.
@@ -1619,8 +1619,8 @@ public static unsafe partial class WebGpu
     /// <param name="instanceCount">The <c>instanceCount</c> argument.</param>
     /// <param name="firstVertex">The <c>firstVertex</c> argument.</param>
     /// <param name="firstInstance">The <c>firstInstance</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderDraw")]
-    public static partial void RenderPassEncoderDraw(RenderPassEncoder renderPassEncoder, uint vertexCount, uint instanceCount, uint firstVertex, uint firstInstance);
+    public static void RenderPassEncoderDraw(RenderPassEncoder renderPassEncoder, uint vertexCount, uint instanceCount, uint firstVertex, uint firstInstance) =>
+        Backend.RenderPassEncoderDraw(renderPassEncoder, vertexCount, instanceCount, firstVertex, firstInstance);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderDrawIndexed</c>.
@@ -1631,8 +1631,8 @@ public static unsafe partial class WebGpu
     /// <param name="firstIndex">The <c>firstIndex</c> argument.</param>
     /// <param name="baseVertex">The <c>baseVertex</c> argument.</param>
     /// <param name="firstInstance">The <c>firstInstance</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderDrawIndexed")]
-    public static partial void RenderPassEncoderDrawIndexed(RenderPassEncoder renderPassEncoder, uint indexCount, uint instanceCount, uint firstIndex, int baseVertex, uint firstInstance);
+    public static void RenderPassEncoderDrawIndexed(RenderPassEncoder renderPassEncoder, uint indexCount, uint instanceCount, uint firstIndex, int baseVertex, uint firstInstance) =>
+        Backend.RenderPassEncoderDrawIndexed(renderPassEncoder, indexCount, instanceCount, firstIndex, baseVertex, firstInstance);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderDrawIndexedIndirect</c>.
@@ -1640,8 +1640,8 @@ public static unsafe partial class WebGpu
     /// <param name="renderPassEncoder">The object.</param>
     /// <param name="indirectBuffer">The <c>indirectBuffer</c> argument.</param>
     /// <param name="indirectOffset">The <c>indirectOffset</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderDrawIndexedIndirect")]
-    public static partial void RenderPassEncoderDrawIndexedIndirect(RenderPassEncoder renderPassEncoder, Buffer indirectBuffer, ulong indirectOffset);
+    public static void RenderPassEncoderDrawIndexedIndirect(RenderPassEncoder renderPassEncoder, Buffer indirectBuffer, ulong indirectOffset) =>
+        Backend.RenderPassEncoderDrawIndexedIndirect(renderPassEncoder, indirectBuffer, indirectOffset);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderDrawIndirect</c>.
@@ -1649,22 +1649,22 @@ public static unsafe partial class WebGpu
     /// <param name="renderPassEncoder">The object.</param>
     /// <param name="indirectBuffer">The <c>indirectBuffer</c> argument.</param>
     /// <param name="indirectOffset">The <c>indirectOffset</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderDrawIndirect")]
-    public static partial void RenderPassEncoderDrawIndirect(RenderPassEncoder renderPassEncoder, Buffer indirectBuffer, ulong indirectOffset);
+    public static void RenderPassEncoderDrawIndirect(RenderPassEncoder renderPassEncoder, Buffer indirectBuffer, ulong indirectOffset) =>
+        Backend.RenderPassEncoderDrawIndirect(renderPassEncoder, indirectBuffer, indirectOffset);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderEnd</c>.
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderEnd")]
-    public static partial void RenderPassEncoderEnd(RenderPassEncoder renderPassEncoder);
+    public static void RenderPassEncoderEnd(RenderPassEncoder renderPassEncoder) =>
+        Backend.RenderPassEncoderEnd(renderPassEncoder);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderEndOcclusionQuery</c>.
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderEndOcclusionQuery")]
-    public static partial void RenderPassEncoderEndOcclusionQuery(RenderPassEncoder renderPassEncoder);
+    public static void RenderPassEncoderEndOcclusionQuery(RenderPassEncoder renderPassEncoder) =>
+        Backend.RenderPassEncoderEndOcclusionQuery(renderPassEncoder);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderExecuteBundles</c>.
@@ -1672,16 +1672,16 @@ public static unsafe partial class WebGpu
     /// <param name="renderPassEncoder">The object.</param>
     /// <param name="bundleCount">The number of elements in <c>bundles</c>.</param>
     /// <param name="bundles">The <c>bundles</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderExecuteBundles")]
-    public static partial void RenderPassEncoderExecuteBundles(RenderPassEncoder renderPassEncoder, nuint bundleCount, RenderBundle* bundles);
+    public static void RenderPassEncoderExecuteBundles(RenderPassEncoder renderPassEncoder, nuint bundleCount, RenderBundle* bundles) =>
+        Backend.RenderPassEncoderExecuteBundles(renderPassEncoder, bundleCount, bundles);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderInsertDebugMarker</c>.
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
     /// <param name="markerLabel">The <c>markerLabel</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderInsertDebugMarker")]
-    public static partial void RenderPassEncoderInsertDebugMarker(RenderPassEncoder renderPassEncoder, StringView markerLabel);
+    public static void RenderPassEncoderInsertDebugMarker(RenderPassEncoder renderPassEncoder, StringView markerLabel) =>
+        Backend.RenderPassEncoderInsertDebugMarker(renderPassEncoder, markerLabel);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderMultiDrawIndexedIndirect</c>.
@@ -1690,8 +1690,8 @@ public static unsafe partial class WebGpu
     /// <param name="buffer">The <c>buffer</c> argument.</param>
     /// <param name="offset">The <c>offset</c> argument.</param>
     /// <param name="count">The <c>count</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixRenderPassEncoderMultiDrawIndexedIndirect")]
-    public static partial void RenderPassEncoderMultiDrawIndexedIndirect(RenderPassEncoder encoder, Buffer buffer, ulong offset, uint count);
+    public static void RenderPassEncoderMultiDrawIndexedIndirect(RenderPassEncoder encoder, Buffer buffer, ulong offset, uint count) =>
+        Backend.RenderPassEncoderMultiDrawIndexedIndirect(encoder, buffer, offset, count);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderMultiDrawIndexedIndirectCount</c>.
@@ -1702,8 +1702,8 @@ public static unsafe partial class WebGpu
     /// <param name="countBuffer">The <c>countBuffer</c> argument.</param>
     /// <param name="countBufferOffset">The <c>countBufferOffset</c> argument.</param>
     /// <param name="maxCount">The <c>maxCount</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderMultiDrawIndexedIndirectCount")]
-    public static partial void RenderPassEncoderMultiDrawIndexedIndirectCount(RenderPassEncoder encoder, Buffer buffer, ulong offset, Buffer countBuffer, ulong countBufferOffset, uint maxCount);
+    public static void RenderPassEncoderMultiDrawIndexedIndirectCount(RenderPassEncoder encoder, Buffer buffer, ulong offset, Buffer countBuffer, ulong countBufferOffset, uint maxCount) =>
+        Backend.RenderPassEncoderMultiDrawIndexedIndirectCount(encoder, buffer, offset, countBuffer, countBufferOffset, maxCount);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderMultiDrawIndirect</c>.
@@ -1712,8 +1712,8 @@ public static unsafe partial class WebGpu
     /// <param name="buffer">The <c>buffer</c> argument.</param>
     /// <param name="offset">The <c>offset</c> argument.</param>
     /// <param name="count">The <c>count</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuCodebrixRenderPassEncoderMultiDrawIndirect")]
-    public static partial void RenderPassEncoderMultiDrawIndirect(RenderPassEncoder encoder, Buffer buffer, ulong offset, uint count);
+    public static void RenderPassEncoderMultiDrawIndirect(RenderPassEncoder encoder, Buffer buffer, ulong offset, uint count) =>
+        Backend.RenderPassEncoderMultiDrawIndirect(encoder, buffer, offset, count);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderMultiDrawIndirectCount</c>.
@@ -1724,30 +1724,30 @@ public static unsafe partial class WebGpu
     /// <param name="countBuffer">The <c>countBuffer</c> argument.</param>
     /// <param name="countBufferOffset">The <c>countBufferOffset</c> argument.</param>
     /// <param name="maxCount">The <c>maxCount</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderMultiDrawIndirectCount")]
-    public static partial void RenderPassEncoderMultiDrawIndirectCount(RenderPassEncoder encoder, Buffer buffer, ulong offset, Buffer countBuffer, ulong countBufferOffset, uint maxCount);
+    public static void RenderPassEncoderMultiDrawIndirectCount(RenderPassEncoder encoder, Buffer buffer, ulong offset, Buffer countBuffer, ulong countBufferOffset, uint maxCount) =>
+        Backend.RenderPassEncoderMultiDrawIndirectCount(encoder, buffer, offset, countBuffer, countBufferOffset, maxCount);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderPopDebugGroup</c>.
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderPopDebugGroup")]
-    public static partial void RenderPassEncoderPopDebugGroup(RenderPassEncoder renderPassEncoder);
+    public static void RenderPassEncoderPopDebugGroup(RenderPassEncoder renderPassEncoder) =>
+        Backend.RenderPassEncoderPopDebugGroup(renderPassEncoder);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderPushDebugGroup</c>.
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
     /// <param name="groupLabel">The <c>groupLabel</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderPushDebugGroup")]
-    public static partial void RenderPassEncoderPushDebugGroup(RenderPassEncoder renderPassEncoder, StringView groupLabel);
+    public static void RenderPassEncoderPushDebugGroup(RenderPassEncoder renderPassEncoder, StringView groupLabel) =>
+        Backend.RenderPassEncoderPushDebugGroup(renderPassEncoder, groupLabel);
 
     /// <summary>
     /// Releases one reference to the <see cref="RenderPassEncoder" />; the object is destroyed when its last reference is released (<c>wgpuRenderPassEncoderRelease</c>).
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderRelease")]
-    public static partial void RenderPassEncoderRelease(RenderPassEncoder renderPassEncoder);
+    public static void RenderPassEncoderRelease(RenderPassEncoder renderPassEncoder) =>
+        Backend.RenderPassEncoderRelease(renderPassEncoder);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderSetBindGroup</c>.
@@ -1757,16 +1757,16 @@ public static unsafe partial class WebGpu
     /// <param name="group">The <c>group</c> argument.</param>
     /// <param name="dynamicOffsetCount">The number of elements in <c>dynamicOffsets</c>.</param>
     /// <param name="dynamicOffsets">The <c>dynamicOffsets</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderSetBindGroup")]
-    public static partial void RenderPassEncoderSetBindGroup(RenderPassEncoder renderPassEncoder, uint groupIndex, BindGroup group, nuint dynamicOffsetCount, uint* dynamicOffsets);
+    public static void RenderPassEncoderSetBindGroup(RenderPassEncoder renderPassEncoder, uint groupIndex, BindGroup group, nuint dynamicOffsetCount, uint* dynamicOffsets) =>
+        Backend.RenderPassEncoderSetBindGroup(renderPassEncoder, groupIndex, group, dynamicOffsetCount, dynamicOffsets);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderSetBlendConstant</c>.
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
     /// <param name="color">The RGBA blend constant. Represents an <c>f32</c> color using DoubleAsSupertype.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderSetBlendConstant")]
-    public static partial void RenderPassEncoderSetBlendConstant(RenderPassEncoder renderPassEncoder, Color* color);
+    public static void RenderPassEncoderSetBlendConstant(RenderPassEncoder renderPassEncoder, Color* color) =>
+        Backend.RenderPassEncoderSetBlendConstant(renderPassEncoder, color);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderSetImmediates</c>.
@@ -1775,8 +1775,8 @@ public static unsafe partial class WebGpu
     /// <param name="offset">The <c>offset</c> argument.</param>
     /// <param name="data">The <c>data</c> argument.</param>
     /// <param name="size">The <c>size</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderSetImmediates")]
-    public static partial void RenderPassEncoderSetImmediates(RenderPassEncoder renderPassEncoder, uint offset, void* data, nuint size);
+    public static void RenderPassEncoderSetImmediates(RenderPassEncoder renderPassEncoder, uint offset, void* data, nuint size) =>
+        Backend.RenderPassEncoderSetImmediates(renderPassEncoder, offset, data, size);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderSetIndexBuffer</c>.
@@ -1786,24 +1786,24 @@ public static unsafe partial class WebGpu
     /// <param name="format">The <c>format</c> argument.</param>
     /// <param name="offset">The <c>offset</c> argument.</param>
     /// <param name="size">The <c>size</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderSetIndexBuffer")]
-    public static partial void RenderPassEncoderSetIndexBuffer(RenderPassEncoder renderPassEncoder, Buffer buffer, IndexFormat format, ulong offset, ulong size);
+    public static void RenderPassEncoderSetIndexBuffer(RenderPassEncoder renderPassEncoder, Buffer buffer, IndexFormat format, ulong offset, ulong size) =>
+        Backend.RenderPassEncoderSetIndexBuffer(renderPassEncoder, buffer, format, offset, size);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderSetLabel</c>.
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderSetLabel")]
-    public static partial void RenderPassEncoderSetLabel(RenderPassEncoder renderPassEncoder, StringView label);
+    public static void RenderPassEncoderSetLabel(RenderPassEncoder renderPassEncoder, StringView label) =>
+        Backend.RenderPassEncoderSetLabel(renderPassEncoder, label);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderSetPipeline</c>.
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
     /// <param name="pipeline">The <c>pipeline</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderSetPipeline")]
-    public static partial void RenderPassEncoderSetPipeline(RenderPassEncoder renderPassEncoder, RenderPipeline pipeline);
+    public static void RenderPassEncoderSetPipeline(RenderPassEncoder renderPassEncoder, RenderPipeline pipeline) =>
+        Backend.RenderPassEncoderSetPipeline(renderPassEncoder, pipeline);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderSetScissorRect</c>.
@@ -1813,16 +1813,16 @@ public static unsafe partial class WebGpu
     /// <param name="y">The <c>y</c> argument.</param>
     /// <param name="width">The <c>width</c> argument.</param>
     /// <param name="height">The <c>height</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderSetScissorRect")]
-    public static partial void RenderPassEncoderSetScissorRect(RenderPassEncoder renderPassEncoder, uint x, uint y, uint width, uint height);
+    public static void RenderPassEncoderSetScissorRect(RenderPassEncoder renderPassEncoder, uint x, uint y, uint width, uint height) =>
+        Backend.RenderPassEncoderSetScissorRect(renderPassEncoder, x, y, width, height);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderSetStencilReference</c>.
     /// </summary>
     /// <param name="renderPassEncoder">The object.</param>
     /// <param name="reference">The <c>reference</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderSetStencilReference")]
-    public static partial void RenderPassEncoderSetStencilReference(RenderPassEncoder renderPassEncoder, uint reference);
+    public static void RenderPassEncoderSetStencilReference(RenderPassEncoder renderPassEncoder, uint reference) =>
+        Backend.RenderPassEncoderSetStencilReference(renderPassEncoder, reference);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderSetVertexBuffer</c>.
@@ -1832,8 +1832,8 @@ public static unsafe partial class WebGpu
     /// <param name="buffer">The <c>buffer</c> argument.</param>
     /// <param name="offset">The <c>offset</c> argument.</param>
     /// <param name="size">The <c>size</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderSetVertexBuffer")]
-    public static partial void RenderPassEncoderSetVertexBuffer(RenderPassEncoder renderPassEncoder, uint slot, Buffer buffer, ulong offset, ulong size);
+    public static void RenderPassEncoderSetVertexBuffer(RenderPassEncoder renderPassEncoder, uint slot, Buffer buffer, ulong offset, ulong size) =>
+        Backend.RenderPassEncoderSetVertexBuffer(renderPassEncoder, slot, buffer, offset, size);
 
     /// <summary>
     /// <para>
@@ -1850,8 +1850,8 @@ public static unsafe partial class WebGpu
     /// <param name="height">The <c>height</c> argument.</param>
     /// <param name="minDepth">The <c>minDepth</c> argument.</param>
     /// <param name="maxDepth">The <c>maxDepth</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderSetViewport")]
-    public static partial void RenderPassEncoderSetViewport(RenderPassEncoder renderPassEncoder, float x, float y, float width, float height, float minDepth, float maxDepth);
+    public static void RenderPassEncoderSetViewport(RenderPassEncoder renderPassEncoder, float x, float y, float width, float height, float minDepth, float maxDepth) =>
+        Backend.RenderPassEncoderSetViewport(renderPassEncoder, x, y, width, height, minDepth, maxDepth);
 
     /// <summary>
     /// Calls <c>wgpuRenderPassEncoderWriteTimestamp</c>.
@@ -1859,15 +1859,15 @@ public static unsafe partial class WebGpu
     /// <param name="renderPassEncoder">The <c>renderPassEncoder</c> argument.</param>
     /// <param name="querySet">The <c>querySet</c> argument.</param>
     /// <param name="queryIndex">The <c>queryIndex</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPassEncoderWriteTimestamp")]
-    public static partial void RenderPassEncoderWriteTimestamp(RenderPassEncoder renderPassEncoder, QuerySet querySet, uint queryIndex);
+    public static void RenderPassEncoderWriteTimestamp(RenderPassEncoder renderPassEncoder, QuerySet querySet, uint queryIndex) =>
+        Backend.RenderPassEncoderWriteTimestamp(renderPassEncoder, querySet, queryIndex);
 
     /// <summary>
     /// Adds one reference to the <see cref="RenderPipeline" /> (<c>wgpuRenderPipelineAddRef</c>).
     /// </summary>
     /// <param name="renderPipeline">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPipelineAddRef")]
-    public static partial void RenderPipelineAddRef(RenderPipeline renderPipeline);
+    public static void RenderPipelineAddRef(RenderPipeline renderPipeline) =>
+        Backend.RenderPipelineAddRef(renderPipeline);
 
     /// <summary>
     /// Calls <c>wgpuRenderPipelineGetBindGroupLayout</c>.
@@ -1875,67 +1875,67 @@ public static unsafe partial class WebGpu
     /// <param name="renderPipeline">The object.</param>
     /// <param name="groupIndex">The <c>groupIndex</c> argument.</param>
     /// <returns>The value <c>wgpuRenderPipelineGetBindGroupLayout</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPipelineGetBindGroupLayout")]
-    public static partial BindGroupLayout RenderPipelineGetBindGroupLayout(RenderPipeline renderPipeline, uint groupIndex);
+    public static BindGroupLayout RenderPipelineGetBindGroupLayout(RenderPipeline renderPipeline, uint groupIndex) =>
+        Backend.RenderPipelineGetBindGroupLayout(renderPipeline, groupIndex);
 
     /// <summary>
     /// Releases one reference to the <see cref="RenderPipeline" />; the object is destroyed when its last reference is released (<c>wgpuRenderPipelineRelease</c>).
     /// </summary>
     /// <param name="renderPipeline">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPipelineRelease")]
-    public static partial void RenderPipelineRelease(RenderPipeline renderPipeline);
+    public static void RenderPipelineRelease(RenderPipeline renderPipeline) =>
+        Backend.RenderPipelineRelease(renderPipeline);
 
     /// <summary>
     /// Calls <c>wgpuRenderPipelineSetLabel</c>.
     /// </summary>
     /// <param name="renderPipeline">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuRenderPipelineSetLabel")]
-    public static partial void RenderPipelineSetLabel(RenderPipeline renderPipeline, StringView label);
+    public static void RenderPipelineSetLabel(RenderPipeline renderPipeline, StringView label) =>
+        Backend.RenderPipelineSetLabel(renderPipeline, label);
 
     /// <summary>
     /// Adds one reference to the <see cref="Sampler" /> (<c>wgpuSamplerAddRef</c>).
     /// </summary>
     /// <param name="sampler">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSamplerAddRef")]
-    public static partial void SamplerAddRef(Sampler sampler);
+    public static void SamplerAddRef(Sampler sampler) =>
+        Backend.SamplerAddRef(sampler);
 
     /// <summary>
     /// Releases one reference to the <see cref="Sampler" />; the object is destroyed when its last reference is released (<c>wgpuSamplerRelease</c>).
     /// </summary>
     /// <param name="sampler">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSamplerRelease")]
-    public static partial void SamplerRelease(Sampler sampler);
+    public static void SamplerRelease(Sampler sampler) =>
+        Backend.SamplerRelease(sampler);
 
     /// <summary>
     /// Calls <c>wgpuSamplerSetLabel</c>.
     /// </summary>
     /// <param name="sampler">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSamplerSetLabel")]
-    public static partial void SamplerSetLabel(Sampler sampler, StringView label);
+    public static void SamplerSetLabel(Sampler sampler, StringView label) =>
+        Backend.SamplerSetLabel(sampler, label);
 
     /// <summary>
     /// Calls <c>wgpuSetLogCallback</c>.
     /// </summary>
     /// <param name="callback">The <c>callback</c> argument.</param>
     /// <param name="userdata">The <c>userdata</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSetLogCallback")]
-    public static partial void SetLogCallback(delegate* unmanaged[Cdecl]<LogLevel, StringView, void*, void> callback, void* userdata);
+    public static void SetLogCallback(delegate* unmanaged[Cdecl]<LogLevel, StringView, void*, void> callback, void* userdata) =>
+        Backend.SetLogCallback(callback, userdata);
 
     /// <summary>
     /// Calls <c>wgpuSetLogLevel</c>.
     /// </summary>
     /// <param name="level">The <c>level</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSetLogLevel")]
-    public static partial void SetLogLevel(LogLevel level);
+    public static void SetLogLevel(LogLevel level) =>
+        Backend.SetLogLevel(level);
 
     /// <summary>
     /// Adds one reference to the <see cref="ShaderModule" /> (<c>wgpuShaderModuleAddRef</c>).
     /// </summary>
     /// <param name="shaderModule">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuShaderModuleAddRef")]
-    public static partial void ShaderModuleAddRef(ShaderModule shaderModule);
+    public static void ShaderModuleAddRef(ShaderModule shaderModule) =>
+        Backend.ShaderModuleAddRef(shaderModule);
 
     /// <summary>
     /// Calls <c>wgpuShaderModuleGetCompilationInfo</c>.
@@ -1943,58 +1943,58 @@ public static unsafe partial class WebGpu
     /// <param name="shaderModule">The object.</param>
     /// <param name="callbackInfo">How and when the result is delivered.</param>
     /// <returns>The future that completes when the callback has been called.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuShaderModuleGetCompilationInfo")]
-    public static partial Future ShaderModuleGetCompilationInfo(ShaderModule shaderModule, CompilationInfoCallbackInfo callbackInfo);
+    public static Future ShaderModuleGetCompilationInfo(ShaderModule shaderModule, CompilationInfoCallbackInfo callbackInfo) =>
+        Backend.ShaderModuleGetCompilationInfo(shaderModule, callbackInfo);
 
     /// <summary>
     /// Releases one reference to the <see cref="ShaderModule" />; the object is destroyed when its last reference is released (<c>wgpuShaderModuleRelease</c>).
     /// </summary>
     /// <param name="shaderModule">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuShaderModuleRelease")]
-    public static partial void ShaderModuleRelease(ShaderModule shaderModule);
+    public static void ShaderModuleRelease(ShaderModule shaderModule) =>
+        Backend.ShaderModuleRelease(shaderModule);
 
     /// <summary>
     /// Calls <c>wgpuShaderModuleSetLabel</c>.
     /// </summary>
     /// <param name="shaderModule">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuShaderModuleSetLabel")]
-    public static partial void ShaderModuleSetLabel(ShaderModule shaderModule, StringView label);
+    public static void ShaderModuleSetLabel(ShaderModule shaderModule, StringView label) =>
+        Backend.ShaderModuleSetLabel(shaderModule, label);
 
     /// <summary>
     /// Frees members which were allocated by the API.
     /// </summary>
     /// <param name="supportedFeatures">The struct whose API-allocated members are freed.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSupportedFeaturesFreeMembers")]
-    public static partial void SupportedFeaturesFreeMembers(SupportedFeatures supportedFeatures);
+    public static void SupportedFeaturesFreeMembers(SupportedFeatures supportedFeatures) =>
+        Backend.SupportedFeaturesFreeMembers(supportedFeatures);
 
     /// <summary>
     /// Frees members which were allocated by the API.
     /// </summary>
     /// <param name="supportedInstanceFeatures">The struct whose API-allocated members are freed.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSupportedInstanceFeaturesFreeMembers")]
-    public static partial void SupportedInstanceFeaturesFreeMembers(SupportedInstanceFeatures supportedInstanceFeatures);
+    public static void SupportedInstanceFeaturesFreeMembers(SupportedInstanceFeatures supportedInstanceFeatures) =>
+        Backend.SupportedInstanceFeaturesFreeMembers(supportedInstanceFeatures);
 
     /// <summary>
     /// Frees members which were allocated by the API.
     /// </summary>
     /// <param name="supportedWGSLLanguageFeatures">The struct whose API-allocated members are freed.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSupportedWGSLLanguageFeaturesFreeMembers")]
-    public static partial void SupportedWGSLLanguageFeaturesFreeMembers(SupportedWGSLLanguageFeatures supportedWGSLLanguageFeatures);
+    public static void SupportedWGSLLanguageFeaturesFreeMembers(SupportedWGSLLanguageFeatures supportedWGSLLanguageFeatures) =>
+        Backend.SupportedWGSLLanguageFeaturesFreeMembers(supportedWGSLLanguageFeatures);
 
     /// <summary>
     /// Adds one reference to the <see cref="Surface" /> (<c>wgpuSurfaceAddRef</c>).
     /// </summary>
     /// <param name="surface">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSurfaceAddRef")]
-    public static partial void SurfaceAddRef(Surface surface);
+    public static void SurfaceAddRef(Surface surface) =>
+        Backend.SurfaceAddRef(surface);
 
     /// <summary>
     /// Frees members which were allocated by the API.
     /// </summary>
     /// <param name="surfaceCapabilities">The struct whose API-allocated members are freed.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSurfaceCapabilitiesFreeMembers")]
-    public static partial void SurfaceCapabilitiesFreeMembers(SurfaceCapabilities surfaceCapabilities);
+    public static void SurfaceCapabilitiesFreeMembers(SurfaceCapabilities surfaceCapabilities) =>
+        Backend.SurfaceCapabilitiesFreeMembers(surfaceCapabilities);
 
     /// <summary>
     /// <para>
@@ -2007,8 +2007,8 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="surface">The object.</param>
     /// <param name="config">The new configuration to use.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSurfaceConfigure")]
-    public static partial void SurfaceConfigure(Surface surface, SurfaceConfiguration* config);
+    public static void SurfaceConfigure(Surface surface, SurfaceConfiguration* config) =>
+        Backend.SurfaceConfigure(surface, config);
 
     /// <summary>
     /// Provides information on how <c>adapter</c> is able to use <c>surface</c>.
@@ -2021,8 +2021,8 @@ public static unsafe partial class WebGpu
     /// It may contain memory allocations so <see cref="WebGpu.SurfaceCapabilitiesFreeMembers" /> must be called to avoid memory leaks.
     /// </param>
     /// <returns>Indicates if there was an OutStructChainError.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSurfaceGetCapabilities")]
-    public static partial Status SurfaceGetCapabilities(Surface surface, Adapter adapter, SurfaceCapabilities* capabilities);
+    public static Status SurfaceGetCapabilities(Surface surface, Adapter adapter, SurfaceCapabilities* capabilities) =>
+        Backend.SurfaceGetCapabilities(surface, adapter, capabilities);
 
     /// <summary>
     /// <para>
@@ -2035,8 +2035,8 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="surface">The object.</param>
     /// <param name="surfaceTexture">The structure to fill the <see cref="Texture" /> and metadata in.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSurfaceGetCurrentTexture")]
-    public static partial void SurfaceGetCurrentTexture(Surface surface, SurfaceTexture* surfaceTexture);
+    public static void SurfaceGetCurrentTexture(Surface surface, SurfaceTexture* surfaceTexture) =>
+        Backend.SurfaceGetCurrentTexture(surface, surfaceTexture);
 
     /// <summary>
     /// Shows <c>surface</c>'s current texture to the user.
@@ -2044,38 +2044,38 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="surface">The object.</param>
     /// <returns>Returns <see cref="Status.Error" /> if the surface doesn't have a current texture.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSurfacePresent")]
-    public static partial Status SurfacePresent(Surface surface);
+    public static Status SurfacePresent(Surface surface) =>
+        Backend.SurfacePresent(surface);
 
     /// <summary>
     /// Releases one reference to the <see cref="Surface" />; the object is destroyed when its last reference is released (<c>wgpuSurfaceRelease</c>).
     /// </summary>
     /// <param name="surface">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSurfaceRelease")]
-    public static partial void SurfaceRelease(Surface surface);
+    public static void SurfaceRelease(Surface surface) =>
+        Backend.SurfaceRelease(surface);
 
     /// <summary>
     /// Modifies the label used to refer to <c>surface</c>.
     /// </summary>
     /// <param name="surface">The object.</param>
     /// <param name="label">The new label.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSurfaceSetLabel")]
-    public static partial void SurfaceSetLabel(Surface surface, StringView label);
+    public static void SurfaceSetLabel(Surface surface, StringView label) =>
+        Backend.SurfaceSetLabel(surface, label);
 
     /// <summary>
     /// Removes the configuration for <c>surface</c>.
     /// See Surface Configuration for more details.
     /// </summary>
     /// <param name="surface">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuSurfaceUnconfigure")]
-    public static partial void SurfaceUnconfigure(Surface surface);
+    public static void SurfaceUnconfigure(Surface surface) =>
+        Backend.SurfaceUnconfigure(surface);
 
     /// <summary>
     /// Adds one reference to the <see cref="Texture" /> (<c>wgpuTextureAddRef</c>).
     /// </summary>
     /// <param name="texture">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureAddRef")]
-    public static partial void TextureAddRef(Texture texture);
+    public static void TextureAddRef(Texture texture) =>
+        Backend.TextureAddRef(texture);
 
     /// <summary>
     /// Calls <c>wgpuTextureCreateView</c>.
@@ -2083,55 +2083,55 @@ public static unsafe partial class WebGpu
     /// <param name="texture">The object.</param>
     /// <param name="descriptor">The <c>descriptor</c> argument.</param>
     /// <returns>The value <c>wgpuTextureCreateView</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureCreateView")]
-    public static partial TextureView TextureCreateView(Texture texture, TextureViewDescriptor* descriptor);
+    public static TextureView TextureCreateView(Texture texture, TextureViewDescriptor* descriptor) =>
+        Backend.TextureCreateView(texture, descriptor);
 
     /// <summary>
     /// Calls <c>wgpuTextureDestroy</c>.
     /// </summary>
     /// <param name="texture">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureDestroy")]
-    public static partial void TextureDestroy(Texture texture);
+    public static void TextureDestroy(Texture texture) =>
+        Backend.TextureDestroy(texture);
 
     /// <summary>
     /// Calls <c>wgpuTextureGetDepthOrArrayLayers</c>.
     /// </summary>
     /// <param name="texture">The object.</param>
     /// <returns>The value <c>wgpuTextureGetDepthOrArrayLayers</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureGetDepthOrArrayLayers")]
-    public static partial uint TextureGetDepthOrArrayLayers(Texture texture);
+    public static uint TextureGetDepthOrArrayLayers(Texture texture) =>
+        Backend.TextureGetDepthOrArrayLayers(texture);
 
     /// <summary>
     /// Calls <c>wgpuTextureGetDimension</c>.
     /// </summary>
     /// <param name="texture">The object.</param>
     /// <returns>The value <c>wgpuTextureGetDimension</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureGetDimension")]
-    public static partial TextureDimension TextureGetDimension(Texture texture);
+    public static TextureDimension TextureGetDimension(Texture texture) =>
+        Backend.TextureGetDimension(texture);
 
     /// <summary>
     /// Calls <c>wgpuTextureGetFormat</c>.
     /// </summary>
     /// <param name="texture">The object.</param>
     /// <returns>The value <c>wgpuTextureGetFormat</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureGetFormat")]
-    public static partial TextureFormat TextureGetFormat(Texture texture);
+    public static TextureFormat TextureGetFormat(Texture texture) =>
+        Backend.TextureGetFormat(texture);
 
     /// <summary>
     /// Calls <c>wgpuTextureGetHeight</c>.
     /// </summary>
     /// <param name="texture">The object.</param>
     /// <returns>The value <c>wgpuTextureGetHeight</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureGetHeight")]
-    public static partial uint TextureGetHeight(Texture texture);
+    public static uint TextureGetHeight(Texture texture) =>
+        Backend.TextureGetHeight(texture);
 
     /// <summary>
     /// Calls <c>wgpuTextureGetMipLevelCount</c>.
     /// </summary>
     /// <param name="texture">The object.</param>
     /// <returns>The value <c>wgpuTextureGetMipLevelCount</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureGetMipLevelCount")]
-    public static partial uint TextureGetMipLevelCount(Texture texture);
+    public static uint TextureGetMipLevelCount(Texture texture) =>
+        Backend.TextureGetMipLevelCount(texture);
 
     /// <summary>
     /// <para>
@@ -2145,75 +2145,75 @@ public static unsafe partial class WebGpu
     /// </summary>
     /// <param name="texture">The <c>texture</c> argument.</param>
     /// <returns>The value <c>wgpuTextureGetNativeMetalTexture</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureGetNativeMetalTexture")]
-    public static partial void* TextureGetNativeMetalTexture(Texture texture);
+    public static void* TextureGetNativeMetalTexture(Texture texture) =>
+        Backend.TextureGetNativeMetalTexture(texture);
 
     /// <summary>
     /// Calls <c>wgpuTextureGetSampleCount</c>.
     /// </summary>
     /// <param name="texture">The object.</param>
     /// <returns>The value <c>wgpuTextureGetSampleCount</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureGetSampleCount")]
-    public static partial uint TextureGetSampleCount(Texture texture);
+    public static uint TextureGetSampleCount(Texture texture) =>
+        Backend.TextureGetSampleCount(texture);
 
     /// <summary>
     /// Calls <c>wgpuTextureGetTextureBindingViewDimension</c>.
     /// </summary>
     /// <param name="texture">The object.</param>
     /// <returns>The value <c>wgpuTextureGetTextureBindingViewDimension</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureGetTextureBindingViewDimension")]
-    public static partial TextureViewDimension TextureGetTextureBindingViewDimension(Texture texture);
+    public static TextureViewDimension TextureGetTextureBindingViewDimension(Texture texture) =>
+        Backend.TextureGetTextureBindingViewDimension(texture);
 
     /// <summary>
     /// Calls <c>wgpuTextureGetUsage</c>.
     /// </summary>
     /// <param name="texture">The object.</param>
     /// <returns>The value <c>wgpuTextureGetUsage</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureGetUsage")]
-    public static partial TextureUsage TextureGetUsage(Texture texture);
+    public static TextureUsage TextureGetUsage(Texture texture) =>
+        Backend.TextureGetUsage(texture);
 
     /// <summary>
     /// Calls <c>wgpuTextureGetWidth</c>.
     /// </summary>
     /// <param name="texture">The object.</param>
     /// <returns>The value <c>wgpuTextureGetWidth</c> returns.</returns>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureGetWidth")]
-    public static partial uint TextureGetWidth(Texture texture);
+    public static uint TextureGetWidth(Texture texture) =>
+        Backend.TextureGetWidth(texture);
 
     /// <summary>
     /// Releases one reference to the <see cref="Texture" />; the object is destroyed when its last reference is released (<c>wgpuTextureRelease</c>).
     /// </summary>
     /// <param name="texture">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureRelease")]
-    public static partial void TextureRelease(Texture texture);
+    public static void TextureRelease(Texture texture) =>
+        Backend.TextureRelease(texture);
 
     /// <summary>
     /// Calls <c>wgpuTextureSetLabel</c>.
     /// </summary>
     /// <param name="texture">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureSetLabel")]
-    public static partial void TextureSetLabel(Texture texture, StringView label);
+    public static void TextureSetLabel(Texture texture, StringView label) =>
+        Backend.TextureSetLabel(texture, label);
 
     /// <summary>
     /// Adds one reference to the <see cref="TextureView" /> (<c>wgpuTextureViewAddRef</c>).
     /// </summary>
     /// <param name="textureView">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureViewAddRef")]
-    public static partial void TextureViewAddRef(TextureView textureView);
+    public static void TextureViewAddRef(TextureView textureView) =>
+        Backend.TextureViewAddRef(textureView);
 
     /// <summary>
     /// Releases one reference to the <see cref="TextureView" />; the object is destroyed when its last reference is released (<c>wgpuTextureViewRelease</c>).
     /// </summary>
     /// <param name="textureView">The object.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureViewRelease")]
-    public static partial void TextureViewRelease(TextureView textureView);
+    public static void TextureViewRelease(TextureView textureView) =>
+        Backend.TextureViewRelease(textureView);
 
     /// <summary>
     /// Calls <c>wgpuTextureViewSetLabel</c>.
     /// </summary>
     /// <param name="textureView">The object.</param>
     /// <param name="label">The <c>label</c> argument.</param>
-    [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuTextureViewSetLabel")]
-    public static partial void TextureViewSetLabel(TextureView textureView, StringView label);
+    public static void TextureViewSetLabel(TextureView textureView, StringView label) =>
+        Backend.TextureViewSetLabel(textureView, label);
 }

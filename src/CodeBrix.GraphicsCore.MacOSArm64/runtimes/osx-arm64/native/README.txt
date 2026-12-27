@@ -1,13 +1,13 @@
 runtimes/osx-arm64/native/ - the shipped native libraries for macOS arm64 (Apple Silicon)
 =========================================================================================
 
-This folder holds the four files the CodeBrix.GraphicsCore.MacOSArm64 package
+This folder holds the native files the CodeBrix.GraphicsCore.MacOSArm64 package
 ships, packed into the standard NuGet runtimes/osx-arm64/native/ folder:
 
   libCodeBrixSkia.dylib
-      The GPU renderer and the WebGPU implementation in one library. The
-      managed code in CodeBrix.GraphicsCore calls it; applications never call
-      it directly.
+      The GPU renderer and the WebGPU implementation in one library.
+      CodeBrix.GraphicsCore calls it through CodeBrix.GraphicsCore.Desktop.dll,
+      which the package also carries; applications never call it directly.
 
   LICENSE-CodeBrixSkia.txt
       The composed licence text for that library: its own licence and the

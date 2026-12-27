@@ -51,7 +51,7 @@ public sealed class SvgAnimationController : IDisposable
 
     private readonly struct MotionSource
     {
-        public MotionSource(string pathData, IReadOnlyList<SKPoint> points)
+        public MotionSource(string pathData, IReadOnlyList<GfxPoint> points)
         {
             PathData = pathData;
             Points = points;
@@ -59,7 +59,7 @@ public sealed class SvgAnimationController : IDisposable
 
         public string PathData { get; }
 
-        public IReadOnlyList<SKPoint> Points { get; }
+        public IReadOnlyList<GfxPoint> Points { get; }
     }
 
     private readonly struct ResolvedTimingInstance
@@ -1516,7 +1516,7 @@ public sealed class SvgAnimationController : IDisposable
             sample.IterationIndex > 0 &&
             TryResolveMotionAccumulationOffset(animation, motionSource, out var accumulatedOffset))
         {
-            position = new SKPoint(
+            position = new GfxPoint(
                 position.X + (accumulatedOffset.X * sample.IterationIndex),
                 position.Y + (accumulatedOffset.Y * sample.IterationIndex));
         }
@@ -1591,10 +1591,10 @@ public sealed class SvgAnimationController : IDisposable
         return Lerp(animation.KeyPoints[startIndex], animation.KeyPoints[endIndex], localProgress);
     }
 
-    private static bool TryResolveMotionPoint(SvgAnimateMotion animation, AnimationSample sample, MotionSource motionSource, out SKPoint position, out SKPoint tangent)
+    private static bool TryResolveMotionPoint(SvgAnimateMotion animation, AnimationSample sample, MotionSource motionSource, out GfxPoint position, out GfxPoint tangent)
     {
         position = default;
-        tangent = new SKPoint(1f, 0f);
+        tangent = new GfxPoint(1f, 0f);
 
         if (animation.KeyPoints is { Count: > 0 } || animation.CalcMode == SvgAnimationCalcMode.Paced || motionSource.Points is not { Count: > 1 })
         {
@@ -1604,23 +1604,23 @@ public sealed class SvgAnimationController : IDisposable
         return TryResolveMotionPointFromValues(animation, sample.Progress, motionSource.Points, out position, out tangent);
     }
 
-    private static bool TryResolveMotionPointOnPath(SvgAnimateMotion animation, float progress, string pathData, out SKPoint position, out SKPoint tangent)
+    private static bool TryResolveMotionPointOnPath(SvgAnimateMotion animation, float progress, string pathData, out GfxPoint position, out GfxPoint tangent)
     {
         position = default;
-        tangent = new SKPoint(1f, 0f);
+        tangent = new GfxPoint(1f, 0f);
 
         if (string.IsNullOrWhiteSpace(pathData))
         {
             return false;
         }
 
-        using var path = SKPath.ParseSvgPathData(pathData);
+        using var path = GfxPath.ParseSvgPathData(pathData);
         if (path is null)
         {
             return false;
         }
 
-        using var measure = new SKPathMeasure(path, false);
+        using var measure = new GfxPathMeasure(path, false);
         if (measure.Length <= 0f)
         {
             return false;
@@ -1631,10 +1631,10 @@ public sealed class SvgAnimationController : IDisposable
         return measure.GetPositionAndTangent(distance, out position, out tangent);
     }
 
-    private static bool TryResolveMotionPointFromValues(SvgAnimateMotion animation, float progress, IReadOnlyList<SKPoint> points, out SKPoint position, out SKPoint tangent)
+    private static bool TryResolveMotionPointFromValues(SvgAnimateMotion animation, float progress, IReadOnlyList<GfxPoint> points, out GfxPoint position, out GfxPoint tangent)
     {
         position = default;
-        tangent = new SKPoint(1f, 0f);
+        tangent = new GfxPoint(1f, 0f);
 
         if (points.Count == 0)
         {
@@ -1669,14 +1669,14 @@ public sealed class SvgAnimationController : IDisposable
             out var localProgress);
         var fromPoint = points[startIndex];
         var toPoint = points[endIndex];
-        position = new SKPoint(
+        position = new GfxPoint(
             Lerp(fromPoint.X, toPoint.X, localProgress),
             Lerp(fromPoint.Y, toPoint.Y, localProgress));
         tangent = ResolveMotionTangent(points, startIndex);
         return true;
     }
 
-    private static bool TryResolveMotionAccumulationOffset(SvgAnimateMotion animation, MotionSource motionSource, out SKPoint offset)
+    private static bool TryResolveMotionAccumulationOffset(SvgAnimateMotion animation, MotionSource motionSource, out GfxPoint offset)
     {
         offset = default;
 
@@ -1686,11 +1686,11 @@ public sealed class SvgAnimationController : IDisposable
             return false;
         }
 
-        offset = new SKPoint(endPoint.X - startPoint.X, endPoint.Y - startPoint.Y);
+        offset = new GfxPoint(endPoint.X - startPoint.X, endPoint.Y - startPoint.Y);
         return true;
     }
 
-    private static SKPoint ResolveDiscreteMotionPoint(IReadOnlyList<SKPoint> points, SvgNumberCollection keyTimes, float progress)
+    private static GfxPoint ResolveDiscreteMotionPoint(IReadOnlyList<GfxPoint> points, SvgNumberCollection keyTimes, float progress)
     {
         var index = ResolveDiscreteMotionIndex(points.Count, keyTimes, progress);
         return points[Math.Max(0, Math.Min(points.Count - 1, index))];
@@ -1726,38 +1726,38 @@ public sealed class SvgAnimationController : IDisposable
         return Math.Max(0, discreteIndex);
     }
 
-    private static SKPoint ResolveMotionTangent(IReadOnlyList<SKPoint> points, int startIndex)
+    private static GfxPoint ResolveMotionTangent(IReadOnlyList<GfxPoint> points, int startIndex)
     {
         if (points.Count <= 1)
         {
-            return new SKPoint(1f, 0f);
+            return new GfxPoint(1f, 0f);
         }
 
         var clampedStart = Math.Max(0, Math.Min(points.Count - 2, startIndex));
         var fromPoint = points[clampedStart];
         var toPoint = points[clampedStart + 1];
-        var tangent = new SKPoint(toPoint.X - fromPoint.X, toPoint.Y - fromPoint.Y);
+        var tangent = new GfxPoint(toPoint.X - fromPoint.X, toPoint.Y - fromPoint.Y);
         if (tangent.X == 0f && tangent.Y == 0f)
         {
-            return new SKPoint(1f, 0f);
+            return new GfxPoint(1f, 0f);
         }
 
         return tangent;
     }
 
-    private static List<SKPoint> ResolveMotionCoordinatePoints(AnimationBinding binding, SvgAnimateMotion animation)
+    private static List<GfxPoint> ResolveMotionCoordinatePoints(AnimationBinding binding, SvgAnimateMotion animation)
     {
         var values = SvgAnimationParser.SplitSemicolonList(animation.Values);
         if (values.Count > 0)
         {
             return values
-                .Select(value => TryParseMotionCoordinatePair(value, binding.SourceTarget, out var point) ? point : (SKPoint?)null)
+                .Select(value => TryParseMotionCoordinatePair(value, binding.SourceTarget, out var point) ? point : (GfxPoint?)null)
                 .Where(static point => point.HasValue)
                 .Select(static point => point!.Value)
                 .ToList();
         }
 
-        var points = new List<SKPoint>();
+        var points = new List<GfxPoint>();
 
         if (SvgAnimationParser.TryGetTrimmedString(animation.From, out var fromValue) &&
             TryParseMotionCoordinatePair(fromValue, binding.SourceTarget, out var fromPoint))
@@ -1766,7 +1766,7 @@ public sealed class SvgAnimationController : IDisposable
         }
         else
         {
-            points.Add(new SKPoint(0f, 0f));
+            points.Add(new GfxPoint(0f, 0f));
         }
 
         if (SvgAnimationParser.TryGetTrimmedString(animation.To, out var toValue) &&
@@ -1780,18 +1780,18 @@ public sealed class SvgAnimationController : IDisposable
             TryParseMotionCoordinatePair(byValue, binding.SourceTarget, out var byPoint))
         {
             var startPoint = points[0];
-            points.Add(new SKPoint(startPoint.X + byPoint.X, startPoint.Y + byPoint.Y));
+            points.Add(new GfxPoint(startPoint.X + byPoint.X, startPoint.Y + byPoint.Y));
         }
 
         return points;
     }
 
-    private static bool TryParseMotionCoordinatePair(string value, SvgElement owner, out SKPoint point)
+    private static bool TryParseMotionCoordinatePair(string value, SvgElement owner, out GfxPoint point)
     {
         return SvgAnimationParser.TryParseMotionCoordinatePair(value, owner, out point);
     }
 
-    private static string CreateMotionPathData(IReadOnlyList<SKPoint> points)
+    private static string CreateMotionPathData(IReadOnlyList<GfxPoint> points)
     {
         if (points.Count == 0)
         {
@@ -1835,7 +1835,7 @@ public sealed class SvgAnimationController : IDisposable
         return keyPoints[Math.Max(0, discreteIndex)];
     }
 
-    private static bool TryResolveMotionRotation(string rotateValue, SKPoint tangent, out float angle)
+    private static bool TryResolveMotionRotation(string rotateValue, GfxPoint tangent, out float angle)
     {
         return SvgAnimationParser.TryResolveMotionRotation(rotateValue, tangent, out angle);
     }
@@ -2175,7 +2175,7 @@ public sealed class SvgAnimationController : IDisposable
         return segmentLengths;
     }
 
-    private static IReadOnlyList<float> ResolvePointPacedSegmentLengths(IReadOnlyList<SKPoint> points)
+    private static IReadOnlyList<float> ResolvePointPacedSegmentLengths(IReadOnlyList<GfxPoint> points)
     {
         if (points.Count <= 1)
         {
@@ -2397,7 +2397,7 @@ public sealed class SvgAnimationController : IDisposable
             (deltaB * deltaB));
     }
 
-    private static float ResolvePointDistance(SKPoint fromPoint, SKPoint toPoint)
+    private static float ResolvePointDistance(GfxPoint fromPoint, GfxPoint toPoint)
     {
         var deltaX = toPoint.X - fromPoint.X;
         var deltaY = toPoint.Y - fromPoint.Y;

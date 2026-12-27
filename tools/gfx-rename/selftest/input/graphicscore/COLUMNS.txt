@@ -1,0 +1,5 @@
+Columns:
+    SKPaint             a paint      SKPaint
+    SKGraphiteRecorder  a recorder   x
+    SKPath  short gap
+  indented   SKPath     kept

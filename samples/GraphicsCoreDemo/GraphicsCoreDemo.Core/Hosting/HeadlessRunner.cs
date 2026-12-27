@@ -80,9 +80,9 @@ internal static class HeadlessRunner
     private static void Save(DemoRenderer renderer, string path)
     {
         byte[] rgba = renderer.ReadRgba();
-        SKImageInfo info = new SKImageInfo(renderer.Width, renderer.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
-        using SKImage image = SKImage.FromPixelCopy(info, rgba) ?? throw new InvalidOperationException("Skia could not wrap the frame's pixels.");
-        using SKData png = image.Encode(SKEncodedImageFormat.Png, 100);
+        GfxImageInfo info = new GfxImageInfo(renderer.Width, renderer.Height, GfxColorType.Rgba8888, GfxAlphaType.Premul);
+        using GfxImage image = GfxImage.FromPixelCopy(info, rgba) ?? throw new InvalidOperationException("Skia could not wrap the frame's pixels.");
+        using GfxData png = image.Encode(GfxEncodedImageFormat.Png, 100);
         using FileStream stream = File.Create(path);
         png.SaveTo(stream);
     }

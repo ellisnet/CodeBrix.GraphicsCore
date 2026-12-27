@@ -11,9 +11,8 @@ internal unsafe partial class SkiaApi
 	#region sk_svg.h
 
 	// sk_canvas_t* sk_svgcanvas_create_with_stream(const sk_rect_t* bounds, sk_wstream_t* stream)
-	[LibraryImport (SKIA, EntryPoint = "codebrix_sk_svgcanvas_create_with_stream")]
-	[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-	internal static partial sk_canvas_t sk_svgcanvas_create_with_stream (SKRect* bounds, sk_wstream_t stream);
+	internal static sk_canvas_t sk_svgcanvas_create_with_stream (GfxRect* bounds, sk_wstream_t stream) =>
+		Backend.sk_svgcanvas_create_with_stream (bounds, stream);
 
 	#endregion
 

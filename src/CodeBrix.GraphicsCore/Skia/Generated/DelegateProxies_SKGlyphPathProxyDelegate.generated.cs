@@ -8,8 +8,8 @@ namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 internal static unsafe partial class DelegateProxies
 {
 /// Proxy for sk_glyph_path_proc native function.
-public static readonly delegate* unmanaged[Cdecl] <sk_path_t, SKMatrix*, void*, void> SKGlyphPathProxy = &SKGlyphPathProxyImplementation;
+public static readonly delegate* unmanaged[Cdecl] <sk_path_t, GfxMatrix*, void*, void> GfxGlyphPathProxy = &GfxGlyphPathProxyImplementation;
 [UnmanagedCallersOnly(CallConvs = new [] {typeof(CallConvCdecl)})]
-private static partial void SKGlyphPathProxyImplementation(sk_path_t pathOrNull,SKMatrix* matrix,void* context);
+private static partial void GfxGlyphPathProxyImplementation(sk_path_t pathOrNull,GfxMatrix* matrix,void* context);
 
 }

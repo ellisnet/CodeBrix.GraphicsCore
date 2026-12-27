@@ -23,7 +23,7 @@ internal static class SvgSceneTextCompiler
 
     private readonly record struct SequentialTextRun(SvgTextBase StyleSource, string Text);
 
-    private readonly record struct ShapedSequentialRunSegment(SvgTextBase StyleSource, ushort[] Glyphs, SKPoint[] Points);
+    private readonly record struct ShapedSequentialRunSegment(SvgTextBase StyleSource, ushort[] Glyphs, GfxPoint[] Points);
 
     private readonly record struct LogicalBidiRun(int StartCharIndex, int Length, int Direction);
 
@@ -33,11 +33,11 @@ internal static class SvgSceneTextCompiler
 
     private readonly record struct PositionedCodepointRun(SvgTextBase StyleSource, string Text, PositionedCodepointPlacement[] Placements);
 
-    private readonly record struct PathSample(SKPoint Point, float Distance, bool StartsSubpath);
+    private readonly record struct PathSample(GfxPoint Point, float Distance, bool StartsSubpath);
 
-    private readonly record struct ResolvedFallbackCodepoint(string Text, SKPaint Paint, float Advance);
+    private readonly record struct ResolvedFallbackCodepoint(string Text, GfxPaint Paint, float Advance);
 
-    private readonly record struct PositionedCodepointPlacement(SKPoint Point, float RotationDegrees, float ScaleX, float ScaleOriginX);
+    private readonly record struct PositionedCodepointPlacement(GfxPoint Point, float RotationDegrees, float ScaleX, float ScaleOriginX);
 
     private readonly record struct VerticalTextRunPlacement(string Text, PositionedCodepointPlacement Placement, float Advance);
 
@@ -45,12 +45,12 @@ internal static class SvgSceneTextCompiler
 
     private sealed class PictureFilterSource : ISvgSceneFilterSource
     {
-        private readonly SKPicture _sourceGraphic;
-        private readonly SKPicture _fillPaint;
-        private readonly SKPicture _strokePaint;
-        private readonly SKPicture _backgroundImage;
+        private readonly GfxPicture _sourceGraphic;
+        private readonly GfxPicture _fillPaint;
+        private readonly GfxPicture _strokePaint;
+        private readonly GfxPicture _backgroundImage;
 
-        public PictureFilterSource(SKPicture sourceGraphic, SKPicture fillPaint, SKPicture strokePaint, SKPicture backgroundImage = null)
+        public PictureFilterSource(GfxPicture sourceGraphic, GfxPicture fillPaint, GfxPicture strokePaint, GfxPicture backgroundImage = null)
         {
             _sourceGraphic = sourceGraphic;
             _fillPaint = fillPaint;
@@ -58,13 +58,13 @@ internal static class SvgSceneTextCompiler
             _backgroundImage = backgroundImage;
         }
 
-        public SKPicture SourceGraphic(SKRect? clip) => _sourceGraphic;
+        public GfxPicture SourceGraphic(GfxRect? clip) => _sourceGraphic;
 
-        public SKPicture BackgroundImage(SKRect? clip) => _backgroundImage;
+        public GfxPicture BackgroundImage(GfxRect? clip) => _backgroundImage;
 
-        public SKPicture FillPaint(SKRect? clip) => _fillPaint;
+        public GfxPicture FillPaint(GfxRect? clip) => _fillPaint;
 
-        public SKPicture StrokePaint(SKRect? clip) => _strokePaint;
+        public GfxPicture StrokePaint(GfxRect? clip) => _strokePaint;
     }
 
     private sealed class FlattenedTextCodepoint
@@ -190,8 +190,8 @@ internal static class SvgSceneTextCompiler
 
     public static bool TryCompile(
         SvgTextBase svgTextBase,
-        SKRect viewport,
-        SKMatrix parentTotalTransform,
+        GfxRect viewport,
+        GfxMatrix parentTotalTransform,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> references,
         DrawAttributes ignoreAttributes,
@@ -220,13 +220,13 @@ internal static class SvgSceneTextCompiler
         SvgSceneCompiler.AssignRetainedResourceKeys(node, svgTextBase);
         node.OpacityValue = SvgScenePaintingService.AdjustSvgOpacity(svgTextBase.Opacity);
         node.Fill = SvgScenePaintingService.IsValidFill(svgTextBase)
-            ? SvgScenePaintingService.GetFillPaint(svgTextBase, SKRect.Empty, assetLoader, ignoreAttributes)
+            ? SvgScenePaintingService.GetFillPaint(svgTextBase, GfxRect.Empty, assetLoader, ignoreAttributes)
             : null;
-        node.Stroke = SvgScenePaintingService.IsValidStroke(svgTextBase, SKRect.Empty)
-            ? SvgScenePaintingService.GetStrokePaint(svgTextBase, SKRect.Empty, assetLoader, ignoreAttributes)
+        node.Stroke = SvgScenePaintingService.IsValidStroke(svgTextBase, GfxRect.Empty)
+            ? SvgScenePaintingService.GetStrokePaint(svgTextBase, GfxRect.Empty, assetLoader, ignoreAttributes)
             : null;
         node.SupportsFillHitTest = SvgScenePaintingService.IsValidFill(svgTextBase);
-        node.SupportsStrokeHitTest = SvgScenePaintingService.IsValidStroke(svgTextBase, SKRect.Empty);
+        node.SupportsStrokeHitTest = SvgScenePaintingService.IsValidStroke(svgTextBase, GfxRect.Empty);
         node.StrokeWidth = node.Stroke?.StrokeWidth ?? 0f;
 
         var geometryBounds = EstimateGeometryBounds(svgTextBase, viewport, assetLoader);
@@ -245,7 +245,7 @@ internal static class SvgSceneTextCompiler
             return true;
         }
 
-        var recorder = new SKPictureRecorder();
+        var recorder = new GfxPictureRecorder();
         var canvas = recorder.BeginRecording(cullRect);
         DrawText(svgTextBase, viewport, ignoreAttributes | DrawAttributes.ClipPath | DrawAttributes.Mask | DrawAttributes.Opacity, canvas, assetLoader, references);
         var localModel = recorder.EndRecording();
@@ -259,22 +259,22 @@ internal static class SvgSceneTextCompiler
         return true;
     }
 
-    private static SKRect EstimateGeometryBounds(SvgTextBase svgTextBase, SKRect viewport, ISvgAssetLoader assetLoader)
+    private static GfxRect EstimateGeometryBounds(SvgTextBase svgTextBase, GfxRect viewport, ISvgAssetLoader assetLoader)
     {
         var x = svgTextBase.X.Count >= 1 ? svgTextBase.X[0].ToDeviceValue(UnitRenderingType.HorizontalOffset, svgTextBase, viewport) : 0f;
         var y = svgTextBase.Y.Count >= 1 ? svgTextBase.Y[0].ToDeviceValue(UnitRenderingType.VerticalOffset, svgTextBase, viewport) : 0f;
         var currentX = x;
         var currentY = y;
-        var bounds = SKRect.Empty;
+        var bounds = GfxRect.Empty;
         MeasureTextBase(svgTextBase, ref currentX, ref currentY, viewport, assetLoader, ref bounds, inheritedRotationState: null, inheritedAbsolutePositionState: null, trimLeadingWhitespaceAtStart: true);
         return bounds;
     }
 
     private static void DrawText(
         SvgTextBase svgTextBase,
-        SKRect viewport,
+        GfxRect viewport,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> references)
     {
@@ -295,7 +295,7 @@ internal static class SvgSceneTextCompiler
         DrawTextBase(svgTextBase, ref currentX, ref currentY, viewport, ignoreAttributes, canvas, assetLoader, references, EstimateGeometryBounds(svgTextBase, viewport, assetLoader), inheritedRotationState: null, inheritedAbsolutePositionState: null, trimLeadingWhitespaceAtStart: true);
     }
 
-    internal static SKPath CreateClipPath(SvgTextBase svgTextBase, SKRect viewport, ISvgAssetLoader assetLoader)
+    internal static GfxPath CreateClipPath(SvgTextBase svgTextBase, GfxRect viewport, ISvgAssetLoader assetLoader)
     {
         var geometryBounds = EstimateGeometryBounds(svgTextBase, viewport, assetLoader);
         if (geometryBounds.IsEmpty)
@@ -303,7 +303,7 @@ internal static class SvgSceneTextCompiler
             return null;
         }
 
-        var path = new SKPath();
+        var path = new GfxPath();
 
         var xs = new List<float>();
         var ys = new List<float>();
@@ -348,12 +348,12 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
+        GfxRect viewport,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> references,
-        SKRect rootGeometryBounds,
+        GfxRect rootGeometryBounds,
         RotationState inheritedRotationState,
         AbsolutePositionState inheritedAbsolutePositionState,
         bool trimLeadingWhitespaceAtStart)
@@ -407,10 +407,10 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
-        SKRect geometryBounds,
+        GfxRect viewport,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
-        SKPath path,
+        GfxPath path,
         bool trimLeadingWhitespaceAtStart)
     {
         if (HasSequentialTextRunBarriers(svgTextBase))
@@ -468,10 +468,10 @@ internal static class SvgSceneTextCompiler
         ref bool useInitialPosition,
         ref bool trimLeadingWhitespace,
         ref bool previousEndedWithSpace,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
-        SKRect rootGeometryBounds,
-        SKPath path,
+        GfxRect rootGeometryBounds,
+        GfxPath path,
         RotationState rotationState,
         AbsolutePositionState absolutePositionState)
     {
@@ -692,10 +692,10 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
-        SKRect rootGeometryBounds,
-        SKPath path,
+        GfxRect rootGeometryBounds,
+        GfxPath path,
         RotationState inheritedRotationState,
         AbsolutePositionState inheritedAbsolutePositionState,
         bool trimLeadingWhitespaceAtStart)
@@ -744,12 +744,12 @@ internal static class SvgSceneTextCompiler
         ref bool useInitialPosition,
         ref bool trimLeadingWhitespace,
         ref bool previousEndedWithSpace,
-        SKRect viewport,
+        GfxRect viewport,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> references,
-        SKRect rootGeometryBounds,
+        GfxRect rootGeometryBounds,
         RotationState rotationState,
         AbsolutePositionState absolutePositionState)
     {
@@ -1037,11 +1037,11 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
+        GfxRect viewport,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         bool trimLeadingWhitespaceAtStart)
     {
         if (!TryCreateFlattenedTextLengthRuns(svgTextBase, currentX, currentY, viewport, geometryBounds, assetLoader, trimLeadingWhitespaceAtStart, out var runs, out var totalAdvance, out var finalY))
@@ -1186,9 +1186,9 @@ internal static class SvgSceneTextCompiler
         string text,
         ref float x,
         ref float y,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> references,
         float[] rotations)
@@ -1222,9 +1222,9 @@ internal static class SvgSceneTextCompiler
         string text,
         float anchorX,
         float anchorY,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
-        SKPath path,
+        GfxPath path,
         float[] rotations)
     {
         AppendTextRunsPath(svgTextBase, text, anchorX, anchorY, geometryBounds, assetLoader, path, forceLeftAlign: false, rotations);
@@ -1235,9 +1235,9 @@ internal static class SvgSceneTextCompiler
         string text,
         ref float x,
         ref float y,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
-        SKPath path,
+        GfxPath path,
         float[] rotations = null)
     {
         var advance = AppendTextRunsPath(svgTextBase, text, x, y, geometryBounds, assetLoader, path, forceLeftAlign: true, rotations);
@@ -1249,15 +1249,15 @@ internal static class SvgSceneTextCompiler
         string text,
         float anchorX,
         float anchorY,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
-        SKPath targetPath,
+        GfxPath targetPath,
         bool forceLeftAlign,
         float[] rotations)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
-        var textAlign = forceLeftAlign ? SKTextAlign.Left : paint.TextAlign;
+        var textAlign = forceLeftAlign ? GfxTextAlign.Left : paint.TextAlign;
 
         if (TryCreateVerticalTextRunPlacements(svgTextBase, text, anchorX, anchorY, geometryBounds, textAlign, assetLoader, rotations, out var verticalPlacements, out var verticalAdvance))
         {
@@ -1307,24 +1307,24 @@ internal static class SvgSceneTextCompiler
                 }
                 else
                 {
-                    var bounds = new SKRect();
+                    var bounds = new GfxRect();
                     naturalTotalAdvance = assetLoader.MeasureText(text, paint, ref bounds);
                 }
 
                 naturalTotalAdvance = EnsureWhitespaceAdvance(text, paint, assetLoader, naturalTotalAdvance);
             }
 
-            if (paint.TextAlign == SKTextAlign.Center)
+            if (paint.TextAlign == GfxTextAlign.Center)
             {
                 currentX -= naturalTotalAdvance * 0.5f;
             }
-            else if (paint.TextAlign == SKTextAlign.Right)
+            else if (paint.TextAlign == GfxTextAlign.Right)
             {
                 currentX -= naturalTotalAdvance;
             }
         }
 
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
         var isRightToLeft = IsRightToLeft(svgTextBase);
         if (svgFontLayout is not null)
         {
@@ -1338,7 +1338,7 @@ internal static class SvgSceneTextCompiler
         if (spans.Count == 0)
         {
             AppendPathCommands(targetPath, assetLoader.GetTextPath(fallbackText, paint, currentX, anchorY));
-            var bounds = new SKRect();
+            var bounds = new GfxRect();
             return assetLoader.MeasureText(fallbackText, paint, ref bounds);
         }
 
@@ -1361,15 +1361,15 @@ internal static class SvgSceneTextCompiler
     private static void AppendPositionedTextStringPath(
         SvgTextBase svgTextBase,
         string text,
-        SKPoint[] points,
-        SKRect geometryBounds,
+        GfxPoint[] points,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
-        SKPath path,
+        GfxPath path,
         float[] rotations)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
 
         var pointIndex = 0;
         var charIndex = 0;
@@ -1402,9 +1402,9 @@ internal static class SvgSceneTextCompiler
         string text,
         float anchorX,
         float anchorY,
-        SKRect geometryBounds,
-        SKPaint paint,
-        SKCanvas canvas,
+        GfxRect geometryBounds,
+        GfxPaint paint,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         float[] rotations)
     {
@@ -1428,7 +1428,7 @@ internal static class SvgSceneTextCompiler
             var svgAdvance = EnsureWhitespaceAdvance(text, paint, assetLoader, svgFontLayout.Advance);
             var alignedStartX = GetAlignedStartX(anchorX, svgAdvance, textAlign);
 
-            paint.TextAlign = SKTextAlign.Left;
+            paint.TextAlign = GfxTextAlign.Left;
             svgFontLayout.Draw(canvas, paint, alignedStartX, anchorY);
             return svgAdvance;
         }
@@ -1442,7 +1442,7 @@ internal static class SvgSceneTextCompiler
         var fallbackText = GetBrowserCompatibleFallbackText(svgTextBase, text, assetLoader);
         if (TryCreateBrowserCompatibleFullRunPaint(svgTextBase, fallbackText, paint, assetLoader, out var fullRunPaint, out var shapedText))
         {
-            var fullRunMeasureBounds = new SKRect();
+            var fullRunMeasureBounds = new GfxRect();
             var fullRunAdvance = EnsureWhitespaceAdvance(
                 fallbackText,
                 fullRunPaint,
@@ -1450,7 +1450,7 @@ internal static class SvgSceneTextCompiler
                 assetLoader.MeasureText(shapedText, fullRunPaint, ref fullRunMeasureBounds));
             var fullRunStartX = GetAlignedStartX(anchorX, fullRunAdvance, textAlign);
 
-            fullRunPaint.TextAlign = SKTextAlign.Left;
+            fullRunPaint.TextAlign = GfxTextAlign.Left;
             canvas.DrawText(shapedText, fullRunStartX, anchorY, fullRunPaint);
             return fullRunAdvance;
         }
@@ -1459,7 +1459,7 @@ internal static class SvgSceneTextCompiler
         var naturalTotalAdvance = 0f;
         if (typefaceSpans.Count == 0)
         {
-            var scratchBounds = new SKRect();
+            var scratchBounds = new GfxRect();
             naturalTotalAdvance = assetLoader.MeasureText(fallbackText, paint, ref scratchBounds);
         }
         else
@@ -1475,7 +1475,7 @@ internal static class SvgSceneTextCompiler
         var currentX = GetAlignedStartX(anchorX, naturalTotalAdvance, textAlign);
         var startX = currentX;
 
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
         if (typefaceSpans.Count == 0)
         {
             canvas.DrawText(ApplyBrowserCompatibleBidiControls(svgTextBase, fallbackText), currentX, anchorY, paint);
@@ -1520,19 +1520,19 @@ internal static class SvgSceneTextCompiler
         }
     }
 
-    private static void MoveToAfterPositionedRun(SvgTextBase svgTextBase, SKPoint lastPoint, float advance, out float currentX, out float currentY)
+    private static void MoveToAfterPositionedRun(SvgTextBase svgTextBase, GfxPoint lastPoint, float advance, out float currentX, out float currentY)
     {
         currentX = lastPoint.X;
         currentY = lastPoint.Y;
         ApplyInlineAdvance(svgTextBase, ref currentX, ref currentY, advance);
     }
 
-    private static SKPoint GetBaselineShiftVector(SvgTextBase svgTextBase, SKRect viewport)
+    private static GfxPoint GetBaselineShiftVector(SvgTextBase svgTextBase, GfxRect viewport)
     {
         var baselineShift = GetBaselineShift(svgTextBase, viewport);
         return IsVerticalWritingMode(svgTextBase)
-            ? new SKPoint(-baselineShift, 0f)
-            : new SKPoint(0f, baselineShift);
+            ? new GfxPoint(-baselineShift, 0f)
+            : new GfxPoint(0f, baselineShift);
     }
 
     private static float GetCodepointRotationDegrees(SvgTextBase svgTextBase, string codepoint, float[] rotations, int index)
@@ -1610,8 +1610,8 @@ internal static class SvgSceneTextCompiler
         string text,
         float anchorX,
         float anchorY,
-        SKRect geometryBounds,
-        SKTextAlign textAlign,
+        GfxRect geometryBounds,
+        GfxTextAlign textAlign,
         ISvgAssetLoader assetLoader,
         float[] explicitRotations,
         out VerticalTextRunPlacement[] placements,
@@ -1696,12 +1696,12 @@ internal static class SvgSceneTextCompiler
         for (var i = 0; i < segments.Count; i++)
         {
             var segmentAdvance = MeasureNaturalTextAdvanceHorizontal(svgTextBase, segments[i].Text, geometryBounds, assetLoader);
-            var tempPlacement = new PositionedCodepointPlacement(new SKPoint(0f, 0f), segments[i].Rotation, 1f, 0f);
+            var tempPlacement = new PositionedCodepointPlacement(new GfxPoint(0f, 0f), segments[i].Rotation, 1f, 0f);
             var tempRun = new VerticalTextRunPlacement(segments[i].Text, tempPlacement, segmentAdvance);
             var tempBounds = MeasureVerticalTextRunPlacementsBounds(svgTextBase, new[] { tempRun }, geometryBounds, assetLoader, out _);
             var placementX = -((tempBounds.Left + tempBounds.Right) * 0.5f);
             var placementY = currentY - tempBounds.Top;
-            var placement = new PositionedCodepointPlacement(new SKPoint(placementX, placementY), segments[i].Rotation, 1f, placementX);
+            var placement = new PositionedCodepointPlacement(new GfxPoint(placementX, placementY), segments[i].Rotation, 1f, placementX);
             placements[i] = new VerticalTextRunPlacement(segments[i].Text, placement, segmentAdvance);
             currentY += segmentAdvance;
         }
@@ -1713,7 +1713,7 @@ internal static class SvgSceneTextCompiler
 
         for (var i = 0; i < placements.Length; i++)
         {
-            var point = new SKPoint(
+            var point = new GfxPoint(
                 placements[i].Placement.Point.X + offsetX,
                 placements[i].Placement.Point.Y + offsetY);
             placements[i] = new VerticalTextRunPlacement(
@@ -1728,13 +1728,13 @@ internal static class SvgSceneTextCompiler
     private static float DrawVerticalTextRunPlacements(
         SvgTextBase svgTextBase,
         VerticalTextRunPlacement[] placements,
-        SKRect geometryBounds,
-        SKPaint paint,
-        SKCanvas canvas,
+        GfxRect geometryBounds,
+        GfxPaint paint,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader)
     {
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
 
         var totalAdvance = 0f;
         for (var i = 0; i < placements.Length; i++)
@@ -1769,7 +1769,7 @@ internal static class SvgSceneTextCompiler
                 var spanPaint = localPaint.Clone();
                 spanPaint.Typeface = spans[spanIndex].Typeface;
                 var spanPlacement = new PositionedCodepointPlacement(
-                    new SKPoint(placement.Placement.Point.X + localOffsetX, placement.Placement.Point.Y),
+                    new GfxPoint(placement.Placement.Point.X + localOffsetX, placement.Placement.Point.Y),
                     placement.Placement.RotationDegrees,
                     1f,
                     placement.Placement.Point.X + localOffsetX);
@@ -1784,13 +1784,13 @@ internal static class SvgSceneTextCompiler
     private static float AppendVerticalTextRunPlacementsPath(
         SvgTextBase svgTextBase,
         VerticalTextRunPlacement[] placements,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
-        SKPath targetPath)
+        GfxPath targetPath)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
 
         var totalAdvance = 0f;
         for (var i = 0; i < placements.Length; i++)
@@ -1819,7 +1819,7 @@ internal static class SvgSceneTextCompiler
                 var spanPaint = localPaint.Clone();
                 spanPaint.Typeface = spans[spanIndex].Typeface;
                 var spanPlacement = new PositionedCodepointPlacement(
-                    new SKPoint(placement.Placement.Point.X + localOffsetX, placement.Placement.Point.Y),
+                    new GfxPoint(placement.Placement.Point.X + localOffsetX, placement.Placement.Point.Y),
                     placement.Placement.RotationDegrees,
                     1f,
                     placement.Placement.Point.X + localOffsetX);
@@ -1831,14 +1831,14 @@ internal static class SvgSceneTextCompiler
         return totalAdvance;
     }
 
-    private static SKRect MeasureVerticalTextRunPlacementsBounds(
+    private static GfxRect MeasureVerticalTextRunPlacementsBounds(
         SvgTextBase svgTextBase,
         VerticalTextRunPlacement[] placements,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
         out float advance)
     {
-        var path = new SKPath();
+        var path = new GfxPath();
         advance = AppendVerticalTextRunPlacementsPath(svgTextBase, placements, geometryBounds, assetLoader, path);
         return path.Bounds;
     }
@@ -1846,15 +1846,15 @@ internal static class SvgSceneTextCompiler
     private static float DrawPositionedTextRuns(
         SvgTextBase svgTextBase,
         string text,
-        SKPoint[] points,
-        SKRect geometryBounds,
-        SKPaint paint,
-        SKCanvas canvas,
+        GfxPoint[] points,
+        GfxRect geometryBounds,
+        GfxPaint paint,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         float[] rotations)
     {
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
         var placements = CreatePositionedCodepointPlacements(svgTextBase, text, points, rotations);
 
         var fallbackText = GetBrowserCompatibleFallbackText(svgTextBase, text, assetLoader);
@@ -1889,7 +1889,7 @@ internal static class SvgSceneTextCompiler
             }
 
             DrawPositionedText(fallbackCodepoint, placement, localPaint, canvas);
-            var fallbackBounds = new SKRect();
+            var fallbackBounds = new GfxRect();
             advance = assetLoader.MeasureText(fallbackCodepoint, localPaint, ref fallbackBounds);
         }
 
@@ -1899,7 +1899,7 @@ internal static class SvgSceneTextCompiler
     private static bool HasPositionedSvgFontLayouts(
         SvgTextBase svgTextBase,
         string text,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader)
     {
         if (!assetLoader.EnableSvgFonts)
@@ -1925,8 +1925,8 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         string text,
         PositionedCodepointPlacement[] placements,
-        SKPaint paint,
-        SKCanvas canvas,
+        GfxPaint paint,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader)
     {
         var advance = 0f;
@@ -1947,13 +1947,13 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         string text,
         PositionedCodepointPlacement[] placements,
-        SKRect geometryBounds,
-        SKPaint paint,
-        SKCanvas canvas,
+        GfxRect geometryBounds,
+        GfxPaint paint,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader)
     {
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
 
         var advance = 0f;
         var placementIndex = 0;
@@ -1982,13 +1982,13 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         string text,
         PositionedCodepointPlacement[] placements,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
-        SKPath path)
+        GfxPath path)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
 
         var placementIndex = 0;
         var charIndex = 0;
@@ -2008,19 +2008,19 @@ internal static class SvgSceneTextCompiler
         }
     }
 
-    private static SKRect MeasureCodepointPlacementBounds(
+    private static GfxRect MeasureCodepointPlacementBounds(
         SvgTextBase svgTextBase,
         string text,
         PositionedCodepointPlacement[] placements,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
         out float advance)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
 
-        var bounds = SKRect.Empty;
+        var bounds = GfxRect.Empty;
         advance = 0f;
 
         var placementIndex = 0;
@@ -2042,9 +2042,9 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         string codepoint,
         PositionedCodepointPlacement placement,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader,
-        out SKRect bounds,
+        out GfxRect bounds,
         out float advance)
     {
         var localPaint = paint.Clone();
@@ -2061,7 +2061,7 @@ internal static class SvgSceneTextCompiler
         var resolved = ResolveFallbackCodepoint(svgTextBase, codepoint, localPaint, assetLoader);
         if (TryGetRenderedTextLocalBounds(resolved.Text, resolved.Paint, assetLoader, out var glyphBounds))
         {
-            bounds = new SKRect(
+            bounds = new GfxRect(
                 placement.Point.X + glyphBounds.Left,
                 placement.Point.Y + glyphBounds.Top,
                 placement.Point.X + glyphBounds.Right,
@@ -2070,7 +2070,7 @@ internal static class SvgSceneTextCompiler
         else
         {
             var metrics = assetLoader.GetFontMetrics(resolved.Paint);
-            bounds = new SKRect(
+            bounds = new GfxRect(
                 placement.Point.X,
                 placement.Point.Y + metrics.Ascent,
                 placement.Point.X + resolved.Advance,
@@ -2087,7 +2087,7 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         string codepoint,
         PositionedCodepointPlacement placement,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader,
         out float leftOffset,
         out float rightOffset)
@@ -2112,9 +2112,9 @@ internal static class SvgSceneTextCompiler
 
     private static bool TryGetRenderedTextLocalBounds(
         string text,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader,
-        out SKRect bounds)
+        out GfxRect bounds)
     {
         var path = assetLoader.GetTextPath(text, paint, 0f, 0f);
         if (path is not null && !path.IsEmpty)
@@ -2123,7 +2123,7 @@ internal static class SvgSceneTextCompiler
             return !bounds.IsEmpty;
         }
 
-        bounds = new SKRect();
+        bounds = new GfxRect();
         assetLoader.MeasureText(text, paint, ref bounds);
         return !bounds.IsEmpty;
     }
@@ -2152,9 +2152,9 @@ internal static class SvgSceneTextCompiler
         ref float currentX,
         ref float currentY,
         bool useCurrentPositionOffset,
-        SKRect viewport,
+        GfxRect viewport,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> references)
     {
@@ -2195,9 +2195,9 @@ internal static class SvgSceneTextCompiler
         ref float currentX,
         ref float currentY,
         bool useCurrentPositionOffset,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
-        SKPath path)
+        GfxPath path)
     {
         if (SvgService.HasRecursiveReference(svgTextPath, static e => e.ReferencedPath, new HashSet<Uri>()))
         {
@@ -2237,12 +2237,12 @@ internal static class SvgSceneTextCompiler
         SvgTextRef svgTextRef,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
+        GfxRect viewport,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> references,
-        SKRect rootGeometryBounds,
+        GfxRect rootGeometryBounds,
         RotationState rotationState)
     {
         if (!IsTextReferenceRenderingEnabled(assetLoader))
@@ -2270,10 +2270,10 @@ internal static class SvgSceneTextCompiler
         SvgTextRef svgTextRef,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
-        SKRect rootGeometryBounds,
-        SKPath path,
+        GfxRect rootGeometryBounds,
+        GfxPath path,
         RotationState rotationState)
     {
         if (!IsTextReferenceRenderingEnabled(assetLoader))
@@ -2299,9 +2299,9 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
-        ref SKRect bounds,
+        ref GfxRect bounds,
         RotationState inheritedRotationState,
         AbsolutePositionState inheritedAbsolutePositionState,
         bool trimLeadingWhitespaceAtStart)
@@ -2356,9 +2356,9 @@ internal static class SvgSceneTextCompiler
         ref bool useInitialPosition,
         ref bool trimLeadingWhitespace,
         ref bool previousEndedWithSpace,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
-        ref SKRect bounds,
+        ref GfxRect bounds,
         RotationState rotationState,
         AbsolutePositionState absolutePositionState)
     {
@@ -2574,9 +2574,9 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
-        ref SKRect bounds,
+        ref GfxRect bounds,
         bool trimLeadingWhitespaceAtStart)
     {
         if (!TryCreateFlattenedTextLengthRuns(svgTextBase, currentX, currentY, viewport, viewport, assetLoader, trimLeadingWhitespaceAtStart, out var runs, out var totalAdvance, out var finalY))
@@ -2600,9 +2600,9 @@ internal static class SvgSceneTextCompiler
         ref float currentX,
         ref float currentY,
         bool useCurrentPositionOffset,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
-        ref SKRect bounds)
+        ref GfxRect bounds)
     {
         if (SvgService.HasRecursiveReference(svgTextPath, static e => e.ReferencedPath, new HashSet<Uri>()))
         {
@@ -2643,9 +2643,9 @@ internal static class SvgSceneTextCompiler
         SvgTextRef svgTextRef,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
-        ref SKRect bounds,
+        ref GfxRect bounds,
         RotationState rotationState)
     {
         if (!IsTextReferenceRenderingEnabled(assetLoader))
@@ -2667,17 +2667,17 @@ internal static class SvgSceneTextCompiler
         MeasureTextBase(svgReferencedText, ref currentX, ref currentY, viewport, assetLoader, ref bounds, rotationState, inheritedAbsolutePositionState: null, trimLeadingWhitespaceAtStart: true);
     }
 
-    private static SKRect MeasureTextStringBounds(
+    private static GfxRect MeasureTextStringBounds(
         SvgTextBase svgTextBase,
         string text,
         float anchorX,
         float anchorY,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
         float[] rotations,
         out float advance)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, viewport, paint);
 
         if (TryCreateVerticalTextRunPlacements(svgTextBase, text, anchorX, anchorY, viewport, paint.TextAlign, assetLoader, rotations, out var verticalPlacements, out var verticalAdvance))
@@ -2696,11 +2696,11 @@ internal static class SvgSceneTextCompiler
         {
             advance = EnsureWhitespaceAdvance(text, paint, assetLoader, svgFontLayout.Advance);
             var svgStartX = anchorX;
-            if (paint.TextAlign == SKTextAlign.Center)
+            if (paint.TextAlign == GfxTextAlign.Center)
             {
                 svgStartX -= advance * 0.5f;
             }
-            else if (paint.TextAlign == SKTextAlign.Right)
+            else if (paint.TextAlign == GfxTextAlign.Right)
             {
                 svgStartX -= advance;
             }
@@ -2716,8 +2716,8 @@ internal static class SvgSceneTextCompiler
         var naturalTotalAdvance = MeasureTextAdvance(svgTextBase, text, viewport, assetLoader);
         var startX = paint.TextAlign switch
         {
-            SKTextAlign.Center => anchorX - (naturalTotalAdvance * 0.5f),
-            SKTextAlign.Right => anchorX - naturalTotalAdvance,
+            GfxTextAlign.Center => anchorX - (naturalTotalAdvance * 0.5f),
+            GfxTextAlign.Right => anchorX - naturalTotalAdvance,
             _ => anchorX
         };
 
@@ -2728,23 +2728,23 @@ internal static class SvgSceneTextCompiler
 
         var metrics = assetLoader.GetFontMetrics(paint);
         advance = naturalTotalAdvance;
-        return new SKRect(startX, anchorY + metrics.Ascent, startX + naturalTotalAdvance, anchorY + metrics.Descent);
+        return new GfxRect(startX, anchorY + metrics.Ascent, startX + naturalTotalAdvance, anchorY + metrics.Descent);
     }
 
-    private static SKRect MeasurePositionedTextStringBounds(
+    private static GfxRect MeasurePositionedTextStringBounds(
         SvgTextBase svgTextBase,
         string text,
-        SKPoint[] points,
-        SKRect viewport,
+        GfxPoint[] points,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
         float[] rotations,
         out float advance)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, viewport, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
 
-        var bounds = SKRect.Empty;
+        var bounds = GfxRect.Empty;
         advance = 0f;
         var placements = CreatePositionedCodepointPlacements(svgTextBase, text, points, rotations);
 
@@ -2770,7 +2770,7 @@ internal static class SvgSceneTextCompiler
         return bounds;
     }
 
-    private static void UnionBounds(ref SKRect bounds, SKRect candidate)
+    private static void UnionBounds(ref GfxRect bounds, GfxRect candidate)
     {
         if (candidate.IsEmpty)
         {
@@ -2779,10 +2779,10 @@ internal static class SvgSceneTextCompiler
 
         bounds = bounds.IsEmpty
             ? candidate
-            : SKRect.Union(bounds, candidate);
+            : GfxRect.Union(bounds, candidate);
     }
 
-    private static void GetPositionsX(SvgTextBase svgTextBase, SKRect viewport, ISvgAssetLoader assetLoader, List<float> xs)
+    private static void GetPositionsX(SvgTextBase svgTextBase, GfxRect viewport, ISvgAssetLoader assetLoader, List<float> xs)
     {
         for (var i = 0; i < svgTextBase.X.Count; i++)
         {
@@ -2790,7 +2790,7 @@ internal static class SvgSceneTextCompiler
         }
     }
 
-    private static void GetPositionsY(SvgTextBase svgTextBase, SKRect viewport, ISvgAssetLoader assetLoader, List<float> ys)
+    private static void GetPositionsY(SvgTextBase svgTextBase, GfxRect viewport, ISvgAssetLoader assetLoader, List<float> ys)
     {
         for (var i = 0; i < svgTextBase.Y.Count; i++)
         {
@@ -2798,7 +2798,7 @@ internal static class SvgSceneTextCompiler
         }
     }
 
-    private static void GetPositionsDX(SvgTextBase svgTextBase, SKRect viewport, ISvgAssetLoader assetLoader, List<float> dxs)
+    private static void GetPositionsDX(SvgTextBase svgTextBase, GfxRect viewport, ISvgAssetLoader assetLoader, List<float> dxs)
     {
         for (var i = 0; i < svgTextBase.Dx.Count; i++)
         {
@@ -2806,7 +2806,7 @@ internal static class SvgSceneTextCompiler
         }
     }
 
-    private static void GetPositionsDY(SvgTextBase svgTextBase, SKRect viewport, ISvgAssetLoader assetLoader, List<float> dys)
+    private static void GetPositionsDY(SvgTextBase svgTextBase, GfxRect viewport, ISvgAssetLoader assetLoader, List<float> dys)
     {
         for (var i = 0; i < svgTextBase.Dy.Count; i++)
         {
@@ -2818,7 +2818,7 @@ internal static class SvgSceneTextCompiler
         SvgUnit unit,
         UnitRenderingType renderingType,
         SvgTextBase svgTextBase,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader)
     {
         return unit.Type switch
@@ -2829,18 +2829,18 @@ internal static class SvgSceneTextCompiler
         };
     }
 
-    private static float GetTextFontSize(SvgTextBase svgTextBase, SKRect viewport)
+    private static float GetTextFontSize(SvgTextBase svgTextBase, GfxRect viewport)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, viewport, paint);
         return paint.TextSize;
     }
 
-    private static float ResolveTextXHeight(SvgTextBase svgTextBase, SKRect viewport, ISvgAssetLoader assetLoader)
+    private static float ResolveTextXHeight(SvgTextBase svgTextBase, GfxRect viewport, ISvgAssetLoader assetLoader)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, viewport, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
 
         if (TryGetRenderedTextLocalBounds("x", paint, assetLoader, out var xBounds) && !xBounds.IsEmpty)
         {
@@ -2860,16 +2860,16 @@ internal static class SvgSceneTextCompiler
         IReadOnlyList<float> dys,
         float initialX,
         float initialY,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
         float[] rotations,
-        out SKPoint[] points)
+        out GfxPoint[] points)
     {
         var hasPerGlyphPositioning = xs.Count > 1 || ys.Count > 1 || dxs.Count > 1 || dys.Count > 1;
         if (string.IsNullOrEmpty(text) ||
             !hasPerGlyphPositioning)
         {
-            points = Array.Empty<SKPoint>();
+            points = Array.Empty<GfxPoint>();
             return false;
         }
 
@@ -2877,11 +2877,11 @@ internal static class SvgSceneTextCompiler
         var codepointCount = codepoints.Count;
         if (codepointCount == 0)
         {
-            points = Array.Empty<SKPoint>();
+            points = Array.Empty<GfxPoint>();
             return false;
         }
 
-        points = new SKPoint[codepointCount];
+        points = new GfxPoint[codepointCount];
         var useContextualAdvances = xs.Count == 0 && ys.Count == 0;
         var naturalAdvances = useContextualAdvances
             ? MeasureNaturalCodepointAdvances(svgTextBase, codepoints, geometryBounds, assetLoader)
@@ -2910,7 +2910,7 @@ internal static class SvgSceneTextCompiler
                 currentY += dys[i];
             }
 
-            points[i] = new SKPoint(currentX, currentY);
+            points[i] = new GfxPoint(currentX, currentY);
             var inlineAdvance = naturalAdvances is not null
                 ? naturalAdvances[i]
                 : MeasureTextAdvance(svgTextBase, codepoints[i], geometryBounds, assetLoader);
@@ -2923,7 +2923,7 @@ internal static class SvgSceneTextCompiler
     private static PositionedCodepointPlacement[] CreatePositionedCodepointPlacements(
         SvgTextBase svgTextBase,
         string text,
-        SKPoint[] points,
+        GfxPoint[] points,
         float[] rotations)
     {
         var codepoints = SplitCodepoints(text);
@@ -2945,22 +2945,22 @@ internal static class SvgSceneTextCompiler
     private static void MeasurePositionedCodepoints(
         string text,
         PositionedCodepointPlacement[] placements,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader,
-        ref SKRect bounds,
+        ref GfxRect bounds,
         ref int placementIndex,
         ref float advance)
     {
         var charIndex = 0;
         while (TryReadNextCodepoint(text, ref charIndex, out var codepoint))
         {
-            var glyphBounds = new SKRect();
+            var glyphBounds = new GfxRect();
             var glyphAdvance = assetLoader.MeasureText(codepoint, paint, ref glyphBounds);
             var metrics = assetLoader.GetFontMetrics(paint);
             var placement = placements[placementIndex++];
             var candidate = glyphBounds.IsEmpty
-                ? new SKRect(placement.Point.X, placement.Point.Y + metrics.Ascent, placement.Point.X + glyphAdvance, placement.Point.Y + metrics.Descent)
-                : new SKRect(placement.Point.X + glyphBounds.Left, placement.Point.Y + glyphBounds.Top, placement.Point.X + glyphBounds.Right, placement.Point.Y + glyphBounds.Bottom);
+                ? new GfxRect(placement.Point.X, placement.Point.Y + metrics.Ascent, placement.Point.X + glyphAdvance, placement.Point.Y + metrics.Descent)
+                : new GfxRect(placement.Point.X + glyphBounds.Left, placement.Point.Y + glyphBounds.Top, placement.Point.X + glyphBounds.Right, placement.Point.Y + glyphBounds.Bottom);
             UnionBounds(ref bounds, RotateBounds(candidate, placement.Point, placement.RotationDegrees));
             advance = glyphAdvance;
         }
@@ -3107,7 +3107,7 @@ internal static class SvgSceneTextCompiler
             : inheritedRotationState;
     }
 
-    private static AbsolutePositionState ResolveAbsolutePositionState(SvgTextBase svgTextBase, AbsolutePositionState inheritedAbsolutePositionState, SKRect viewport)
+    private static AbsolutePositionState ResolveAbsolutePositionState(SvgTextBase svgTextBase, AbsolutePositionState inheritedAbsolutePositionState, GfxRect viewport)
     {
         float[] inheritedXs = inheritedAbsolutePositionState?.GetRemainingXValues();
         float[] inheritedYs = inheritedAbsolutePositionState?.GetRemainingYValues();
@@ -3134,7 +3134,7 @@ internal static class SvgSceneTextCompiler
         return state.HasAnyPositions ? state : null;
     }
 
-    private static float[] CreateAbsolutePositionArray(SvgUnitCollection units, UnitRenderingType renderingType, SvgTextBase svgTextBase, SKRect viewport)
+    private static float[] CreateAbsolutePositionArray(SvgUnitCollection units, UnitRenderingType renderingType, SvgTextBase svgTextBase, GfxRect viewport)
     {
         if (units.Count == 0)
         {
@@ -3180,10 +3180,10 @@ internal static class SvgSceneTextCompiler
 
     private static void DrawPositionedLayout(
         SvgFontTextRenderer.SvgFontLayout svgFontLayout,
-        SKPoint point,
+        GfxPoint point,
         float rotationDegrees,
-        SKPaint paint,
-        SKCanvas canvas)
+        GfxPaint paint,
+        GfxCanvas canvas)
     {
         DrawPositionedLayout(svgFontLayout, new PositionedCodepointPlacement(point, rotationDegrees, 1f, point.X), paint, canvas);
     }
@@ -3191,8 +3191,8 @@ internal static class SvgSceneTextCompiler
     private static void DrawPositionedLayout(
         SvgFontTextRenderer.SvgFontLayout svgFontLayout,
         PositionedCodepointPlacement placement,
-        SKPaint paint,
-        SKCanvas canvas)
+        GfxPaint paint,
+        GfxCanvas canvas)
     {
         if (placement.RotationDegrees == 0f && placement.ScaleX == 1f)
         {
@@ -3203,13 +3203,13 @@ internal static class SvgSceneTextCompiler
         canvas.Save();
         if (placement.RotationDegrees != 0f)
         {
-            canvas.SetMatrix(SKMatrix.CreateRotationDegrees(placement.RotationDegrees, placement.Point.X, placement.Point.Y));
+            canvas.SetMatrix(GfxMatrix.CreateRotationDegrees(placement.RotationDegrees, placement.Point.X, placement.Point.Y));
         }
 
         if (placement.ScaleX != 1f)
         {
             var scalePivot = GetScalePivot(placement);
-            canvas.SetMatrix(SKMatrix.CreateScale(placement.ScaleX, 1f, scalePivot.X, scalePivot.Y));
+            canvas.SetMatrix(GfxMatrix.CreateScale(placement.ScaleX, 1f, scalePivot.X, scalePivot.Y));
         }
 
         svgFontLayout.Draw(canvas, paint, placement.Point.X, placement.Point.Y);
@@ -3218,10 +3218,10 @@ internal static class SvgSceneTextCompiler
 
     private static void DrawPositionedText(
         string text,
-        SKPoint point,
+        GfxPoint point,
         float rotationDegrees,
-        SKPaint paint,
-        SKCanvas canvas)
+        GfxPaint paint,
+        GfxCanvas canvas)
     {
         DrawPositionedText(text, new PositionedCodepointPlacement(point, rotationDegrees, 1f, point.X), paint, canvas);
     }
@@ -3229,8 +3229,8 @@ internal static class SvgSceneTextCompiler
     private static void DrawPositionedText(
         string text,
         PositionedCodepointPlacement placement,
-        SKPaint paint,
-        SKCanvas canvas)
+        GfxPaint paint,
+        GfxCanvas canvas)
     {
         if (placement.RotationDegrees == 0f && placement.ScaleX == 1f)
         {
@@ -3241,13 +3241,13 @@ internal static class SvgSceneTextCompiler
         canvas.Save();
         if (placement.RotationDegrees != 0f)
         {
-            canvas.SetMatrix(SKMatrix.CreateRotationDegrees(placement.RotationDegrees, placement.Point.X, placement.Point.Y));
+            canvas.SetMatrix(GfxMatrix.CreateRotationDegrees(placement.RotationDegrees, placement.Point.X, placement.Point.Y));
         }
 
         if (placement.ScaleX != 1f)
         {
             var scalePivot = GetScalePivot(placement);
-            canvas.SetMatrix(SKMatrix.CreateScale(placement.ScaleX, 1f, scalePivot.X, scalePivot.Y));
+            canvas.SetMatrix(GfxMatrix.CreateScale(placement.ScaleX, 1f, scalePivot.X, scalePivot.Y));
         }
 
         canvas.DrawText(text, placement.Point.X, placement.Point.Y, paint);
@@ -3255,16 +3255,16 @@ internal static class SvgSceneTextCompiler
     }
 
     private static void AppendPositionedLayoutPath(
-        SKPath targetPath,
+        GfxPath targetPath,
         SvgFontTextRenderer.SvgFontLayout svgFontLayout,
-        SKPoint point,
+        GfxPoint point,
         float rotationDegrees)
     {
         AppendPositionedLayoutPath(targetPath, svgFontLayout, new PositionedCodepointPlacement(point, rotationDegrees, 1f, point.X));
     }
 
     private static void AppendPositionedLayoutPath(
-        SKPath targetPath,
+        GfxPath targetPath,
         SvgFontTextRenderer.SvgFontLayout svgFontLayout,
         PositionedCodepointPlacement placement)
     {
@@ -3274,7 +3274,7 @@ internal static class SvgSceneTextCompiler
             return;
         }
 
-        var rotatedPath = new SKPath();
+        var rotatedPath = new GfxPath();
         svgFontLayout.AppendPath(rotatedPath, placement.Point.X, placement.Point.Y);
         if (placement.ScaleX != 1f)
         {
@@ -3290,21 +3290,21 @@ internal static class SvgSceneTextCompiler
     }
 
     private static void AppendPositionedTextPath(
-        SKPath targetPath,
+        GfxPath targetPath,
         string text,
-        SKPoint point,
+        GfxPoint point,
         float rotationDegrees,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader)
     {
         AppendPositionedTextPath(targetPath, text, new PositionedCodepointPlacement(point, rotationDegrees, 1f, point.X), paint, assetLoader);
     }
 
     private static void AppendPositionedTextPath(
-        SKPath targetPath,
+        GfxPath targetPath,
         string text,
         PositionedCodepointPlacement placement,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader)
     {
         var textPath = assetLoader.GetTextPath(text, paint, placement.Point.X, placement.Point.Y);
@@ -3326,23 +3326,23 @@ internal static class SvgSceneTextCompiler
         AppendPathCommands(targetPath, textPath);
     }
 
-    private static SKRect ScaleBoundsX(SKRect bounds, SKPoint pivot, float scaleX)
+    private static GfxRect ScaleBoundsX(GfxRect bounds, GfxPoint pivot, float scaleX)
     {
         if (scaleX == 1f || bounds.IsEmpty)
         {
             return bounds;
         }
 
-        var matrix = SKMatrix.CreateScale(scaleX, 1f, pivot.X, pivot.Y);
+        var matrix = GfxMatrix.CreateScale(scaleX, 1f, pivot.X, pivot.Y);
         return matrix.MapRect(bounds);
     }
 
-    private static SKPoint GetScalePivot(PositionedCodepointPlacement placement)
+    private static GfxPoint GetScalePivot(PositionedCodepointPlacement placement)
     {
-        return new SKPoint(placement.ScaleOriginX, placement.Point.Y);
+        return new GfxPoint(placement.ScaleOriginX, placement.Point.Y);
     }
 
-    private static SKRect RotateBounds(SKRect bounds, SKPoint pivot, float rotationDegrees)
+    private static GfxRect RotateBounds(GfxRect bounds, GfxPoint pivot, float rotationDegrees)
     {
         if (rotationDegrees == 0f || bounds.IsEmpty)
         {
@@ -3353,28 +3353,28 @@ internal static class SvgSceneTextCompiler
         var cos = (float)Math.Cos(radians);
         var sin = (float)Math.Sin(radians);
 
-        var topLeft = RotatePoint(new SKPoint(bounds.Left, bounds.Top), pivot, cos, sin);
-        var topRight = RotatePoint(new SKPoint(bounds.Right, bounds.Top), pivot, cos, sin);
-        var bottomLeft = RotatePoint(new SKPoint(bounds.Left, bounds.Bottom), pivot, cos, sin);
-        var bottomRight = RotatePoint(new SKPoint(bounds.Right, bounds.Bottom), pivot, cos, sin);
+        var topLeft = RotatePoint(new GfxPoint(bounds.Left, bounds.Top), pivot, cos, sin);
+        var topRight = RotatePoint(new GfxPoint(bounds.Right, bounds.Top), pivot, cos, sin);
+        var bottomLeft = RotatePoint(new GfxPoint(bounds.Left, bounds.Bottom), pivot, cos, sin);
+        var bottomRight = RotatePoint(new GfxPoint(bounds.Right, bounds.Bottom), pivot, cos, sin);
 
         var left = Math.Min(Math.Min(topLeft.X, topRight.X), Math.Min(bottomLeft.X, bottomRight.X));
         var top = Math.Min(Math.Min(topLeft.Y, topRight.Y), Math.Min(bottomLeft.Y, bottomRight.Y));
         var right = Math.Max(Math.Max(topLeft.X, topRight.X), Math.Max(bottomLeft.X, bottomRight.X));
         var bottom = Math.Max(Math.Max(topLeft.Y, topRight.Y), Math.Max(bottomLeft.Y, bottomRight.Y));
-        return new SKRect(left, top, right, bottom);
+        return new GfxRect(left, top, right, bottom);
     }
 
-    private static SKPoint RotatePoint(SKPoint point, SKPoint pivot, float cos, float sin)
+    private static GfxPoint RotatePoint(GfxPoint point, GfxPoint pivot, float cos, float sin)
     {
         var dx = point.X - pivot.X;
         var dy = point.Y - pivot.Y;
-        return new SKPoint(
+        return new GfxPoint(
             pivot.X + (dx * cos) - (dy * sin),
             pivot.Y + (dx * sin) + (dy * cos));
     }
 
-    private static void RotatePath(SKPath path, SKPoint pivot, float rotationDegrees)
+    private static void RotatePath(GfxPath path, GfxPoint pivot, float rotationDegrees)
     {
         if (rotationDegrees == 0f || path.Commands is null || path.Commands.Count == 0)
         {
@@ -3390,42 +3390,42 @@ internal static class SvgSceneTextCompiler
             path.Commands[i] = path.Commands[i] switch
             {
                 MoveToPathCommand moveTo => new MoveToPathCommand(
-                    RotatePoint(new SKPoint(moveTo.X, moveTo.Y), pivot, cos, sin).X,
-                    RotatePoint(new SKPoint(moveTo.X, moveTo.Y), pivot, cos, sin).Y),
+                    RotatePoint(new GfxPoint(moveTo.X, moveTo.Y), pivot, cos, sin).X,
+                    RotatePoint(new GfxPoint(moveTo.X, moveTo.Y), pivot, cos, sin).Y),
                 LineToPathCommand lineTo => new LineToPathCommand(
-                    RotatePoint(new SKPoint(lineTo.X, lineTo.Y), pivot, cos, sin).X,
-                    RotatePoint(new SKPoint(lineTo.X, lineTo.Y), pivot, cos, sin).Y),
+                    RotatePoint(new GfxPoint(lineTo.X, lineTo.Y), pivot, cos, sin).X,
+                    RotatePoint(new GfxPoint(lineTo.X, lineTo.Y), pivot, cos, sin).Y),
                 QuadToPathCommand quadTo => new QuadToPathCommand(
-                    RotatePoint(new SKPoint(quadTo.X0, quadTo.Y0), pivot, cos, sin).X,
-                    RotatePoint(new SKPoint(quadTo.X0, quadTo.Y0), pivot, cos, sin).Y,
-                    RotatePoint(new SKPoint(quadTo.X1, quadTo.Y1), pivot, cos, sin).X,
-                    RotatePoint(new SKPoint(quadTo.X1, quadTo.Y1), pivot, cos, sin).Y),
+                    RotatePoint(new GfxPoint(quadTo.X0, quadTo.Y0), pivot, cos, sin).X,
+                    RotatePoint(new GfxPoint(quadTo.X0, quadTo.Y0), pivot, cos, sin).Y,
+                    RotatePoint(new GfxPoint(quadTo.X1, quadTo.Y1), pivot, cos, sin).X,
+                    RotatePoint(new GfxPoint(quadTo.X1, quadTo.Y1), pivot, cos, sin).Y),
                 CubicToPathCommand cubicTo => new CubicToPathCommand(
-                    RotatePoint(new SKPoint(cubicTo.X0, cubicTo.Y0), pivot, cos, sin).X,
-                    RotatePoint(new SKPoint(cubicTo.X0, cubicTo.Y0), pivot, cos, sin).Y,
-                    RotatePoint(new SKPoint(cubicTo.X1, cubicTo.Y1), pivot, cos, sin).X,
-                    RotatePoint(new SKPoint(cubicTo.X1, cubicTo.Y1), pivot, cos, sin).Y,
-                    RotatePoint(new SKPoint(cubicTo.X2, cubicTo.Y2), pivot, cos, sin).X,
-                    RotatePoint(new SKPoint(cubicTo.X2, cubicTo.Y2), pivot, cos, sin).Y),
+                    RotatePoint(new GfxPoint(cubicTo.X0, cubicTo.Y0), pivot, cos, sin).X,
+                    RotatePoint(new GfxPoint(cubicTo.X0, cubicTo.Y0), pivot, cos, sin).Y,
+                    RotatePoint(new GfxPoint(cubicTo.X1, cubicTo.Y1), pivot, cos, sin).X,
+                    RotatePoint(new GfxPoint(cubicTo.X1, cubicTo.Y1), pivot, cos, sin).Y,
+                    RotatePoint(new GfxPoint(cubicTo.X2, cubicTo.Y2), pivot, cos, sin).X,
+                    RotatePoint(new GfxPoint(cubicTo.X2, cubicTo.Y2), pivot, cos, sin).Y),
                 ArcToPathCommand arcTo => new ArcToPathCommand(
                     arcTo.Rx,
                     arcTo.Ry,
                     arcTo.XAxisRotate + rotationDegrees,
                     arcTo.LargeArc,
                     arcTo.Sweep,
-                    RotatePoint(new SKPoint(arcTo.X, arcTo.Y), pivot, cos, sin).X,
-                    RotatePoint(new SKPoint(arcTo.X, arcTo.Y), pivot, cos, sin).Y),
+                    RotatePoint(new GfxPoint(arcTo.X, arcTo.Y), pivot, cos, sin).X,
+                    RotatePoint(new GfxPoint(arcTo.X, arcTo.Y), pivot, cos, sin).Y),
                 AddPolyPathCommand poly => new AddPolyPathCommand(RotatePoints(poly.Points, pivot, cos, sin), poly.Close),
                 AddCirclePathCommand circle => new AddCirclePathCommand(
-                    RotatePoint(new SKPoint(circle.X, circle.Y), pivot, cos, sin).X,
-                    RotatePoint(new SKPoint(circle.X, circle.Y), pivot, cos, sin).Y,
+                    RotatePoint(new GfxPoint(circle.X, circle.Y), pivot, cos, sin).X,
+                    RotatePoint(new GfxPoint(circle.X, circle.Y), pivot, cos, sin).Y,
                     circle.Radius),
                 _ => path.Commands[i]
             };
         }
     }
 
-    private static void ScalePathX(SKPath path, SKPoint pivot, float scaleX)
+    private static void ScalePathX(GfxPath path, GfxPoint pivot, float scaleX)
     {
         if (scaleX == 1f || path.Commands is null || path.Commands.Count == 0)
         {
@@ -3468,25 +3468,25 @@ internal static class SvgSceneTextCompiler
                     ScaleCoordinate(arcTo.X, pivot.X, scaleX),
                     arcTo.Y),
                 AddPolyPathCommand poly => new AddPolyPathCommand(ScalePointsX(poly.Points, pivot.X, scaleX), poly.Close),
-                AddCirclePathCommand circle => new AddOvalPathCommand(SKRect.Create(
+                AddCirclePathCommand circle => new AddOvalPathCommand(GfxRect.Create(
                     ScaleCoordinate(circle.X - circle.Radius, pivot.X, scaleX),
                     circle.Y - circle.Radius,
                     circle.Radius * 2f * Math.Abs(scaleX),
                     circle.Radius * 2f)),
-                AddRectPathCommand rect => new AddRectPathCommand(SKRect.Create(
+                AddRectPathCommand rect => new AddRectPathCommand(GfxRect.Create(
                     ScaleCoordinate(rect.Rect.Left, pivot.X, scaleX),
                     rect.Rect.Top,
                     rect.Rect.Width * Math.Abs(scaleX),
                     rect.Rect.Height)),
                 AddRoundRectPathCommand roundRect => new AddRoundRectPathCommand(
-                    SKRect.Create(
+                    GfxRect.Create(
                         ScaleCoordinate(roundRect.Rect.Left, pivot.X, scaleX),
                         roundRect.Rect.Top,
                         roundRect.Rect.Width * Math.Abs(scaleX),
                         roundRect.Rect.Height),
                     roundRect.Rx * Math.Abs(scaleX),
                     roundRect.Ry),
-                AddOvalPathCommand oval => new AddOvalPathCommand(SKRect.Create(
+                AddOvalPathCommand oval => new AddOvalPathCommand(GfxRect.Create(
                     ScaleCoordinate(oval.Rect.Left, pivot.X, scaleX),
                     oval.Rect.Top,
                     oval.Rect.Width * Math.Abs(scaleX),
@@ -3496,14 +3496,14 @@ internal static class SvgSceneTextCompiler
         }
     }
 
-    private static IList<SKPoint> RotatePoints(IList<SKPoint> points, SKPoint pivot, float cos, float sin)
+    private static IList<GfxPoint> RotatePoints(IList<GfxPoint> points, GfxPoint pivot, float cos, float sin)
     {
         if (points is null)
         {
             return null;
         }
 
-        var rotated = new List<SKPoint>(points.Count);
+        var rotated = new List<GfxPoint>(points.Count);
         for (var i = 0; i < points.Count; i++)
         {
             rotated.Add(RotatePoint(points[i], pivot, cos, sin));
@@ -3512,33 +3512,33 @@ internal static class SvgSceneTextCompiler
         return rotated;
     }
 
-    private static IList<SKPoint> ScalePointsX(IList<SKPoint> points, float pivotX, float scaleX)
+    private static IList<GfxPoint> ScalePointsX(IList<GfxPoint> points, float pivotX, float scaleX)
     {
         if (points is null)
         {
             return null;
         }
 
-        var scaled = new List<SKPoint>(points.Count);
+        var scaled = new List<GfxPoint>(points.Count);
         for (var i = 0; i < points.Count; i++)
         {
-            scaled.Add(new SKPoint(pivotX + ((points[i].X - pivotX) * scaleX), points[i].Y));
+            scaled.Add(new GfxPoint(pivotX + ((points[i].X - pivotX) * scaleX), points[i].Y));
         }
 
         return scaled;
     }
 
-    private static float GetAlignedStartCoordinate(float anchorCoordinate, float totalAdvance, SKTextAlign textAlign)
+    private static float GetAlignedStartCoordinate(float anchorCoordinate, float totalAdvance, GfxTextAlign textAlign)
     {
         return textAlign switch
         {
-            SKTextAlign.Center => anchorCoordinate - (totalAdvance * 0.5f),
-            SKTextAlign.Right => anchorCoordinate - totalAdvance,
+            GfxTextAlign.Center => anchorCoordinate - (totalAdvance * 0.5f),
+            GfxTextAlign.Right => anchorCoordinate - totalAdvance,
             _ => anchorCoordinate
         };
     }
 
-    private static float GetAlignedStartX(float anchorX, float totalAdvance, SKTextAlign textAlign)
+    private static float GetAlignedStartX(float anchorX, float totalAdvance, GfxTextAlign textAlign)
     {
         return GetAlignedStartCoordinate(anchorX, totalAdvance, textAlign);
     }
@@ -3548,9 +3548,9 @@ internal static class SvgSceneTextCompiler
         string text,
         float anchorX,
         float anchorY,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         float[] rotations,
         bool forceLeftAlign)
@@ -3561,9 +3561,9 @@ internal static class SvgSceneTextCompiler
             return;
         }
 
-        var alignmentPaint = new SKPaint();
+        var alignmentPaint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, geometryBounds, alignmentPaint);
-        var textAlign = forceLeftAlign ? SKTextAlign.Left : alignmentPaint.TextAlign;
+        var textAlign = forceLeftAlign ? GfxTextAlign.Left : alignmentPaint.TextAlign;
 
         if (TryCreateAlignedCodepointPlacements(svgTextBase, text, anchorX, anchorY, geometryBounds, textAlign, assetLoader, rotations, out var placements, out _))
         {
@@ -3586,9 +3586,9 @@ internal static class SvgSceneTextCompiler
         float startX,
         float baselineY,
         float advance,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader)
     {
         if (advance <= 0f || decorationLayers.Count == 0)
@@ -3607,9 +3607,9 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         string text,
         PositionedCodepointPlacement[] placements,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader)
     {
         if (placements.Length == 0 || decorationLayers.Count == 0)
@@ -3641,13 +3641,13 @@ internal static class SvgSceneTextCompiler
         }
     }
 
-    private static SKPoint TransformDecorationPoint(PositionedCodepointPlacement placement, float offsetX, float offsetY)
+    private static GfxPoint TransformDecorationPoint(PositionedCodepointPlacement placement, float offsetX, float offsetY)
     {
-        var point = new SKPoint(placement.Point.X + offsetX, placement.Point.Y + offsetY);
+        var point = new GfxPoint(placement.Point.X + offsetX, placement.Point.Y + offsetY);
         if (placement.ScaleX != 1f)
         {
             var scalePivot = GetScalePivot(placement);
-            var scaleMatrix = SKMatrix.CreateScale(placement.ScaleX, 1f, scalePivot.X, scalePivot.Y);
+            var scaleMatrix = GfxMatrix.CreateScale(placement.ScaleX, 1f, scalePivot.X, scalePivot.Y);
             point = scaleMatrix.MapPoint(point);
         }
 
@@ -3799,9 +3799,9 @@ internal static class SvgSceneTextCompiler
         float startX,
         float baselineY,
         float advance,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader)
     {
         if (advance <= 0f)
@@ -3831,9 +3831,9 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         string text,
         PositionedCodepointPlacement[] placements,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader)
     {
         var metricsPaint = CreateTextMetricsPaint(layer.MetricsSource, geometryBounds);
@@ -3883,11 +3883,11 @@ internal static class SvgSceneTextCompiler
         float startX,
         float baselineY,
         float advance,
-        SKPaint metricsPaint,
-        SKFontMetrics metrics,
-        SKPaint fillPaint,
-        SKPaint strokePaint,
-        SKCanvas canvas)
+        GfxPaint metricsPaint,
+        GfxFontMetrics metrics,
+        GfxPaint fillPaint,
+        GfxPaint strokePaint,
+        GfxCanvas canvas)
     {
         if (decorations.HasFlag(SvgTextDecoration.Overline) &&
             TryCreateLinearDecorationPath(startX, baselineY, advance, metricsPaint, metrics, SvgTextDecoration.Overline, out var overlinePath))
@@ -3913,11 +3913,11 @@ internal static class SvgSceneTextCompiler
         PositionedCodepointPlacement placement,
         float leftOffset,
         float rightOffset,
-        SKPaint metricsPaint,
-        SKFontMetrics metrics,
-        SKPaint fillPaint,
-        SKPaint strokePaint,
-        SKCanvas canvas)
+        GfxPaint metricsPaint,
+        GfxFontMetrics metrics,
+        GfxPaint fillPaint,
+        GfxPaint strokePaint,
+        GfxCanvas canvas)
     {
         if (decorations.HasFlag(SvgTextDecoration.Overline) &&
             TryCreatePositionedDecorationPath(placement, leftOffset, rightOffset, metricsPaint, metrics, SvgTextDecoration.Overline, out var overlinePath))
@@ -3942,12 +3942,12 @@ internal static class SvgSceneTextCompiler
         float startX,
         float baselineY,
         float advance,
-        SKPaint metricsPaint,
-        SKFontMetrics metrics,
+        GfxPaint metricsPaint,
+        GfxFontMetrics metrics,
         SvgTextDecoration decorationKind,
-        out SKPath path)
+        out GfxPath path)
     {
-        path = new SKPath();
+        path = new GfxPath();
         if (!TryGetDecorationBand(metricsPaint, metrics, decorationKind, out var topOffset, out var bottomOffset))
         {
             return false;
@@ -3963,7 +3963,7 @@ internal static class SvgSceneTextCompiler
             return false;
         }
 
-        path.AddRect(SKRect.Create(startX, rectTop, advance, height));
+        path.AddRect(GfxRect.Create(startX, rectTop, advance, height));
         return true;
     }
 
@@ -3971,12 +3971,12 @@ internal static class SvgSceneTextCompiler
         PositionedCodepointPlacement placement,
         float leftOffset,
         float rightOffset,
-        SKPaint metricsPaint,
-        SKFontMetrics metrics,
+        GfxPaint metricsPaint,
+        GfxFontMetrics metrics,
         SvgTextDecoration decorationKind,
-        out SKPath path)
+        out GfxPath path)
     {
-        path = new SKPath();
+        path = new GfxPath();
         if (!TryGetDecorationBand(metricsPaint, metrics, decorationKind, out var topOffset, out var bottomOffset))
         {
             return false;
@@ -3993,7 +3993,7 @@ internal static class SvgSceneTextCompiler
         return true;
     }
 
-    private static void DrawDecorationPath(SKPath path, SKPaint fillPaint, SKPaint strokePaint, SKCanvas canvas)
+    private static void DrawDecorationPath(GfxPath path, GfxPaint fillPaint, GfxPaint strokePaint, GfxCanvas canvas)
     {
         if (fillPaint is not null)
         {
@@ -4007,8 +4007,8 @@ internal static class SvgSceneTextCompiler
     }
 
     private static bool TryGetDecorationBand(
-        SKPaint metricsPaint,
-        SKFontMetrics metrics,
+        GfxPaint metricsPaint,
+        GfxFontMetrics metrics,
         SvgTextDecoration decorationKind,
         out float topOffset,
         out float bottomOffset)
@@ -4054,11 +4054,11 @@ internal static class SvgSceneTextCompiler
         return thickness > 0f ? thickness : fallbackThickness;
     }
 
-    private static SKPaint CreateTextMetricsPaint(SvgTextBase svgTextBase, SKRect geometryBounds)
+    private static GfxPaint CreateTextMetricsPaint(SvgTextBase svgTextBase, GfxRect geometryBounds)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
         return paint;
     }
 
@@ -4094,10 +4094,10 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
-        SKRect geometryBounds,
+        GfxRect viewport,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         bool trimLeadingWhitespaceAtStart)
     {
@@ -4146,9 +4146,9 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
-        ref SKRect bounds,
+        ref GfxRect bounds,
         bool trimLeadingWhitespaceAtStart)
     {
         if (HasSequentialTextRunBarriers(svgTextBase))
@@ -4199,10 +4199,10 @@ internal static class SvgSceneTextCompiler
         IReadOnlyList<SequentialTextRun> runs,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
-        SKRect geometryBounds,
+        GfxRect viewport,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader)
     {
         if (!TryShapeSequentialRuns(svgTextBase, runs, geometryBounds, assetLoader, out var combinedText, out var totalAdvance, out var segments))
@@ -4223,7 +4223,7 @@ internal static class SvgSceneTextCompiler
             }
 
             var absolutePoints = OffsetPoints(segments[i].Points, drawX, drawY);
-            var textBlob = SKTextBlob.CreatePositionedGlyphs(segments[i].Glyphs, absolutePoints);
+            var textBlob = GfxTextBlob.CreatePositionedGlyphs(segments[i].Glyphs, absolutePoints);
 
             if (SvgScenePaintingService.IsValidFill(segments[i].StyleSource))
             {
@@ -4231,7 +4231,7 @@ internal static class SvgSceneTextCompiler
                 if (fillPaint is not null)
                 {
                     PaintingService.SetPaintText(segments[i].StyleSource, geometryBounds, fillPaint);
-                    fillPaint.TextAlign = SKTextAlign.Left;
+                    fillPaint.TextAlign = GfxTextAlign.Left;
                     canvas.DrawText(textBlob, 0f, 0f, fillPaint);
                 }
             }
@@ -4242,7 +4242,7 @@ internal static class SvgSceneTextCompiler
                 if (strokePaint is not null)
                 {
                     PaintingService.SetPaintText(segments[i].StyleSource, geometryBounds, strokePaint);
-                    strokePaint.TextAlign = SKTextAlign.Left;
+                    strokePaint.TextAlign = GfxTextAlign.Left;
                     canvas.DrawText(textBlob, 0f, 0f, strokePaint);
                 }
             }
@@ -4258,9 +4258,9 @@ internal static class SvgSceneTextCompiler
         IReadOnlyList<SequentialTextRun> runs,
         ref float currentX,
         ref float currentY,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
-        ref SKRect bounds)
+        ref GfxRect bounds)
     {
         if (!TryShapeSequentialRuns(svgTextBase, runs, viewport, assetLoader, out var combinedText, out var totalAdvance, out _))
         {
@@ -4278,7 +4278,7 @@ internal static class SvgSceneTextCompiler
     private static bool TryShapeSequentialRuns(
         SvgTextBase svgTextBase,
         IReadOnlyList<SequentialTextRun> runs,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
         out string combinedText,
         out float totalAdvance,
@@ -4313,21 +4313,21 @@ internal static class SvgSceneTextCompiler
             runEndIndices[i] = charIndex;
         }
 
-        var segmentBuilders = new List<(SvgTextBase StyleSource, List<ushort> Glyphs, List<SKPoint> Points)>();
+        var segmentBuilders = new List<(SvgTextBase StyleSource, List<ushort> Glyphs, List<GfxPoint> Points)>();
         var currentSegmentRunIndex = -1;
         List<ushort> currentSegmentGlyphs = null;
-        List<SKPoint> currentSegmentPoints = null;
+        List<GfxPoint> currentSegmentPoints = null;
 
         void StartSegment(int runIndex)
         {
             currentSegmentRunIndex = runIndex;
             currentSegmentGlyphs = new List<ushort>();
-            currentSegmentPoints = new List<SKPoint>();
+            currentSegmentPoints = new List<GfxPoint>();
             segmentBuilders.Add((runs[runIndex].StyleSource, currentSegmentGlyphs, currentSegmentPoints));
         }
 
         var shapingPaint = CreateTextMetricsPaint(runs[0].StyleSource, geometryBounds);
-        shapingPaint.TextAlign = SKTextAlign.Left;
+        shapingPaint.TextAlign = GfxTextAlign.Left;
         var baseDirection = IsRightToLeft(svgTextBase) ? -1 : 1;
         var bidiRuns = CreateLogicalBidiRuns(combinedText, baseDirection);
         if (bidiRuns.Count == 0)
@@ -4359,7 +4359,7 @@ internal static class SvgSceneTextCompiler
                 }
 
                 currentSegmentGlyphs!.Add(shapedRun.Glyphs[i]);
-                currentSegmentPoints!.Add(new SKPoint(shapedRun.Points[i].X + totalAdvance, shapedRun.Points[i].Y));
+                currentSegmentPoints!.Add(new GfxPoint(shapedRun.Points[i].X + totalAdvance, shapedRun.Points[i].Y));
             }
 
             totalAdvance += shapedRun.Advance;
@@ -4415,7 +4415,7 @@ internal static class SvgSceneTextCompiler
         return runs;
     }
 
-    private static bool CanUseShapedSequentialRuns(IReadOnlyList<SequentialTextRun> runs, SKRect geometryBounds)
+    private static bool CanUseShapedSequentialRuns(IReadOnlyList<SequentialTextRun> runs, GfxRect geometryBounds)
     {
         if (runs.Count < 2)
         {
@@ -4442,9 +4442,9 @@ internal static class SvgSceneTextCompiler
         return true;
     }
 
-    private static bool HasCompatibleShapingPaint(SKPaint left, SKPaint right)
+    private static bool HasCompatibleShapingPaint(GfxPaint left, GfxPaint right)
     {
-        static (string Family, int Weight, int Width, int Slant) GetTypefaceSignature(SKTypeface typeface)
+        static (string Family, int Weight, int Width, int Slant) GetTypefaceSignature(GfxTypeface typeface)
         {
             return typeface is null
                 ? (string.Empty, 0, 0, 0)
@@ -4469,12 +4469,12 @@ internal static class SvgSceneTextCompiler
         return runEndIndices.Count - 1;
     }
 
-    private static SKPoint[] OffsetPoints(IReadOnlyList<SKPoint> points, float offsetX, float offsetY)
+    private static GfxPoint[] OffsetPoints(IReadOnlyList<GfxPoint> points, float offsetX, float offsetY)
     {
-        var result = new SKPoint[points.Count];
+        var result = new GfxPoint[points.Count];
         for (var i = 0; i < points.Count; i++)
         {
-            result[i] = new SKPoint(points[i].X + offsetX, points[i].Y + offsetY);
+            result[i] = new GfxPoint(points[i].X + offsetX, points[i].Y + offsetY);
         }
 
         return result;
@@ -4619,7 +4619,7 @@ internal static class SvgSceneTextCompiler
         return true;
     }
 
-    private static bool TryCollectTextPathRuns(SvgTextPath svgTextPath, SKRect viewport, out List<TextPathRun> runs)
+    private static bool TryCollectTextPathRuns(SvgTextPath svgTextPath, GfxRect viewport, out List<TextPathRun> runs)
     {
         runs = new List<TextPathRun>();
         var trimLeadingWhitespace = true;
@@ -4630,7 +4630,7 @@ internal static class SvgSceneTextCompiler
     private static bool TryCollectTextPathRuns(
         IEnumerable<ISvgNode> contentNodes,
         SvgTextBase styleSource,
-        SKRect viewport,
+        GfxRect viewport,
         List<TextPathRun> runs,
         ref bool trimLeadingWhitespace,
         ref bool previousEndedWithSpace)
@@ -4728,7 +4728,7 @@ internal static class SvgSceneTextCompiler
         return true;
     }
 
-    private static float GetTextPathRunOffset(SvgUnitCollection values, UnitRenderingType renderingType, SvgTextBase svgTextBase, SKRect viewport)
+    private static float GetTextPathRunOffset(SvgUnitCollection values, UnitRenderingType renderingType, SvgTextBase svgTextBase, GfxRect viewport)
     {
         return values.Count > 0
             ? values[0].ToDeviceValue(renderingType, svgTextBase, viewport)
@@ -4740,7 +4740,7 @@ internal static class SvgSceneTextCompiler
         return svgTextPath.StartOffset != SvgUnit.None && svgTextPath.StartOffset != SvgUnit.Empty;
     }
 
-    private static float GetTextPathInitialGlyphOffset(IReadOnlyList<TextPathRun> runs, SKRect geometryBounds, ISvgAssetLoader assetLoader)
+    private static float GetTextPathInitialGlyphOffset(IReadOnlyList<TextPathRun> runs, GfxRect geometryBounds, ISvgAssetLoader assetLoader)
     {
         for (var runIndex = 0; runIndex < runs.Count; runIndex++)
         {
@@ -4764,7 +4764,7 @@ internal static class SvgSceneTextCompiler
         return 0f;
     }
 
-    private static float MeasureTextPathRunsAdvance(IReadOnlyList<TextPathRun> runs, SKRect geometryBounds, ISvgAssetLoader assetLoader)
+    private static float MeasureTextPathRunsAdvance(IReadOnlyList<TextPathRun> runs, GfxRect geometryBounds, ISvgAssetLoader assetLoader)
     {
         var totalAdvance = 0f;
         for (var i = 0; i < runs.Count; i++)
@@ -4777,10 +4777,10 @@ internal static class SvgSceneTextCompiler
 
     private static void DrawPositionedTextPathRuns(
         IReadOnlyList<PositionedTextPathRun> runs,
-        SKRect viewport,
-        SKRect geometryBounds,
+        GfxRect viewport,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> references)
     {
@@ -4798,9 +4798,9 @@ internal static class SvgSceneTextCompiler
 
     private static void DrawPositionedTextPathRun(
         PositionedTextPathRun run,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         bool includeFill,
         bool includeStroke,
@@ -4840,10 +4840,10 @@ internal static class SvgSceneTextCompiler
 
     private static bool TryDrawFilteredPositionedTextPathRun(
         PositionedTextPathRun run,
-        SKRect viewport,
-        SKRect geometryBounds,
+        GfxRect viewport,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         HashSet<Uri> references)
     {
@@ -4871,7 +4871,7 @@ internal static class SvgSceneTextCompiler
             canvas.Save();
             if (simpleFilterClip is { } resolvedSimpleFilterClip)
             {
-                canvas.ClipRect(resolvedSimpleFilterClip, SKClipOperation.Intersect);
+                canvas.ClipRect(resolvedSimpleFilterClip, GfxClipOperation.Intersect);
             }
 
             canvas.SaveLayer(simpleFilterPaint);
@@ -4916,7 +4916,7 @@ internal static class SvgSceneTextCompiler
         canvas.Save();
         if (filterContext.FilterClip is { } filterClip)
         {
-            canvas.ClipRect(filterClip, SKClipOperation.Intersect);
+            canvas.ClipRect(filterClip, GfxClipOperation.Intersect);
         }
 
         canvas.SaveLayer(filterContext.FilterPaint);
@@ -4928,10 +4928,10 @@ internal static class SvgSceneTextCompiler
 
     private static bool TryCreateSimpleTextPathRunFilterPaint(
         SvgVisualElement visualElement,
-        SKRect runBounds,
-        SKRect viewport,
-        out SKPaint filterPaint,
-        out SKRect? filterClip)
+        GfxRect runBounds,
+        GfxRect viewport,
+        out GfxPaint filterPaint,
+        out GfxRect? filterClip)
     {
         filterPaint = null;
         filterClip = null;
@@ -5033,10 +5033,10 @@ internal static class SvgSceneTextCompiler
             return false;
         }
 
-        filterPaint = new SKPaint
+        filterPaint = new GfxPaint
         {
-            Style = SKPaintStyle.StrokeAndFill,
-            ImageFilter = SKImageFilter.CreateBlur(sigmaX, sigmaY, null, filterRegion)
+            Style = GfxPaintStyle.StrokeAndFill,
+            ImageFilter = GfxImageFilter.CreateBlur(sigmaX, sigmaY, null, filterRegion)
         };
         filterClip = filterRegion;
         return true;
@@ -5067,12 +5067,12 @@ internal static class SvgSceneTextCompiler
         return filters.Count > 0;
     }
 
-    private static SKPicture RecordPositionedTextPathRunPicture(
+    private static GfxPicture RecordPositionedTextPathRunPicture(
         PositionedTextPathRun run,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
         ISvgAssetLoader assetLoader,
-        SKRect runBounds,
+        GfxRect runBounds,
         bool includeFill,
         bool includeStroke,
         bool includeDecorations)
@@ -5082,7 +5082,7 @@ internal static class SvgSceneTextCompiler
             return null;
         }
 
-        var recorder = new SKPictureRecorder();
+        var recorder = new GfxPictureRecorder();
         var pictureCanvas = recorder.BeginRecording(runBounds);
         DrawPositionedTextPathRun(run, geometryBounds, ignoreAttributes | DrawAttributes.Filter, pictureCanvas, assetLoader, includeFill, includeStroke, includeDecorations);
         return recorder.EndRecording();
@@ -5090,7 +5090,7 @@ internal static class SvgSceneTextCompiler
 
     private static SvgSceneDocument CreateAdHocSceneDocument(
         SvgDocument sourceDocument,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
         DrawAttributes ignoreAttributes)
     {
@@ -5104,8 +5104,8 @@ internal static class SvgSceneTextCompiler
         {
             IsRenderable = false,
             IsVisible = true,
-            Transform = SKMatrix.Identity,
-            TotalTransform = SKMatrix.Identity,
+            Transform = GfxMatrix.Identity,
+            TotalTransform = GfxMatrix.Identity,
             GeometryBounds = viewport,
             TransformedBounds = viewport
         };
@@ -5130,8 +5130,8 @@ internal static class SvgSceneTextCompiler
         IReadOnlyList<PathSample> pathSamples,
         float startOffset,
         float baseVOffset,
-        SKRect viewport,
-        SKRect geometryBounds,
+        GfxRect viewport,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
         out List<PositionedTextPathRun> positionedRuns,
         out float endOffset,
@@ -5186,7 +5186,7 @@ internal static class SvgSceneTextCompiler
             return;
         }
 
-        var targetPoint = new SKPoint(currentPoint.X + dx, currentPoint.Y + dy);
+        var targetPoint = new GfxPoint(currentPoint.X + dx, currentPoint.Y + dy);
         if (TryProjectPointOntoTextPath(pathSamples, targetPoint, out var projectedOffset, out var projectedVOffset))
         {
             currentOffset = projectedOffset;
@@ -5204,8 +5204,8 @@ internal static class SvgSceneTextCompiler
         float startOffset,
         float baseVOffset,
         IReadOnlyList<PathSample> pathSamples,
-        SKRect viewport,
-        SKRect geometryBounds,
+        GfxRect viewport,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
         out string renderedText,
         out PositionedCodepointPlacement[] placements,
@@ -5332,9 +5332,9 @@ internal static class SvgSceneTextCompiler
             var angleDegrees = (float)(Math.Atan2(tangent.Y, tangent.X) * 180d / Math.PI);
             var finalAngleDegrees = angleDegrees + GetCodepointRotationDegrees(svgTextBase, codepoints[i], rotations, i);
             var finalAngleRadians = finalAngleDegrees * ((float)Math.PI / 180f);
-            var baselineDirection = new SKPoint((float)Math.Cos(finalAngleRadians), (float)Math.Sin(finalAngleRadians));
-            var baselineNormal = new SKPoint(-baselineDirection.Y, baselineDirection.X);
-            var point = new SKPoint(
+            var baselineDirection = new GfxPoint((float)Math.Cos(finalAngleRadians), (float)Math.Sin(finalAngleRadians));
+            var baselineNormal = new GfxPoint(-baselineDirection.Y, baselineDirection.X);
+            var point = new GfxPoint(
                 rawPoint.X + (baselineNormal.X * currentVOffset) - (baselineDirection.X * glyphAdvance * 0.5f),
                 rawPoint.Y + (baselineNormal.Y * currentVOffset) - (baselineDirection.Y * glyphAdvance * 0.5f));
             visiblePlacements.Add(new PositionedCodepointPlacement(
@@ -5377,7 +5377,7 @@ internal static class SvgSceneTextCompiler
         IReadOnlyList<PathSample> pathSamples,
         float distance,
         float vOffset,
-        out SKPoint point)
+        out GfxPoint point)
     {
         point = default;
         if (pathSamples.Count == 0)
@@ -5400,19 +5400,19 @@ internal static class SvgSceneTextCompiler
         var useEnd = distance > pathLength;
         var anchorSample = useEnd ? pathSamples[pathSamples.Count - 1] : pathSamples[0];
         var adjacentSample = useEnd ? pathSamples[pathSamples.Count - 2] : pathSamples[1];
-        var tangent = Normalize(new SKPoint(
+        var tangent = Normalize(new GfxPoint(
             anchorSample.Point.X - adjacentSample.Point.X,
             anchorSample.Point.Y - adjacentSample.Point.Y));
         if (!useEnd)
         {
-            tangent = new SKPoint(-tangent.X, -tangent.Y);
+            tangent = new GfxPoint(-tangent.X, -tangent.Y);
         }
 
-        var normal = Normalize(new SKPoint(-tangent.Y, tangent.X));
+        var normal = Normalize(new GfxPoint(-tangent.Y, tangent.X));
         var overshoot = useEnd
             ? distance - pathLength
             : distance;
-        point = new SKPoint(
+        point = new GfxPoint(
             anchorSample.Point.X + (tangent.X * overshoot) + (normal.X * vOffset),
             anchorSample.Point.Y + (tangent.Y * overshoot) + (normal.Y * vOffset));
         return true;
@@ -5420,7 +5420,7 @@ internal static class SvgSceneTextCompiler
 
     private static bool TryProjectPointOntoTextPath(
         IReadOnlyList<PathSample> pathSamples,
-        SKPoint targetPoint,
+        GfxPoint targetPoint,
         out float distance,
         out float vOffset)
     {
@@ -5442,27 +5442,27 @@ internal static class SvgSceneTextCompiler
                 continue;
             }
 
-            var segment = new SKPoint(right.Point.X - left.Point.X, right.Point.Y - left.Point.Y);
+            var segment = new GfxPoint(right.Point.X - left.Point.X, right.Point.Y - left.Point.Y);
             var segmentLength = Distance(left.Point, right.Point);
             if (segmentLength <= 0.001f)
             {
                 continue;
             }
 
-            var tangent = new SKPoint(segment.X / segmentLength, segment.Y / segmentLength);
-            var pointVector = new SKPoint(targetPoint.X - left.Point.X, targetPoint.Y - left.Point.Y);
+            var tangent = new GfxPoint(segment.X / segmentLength, segment.Y / segmentLength);
+            var pointVector = new GfxPoint(targetPoint.X - left.Point.X, targetPoint.Y - left.Point.Y);
             var projectedLength = ClampFloat((pointVector.X * tangent.X) + (pointVector.Y * tangent.Y), 0f, segmentLength);
-            var closestPoint = new SKPoint(
+            var closestPoint = new GfxPoint(
                 left.Point.X + (tangent.X * projectedLength),
                 left.Point.Y + (tangent.Y * projectedLength));
-            var delta = new SKPoint(targetPoint.X - closestPoint.X, targetPoint.Y - closestPoint.Y);
+            var delta = new GfxPoint(targetPoint.X - closestPoint.X, targetPoint.Y - closestPoint.Y);
             var candidateDistanceSquared = (delta.X * delta.X) + (delta.Y * delta.Y);
             if (candidateDistanceSquared >= bestDistanceSquared)
             {
                 continue;
             }
 
-            var normal = new SKPoint(-tangent.Y, tangent.X);
+            var normal = new GfxPoint(-tangent.Y, tangent.X);
             bestDistanceSquared = candidateDistanceSquared;
             distance = left.Distance + projectedLength;
             vOffset = (delta.X * normal.X) + (delta.Y * normal.Y);
@@ -5484,18 +5484,18 @@ internal static class SvgSceneTextCompiler
         float distance,
         float vOffset,
         IReadOnlyList<PathSample> pathSamples,
-        out SKPoint point,
-        out SKPoint tangent)
+        out GfxPoint point,
+        out GfxPoint tangent)
     {
         point = default;
-        tangent = new SKPoint(1f, 0f);
+        tangent = new GfxPoint(1f, 0f);
         if (!TryGetPathPointAndTangent(pathSamples, distance, out var rawPoint, out tangent))
         {
             return false;
         }
 
-        var normal = Normalize(new SKPoint(-tangent.Y, tangent.X));
-        point = new SKPoint(rawPoint.X + (normal.X * vOffset), rawPoint.Y + (normal.Y * vOffset));
+        var normal = Normalize(new GfxPoint(-tangent.Y, tangent.X));
+        point = new GfxPoint(rawPoint.X + (normal.X * vOffset), rawPoint.Y + (normal.Y * vOffset));
         return true;
     }
 
@@ -5503,7 +5503,7 @@ internal static class SvgSceneTextCompiler
         float distance,
         float vOffset,
         IReadOnlyList<PathSample> pathSamples,
-        out SKPoint point)
+        out GfxPoint point)
     {
         return TryGetTextPathPoint(distance, vOffset, pathSamples, out point, out _);
     }
@@ -5513,7 +5513,7 @@ internal static class SvgSceneTextCompiler
         bool useCurrentPositionOffset,
         float currentX,
         float currentY,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
         IReadOnlyList<PathSample> pathSamples,
         out float horizontalOffset,
@@ -5537,7 +5537,7 @@ internal static class SvgSceneTextCompiler
         }
     }
 
-    private static List<PathSample> BuildPathSamples(SKPath path)
+    private static List<PathSample> BuildPathSamples(GfxPath path)
     {
         var samples = new List<PathSample>();
         if (path.Commands is null || path.Commands.Count == 0)
@@ -5545,12 +5545,12 @@ internal static class SvgSceneTextCompiler
             return samples;
         }
 
-        var current = default(SKPoint);
-        var figureStart = default(SKPoint);
+        var current = default(GfxPoint);
+        var figureStart = default(GfxPoint);
         var hasCurrent = false;
         var totalDistance = 0f;
 
-        void AppendSample(SKPoint next)
+        void AppendSample(GfxPoint next)
         {
             if (!hasCurrent)
             {
@@ -5571,21 +5571,21 @@ internal static class SvgSceneTextCompiler
             switch (path.Commands[i])
             {
                 case MoveToPathCommand moveTo:
-                    current = new SKPoint(moveTo.X, moveTo.Y);
+                    current = new GfxPoint(moveTo.X, moveTo.Y);
                     figureStart = current;
                     samples.Add(new PathSample(current, totalDistance, true));
                     hasCurrent = true;
                     break;
 
                 case LineToPathCommand lineTo when hasCurrent:
-                    AppendSample(new SKPoint(lineTo.X, lineTo.Y));
+                    AppendSample(new GfxPoint(lineTo.X, lineTo.Y));
                     break;
 
                 case QuadToPathCommand quadTo when hasCurrent:
                     {
                         var start = current;
-                        var control = new SKPoint(quadTo.X0, quadTo.Y0);
-                        var end = new SKPoint(quadTo.X1, quadTo.Y1);
+                        var control = new GfxPoint(quadTo.X0, quadTo.Y0);
+                        var end = new GfxPoint(quadTo.X1, quadTo.Y1);
                         var steps = ClampSteps((int)Math.Ceiling(ApproximateQuadraticLength(start, control, end) * 192f), 96, 1024);
                         for (var step = 1; step <= steps; step++)
                         {
@@ -5597,9 +5597,9 @@ internal static class SvgSceneTextCompiler
                 case CubicToPathCommand cubicTo when hasCurrent:
                     {
                         var start = current;
-                        var control1 = new SKPoint(cubicTo.X0, cubicTo.Y0);
-                        var control2 = new SKPoint(cubicTo.X1, cubicTo.Y1);
-                        var end = new SKPoint(cubicTo.X2, cubicTo.Y2);
+                        var control1 = new GfxPoint(cubicTo.X0, cubicTo.Y0);
+                        var control2 = new GfxPoint(cubicTo.X1, cubicTo.Y1);
+                        var end = new GfxPoint(cubicTo.X2, cubicTo.Y2);
                         var steps = ClampSteps((int)Math.Ceiling(ApproximateCubicLength(start, control1, control2, end) * 192f), 128, 1024);
                         for (var step = 1; step <= steps; step++)
                         {
@@ -5611,7 +5611,7 @@ internal static class SvgSceneTextCompiler
                 case ArcToPathCommand arcTo when hasCurrent:
                     if (!TryAppendArcSamples(current, arcTo, AppendSample))
                     {
-                        AppendSample(new SKPoint(arcTo.X, arcTo.Y));
+                        AppendSample(new GfxPoint(arcTo.X, arcTo.Y));
                     }
 
                     break;
@@ -5628,11 +5628,11 @@ internal static class SvgSceneTextCompiler
     private static bool TryGetPathPointAndTangent(
         IReadOnlyList<PathSample> pathSamples,
         float distance,
-        out SKPoint point,
-        out SKPoint tangent)
+        out GfxPoint point,
+        out GfxPoint tangent)
     {
         point = default;
-        tangent = new SKPoint(1f, 0f);
+        tangent = new GfxPoint(1f, 0f);
         if (pathSamples.Count == 0)
         {
             return false;
@@ -5669,15 +5669,15 @@ internal static class SvgSceneTextCompiler
             if (segmentLength <= 0f)
             {
                 point = current.Point;
-                tangent = Normalize(new SKPoint(current.Point.X - previous.Point.X, current.Point.Y - previous.Point.Y));
+                tangent = Normalize(new GfxPoint(current.Point.X - previous.Point.X, current.Point.Y - previous.Point.Y));
                 return true;
             }
 
             var t = (distance - previous.Distance) / segmentLength;
-            point = new SKPoint(
+            point = new GfxPoint(
                 previous.Point.X + ((current.Point.X - previous.Point.X) * t),
                 previous.Point.Y + ((current.Point.Y - previous.Point.Y) * t));
-            tangent = Normalize(new SKPoint(current.Point.X - previous.Point.X, current.Point.Y - previous.Point.Y));
+            tangent = Normalize(new GfxPoint(current.Point.X - previous.Point.X, current.Point.Y - previous.Point.Y));
             return true;
         }
 
@@ -5686,7 +5686,7 @@ internal static class SvgSceneTextCompiler
         return true;
     }
 
-    private static float ResolveTextPathStartOffset(SvgTextPath svgTextPath, SvgPath svgPath, SKPath skPath, SKRect viewport, float transformedPathLength)
+    private static float ResolveTextPathStartOffset(SvgTextPath svgTextPath, SvgPath svgPath, GfxPath skPath, GfxRect viewport, float transformedPathLength)
     {
         var startOffset = svgTextPath.StartOffset;
         if (startOffset == SvgUnit.None || startOffset == SvgUnit.Empty)
@@ -5709,16 +5709,16 @@ internal static class SvgSceneTextCompiler
 
     private static bool TryResolveTextPathGeometry(
         SvgTextPath svgTextPath,
-        SKRect viewport,
+        GfxRect viewport,
         out SvgPath svgPath,
-        out SKPath skPath,
-        out SKRect geometryBounds,
+        out GfxPath skPath,
+        out GfxRect geometryBounds,
         out List<PathSample> pathSamples,
         out float pathLength)
     {
         svgPath = SvgService.GetReference<SvgPath>(svgTextPath, svgTextPath.ReferencedPath);
-        skPath = svgPath?.PathData?.ToPath(svgPath.FillRule) ?? new SKPath();
-        geometryBounds = SKRect.Empty;
+        skPath = svgPath?.PathData?.ToPath(svgPath.FillRule) ?? new GfxPath();
+        geometryBounds = GfxRect.Empty;
         pathSamples = new List<PathSample>();
         pathLength = 0f;
         if (skPath.IsEmpty)
@@ -5743,27 +5743,27 @@ internal static class SvgSceneTextCompiler
         return pathLength > 0f;
     }
 
-    private static SKMatrix GetTextPathReferenceTransform(SvgPath svgPath)
+    private static GfxMatrix GetTextPathReferenceTransform(SvgPath svgPath)
     {
         return svgPath is SvgVisualElement { Transforms.Count: > 0 } visualElement
             ? TransformsService.ToMatrix(visualElement.Transforms)
-            : SKMatrix.Identity;
+            : GfxMatrix.Identity;
     }
 
-    private static bool IsIdentityTransform(SKMatrix matrix)
+    private static bool IsIdentityTransform(GfxMatrix matrix)
     {
-        return matrix.ScaleX == SKMatrix.Identity.ScaleX &&
-               matrix.SkewX == SKMatrix.Identity.SkewX &&
-               matrix.TransX == SKMatrix.Identity.TransX &&
-               matrix.SkewY == SKMatrix.Identity.SkewY &&
-               matrix.ScaleY == SKMatrix.Identity.ScaleY &&
-               matrix.TransY == SKMatrix.Identity.TransY &&
-               matrix.Persp0 == SKMatrix.Identity.Persp0 &&
-               matrix.Persp1 == SKMatrix.Identity.Persp1 &&
-               matrix.Persp2 == SKMatrix.Identity.Persp2;
+        return matrix.ScaleX == GfxMatrix.Identity.ScaleX &&
+               matrix.SkewX == GfxMatrix.Identity.SkewX &&
+               matrix.TransX == GfxMatrix.Identity.TransX &&
+               matrix.SkewY == GfxMatrix.Identity.SkewY &&
+               matrix.ScaleY == GfxMatrix.Identity.ScaleY &&
+               matrix.TransY == GfxMatrix.Identity.TransY &&
+               matrix.Persp0 == GfxMatrix.Identity.Persp0 &&
+               matrix.Persp1 == GfxMatrix.Identity.Persp1 &&
+               matrix.Persp2 == GfxMatrix.Identity.Persp2;
     }
 
-    private static List<PathSample> TransformPathSamples(IReadOnlyList<PathSample> pathSamples, SKMatrix transform)
+    private static List<PathSample> TransformPathSamples(IReadOnlyList<PathSample> pathSamples, GfxMatrix transform)
     {
         var transformed = new List<PathSample>(pathSamples.Count);
         var totalDistance = 0f;
@@ -5781,7 +5781,7 @@ internal static class SvgSceneTextCompiler
         return transformed;
     }
 
-    private static SKPoint GetPathStartTangent(IReadOnlyList<PathSample> pathSamples)
+    private static GfxPoint GetPathStartTangent(IReadOnlyList<PathSample> pathSamples)
     {
         for (var i = 1; i < pathSamples.Count; i++)
         {
@@ -5790,15 +5790,15 @@ internal static class SvgSceneTextCompiler
                 continue;
             }
 
-            return Normalize(new SKPoint(
+            return Normalize(new GfxPoint(
                 pathSamples[i].Point.X - pathSamples[i - 1].Point.X,
                 pathSamples[i].Point.Y - pathSamples[i - 1].Point.Y));
         }
 
-        return new SKPoint(1f, 0f);
+        return new GfxPoint(1f, 0f);
     }
 
-    private static SKPoint GetPathEndTangent(IReadOnlyList<PathSample> pathSamples)
+    private static GfxPoint GetPathEndTangent(IReadOnlyList<PathSample> pathSamples)
     {
         for (var i = pathSamples.Count - 1; i >= 1; i--)
         {
@@ -5807,19 +5807,19 @@ internal static class SvgSceneTextCompiler
                 continue;
             }
 
-            return Normalize(new SKPoint(
+            return Normalize(new GfxPoint(
                 pathSamples[i].Point.X - pathSamples[i - 1].Point.X,
                 pathSamples[i].Point.Y - pathSamples[i - 1].Point.Y));
         }
 
-        return new SKPoint(1f, 0f);
+        return new GfxPoint(1f, 0f);
     }
 
-    private static SKRect GetPathSampleBounds(IReadOnlyList<PathSample> pathSamples)
+    private static GfxRect GetPathSampleBounds(IReadOnlyList<PathSample> pathSamples)
     {
         if (pathSamples.Count == 0)
         {
-            return SKRect.Empty;
+            return GfxRect.Empty;
         }
 
         var left = pathSamples[0].Point.X;
@@ -5835,7 +5835,7 @@ internal static class SvgSceneTextCompiler
             bottom = Math.Max(bottom, point.Y);
         }
 
-        return new SKRect(left, top, right, bottom);
+        return new GfxRect(left, top, right, bottom);
     }
 
     private static bool IsPercentageStartOffset(SvgTextPath svgTextPath, SvgUnit startOffset)
@@ -5849,7 +5849,7 @@ internal static class SvgSceneTextCompiler
                rawStartOffset.TrimEnd().EndsWith("%", StringComparison.Ordinal);
     }
 
-    private static float EstimatePathLength(SKPath path)
+    private static float EstimatePathLength(GfxPath path)
     {
         if (path.Commands is null || path.Commands.Count == 0)
         {
@@ -5857,8 +5857,8 @@ internal static class SvgSceneTextCompiler
         }
 
         var total = 0f;
-        var current = default(SKPoint);
-        var figureStart = default(SKPoint);
+        var current = default(GfxPoint);
+        var figureStart = default(GfxPoint);
         var hasCurrent = false;
 
         for (var i = 0; i < path.Commands.Count; i++)
@@ -5866,14 +5866,14 @@ internal static class SvgSceneTextCompiler
             switch (path.Commands[i])
             {
                 case MoveToPathCommand moveTo:
-                    current = new SKPoint(moveTo.X, moveTo.Y);
+                    current = new GfxPoint(moveTo.X, moveTo.Y);
                     figureStart = current;
                     hasCurrent = true;
                     break;
 
                 case LineToPathCommand lineTo when hasCurrent:
                     {
-                        var next = new SKPoint(lineTo.X, lineTo.Y);
+                        var next = new GfxPoint(lineTo.X, lineTo.Y);
                         total += Distance(current, next);
                         current = next;
                     }
@@ -5881,8 +5881,8 @@ internal static class SvgSceneTextCompiler
 
                 case QuadToPathCommand quadTo when hasCurrent:
                     {
-                        var c1 = new SKPoint(quadTo.X0, quadTo.Y0);
-                        var end = new SKPoint(quadTo.X1, quadTo.Y1);
+                        var c1 = new GfxPoint(quadTo.X0, quadTo.Y0);
+                        var end = new GfxPoint(quadTo.X1, quadTo.Y1);
                         total += ApproximateQuadraticLength(current, c1, end);
                         current = end;
                     }
@@ -5890,9 +5890,9 @@ internal static class SvgSceneTextCompiler
 
                 case CubicToPathCommand cubicTo when hasCurrent:
                     {
-                        var c1 = new SKPoint(cubicTo.X0, cubicTo.Y0);
-                        var c2 = new SKPoint(cubicTo.X1, cubicTo.Y1);
-                        var end = new SKPoint(cubicTo.X2, cubicTo.Y2);
+                        var c1 = new GfxPoint(cubicTo.X0, cubicTo.Y0);
+                        var c2 = new GfxPoint(cubicTo.X1, cubicTo.Y1);
+                        var end = new GfxPoint(cubicTo.X2, cubicTo.Y2);
                         total += ApproximateCubicLength(current, c1, c2, end);
                         current = end;
                     }
@@ -5901,7 +5901,7 @@ internal static class SvgSceneTextCompiler
                 case ArcToPathCommand arcTo when hasCurrent:
                     {
                         total += ApproximateArcLength(current, arcTo);
-                        current = new SKPoint(arcTo.X, arcTo.Y);
+                        current = new GfxPoint(arcTo.X, arcTo.Y);
                     }
                     break;
 
@@ -5915,7 +5915,7 @@ internal static class SvgSceneTextCompiler
         return total;
     }
 
-    private static float ApproximateQuadraticLength(SKPoint start, SKPoint control, SKPoint end)
+    private static float ApproximateQuadraticLength(GfxPoint start, GfxPoint control, GfxPoint end)
     {
         const int steps = 24;
         var length = 0f;
@@ -5932,7 +5932,7 @@ internal static class SvgSceneTextCompiler
         return length;
     }
 
-    private static float ApproximateCubicLength(SKPoint start, SKPoint control1, SKPoint control2, SKPoint end)
+    private static float ApproximateCubicLength(GfxPoint start, GfxPoint control1, GfxPoint control2, GfxPoint end)
     {
         const int steps = 32;
         var length = 0f;
@@ -5949,9 +5949,9 @@ internal static class SvgSceneTextCompiler
         return length;
     }
 
-    private static float ApproximateArcLength(SKPoint start, ArcToPathCommand arcTo)
+    private static float ApproximateArcLength(GfxPoint start, ArcToPathCommand arcTo)
     {
-        var end = new SKPoint(arcTo.X, arcTo.Y);
+        var end = new GfxPoint(arcTo.X, arcTo.Y);
         if (!TryGetArcParameters(start, end, arcTo.Rx, arcTo.Ry, arcTo.XAxisRotate, arcTo.LargeArc, arcTo.Sweep, out var parameters))
         {
             return Distance(start, end);
@@ -5972,9 +5972,9 @@ internal static class SvgSceneTextCompiler
         return length;
     }
 
-    private static bool TryAppendArcSamples(SKPoint start, ArcToPathCommand arcTo, Action<SKPoint> appendSample)
+    private static bool TryAppendArcSamples(GfxPoint start, ArcToPathCommand arcTo, Action<GfxPoint> appendSample)
     {
-        var end = new SKPoint(arcTo.X, arcTo.Y);
+        var end = new GfxPoint(arcTo.X, arcTo.Y);
         if (!TryGetArcParameters(start, end, arcTo.Rx, arcTo.Ry, arcTo.XAxisRotate, arcTo.LargeArc, arcTo.Sweep, out var parameters))
         {
             return false;
@@ -5984,7 +5984,7 @@ internal static class SvgSceneTextCompiler
         return true;
     }
 
-    private static void AppendArcSamples(ArcParameters parameters, Action<SKPoint> appendSample)
+    private static void AppendArcSamples(ArcParameters parameters, Action<GfxPoint> appendSample)
     {
         var approxLength = Math.Abs(parameters.DeltaAngle) * Math.Max(parameters.Rx, parameters.Ry);
         var steps = ClampSteps((int)Math.Ceiling(approxLength / 4f), 6, MaxEllipseSteps);
@@ -5993,20 +5993,20 @@ internal static class SvgSceneTextCompiler
             var theta = parameters.StartAngle + (parameters.DeltaAngle * i / steps);
             var cosTheta = (float)Math.Cos(theta);
             var sinTheta = (float)Math.Sin(theta);
-            appendSample(new SKPoint(
+            appendSample(new GfxPoint(
                 (parameters.CosPhi * parameters.Rx * cosTheta) - (parameters.SinPhi * parameters.Ry * sinTheta) + parameters.Center.X,
                 (parameters.SinPhi * parameters.Rx * cosTheta) + (parameters.CosPhi * parameters.Ry * sinTheta) + parameters.Center.Y));
         }
     }
 
     private static bool TryGetArcParameters(
-        SKPoint start,
-        SKPoint end,
+        GfxPoint start,
+        GfxPoint end,
         float rx,
         float ry,
         float angle,
-        SKPathArcSize largeArc,
-        SKPathDirection sweep,
+        GfxPathArcSize largeArc,
+        GfxPathDirection sweep,
         out ArcParameters parameters)
     {
         parameters = default;
@@ -6048,25 +6048,25 @@ internal static class SvgSceneTextCompiler
             return false;
         }
 
-        var sign = (largeArc == SKPathArcSize.Large) == (sweep == SKPathDirection.Clockwise) ? -1f : 1f;
+        var sign = (largeArc == GfxPathArcSize.Large) == (sweep == GfxPathDirection.Clockwise) ? -1f : 1f;
         var sq = ((rxsq * rysq) - (rxsq * y1psq) - (rysq * x1psq)) / denominator;
         sq = Math.Max(sq, 0f);
         var coef = sign * (float)Math.Sqrt(sq);
         var cxp = coef * (rx * y1p / ry);
         var cyp = coef * (-ry * x1p / rx);
 
-        var center = new SKPoint(
+        var center = new GfxPoint(
             (cosPhi * cxp) - (sinPhi * cyp) + ((start.X + end.X) / 2f),
             (sinPhi * cxp) + (cosPhi * cyp) + ((start.Y + end.Y) / 2f));
 
         var startAngle = (float)Math.Atan2((y1p - cyp) / ry, (x1p - cxp) / rx);
         var endAngle = (float)Math.Atan2((-y1p - cyp) / ry, (-x1p - cxp) / rx);
         var deltaAngle = endAngle - startAngle;
-        if (sweep != SKPathDirection.Clockwise && deltaAngle > 0f)
+        if (sweep != GfxPathDirection.Clockwise && deltaAngle > 0f)
         {
             deltaAngle -= FullCircleRadians;
         }
-        else if (sweep == SKPathDirection.Clockwise && deltaAngle < 0f)
+        else if (sweep == GfxPathDirection.Clockwise && deltaAngle < 0f)
         {
             deltaAngle += FullCircleRadians;
         }
@@ -6075,20 +6075,20 @@ internal static class SvgSceneTextCompiler
         return true;
     }
 
-    private static SKPoint EvaluateQuadratic(SKPoint start, SKPoint control, SKPoint end, float t)
+    private static GfxPoint EvaluateQuadratic(GfxPoint start, GfxPoint control, GfxPoint end, float t)
     {
         var oneMinusT = 1f - t;
-        return new SKPoint(
+        return new GfxPoint(
             (oneMinusT * oneMinusT * start.X) + (2f * oneMinusT * t * control.X) + (t * t * end.X),
             (oneMinusT * oneMinusT * start.Y) + (2f * oneMinusT * t * control.Y) + (t * t * end.Y));
     }
 
-    private static SKPoint EvaluateCubic(SKPoint start, SKPoint control1, SKPoint control2, SKPoint end, float t)
+    private static GfxPoint EvaluateCubic(GfxPoint start, GfxPoint control1, GfxPoint control2, GfxPoint end, float t)
     {
         var oneMinusT = 1f - t;
         var oneMinusTSquared = oneMinusT * oneMinusT;
         var tSquared = t * t;
-        return new SKPoint(
+        return new GfxPoint(
             (oneMinusTSquared * oneMinusT * start.X) +
             (3f * oneMinusTSquared * t * control1.X) +
             (3f * oneMinusT * tSquared * control2.X) +
@@ -6099,7 +6099,7 @@ internal static class SvgSceneTextCompiler
             (tSquared * t * end.Y));
     }
 
-    private static float Distance(SKPoint left, SKPoint right)
+    private static float Distance(GfxPoint left, GfxPoint right)
     {
         var dx = right.X - left.X;
         var dy = right.Y - left.Y;
@@ -6136,21 +6136,21 @@ internal static class SvgSceneTextCompiler
         return value;
     }
 
-    private static bool NearlyEquals(SKPoint left, SKPoint right)
+    private static bool NearlyEquals(GfxPoint left, GfxPoint right)
     {
         return Math.Abs(left.X - right.X) <= 0.001f &&
                Math.Abs(left.Y - right.Y) <= 0.001f;
     }
 
-    private static SKPoint Normalize(SKPoint value)
+    private static GfxPoint Normalize(GfxPoint value)
     {
         var length = (float)Math.Sqrt((value.X * value.X) + (value.Y * value.Y));
         if (length <= 0f)
         {
-            return new SKPoint(1f, 0f);
+            return new GfxPoint(1f, 0f);
         }
 
-        return new SKPoint(value.X / length, value.Y / length);
+        return new GfxPoint(value.X / length, value.Y / length);
     }
 
     private static bool HasExplicitTextPositioning(SvgTextBase svgTextBase)
@@ -6252,7 +6252,7 @@ internal static class SvgSceneTextCompiler
         return false;
     }
 
-    private static void ApplyInitialSequentialOffsets(SvgTextBase svgTextBase, SKRect viewport, ref float currentX, ref float currentY)
+    private static void ApplyInitialSequentialOffsets(SvgTextBase svgTextBase, GfxRect viewport, ref float currentX, ref float currentY)
     {
         if (svgTextBase.Parent is SvgTextBase)
         {
@@ -6270,7 +6270,7 @@ internal static class SvgSceneTextCompiler
         }
     }
 
-    private static void ApplyInitialChildContainerOffsets(SvgTextBase svgTextBase, SKRect viewport, ISvgAssetLoader assetLoader, ref float currentX, ref float currentY)
+    private static void ApplyInitialChildContainerOffsets(SvgTextBase svgTextBase, GfxRect viewport, ISvgAssetLoader assetLoader, ref float currentX, ref float currentY)
     {
         if (svgTextBase.X.Count > 0)
         {
@@ -6334,7 +6334,7 @@ internal static class SvgSceneTextCompiler
     }
 
     private readonly record struct ArcParameters(
-        SKPoint Center,
+        GfxPoint Center,
         float Rx,
         float Ry,
         float StartAngle,
@@ -6426,7 +6426,7 @@ internal static class SvgSceneTextCompiler
                !string.IsNullOrWhiteSpace(rawTextLength);
     }
 
-    private static bool TryGetOwnTextLength(SvgTextBase svgTextBase, SKRect viewport, bool isVertical, out float specifiedLength)
+    private static bool TryGetOwnTextLength(SvgTextBase svgTextBase, GfxRect viewport, bool isVertical, out float specifiedLength)
     {
         specifiedLength = 0f;
         if (!HasOwnTextLengthAdjustment(svgTextBase))
@@ -6456,7 +6456,7 @@ internal static class SvgSceneTextCompiler
                spacing.Value != 0f;
     }
 
-    private static float ResolveSpacingValue(SvgTextBase svgTextBase, SvgUnit spacing, SKRect geometryBounds, float clusterAdvance)
+    private static float ResolveSpacingValue(SvgTextBase svgTextBase, SvgUnit spacing, GfxRect geometryBounds, float clusterAdvance)
     {
         return spacing == SvgUnit.None || spacing == SvgUnit.Empty
             ? 0f
@@ -6534,7 +6534,7 @@ internal static class SvgSceneTextCompiler
     private static float[] MeasureNaturalCodepointAdvances(
         SvgTextBase svgTextBase,
         IReadOnlyList<string> codepoints,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader)
     {
         var advances = new float[codepoints.Count];
@@ -6586,7 +6586,7 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         string prefixText,
         string whitespaceCodepoint,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader)
     {
         const string sentinel = "x";
@@ -6601,7 +6601,7 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         string text,
         PositionedCodepointPlacement[] placements,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader)
     {
         if (placements.Length == 0)
@@ -6633,7 +6633,7 @@ internal static class SvgSceneTextCompiler
         return totalAdvance + Math.Max(0f, advances[lastIndex] * placements[lastIndex].ScaleX);
     }
 
-    private static float EnsureWhitespaceAdvance(string text, SKPaint paint, ISvgAssetLoader assetLoader, float candidateAdvance)
+    private static float EnsureWhitespaceAdvance(string text, GfxPaint paint, ISvgAssetLoader assetLoader, float candidateAdvance)
     {
         if (!IsWhitespaceOnlyText(text))
         {
@@ -6646,9 +6646,9 @@ internal static class SvgSceneTextCompiler
             return candidateAdvance;
         }
 
-        var bounds = new SKRect();
+        var bounds = new GfxRect();
         var sentinelAdvance = assetLoader.MeasureText("x" + text + "x", paint, ref bounds);
-        bounds = new SKRect();
+        bounds = new GfxRect();
         var baselineAdvance = assetLoader.MeasureText("xx", paint, ref bounds);
         return Math.Max(candidateAdvance, sentinelAdvance - baselineAdvance);
     }
@@ -6658,8 +6658,8 @@ internal static class SvgSceneTextCompiler
         string text,
         float anchorX,
         float anchorY,
-        SKRect geometryBounds,
-        SKTextAlign textAlign,
+        GfxRect geometryBounds,
+        GfxTextAlign textAlign,
         ISvgAssetLoader assetLoader,
         float[] explicitRotations,
         out PositionedCodepointPlacement[] placements,
@@ -6753,7 +6753,7 @@ internal static class SvgSceneTextCompiler
         for (var i = 0; i < codepoints.Count; i++)
         {
             placements[i] = new PositionedCodepointPlacement(
-                new SKPoint(currentX, currentY),
+                new GfxPoint(currentX, currentY),
                 GetCodepointRotationDegrees(svgTextBase, codepoints[i], rotations, i),
                 glyphScaleX,
                 scaleRunFromStart ? scaleOriginX : currentX);
@@ -6793,7 +6793,7 @@ internal static class SvgSceneTextCompiler
 
     private static float MeasureSequentialTextRuns(
         IReadOnlyList<SequentialTextRun> runs,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader)
     {
         var totalAdvance = 0f;
@@ -6808,15 +6808,15 @@ internal static class SvgSceneTextCompiler
     private static float MeasureTextAdvance(
         SvgTextBase svgTextBase,
         string text,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader)
     {
-        if (TryCreateVerticalTextRunPlacements(svgTextBase, text, 0f, 0f, geometryBounds, SKTextAlign.Left, assetLoader, explicitRotations: null, out _, out var verticalAdvance))
+        if (TryCreateVerticalTextRunPlacements(svgTextBase, text, 0f, 0f, geometryBounds, GfxTextAlign.Left, assetLoader, explicitRotations: null, out _, out var verticalAdvance))
         {
             return verticalAdvance;
         }
 
-        if (TryCreateAlignedCodepointPlacements(svgTextBase, text, 0f, 0f, geometryBounds, SKTextAlign.Left, assetLoader, explicitRotations: null, out _, out var totalAdvance))
+        if (TryCreateAlignedCodepointPlacements(svgTextBase, text, 0f, 0f, geometryBounds, GfxTextAlign.Left, assetLoader, explicitRotations: null, out _, out var totalAdvance))
         {
             return totalAdvance;
         }
@@ -6827,7 +6827,7 @@ internal static class SvgSceneTextCompiler
     private static float MeasureNaturalTextAdvance(
         SvgTextBase svgTextBase,
         string text,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader)
     {
         if (IsVerticalWritingMode(svgTextBase))
@@ -6848,12 +6848,12 @@ internal static class SvgSceneTextCompiler
     private static float MeasureNaturalTextAdvanceHorizontal(
         SvgTextBase svgTextBase,
         string text,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
 
         if (SvgFontTextRenderer.TryGetLayout(svgTextBase, text, paint, assetLoader, out var svgFontLayout) && svgFontLayout is not null)
         {
@@ -6868,7 +6868,7 @@ internal static class SvgSceneTextCompiler
         var fallbackText = GetBrowserCompatibleFallbackText(svgTextBase, text, assetLoader);
         if (TryCreateBrowserCompatibleFullRunPaint(svgTextBase, fallbackText, paint, assetLoader, out var fullRunPaint, out var shapedText))
         {
-            var fullRunMeasureBounds = new SKRect();
+            var fullRunMeasureBounds = new GfxRect();
             return EnsureWhitespaceAdvance(
                 fallbackText,
                 fullRunPaint,
@@ -6888,13 +6888,13 @@ internal static class SvgSceneTextCompiler
             return EnsureWhitespaceAdvance(fallbackText, paint, assetLoader, totalAdvance);
         }
 
-        var bounds = new SKRect();
+        var bounds = new GfxRect();
         return EnsureWhitespaceAdvance(fallbackText, paint, assetLoader, assetLoader.MeasureText(fallbackText, paint, ref bounds));
     }
 
-    private static float ApplyTextAnchor(SvgTextBase svgTextBase, float anchorCoordinate, SKRect geometryBounds, float totalAdvance)
+    private static float ApplyTextAnchor(SvgTextBase svgTextBase, float anchorCoordinate, GfxRect geometryBounds, float totalAdvance)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
 
         return GetAlignedStartCoordinate(anchorCoordinate, totalAdvance, paint.TextAlign);
@@ -6903,9 +6903,9 @@ internal static class SvgSceneTextCompiler
     private static bool TryCreateBrowserCompatibleFullRunPaint(
         SvgTextBase svgTextBase,
         string text,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader,
-        out SKPaint runPaint,
+        out GfxPaint runPaint,
         out string shapedText)
     {
         runPaint = paint.Clone();
@@ -6951,9 +6951,9 @@ internal static class SvgSceneTextCompiler
         string text,
         ref float x,
         ref float y,
-        SKRect geometryBounds,
+        GfxRect geometryBounds,
         DrawAttributes ignoreAttributes,
-        SKCanvas canvas,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         float[] rotations = null)
     {
@@ -6986,22 +6986,22 @@ internal static class SvgSceneTextCompiler
         string text,
         float anchorX,
         float anchorY,
-        SKRect geometryBounds,
-        SKPaint paint,
-        SKCanvas canvas,
+        GfxRect geometryBounds,
+        GfxPaint paint,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader,
         float[] rotations)
     {
         PaintingService.SetPaintText(svgTextBase, geometryBounds, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
 
-        if (TryCreateVerticalTextRunPlacements(svgTextBase, text, anchorX, anchorY, geometryBounds, SKTextAlign.Left, assetLoader, rotations, out var verticalPlacements, out var verticalAdvance))
+        if (TryCreateVerticalTextRunPlacements(svgTextBase, text, anchorX, anchorY, geometryBounds, GfxTextAlign.Left, assetLoader, rotations, out var verticalPlacements, out var verticalAdvance))
         {
             _ = DrawVerticalTextRunPlacements(svgTextBase, verticalPlacements, geometryBounds, paint, canvas, assetLoader);
             return verticalAdvance;
         }
 
-        if (TryCreateAlignedCodepointPlacements(svgTextBase, text, anchorX, anchorY, geometryBounds, SKTextAlign.Left, assetLoader, rotations, out var placements, out var totalAdvance))
+        if (TryCreateAlignedCodepointPlacements(svgTextBase, text, anchorX, anchorY, geometryBounds, GfxTextAlign.Left, assetLoader, rotations, out var placements, out var totalAdvance))
         {
             _ = DrawCodepointPlacements(svgTextBase, text, placements, geometryBounds, paint, canvas, assetLoader);
             return totalAdvance;
@@ -7016,14 +7016,14 @@ internal static class SvgSceneTextCompiler
 
         if (RequiresSyntheticSmallCaps(svgTextBase, text))
         {
-            var smallCapsAdvance = DrawSyntheticSmallCapsRuns(svgTextBase, text, anchorX, anchorY, SKTextAlign.Left, paint, canvas, assetLoader);
+            var smallCapsAdvance = DrawSyntheticSmallCapsRuns(svgTextBase, text, anchorX, anchorY, GfxTextAlign.Left, paint, canvas, assetLoader);
             return smallCapsAdvance;
         }
 
         var fallbackText = GetBrowserCompatibleFallbackText(svgTextBase, text, assetLoader);
         if (TryCreateBrowserCompatibleFullRunPaint(svgTextBase, fallbackText, paint, assetLoader, out var fullRunPaint, out var shapedText))
         {
-            var fullRunMeasureBounds = new SKRect();
+            var fullRunMeasureBounds = new GfxRect();
             var measuredAdvance = EnsureWhitespaceAdvance(
                 fallbackText,
                 fullRunPaint,
@@ -7036,7 +7036,7 @@ internal static class SvgSceneTextCompiler
         var typefaceSpans = assetLoader.FindTypefaces(fallbackText, paint);
         if (typefaceSpans.Count == 0)
         {
-            var scratchBounds = new SKRect();
+            var scratchBounds = new GfxRect();
             var measuredAdvance = EnsureWhitespaceAdvance(fallbackText, paint, assetLoader, assetLoader.MeasureText(fallbackText, paint, ref scratchBounds));
             canvas.DrawText(ApplyBrowserCompatibleBidiControls(svgTextBase, fallbackText), anchorX, anchorY, paint);
             return measuredAdvance;
@@ -7057,27 +7057,27 @@ internal static class SvgSceneTextCompiler
         return naturalTotalAdvance;
     }
 
-    private static SKRect MeasureTextStringBoundsAlignedLeft(
+    private static GfxRect MeasureTextStringBoundsAlignedLeft(
         SvgTextBase svgTextBase,
         string text,
         float anchorX,
         float anchorY,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
         float[] rotations,
         out float advance)
     {
-        var paint = new SKPaint();
+        var paint = new GfxPaint();
         PaintingService.SetPaintText(svgTextBase, viewport, paint);
-        paint.TextAlign = SKTextAlign.Left;
+        paint.TextAlign = GfxTextAlign.Left;
 
-        if (TryCreateVerticalTextRunPlacements(svgTextBase, text, anchorX, anchorY, viewport, SKTextAlign.Left, assetLoader, rotations, out var verticalPlacements, out var verticalAdvance))
+        if (TryCreateVerticalTextRunPlacements(svgTextBase, text, anchorX, anchorY, viewport, GfxTextAlign.Left, assetLoader, rotations, out var verticalPlacements, out var verticalAdvance))
         {
             advance = verticalAdvance;
             return MeasureVerticalTextRunPlacementsBounds(svgTextBase, verticalPlacements, viewport, assetLoader, out _);
         }
 
-        if (TryCreateAlignedCodepointPlacements(svgTextBase, text, anchorX, anchorY, viewport, SKTextAlign.Left, assetLoader, rotations, out var placements, out var totalAdvance))
+        if (TryCreateAlignedCodepointPlacements(svgTextBase, text, anchorX, anchorY, viewport, GfxTextAlign.Left, assetLoader, rotations, out var placements, out var totalAdvance))
         {
             advance = totalAdvance;
             return MeasureCodepointPlacementBounds(svgTextBase, text, placements, viewport, assetLoader, out _);
@@ -7091,7 +7091,7 @@ internal static class SvgSceneTextCompiler
 
         if (RequiresSyntheticSmallCaps(svgTextBase, text))
         {
-            return MeasureSyntheticSmallCapsBounds(svgTextBase, text, anchorX, anchorY, SKTextAlign.Left, paint, assetLoader, out advance);
+            return MeasureSyntheticSmallCapsBounds(svgTextBase, text, anchorX, anchorY, GfxTextAlign.Left, paint, assetLoader, out advance);
         }
 
         if (TryMeasureFallbackTextBounds(svgTextBase, text, anchorX, anchorY, paint, assetLoader, out var measuredBounds, out advance))
@@ -7101,7 +7101,7 @@ internal static class SvgSceneTextCompiler
 
         advance = MeasureTextAdvance(svgTextBase, text, viewport, assetLoader);
         var metrics = assetLoader.GetFontMetrics(paint);
-        return new SKRect(anchorX, anchorY + metrics.Ascent, anchorX + advance, anchorY + metrics.Descent);
+        return new GfxRect(anchorX, anchorY + metrics.Ascent, anchorX + advance, anchorY + metrics.Descent);
     }
 
     private static bool TryMeasureFallbackTextBounds(
@@ -7109,12 +7109,12 @@ internal static class SvgSceneTextCompiler
         string text,
         float anchorX,
         float anchorY,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader,
-        out SKRect bounds,
+        out GfxRect bounds,
         out float advance)
     {
-        bounds = SKRect.Empty;
+        bounds = GfxRect.Empty;
         var fallbackText = GetBrowserCompatibleFallbackText(svgTextBase, text, assetLoader);
         if (string.IsNullOrEmpty(fallbackText))
         {
@@ -7126,7 +7126,7 @@ internal static class SvgSceneTextCompiler
         advance = 0f;
         if (TryCreateBrowserCompatibleFullRunPaint(svgTextBase, fallbackText, paint, assetLoader, out var fullRunPaint, out var shapedText))
         {
-            var fullRunMeasureBounds = new SKRect();
+            var fullRunMeasureBounds = new GfxRect();
             advance = EnsureWhitespaceAdvance(
                 fallbackText,
                 fullRunPaint,
@@ -7135,7 +7135,7 @@ internal static class SvgSceneTextCompiler
 
             if (TryGetRenderedTextLocalBounds(shapedText, fullRunPaint, assetLoader, out var fullRunBounds))
             {
-                bounds = new SKRect(
+                bounds = new GfxRect(
                     anchorX + fullRunBounds.Left,
                     anchorY + fullRunBounds.Top,
                     anchorX + fullRunBounds.Right,
@@ -7155,23 +7155,23 @@ internal static class SvgSceneTextCompiler
                 localPaint.Typeface = spans[i].Typeface;
 
                 var measuredAdvance = 0f;
-                var spanBounds = SKRect.Empty;
+                var spanBounds = GfxRect.Empty;
                 if (TryGetRenderedTextLocalBounds(spans[i].Text, localPaint, assetLoader, out var renderedBounds))
                 {
                     spanBounds = renderedBounds;
-                    var spanMeasureBounds = new SKRect();
+                    var spanMeasureBounds = new GfxRect();
                     measuredAdvance = assetLoader.MeasureText(spans[i].Text, localPaint, ref spanMeasureBounds);
                 }
                 else
                 {
-                    var fallbackMeasureBounds = new SKRect();
+                    var fallbackMeasureBounds = new GfxRect();
                     measuredAdvance = assetLoader.MeasureText(spans[i].Text, localPaint, ref fallbackMeasureBounds);
                 }
 
                 var spanAdvance = EnsureWhitespaceAdvance(spans[i].Text, localPaint, assetLoader, spans[i].Advance > 0f ? spans[i].Advance : measuredAdvance);
                 if (!spanBounds.IsEmpty)
                 {
-                    UnionBounds(ref bounds, new SKRect(
+                    UnionBounds(ref bounds, new GfxRect(
                         currentX + spanBounds.Left,
                         anchorY + spanBounds.Top,
                         currentX + spanBounds.Right,
@@ -7186,13 +7186,13 @@ internal static class SvgSceneTextCompiler
             return !bounds.IsEmpty || advance > 0f;
         }
 
-        var textBounds = SKRect.Empty;
+        var textBounds = GfxRect.Empty;
         if (!TryGetRenderedTextLocalBounds(fallbackText, paint, assetLoader, out textBounds))
         {
-            textBounds = new SKRect();
+            textBounds = new GfxRect();
         }
 
-        var measureBounds = new SKRect();
+        var measureBounds = new GfxRect();
         advance = EnsureWhitespaceAdvance(fallbackText, paint, assetLoader, assetLoader.MeasureText(fallbackText, paint, ref measureBounds));
         if (textBounds.IsEmpty)
         {
@@ -7200,7 +7200,7 @@ internal static class SvgSceneTextCompiler
             return advance > 0f;
         }
 
-        bounds = new SKRect(
+        bounds = new GfxRect(
             anchorX + textBounds.Left,
             anchorY + textBounds.Top,
             anchorX + textBounds.Right,
@@ -7209,13 +7209,13 @@ internal static class SvgSceneTextCompiler
         return true;
     }
 
-    private static SKRect ExpandTextBoundsWithAdvanceBox(
+    private static GfxRect ExpandTextBoundsWithAdvanceBox(
         SvgTextBase svgTextBase,
-        SKRect bounds,
+        GfxRect bounds,
         float anchorX,
         float anchorY,
         float advance,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader)
     {
         var advanceBounds = GetTextAdvanceBox(svgTextBase, anchorX, anchorY, advance, paint, assetLoader);
@@ -7228,18 +7228,18 @@ internal static class SvgSceneTextCompiler
         return bounds;
     }
 
-    private static SKRect GetTextAdvanceBox(
+    private static GfxRect GetTextAdvanceBox(
         SvgTextBase svgTextBase,
         float anchorX,
         float anchorY,
         float advance,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader)
     {
         var metrics = assetLoader.GetFontMetrics(paint);
         return IsVerticalWritingMode(svgTextBase)
-            ? new SKRect(anchorX + metrics.Ascent, anchorY, anchorX + metrics.Descent, anchorY + advance)
-            : new SKRect(anchorX, anchorY + metrics.Ascent, anchorX + advance, anchorY + metrics.Descent);
+            ? new GfxRect(anchorX + metrics.Ascent, anchorY, anchorX + metrics.Descent, anchorY + advance)
+            : new GfxRect(anchorX, anchorY + metrics.Ascent, anchorX + advance, anchorY + metrics.Descent);
     }
 
     private static string PrepareText(
@@ -7297,8 +7297,8 @@ internal static class SvgSceneTextCompiler
         SvgTextBase svgTextBase,
         float currentX,
         float currentY,
-        SKRect viewport,
-        SKRect geometryBounds,
+        GfxRect viewport,
+        GfxRect geometryBounds,
         ISvgAssetLoader assetLoader,
         bool trimLeadingWhitespaceAtStart,
         out List<PositionedCodepointRun> runs,
@@ -7379,7 +7379,7 @@ internal static class SvgSceneTextCompiler
             placementX += flattenedCodepoints[i].Dx;
             placementY += flattenedCodepoints[i].Dy;
             placements[i] = new PositionedCodepointPlacement(
-                new SKPoint(placementX, placementY),
+                new GfxPoint(placementX, placementY),
                 0f,
                 glyphScaleX,
                 scaleRunFromStart ? currentX : placementX);
@@ -7444,7 +7444,7 @@ internal static class SvgSceneTextCompiler
     private static bool TryCollectFlattenedTextCodepoints(
         SvgTextBase svgTextBase,
         bool trimLeadingWhitespaceAtStart,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader,
         out List<FlattenedTextCodepoint> codepoints)
     {
@@ -7467,7 +7467,7 @@ internal static class SvgSceneTextCompiler
         List<FlattenedTextCodepoint> codepoints,
         ref bool trimLeadingWhitespace,
         ref bool previousEndedWithSpace,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader)
     {
         var contentNodeList = contentNodes.ToList();
@@ -7633,7 +7633,7 @@ internal static class SvgSceneTextCompiler
         List<FlattenedTextCodepoint> codepoints,
         int startIndex,
         int count,
-        SKRect viewport,
+        GfxRect viewport,
         ISvgAssetLoader assetLoader)
     {
         if (count <= 0)
@@ -8194,7 +8194,7 @@ internal static class SvgSceneTextCompiler
     private static ResolvedFallbackCodepoint ResolveFallbackCodepoint(
         SvgTextBase svgTextBase,
         string codepoint,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader)
     {
         var resolvedText = codepoint;
@@ -8217,7 +8217,7 @@ internal static class SvgSceneTextCompiler
             return new ResolvedFallbackCodepoint(spans[0].Text, resolvedPaint, spans[0].Advance);
         }
 
-        var bounds = new SKRect();
+        var bounds = new GfxRect();
         var advance = assetLoader.MeasureText(resolvedText, resolvedPaint, ref bounds);
         return new ResolvedFallbackCodepoint(resolvedText, resolvedPaint, advance);
     }
@@ -8227,16 +8227,16 @@ internal static class SvgSceneTextCompiler
         string text,
         float anchorX,
         float anchorY,
-        SKTextAlign textAlign,
-        SKPaint paint,
-        SKCanvas canvas,
+        GfxTextAlign textAlign,
+        GfxPaint paint,
+        GfxCanvas canvas,
         ISvgAssetLoader assetLoader)
     {
         var totalAdvance = MeasureSyntheticSmallCapsAdvance(svgTextBase, text, paint, assetLoader);
         var currentX = textAlign switch
         {
-            SKTextAlign.Center => anchorX - (totalAdvance * 0.5f),
-            SKTextAlign.Right => anchorX - totalAdvance,
+            GfxTextAlign.Center => anchorX - (totalAdvance * 0.5f),
+            GfxTextAlign.Right => anchorX - totalAdvance,
             _ => anchorX
         };
 
@@ -8254,7 +8254,7 @@ internal static class SvgSceneTextCompiler
     private static float MeasureSyntheticSmallCapsAdvance(
         SvgTextBase svgTextBase,
         string text,
-        SKPaint paint,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader)
     {
         var totalAdvance = 0f;
@@ -8267,31 +8267,31 @@ internal static class SvgSceneTextCompiler
         return totalAdvance;
     }
 
-    private static SKRect MeasureSyntheticSmallCapsBounds(
+    private static GfxRect MeasureSyntheticSmallCapsBounds(
         SvgTextBase svgTextBase,
         string text,
         float anchorX,
         float anchorY,
-        SKTextAlign textAlign,
-        SKPaint paint,
+        GfxTextAlign textAlign,
+        GfxPaint paint,
         ISvgAssetLoader assetLoader,
         out float advance)
     {
         advance = MeasureSyntheticSmallCapsAdvance(svgTextBase, text, paint, assetLoader);
         var currentX = textAlign switch
         {
-            SKTextAlign.Center => anchorX - (advance * 0.5f),
-            SKTextAlign.Right => anchorX - advance,
+            GfxTextAlign.Center => anchorX - (advance * 0.5f),
+            GfxTextAlign.Right => anchorX - advance,
             _ => anchorX
         };
 
-        var bounds = SKRect.Empty;
+        var bounds = GfxRect.Empty;
         var charIndex = 0;
         while (TryReadNextCodepoint(text, ref charIndex, out var codepoint))
         {
             var resolved = ResolveFallbackCodepoint(svgTextBase, codepoint, paint, assetLoader);
             var metrics = assetLoader.GetFontMetrics(resolved.Paint);
-            UnionBounds(ref bounds, new SKRect(currentX, anchorY + metrics.Ascent, currentX + resolved.Advance, anchorY + metrics.Descent));
+            UnionBounds(ref bounds, new GfxRect(currentX, anchorY + metrics.Ascent, currentX + resolved.Advance, anchorY + metrics.Descent));
             currentX += resolved.Advance;
         }
 
@@ -8310,7 +8310,7 @@ internal static class SvgSceneTextCompiler
                !baselineShift.Trim().Equals("baseline", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static float GetBaselineShift(SvgTextBase svgTextBase, SKRect viewport)
+    private static float GetBaselineShift(SvgTextBase svgTextBase, GfxRect viewport)
     {
         var baselineShiftText = svgTextBase.BaselineShift;
         if (string.IsNullOrWhiteSpace(baselineShiftText))
@@ -8328,7 +8328,7 @@ internal static class SvgSceneTextCompiler
         };
     }
 
-    private static bool TryParseBaselineShift(SvgTextBase svgTextBase, SKRect viewport, string baselineShiftText, out float shift)
+    private static bool TryParseBaselineShift(SvgTextBase svgTextBase, GfxRect viewport, string baselineShiftText, out float shift)
     {
         var converter = new SvgUnitConverter();
         if (converter.ConvertFromInvariantString(baselineShiftText) is SvgUnit unit)
@@ -8359,7 +8359,7 @@ internal static class SvgSceneTextCompiler
         return hasRequiredFeatures && hasRequiredExtensions && hasSystemLanguage;
     }
 
-    private static void AppendPathCommands(SKPath targetPath, SKPath sourcePath)
+    private static void AppendPathCommands(GfxPath targetPath, GfxPath sourcePath)
     {
         if (targetPath.Commands is null || sourcePath?.Commands is not { Count: > 0 } commands)
         {
@@ -8372,14 +8372,14 @@ internal static class SvgSceneTextCompiler
         }
     }
 
-    private static SKRect CreateLocalCullRect(SKRect bounds)
+    private static GfxRect CreateLocalCullRect(GfxRect bounds)
     {
         if (bounds.IsEmpty)
         {
-            return SKRect.Empty;
+            return GfxRect.Empty;
         }
 
-        return SKRect.Create(
+        return GfxRect.Create(
             0f,
             0f,
             Math.Abs(bounds.Left) + bounds.Width,

@@ -4,8 +4,8 @@ using CodeBrix.GraphicsCore.Svg.Tests.Common;
 using CodeBrix.SvgParse;
 using SilverAssertions;
 using Xunit;
-using SkiaAlphaType = CodeBrix.GraphicsCore.Skia.SKAlphaType;
-using SkiaColorType = CodeBrix.GraphicsCore.Skia.SKColorType;
+using SkiaAlphaType = CodeBrix.GraphicsCore.Skia.GfxAlphaType;
+using SkiaColorType = CodeBrix.GraphicsCore.Skia.GfxColorType;
 
 namespace CodeBrix.GraphicsCore.Svg.Tests; //Was previously: namespace Svg.Skia.UnitTests;
 
@@ -17,8 +17,8 @@ public class StructFragmentRenderingTests
         //Arrange
         var svgPath = TestPaths.Asset("Svg", "struct-frag-04-t.svg");
 
-        using var svg = new SKSvg();
-        svg.Settings.StandaloneViewport = SKRect.Create(0f, 0f, 480f, 360f);
+        using var svg = new GfxSvg();
+        svg.Settings.StandaloneViewport = GfxRect.Create(0f, 0f, 480f, 360f);
         //Act + Assert
         using var _ = svg.Load(svgPath);
 
@@ -31,7 +31,7 @@ public class StructFragmentRenderingTests
         svg.Picture.CullRect.Height.Should().Be(360f);
 
         using var bitmap = svg.Picture.ToBitmap(
-            SKColors.White,
+            GfxColors.White,
             scaleX: 1f,
             scaleY: 1f,
             SkiaColorType.Rgba8888,

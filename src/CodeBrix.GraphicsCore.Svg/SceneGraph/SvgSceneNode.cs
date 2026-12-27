@@ -61,7 +61,7 @@ public sealed class SvgSceneNode
     public bool CreatesBackgroundLayer { get; internal set; }
 
     /// <summary>Gets the clip rectangle for the background layer.</summary>
-    public SKRect? BackgroundClip { get; internal set; }
+    public GfxRect? BackgroundClip { get; internal set; }
 
     /// <summary>Gets the resource key for the clip definition.</summary>
     public string ClipResourceKey { get; internal set; }
@@ -91,58 +91,58 @@ public sealed class SvgSceneNode
     public SvgSceneNode MaskNode { get; private set; }
 
     /// <summary>Gets the local drawing model for this node.</summary>
-    public SKPicture LocalModel { get; internal set; }
+    public GfxPicture LocalModel { get; internal set; }
 
     /// <summary>Gets the path used for hit testing.</summary>
-    public SKPath HitTestPath { get; internal set; }
+    public GfxPath HitTestPath { get; internal set; }
 
     /// <summary>Gets the bounds of the geometry in local coordinates.</summary>
-    public SKRect GeometryBounds { get; internal set; }
+    public GfxRect GeometryBounds { get; internal set; }
 
     /// <summary>Gets the bounds after applying the transform.</summary>
-    public SKRect TransformedBounds { get; internal set; }
+    public GfxRect TransformedBounds { get; internal set; }
 
     /// <summary>Gets the local transform matrix for this node.</summary>
-    public SKMatrix Transform { get; internal set; }
+    public GfxMatrix Transform { get; internal set; }
 
     /// <summary>Gets the accumulated transform from the root to this node.</summary>
-    public SKMatrix TotalTransform { get; internal set; }
+    public GfxMatrix TotalTransform { get; internal set; }
 
     /// <summary>Gets the overflow clip rectangle, if any.</summary>
-    public SKRect? Overflow { get; internal set; }
+    public GfxRect? Overflow { get; internal set; }
 
     /// <summary>Gets the clip rectangle, if any.</summary>
-    public SKRect? Clip { get; internal set; }
+    public GfxRect? Clip { get; internal set; }
 
     /// <summary>Gets the inner clip rectangle, if any.</summary>
-    public SKRect? InnerClip { get; internal set; }
+    public GfxRect? InnerClip { get; internal set; }
 
     /// <summary>Gets the clip path applied to this node.</summary>
     public ClipPath ClipPath { get; internal set; }
 
     /// <summary>Gets the paint used to render the mask.</summary>
-    public SKPaint MaskPaint { get; internal set; }
+    public GfxPaint MaskPaint { get; internal set; }
 
     /// <summary>Gets the destination-in paint used for mask compositing.</summary>
-    public SKPaint MaskDstIn { get; internal set; }
+    public GfxPaint MaskDstIn { get; internal set; }
 
     /// <summary>Gets the paint used for opacity compositing.</summary>
-    public SKPaint Opacity { get; internal set; }
+    public GfxPaint Opacity { get; internal set; }
 
     /// <summary>Gets the opacity value for this node.</summary>
     public float OpacityValue { get; internal set; } = 1f;
 
     /// <summary>Gets the paint used for filter effects.</summary>
-    public SKPaint Filter { get; internal set; }
+    public GfxPaint Filter { get; internal set; }
 
     /// <summary>Gets the clip rectangle for filter effects, if any.</summary>
-    public SKRect? FilterClip { get; internal set; }
+    public GfxRect? FilterClip { get; internal set; }
 
     /// <summary>Gets the paint used for fill rendering.</summary>
-    public SKPaint Fill { get; internal set; }
+    public GfxPaint Fill { get; internal set; }
 
     /// <summary>Gets the paint used for stroke rendering.</summary>
-    public SKPaint Stroke { get; internal set; }
+    public GfxPaint Stroke { get; internal set; }
 
     /// <summary>Gets a value indicating whether this node supports fill-based hit testing.</summary>
     public bool SupportsFillHitTest { get; internal set; }

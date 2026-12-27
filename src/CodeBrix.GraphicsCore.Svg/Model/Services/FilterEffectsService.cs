@@ -9,7 +9,7 @@ namespace CodeBrix.GraphicsCore.Svg.Model.Services; //Was previously: namespace 
 
 internal static class FilterEffectsService
 {
-    internal static SKColor s_transparentBlack = new(0, 0, 0, 255);
+    internal static GfxColor s_transparentBlack = new(0, 0, 0, 255);
 
     internal static bool IsNone(this Uri uri)
     {
@@ -111,19 +111,19 @@ internal static class FilterEffectsService
     // Converts an sRGB colour to linearRGB with the same 8-bit table that SRGBToLinearGamma applies
     // to images, so a colour parameter of a primitive (the lighting colour) lands in the same space
     // as that primitive's converted inputs. Alpha is kept.
-    internal static SKColor SRGBToLinear(SKColor color)
+    internal static GfxColor SRGBToLinear(GfxColor color)
     {
         var table = s_sRGBtoLinearRGB;
-        return new SKColor(table[color.Red], table[color.Green], table[color.Blue], color.Alpha);
+        return new GfxColor(table[color.Red], table[color.Green], table[color.Blue], color.Alpha);
     }
 
-    internal static SKColorFilter LinearToSRGBGamma()
+    internal static GfxColorFilter LinearToSRGBGamma()
     {
-        return SKColorFilter.CreateTable(s_Identity, s_linearRGBtoSRGB, s_linearRGBtoSRGB, s_linearRGBtoSRGB);
+        return GfxColorFilter.CreateTable(s_Identity, s_linearRGBtoSRGB, s_linearRGBtoSRGB, s_linearRGBtoSRGB);
     }
 
-    internal static SKColorFilter SRGBToLinearGamma()
+    internal static GfxColorFilter SRGBToLinearGamma()
     {
-        return SKColorFilter.CreateTable(s_Identity, s_sRGBtoLinearRGB, s_sRGBtoLinearRGB, s_sRGBtoLinearRGB);
+        return GfxColorFilter.CreateTable(s_Identity, s_sRGBtoLinearRGB, s_sRGBtoLinearRGB, s_sRGBtoLinearRGB);
     }
 }

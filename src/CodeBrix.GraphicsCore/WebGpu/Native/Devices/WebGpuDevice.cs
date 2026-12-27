@@ -70,7 +70,7 @@ public sealed unsafe class WebGpuDevice : IWebGpuDeviceSource, IDisposable
     /// <summary>The adapter's name, vendor, backend and type.</summary>
     public WebGpuAdapterDescription AdapterInfo { get; private set; }
 
-    /// <summary>True once the device has been lost (also after <see cref="Dispose" />); <see cref="LostReason" /> says why.</summary>
+    /// <summary>True once the device has been lost (also after <see cref="Dispose" />, when nothing else holds the device); <see cref="LostReason" /> says why.</summary>
     public bool IsLost => lostMessage != null;
 
     /// <summary>Why the device was lost, or null.</summary>
@@ -293,6 +293,8 @@ public sealed unsafe class WebGpuDevice : IWebGpuDeviceSource, IDisposable
     {
         try
         {
+            // Not a loss: the last reference to the instance is gone, and the device lives on with somebody else.
+            if (reason == DeviceLostReason.CallbackCancelled) return;
             if (!Registry.TryGetValue((long)(IntPtr)userdata1, out WebGpuDevice owner)) return;
             string text = WgpuString.ToManaged(message) ?? string.Empty;
             owner.lostMessage = reason + ": " + text;

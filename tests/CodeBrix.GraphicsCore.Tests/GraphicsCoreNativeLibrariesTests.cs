@@ -24,6 +24,8 @@ public class GraphicsCoreNativeLibrariesTests
     [InlineData("osx-x64", "CodeBrix.GraphicsCore.MacOSX64.ApacheLicenseForever")]
     [InlineData("win-x64", "CodeBrix.GraphicsCore.WindowsX64.ApacheLicenseForever")]
     [InlineData("win-arm64", "CodeBrix.GraphicsCore.WindowsArm64.ApacheLicenseForever")]
+    [InlineData("android-arm64", "CodeBrix.GraphicsCore.Android.ApacheLicenseForever")]
+    [InlineData("android-x64", "CodeBrix.GraphicsCore.Android.ApacheLicenseForever")]
     public void GetPlatformPackageId_returns_the_platform_package(string runtimeIdentifier, string packageId)
         => GraphicsCoreNativeLibraries.GetPlatformPackageId(runtimeIdentifier).Should().Be(packageId);
 
@@ -31,7 +33,7 @@ public class GraphicsCoreNativeLibrariesTests
     [InlineData("win-x86")]
     [InlineData("linux-arm")]
     [InlineData("linux-musl-x64")]
-    [InlineData("android-arm64")]
+    [InlineData("android-arm")]
     [InlineData("")]
     public void GetPlatformPackageId_returns_null_for_platforms_without_a_package(string runtimeIdentifier)
         => GraphicsCoreNativeLibraries.GetPlatformPackageId(runtimeIdentifier).Should().BeNull();
@@ -82,6 +84,20 @@ public class GraphicsCoreNativeLibrariesTests
         message.Should().Contain("CodeBrixSkia");
         message.Should().Contain("CodeBrix.GraphicsCore.LinuxX64.ApacheLicenseForever");
         message.Should().Contain("not found");
+    }
+
+    [Theory]
+    [InlineData("CodeBrixSkia")]
+    [InlineData("codebrix_harfbuzz")]
+    public void BuildMissingLibraryMessage_names_the_package_and_no_native_library_on_android(string libraryName)
+    {
+        //Act
+        string message = GraphicsCoreNativeLibraries.BuildMissingLibraryMessage(libraryName, "android-arm64", "not found");
+
+        //Assert
+        message.Should().Be(
+            "CodeBrix.GraphicsCore cannot work on android-arm64 (not found). "
+            + "Add the platform package CodeBrix.GraphicsCore.Android.ApacheLicenseForever to the application.");
     }
 
     [Fact]
