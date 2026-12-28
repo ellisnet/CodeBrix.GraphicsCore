@@ -18,6 +18,9 @@ public unsafe class GfxDrawable : GfxObject, IGfxReferenceCounted
 
 	internal int fromNative;
 
+	// The picture of the last snapshot, kept alive while it is handed over to Skia.
+	internal GfxPicture lastSnapshot;
+
 	static GfxDrawable ()
 	{
 		delegates = new GfxManagedDrawableDelegates {
@@ -141,6 +144,7 @@ public unsafe class GfxDrawable : GfxObject, IGfxReferenceCounted
 	public GfxPicture Snapshot ()
 	{
 		var result = GfxPicture.GetObject (SkiaApi.sk_drawable_new_picture_snapshot (Handle));
+		lastSnapshot = null;
 		GC.KeepAlive (this);
 		return result;
 	}

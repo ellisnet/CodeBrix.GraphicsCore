@@ -12,12 +12,13 @@ build is deterministic (a from-scratch build and an incremental build of the sam
 byte-identical libraries on 2026-12-15; on 2026-12-20 an incremental x64 rebuild with only the
 patch-name list changed gave a byte-identical libcodebrix_harfbuzz.so, and so did the rebuilds of
 all three on 2026-12-21, after the WebGPU layer's Direct3D 12 and Metal getters were added, and on
-2026-12-27, after the fixes 1 to 3 of MAINTAINER-README.txt's NATIVE FIX LIST).
+2026-12-27, after patches/codebrix/0012, dawn-patches/0005 and fixes in the WebGPU layer).
 
 Inputs: the vendored tree at vendor-pins.txt (+ patches/skia/), patches/codebrix/ (0001-0007 and
 0010-0012 - 0010 changes only the macOS and Windows builds, 0011 only macOS, 0007 only riscv64;
 every patch name is compiled into the WebGPU layer's build information),
-codebrix/webgpu/dawn-patches/ (0001-0005 - 0003 compiles only on Windows, 0004 only on macOS),
+codebrix/webgpu/dawn-patches/ (0001-0006 - 0003 and 0006 compile only on Windows, 0004 only on
+macOS; 0006 is newer than the Linux and macOS builds and changes nothing in them but the patch list),
 codebrix/ (GN root, tools, WebGPU layer), linux/pins.env.
 
 How the third-party component list (licenses/components.tsv) was checked against these builds:
@@ -31,8 +32,7 @@ differs per processor is inside those folders (libpng intel/ or arm/, libjpeg-tu
 zlib's SIMD files), and components.tsv's "compiled" column names it.
 
 The macOS and Windows natives are built on those machines by the scripts in macos/ and windows/;
-each adopted folder's .provenance.txt is the record of its build. A platform whose .provenance.txt
-lacks patches/codebrix/0012 and dawn-patches/0005 still has the natives from before 2026-12-27.
+each adopted folder's .provenance.txt is the record of its build.
 
 BUILD-INFO.txt of the linux-x64 build:
 

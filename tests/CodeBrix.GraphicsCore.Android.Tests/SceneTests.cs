@@ -46,6 +46,19 @@ public class SceneTests : IClassFixture<SceneTests.DesktopScenes>
         ["PaintScenes.shaders"] = (200, 1),
     };
 
+    // On Windows the desktop library draws with Direct3D 12, and this one with Vulkan: other shader compilers and other rounding in
+    // the GPU. Colors differ by up to this much anywhere.
+    private const int RoundingOnDirect3D12 = 3;
+
+    // Pixels that may differ by more there: where the edge of an image, a triangle or a step of a shader falls on the next pixel.
+    private static readonly Dictionary<string, int> EdgePixelsOnDirect3D12 = new Dictionary<string, int>
+    {
+        ["CanvasScenes.images_on_a_canvas"] = 100,
+        ["EffectScenes.shaders_with_children"] = 120,
+        ["MeshScenes.meshes_with_every_kind_of_input"] = 40,
+        ["PaintScenes.shaders"] = 10,
+    };
+
     [Fact]
     public void the_pictures_drawn_by_the_GPU_are_the_same_as_with_the_desktop_library()
     {
@@ -64,6 +77,7 @@ public class SceneTests : IClassFixture<SceneTests.DesktopScenes>
             byte[] actual = scene.DrawOnTheGpu();
             string difference = Describe(expected, actual, scene.Name + ".gpu");
             if (difference == null || (Accepted.TryGetValue(scene.Name, out (int Pixels, int By) accepted) && IsWithin(expected, actual, accepted))) continue;
+            if (OperatingSystem.IsWindows() && IsRoundingOfDirect3D12(expected, actual, scene.Name)) continue;
             different.Add(scene.Name + ": " + difference);
         }
 
@@ -76,9 +90,17 @@ public class SceneTests : IClassFixture<SceneTests.DesktopScenes>
     private static bool IsWithin(byte[] expected, byte[] actual, (int Pixels, int By) accepted)
     {
         if (expected.Length != actual.Length) return false;
-        int[] differences = Enumerable.Range(0, expected.Length / 4).Select(pixel => Enumerable.Range(pixel * 4, 4).Max(index => Math.Abs(expected[index] - actual[index]))).Where(by => by != 0).ToArray();
+        int[] differences = PixelDifferences(expected, actual).Where(by => by != 0).ToArray();
         return differences.Length <= accepted.Pixels && differences.Max() <= accepted.By;
     }
+
+    private static bool IsRoundingOfDirect3D12(byte[] expected, byte[] actual, string name)
+        => expected.Length == actual.Length
+            && PixelDifferences(expected, actual).Count(by => by > RoundingOnDirect3D12) <= EdgePixelsOnDirect3D12.GetValueOrDefault(name);
+
+    // For each pixel, the largest difference of its four bytes.
+    private static IEnumerable<int> PixelDifferences(byte[] expected, byte[] actual)
+        => Enumerable.Range(0, expected.Length / 4).Select(pixel => Enumerable.Range(pixel * 4, 4).Max(index => Math.Abs(expected[index] - actual[index])));
 
     // Null when they are equal. Otherwise what differs; the bytes drawn here are written beside the desktop's for a closer look.
     private string Describe(byte[] expected, byte[] actual, string name)

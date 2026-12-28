@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using CodeBrix.GraphicsCore.Skia;
 using SilverAssertions;
@@ -67,6 +68,26 @@ public class GfxDocumentTests : GfxTest
 
 			doc.EndPage();
 			doc.Close();
+		}
+
+		DeleteOnceClosed(path);
+	}
+
+	// Another process, a virus scanner for example, can have a new file open for a moment. A file that this process still
+	// has open stays open, and the last attempt throws.
+	private static void DeleteOnceClosed(string path)
+	{
+		for (var attempt = 0; attempt < 20; attempt++)
+		{
+			try
+			{
+				File.Delete(path);
+				return;
+			}
+			catch (IOException)
+			{
+				Thread.Sleep(100);
+			}
 		}
 
 		File.Delete(path);

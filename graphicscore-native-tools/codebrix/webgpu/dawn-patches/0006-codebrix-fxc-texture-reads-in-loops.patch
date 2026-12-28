@@ -1,0 +1,109 @@
+CodeBrix: compile shaders that read textures inside loops with FXC (Direct3D only).
+
+Why: a texture read that chooses the mip level itself (textureSample, textureSampleBias, textureSampleCompare) needs
+derivatives, and FXC compiles those inside a loop only when the number of iterations does not vary. Otherwise it unrolls
+the loop, and gives up on a long one: "warning X3570: gradient instruction used in a loop with varying iteration,
+attempting to unroll the loop", "error X3511: forced to unroll loop, but unrolling failed". The pipeline then failed.
+Skia's shaders for Perlin noise (the number of octaves is a uniform) and for matrix convolution (the loop ends early)
+are of this kind, and so are shaders of an application (GfxRuntimeEffect) with such a loop. Skia refuses the whole
+recording when a pipeline fails, so everything else drawn with them was missing too. Vulkan and Metal have no such rule.
+What: when FXC fails with that warning, the shader is compiled a second time with these reads changed to read the first
+mip level, which needs no derivatives. That is the same result for a texture without mip levels, which Skia's noise tables
+and the inputs of its image filters are. A texture with mip levels that is drawn smaller in such a shader is not smoothed
+by them; without this it was not drawn. A shader that FXC compiles is compiled as before, and an error is reported as before.
+Only Dawn's Direct3D backends compile this file, so it changes nothing in the Linux and macOS libraries.
+Apply from the Dawn root (skia/third_party/externals/dawn in the build scratch copy): patch -p1 < this file.
+
+--- a/src/dawn/native/d3d/ShaderUtils.cpp
++++ b/src/dawn/native/d3d/ShaderUtils.cpp
+@@ -27,6 +27,7 @@
+ 
+ #include "src/dawn/native/d3d/ShaderUtils.h"
+ 
++#include <algorithm>
+ #include <sstream>
+ #include <string>
+ #include <utility>
+@@ -185,6 +186,59 @@
+     return std::move(compiledShader);
+ }
+ 
++// CodeBrix: FXC cannot compile a texture read that chooses the mip level from derivatives inside a loop
++// with a varying number of iterations, unless it can unroll the loop. This returns the HLSL with every
++// such read (Sample, SampleBias, SampleCmp) changed to read the first mip level, which needs no
++// derivatives. The arguments are kept, except the bias, whose place the level takes.
++std::string ReadFirstMipLevelOnly(const std::string& hlsl) {
++    std::string result;
++    result.reserve(hlsl.size() + 256);
++    size_t copied = 0;
++    size_t at = 0;
++    while ((at = hlsl.find(".Sample", at)) != std::string::npos) {
++        const size_t open = hlsl.find('(', at);
++        if (open == std::string::npos) {
++            break;
++        }
++        const std::string method = hlsl.substr(at, open - at);
++        if (method == ".SampleCmp") {
++            result.append(hlsl, copied, at - copied).append(".SampleCmpLevelZero(");
++            copied = open + 1;
++        } else if (method == ".Sample" || method == ".SampleBias") {
++            // The end of the coordinates, the second argument, and of the third when there is one.
++            size_t ends[2] = {std::string::npos, std::string::npos};
++            int depth = 0;
++            int arguments = 0;
++            for (size_t i = open + 1; i < hlsl.size() && arguments < 3; ++i) {
++                const char c = hlsl[i];
++                const bool closesCall = c == ')' && depth == 0;
++                if (closesCall || (c == ',' && depth == 0)) {
++                    if (++arguments > 1) {
++                        ends[arguments - 2] = i;
++                    }
++                    if (closesCall) {
++                        break;
++                    }
++                } else if (c == '(' || c == '[') {
++                    ++depth;
++                } else if (c == ')' || c == ']') {
++                    --depth;
++                }
++            }
++            const size_t rest = method == ".Sample" ? ends[0] : ends[1];
++            if (ends[0] == std::string::npos || rest == std::string::npos) {
++                return hlsl;
++            }
++            // The coordinates can contain another read.
++            std::string inner = ReadFirstMipLevelOnly(hlsl.substr(open + 1, ends[0] - open - 1));
++            result.append(hlsl, copied, at - copied).append(".SampleLevel(").append(inner).append(", 0.0f");
++            copied = rest;
++        }
++        at = std::max(open + 1, copied);
++    }
++    return result.append(hlsl, copied, std::string::npos);
++}
++
+ ResultOrError<ComPtr<ID3DBlob>> CompileShaderFXC(const d3d::D3DBytecodeCompilationRequest& r,
+                                                  const std::string& entryPointName,
+                                                  const std::string& hlslSource,
+@@ -197,6 +251,22 @@
+                                                 entryPointName.c_str(), r.fxcShaderProfile.data(),
+                                                 r.compileFlags, 0, &compiledShader, &errors);
+ 
++    // CodeBrix: "gradient instruction used in a loop with varying iteration, attempting to unroll the
++    // loop", and the loop could not be unrolled.
++    if (FAILED(result) && errors &&
++        std::string(static_cast<const char*>(errors->GetBufferPointer()), errors->GetBufferSize())
++                .find("X3570") != std::string::npos) {
++        const std::string firstLevelOnly = ReadFirstMipLevelOnly(hlslSource);
++        ComPtr<ID3DBlob> secondShader;
++        ComPtr<ID3DBlob> secondErrors;
++        if (SUCCEEDED(r.d3dCompile.UnsafeGetValue()(
++                firstLevelOnly.c_str(), firstLevelOnly.length(), "C:\\fakepath", nullptr, nullptr,
++                entryPointName.c_str(), r.fxcShaderProfile.data(), r.compileFlags, 0, &secondShader,
++                &secondErrors))) {
++            return std::move(secondShader);
++        }
++    }
++
+     if (FAILED(result)) {
+         const char* resultAsString = HRESULTAsString(result);
+         if (dumpShadersOnFailure) {

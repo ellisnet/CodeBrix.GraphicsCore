@@ -225,99 +225,13 @@ when its fix is in the adopted binaries of all seven platforms. "G" numbers
 are those of the GraphicsCore FIXLIST of 2026-12-21 / 2026-12-22 (its G2 was
 C# only and is done).
 
-    1  DevicePoll accepts another device's submission index    our layer  Linux, macOS done
-    2  Texture format table promises what Dawn refuses (G3)    our layer  Linux, macOS done
-    3  Releasing a lost device can abort the process (G4)      Dawn       Linux, macOS done
-    4  Some SPIR-V shaders end the process (G1)                Dawn
-
-  1 to 3 are in the source: building and adopting the natives of Windows is
-  all they need. The tests named below fail there until then.
+    1  Some SPIR-V shaders end the process (G1)                Dawn
 
   "Our layer" is graphicscore-native-tools/codebrix/webgpu/src/: edit it
   directly. A Dawn fix is a new patch in codebrix/webgpu/dawn-patches/ (never
   an edit of the vendored tree); first check whether a newer Dawn has it.
 
-1. A NEW DEVICE CAN INHERIT A FREED DEVICE'S SUBMISSION COUNT
-   State:   FIXED IN SOURCE on 2026-12-27; adopted for linux-x64, linux-arm64,
-            linux-riscv64, osx-arm64, osx-x64; Windows natives still to be
-            rebuilt by the owner.
-   Where:   extensions.cpp, StateOf(). It kept one QueueState per WGPUQueue
-            ADDRESS and never replaced one.
-   Fault:   when a device is released and a later device's queue gets the
-            same address, the new queue starts with the old queue's counts.
-            wgpuDevicePoll and wgpuCodebrixDevicePoll then accept a submission
-            index the device never returned (instead of the Validation error /
-            InvalidSubmissionIndex), and the device's first own index is not
-            1. Waiting on a device's own submissions should be unaffected: its
-            indices still only grow.
-   Seen:    macOS arm64, 2026-12-23: 150 devices made and released in turn;
-            every reused address (148 of 150) accepted a bad index. The code
-            is the same on every platform.
-   Fix:     ForgetQueueState() drops the entry of the queue's address when
-            wrappers.cpp has created a device (RegisterDevice, for
-            wgpuAdapterRequestDevice AND wgpuAdapterCreateDevice). The old
-            state is not freed: a late work-done callback may still use it.
-   Test:    DevicePollTests.A_new_device_does_not_inherit_the_submission_count_
-            of_a_released_one: both rows fail with the old natives. With them
-            DevicePoll_with_a_foreign_submission_index_and_no_scope_reaches_
-            the_uncaptured_error_callback fails now and then too (5 of 21
-            parallel runs of the WebGpu tests alone; never when run by itself
-            or with -parallel none).
-
-2. THE TEXTURE FORMAT TABLE PROMISES WHAT DAWN REFUSES (G3)
-   State:   FIXED IN SOURCE on 2026-12-27; adopted for linux-x64, linux-arm64,
-            linux-riscv64, osx-arm64, osx-x64; Windows natives still to be
-            rebuilt by the owner.
-   Where:   capabilities.cpp, the fixed table behind
-            wgpuCodebrixAdapterGetTextureFormatFeatures.
-   Fault:   it set flags for which Dawn then reports a validation error:
-              R32Uint, R32Sint            MultisampleX4: never valid
-              R16/RG16/RGBA16 Snorm       MultisampleResolve: never valid
-              R16/RG16/RGBA16 Unorm       MultisampleResolve: only with
-                                          Unorm16TextureFormats
-              R16/RG16/RGBA16 Unorm       Blendable: only with
-                                          TextureFormatsTier1
-              all six 16-bit norm formats Filterable: only with
-                                          Unorm16TextureFormats or
-                                          Unorm16Filterable
-            Also, on an adapter without CoreFeaturesAndLimits (compatibility
-            mode): multisampling of most integer and float formats, storage
-            of the RG32 formats, and BGRA8UnormSrgb altogether.
-            Dawn's rules: ComputeFormatCapabilities() and
-            sampleTypeForNorm16Formats in its src/dawn/native/Format.cpp.
-   Fix:     the same rules in the table. With the old natives,
-            WebGpu.GetTextureFormatFeatures (C#) is right and the raw
-            CodebrixAdapterGetTextureFormatFeatures call, which native modules
-            use, is not.
-   Test:    TextureFormatFeaturesTests.the_raw_call_promises_what_a_device_
-            with_all_the_features_accepts_for_every_color_format: fails with
-            the old natives, once for each adapter the machine has.
-
-3. RELEASING A LOST DEVICE CAN ABORT THE PROCESS (G4)
-   State:   FIXED IN SOURCE on 2026-12-27; adopted for linux-x64, linux-arm64,
-            linux-riscv64, osx-arm64, osx-x64; Windows natives still to be
-            rebuilt by the owner.
-   Where:   Dawn, src/dawn/native/Queue.cpp, ~QueueBase():
-            DAWN_CHECK(mTasksInFlight->Empty()).
-   Fault:   if a device was lost while a buffer made with
-            BufferHostMappedPointer was alive, the buffer's dispose callback
-            was queued (vulkan/BufferVk.cpp) after the queue had stopped
-            running tasks. The callback never came, and releasing the device
-            aborted. No correct order of calls avoided it.
-   Seen:    Linux, Vulkan, on an Intel GPU and on lavapipe, with a forced
-            loss: make the buffer, lose the device, poll, release the buffer,
-            release the device. d3d12/BufferD3D12.cpp queues its callback the
-            same way (not run). Metal uses another path, the callback task
-            manager (metal/BufferMTL.mm; not run). Dawn's main branch of
-            2026-12-26 still had the fault.
-   Fix:     codebrix/webgpu/dawn-patches/0005: with the device disconnected,
-            the queue hands the task to the callback task manager instead of
-            keeping it. The code is shared by Vulkan and Direct3D 12.
-   Test:    HostMappedBufferTests runs every order of calls in a child process,
-            because the old natives end it: on Windows the test fails until
-            the rebuild. It is the first run of this on Direct3D 12.
-
-4. SOME SPIR-V SHADERS END THE PROCESS, VALID ONES INCLUDED (G1)
+1. SOME SPIR-V SHADERS END THE PROCESS, VALID ONES INCLUDED (G1)
    Where:   Dawn's shader compiler (Tint), reached by DeviceCreateShaderModule
             with ShaderSourceSPIRV. On an internal error it never returns:
             ~InternalCompilerError() in src/tint/utils/ice/ice.cc reports the
@@ -336,7 +250,7 @@ C# only and is done).
             The list is not proven complete.
    Now:     consumers avoid it by sending WGSL (CodeBrix.GraphicsCore.Shader
             translates SPIR-V to WGSL).
-   Fix:     the hardest of the four, and there may be no small patch: an
+   Fix:     hard, and there may be no small patch: an
             internal error would have to come back as a compile error, and the
             segfault and the memory case are separate faults. At least re-test
             these cases whenever the Dawn pin moves.
@@ -346,13 +260,6 @@ Not faults, but they also need a rebuild - decide on each at that time:
     an endless timeout (vulkan/SwapChainVk.cpp), so SurfaceGetCurrentTexture
     can block the calling thread (about 1 s per frame was measured on X11
     with the monitor off).
-  - GfxGpuContext.IsDeviceLost was always false: Skia's Dawn shared context
-    did not override isDeviceLost().
-    State: FIXED IN SOURCE on 2026-12-27 (patches/codebrix/0012); adopted for
-    linux-x64, linux-arm64, linux-riscv64, osx-arm64, osx-x64; Windows natives
-    still to be rebuilt by the owner. They answer false until then
-    (GfxGpuContextTests fails there); the documents already say what is true
-    after the rebuild.
   - SurfaceSourceSwapChainPanel (WinUI) is not translated for Dawn. The C#
     struct SurfaceDescriptorFromWindowsWinUISwapChainPanel is the way that
     should work; neither has been tried in a real WinUI window.
@@ -406,7 +313,9 @@ the build works, updating) and graphicscore-native-tools/linux/README.txt
   device, command queue and texture for wgpuDeviceGetNativeMetalDevice /
   QueueGetNativeMetalCommandQueue / TextureGetNativeMetalTexture - it compiles
   only on macOS, and the macOS build needs it, 0005 = runs the dispose callback of
-  a buffer over the application's memory that outlives the loss of its device).
+  a buffer over the application's memory that outlives the loss of its device,
+  0006 = compiles shaders that read textures in a loop that can end early, such
+  as Perlin noise and matrix convolution, with FXC - it compiles only on Windows).
   Both sets show up in BuildInfo.Patches. Our build files
   (codebrix/BUILD.gn, dotfile.gn, tools/) are overlaid as //codebrix. The
   build stops when a patch no longer applies.
@@ -828,7 +737,9 @@ tests can reach, chooses it in place of the desktop library.
     process (CodeBrix.GraphicsCore.Android.DesktopScenes), with the desktop
     library; the results have to be equal byte for byte. Pictures (Scene.Picture)
     are also drawn by the GPU, through Graphite into a WebGPU texture, and compared
-    the same way; differences of the shader compilers are listed in the test. That
+    the same way; differences of the shader compilers are listed in the test, and
+    on Windows, where the desktop library draws with Direct3D 12, rounding is
+    accepted. That
     comparison turns Skia's internal multisampling off: by default Skia
     antialiases paths with four samples, but not on Intel through Vulkan, so on
     such a machine path edges look different from the desktop's.

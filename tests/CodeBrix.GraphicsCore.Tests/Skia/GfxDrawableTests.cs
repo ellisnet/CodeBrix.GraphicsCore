@@ -67,6 +67,28 @@ public class GfxDrawableTests : GfxTest
 	}
 
 	[Fact]
+	public unsafe void snapshot_is_not_collected_before_the_native_side_has_its_reference()
+	{
+		//Arrange
+		using var drawable = new TestDrawable();
+		var context = DelegateProxies.CreateUserData(drawable, true);
+
+		//Act
+		// What the native side calls; it adds its own reference after this returns. The reference added here only keeps
+		// the memory valid for the check.
+		var picture = DelegateProxies.GfxManagedDrawableMakePictureSnapshotProxy(IntPtr.Zero, (void*)context);
+		SkiaApi.sk_refcnt_safe_ref(picture);
+		CollectGarbage();
+		var references = picture.GetReferenceCount(true);
+		DelegateProxies.GetUserData<GfxDrawable>(context, out var handle);
+		handle.Free();
+
+		//Assert
+		SkiaApi.sk_refcnt_safe_unref(picture);
+		references.Should().Be(2);
+	}
+
+	[Fact]
 	public void snapshots_of_a_picture_the_drawable_keeps_add_no_references()
 	{
 		//Arrange

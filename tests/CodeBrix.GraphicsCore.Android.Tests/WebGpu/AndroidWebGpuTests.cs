@@ -52,7 +52,8 @@ public unsafe class AndroidWebGpuTests : IClassFixture<GpuFixture>
         //Assert
         byPosition.Should().Equal(byName);
         byName.Should().NotContain(CodebrixProcStatus.Unknown);
-        CodeBrixWebGpuNative.GetProcStatus("wgpuCodebrixDeviceGetD3d12Info").Should().Be(CodebrixProcStatus.NotAvailableOnBackend);
+        // The engine these tests run on is the one of this machine, and on Windows it has Direct3D 12.
+        CodeBrixWebGpuNative.GetProcStatus("wgpuCodebrixDeviceGetD3d12Info").Should().Be(OperatingSystem.IsWindows() ? CodebrixProcStatus.Implemented : CodebrixProcStatus.NotAvailableOnBackend);
         CodeBrixWebGpuNative.GetProcStatus("wgpuQueueSubmit").Should().Be(CodebrixProcStatus.Implemented);
         CodeBrixWebGpuNative.GetProcStatus("wgpuNoSuchFunction").Should().Be(CodebrixProcStatus.Unknown);
         Gpu.CodebrixGetProcStatus((uint)CodebrixProcTable.Symbols.Count).Should().Be(CodebrixProcStatus.Unknown);

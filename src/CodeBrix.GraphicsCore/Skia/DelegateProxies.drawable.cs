@@ -51,6 +51,10 @@ internal static unsafe partial class DelegateProxies
 	private static partial IntPtr GfxManagedDrawableMakePictureSnapshotProxyImplementation (IntPtr d, void* context)
 	{
 		var drawable = GetUserData<GfxDrawable> ((IntPtr)context, out _);
-		return drawable.OnSnapshot ()?.Handle ?? IntPtr.Zero;
+		// Skia takes its own reference only after this returns. Nothing else may hold the object until then, and its
+		// finalizer would free the picture, so the drawable keeps it.
+		var picture = drawable.OnSnapshot ();
+		drawable.lastSnapshot = picture;
+		return picture?.Handle ?? IntPtr.Zero;
 	}
 }

@@ -1,9 +1,9 @@
 PROVENANCE of the native libraries in this folder (written by graphicscore-native-tools/windows/build-win-arm64.ps1 adopt)
-adopted: 2026-12-21 17:52:33 UTC
+adopted: 2026-12-28 02:06:30 UTC
 
 CodeBrix.GraphicsCore natives - win-arm64 - BUILD-INFO
-built      : 2026-12-21 17:52:07 UTC (10s)
-by         : graphicscore-native-tools/windows/build-win-arm64.ps1 (cross-compiled on an x64 host (the coexistence gate cannot run here))
+built      : 2026-12-28 02:05:17 UTC (22s)
+by         : graphicscore-native-tools/windows/build-win-arm64.ps1 (cross-compiled on an x64 host)
 host       : Microsoft Windows 11 Pro 10.0.26300.0 (AMD64)
 network    : not used - every source is in the repository (no fetch step exists in this build)
 webgpu     : codebrix/webgpu layer compiled in
@@ -14,8 +14,8 @@ toolchain:
   MSVC toolset 14.52.37025 (Microsoft (R) C/C++ Optimizing Compiler Version 19.52.37032 for ARM64)
   Windows SDK 10.0.26100.0
   LLVM: clang version 22.1.3 (https://github.com/llvm/llvm-project e9846648fd6183ee6d8cbdb4502213fcf902a211)
-  cmake version 4.3.1-msvc1
-  ninja 1.13.2
+  cmake version 4.4.3
+  ninja 1.13.2.git.kitware.jobserver-pipe-1
   gn 2599 (dc390672c2b7) (sha256 of gn.exe: 778a0ebb2a2f695a44d5a09ac32096b6607c7ec9773defccd692065bb0db5ebb)
   Python 3.15.2
   GNU patch 2.8.1 (Git for Windows)
@@ -53,10 +53,13 @@ patches (skia, codebrix, dawn):
   0007-dawn-cmake-cpu-name-for-riscv64
   0010-dawn-build-for-macos-and-windows
   0011-skia-mac-link-without-malformed-version-flag
+  0012-graphite-dawn-reports-a-lost-device
   0001-codebrix-vk-texture-info(dawn)
   0002-codebrix-log-sink(dawn)
   0003-codebrix-d3d12-texture-info(dawn)
   0004-codebrix-metal-native-handles(dawn)
+  0005-codebrix-finish-tasks-after-disconnect(dawn)
+  0006-codebrix-fxc-texture-reads-in-loops(dawn)
 
 gn args:
   target_os="win" target_cpu="arm64" is_official_build=true is_debug=false
@@ -73,10 +76,10 @@ gn args:
   skia_use_dng_sdk=false skia_use_piex=false skia_enable_tools=false
   extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "/MT", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "/FIC:/cbgc/gen/codebrix_c_api_rename.h" ] extra_ldflags=[]
   codebrix_gen_dir="/C:/cbgc/gen" codebrix_with_webgpu_layer=true codebrix_nm="C:/Program Files/Microsoft Visual Studio/18/Professional/VC/Tools/Llvm/x64/bin/llvm-nm.exe"
-  codebrix_patch_names="0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn)"
+  codebrix_patch_names="0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0012-graphite-dawn-reports-a-lost-device,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn),0005-codebrix-finish-tasks-after-disconnect(dawn),0006-codebrix-fxc-texture-reads-in-loops(dawn)"
 
-CodeBrixSkia.dll: 15270400 bytes, sha256 7939ecd7958bf9d843a770b23599870752bf049021e5bf91806c1ef346edae2c
-  PDB (unstripped/, never shipped): 24506368 bytes, sha256 85489ef89457d1c909cd3d55cdfe3ea0d798916b38b110f6d3f08fac428091d8
+CodeBrixSkia.dll: 15273984 bytes, sha256 d457fdb8a3d1830dc1220e4670b557237ce10e4dff42e0ab9877dc419c5f1904
+  PDB (unstripped/, never shipped): 24510464 bytes, sha256 1d4440dc35f39592be828193380704711ee54911c151f16c48826b03e71f792b
   imports: KERNEL32.dll ole32.dll USER32.dll FONTSUB.dll api-ms-win-core-synch-l1-2-0.dll ADVAPI32.dll api-ms-win-core-handle-l1-1-0.dll
 codebrix_harfbuzz.dll: 2846208 bytes, sha256 1d8303d6c70bb0ea9a71634d2b0ab98a9dc99a669ef25b212ceb266953d21481
   PDB (unstripped/, never shipped): 7553024 bytes, sha256 5f5b3e5bd566251833e0bd33321593fba2c038e1eb0afe147052074a6ddc85c7
@@ -101,4 +104,3 @@ gates:
   [ok] native-module headers (webgpu.h, wgpu.h, codebrix_wgpu.h, codebrix_wgpu_procs.h) compile as C11 and C++17 (clang-cl)
   [ok] Dawn's generated dawn/webgpu.h == the committed codebrix/webgpu/include-dawn/dawn/webgpu.h (line endings aside)
   [ok] Dawn's generated dawn/dawn_version.h == the committed codebrix/webgpu/include-dawn/dawn/dawn_version.h (line endings aside)
-  [SKIPPED] coexistence: this AMD64 machine cannot execute ARM64 code (built here by cross-compiling; unstripped\coexistence-check.exe runs the check on an ARM64 Windows machine)

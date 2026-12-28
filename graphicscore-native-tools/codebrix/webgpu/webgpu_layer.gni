@@ -29,6 +29,8 @@
 #     prints them to stdout/stderr itself.
 #   - dawn-patches/0005-codebrix-finish-tasks-after-disconnect.patch corrects Dawn's queue and is not used by the layer:
 #     without it, releasing a lost device whose host-mapped buffers were alive ends the process.
+#   - dawn-patches/0006-codebrix-fxc-texture-reads-in-loops.patch corrects Dawn's Direct3D shader compilation (Windows
+#     only) and is not used by the layer: without it, Skia's Perlin noise and matrix convolution are not drawn there.
 #   - Optional: set CODEBRIX_PATCHES (a string define) to the comma-separated names of the CodeBrix patches applied
 #     to the vendored sources; it is reported by wgpuCodebrixGetBuildInfo.
 
