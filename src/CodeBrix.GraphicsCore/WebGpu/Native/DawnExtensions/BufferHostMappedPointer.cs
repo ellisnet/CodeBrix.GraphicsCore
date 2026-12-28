@@ -8,8 +8,7 @@ namespace CodeBrix.GraphicsCore.WebGpu.Native;
 /// </summary>
 /// <remarks>
 /// C type: <c>WGPUBufferHostMappedPointer</c>. <see cref="Pointer" /> and the buffer's size must be multiples of
-/// <see cref="HostMappedPointerLimits.HostMappedPointerAlignment" />. If a device is lost while such buffers are
-/// alive, releasing it can end the process, and the dispose callbacks never come (a defect in Dawn).
+/// <see cref="HostMappedPointerLimits.HostMappedPointerAlignment" />.
 /// </remarks>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct BufferHostMappedPointer

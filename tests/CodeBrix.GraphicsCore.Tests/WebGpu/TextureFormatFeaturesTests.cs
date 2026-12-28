@@ -10,9 +10,10 @@ using Xunit;
 namespace CodeBrix.GraphicsCore.WebGpu.Native.Tests;
 
 /// <summary>
-/// <see cref="WebGpu.GetTextureFormatFeatures" /> against the engine itself: every answer is compared with what happens
-/// when the texture, the pipeline, the bind group or the resolving pass is made on a device. On the hardware adapter
-/// and on the software adapter, because they have different features; a missing one skips its tests.
+/// <see cref="WebGpu.GetTextureFormatFeatures" />, and the native library's own table behind it, against the engine
+/// itself: every answer is compared with what happens when the texture, the pipeline, the bind group or the resolving
+/// pass is made on a device. On the hardware adapter and on the software adapter, because they have different features; a
+/// missing one skips its tests.
 /// </summary>
 public unsafe class TextureFormatFeaturesTests
 {
@@ -24,6 +25,17 @@ public unsafe class TextureFormatFeaturesTests
     {
         FeatureName.TextureFormatsTier1, WebGpuExtendedFeatures.Unorm16TextureFormats, WebGpuExtendedFeatures.Unorm16Filterable,
     };
+
+    // Every feature that changes what a color format can do.
+    private static readonly FeatureName[] ColorFormatFeatures = FormatFeatures.Concat(new[]
+    {
+        FeatureName.TextureFormatsTier2, FeatureName.Float32Filterable, FeatureName.Float32Blendable,
+        FeatureName.RG11B10UfloatRenderable, FeatureName.BGRA8UnormStorage,
+    }).ToArray();
+
+    // R8Unorm to RGBA32Sint: every color format that is not compressed.
+    private static readonly TextureFormat[] ColorFormats = Enum.GetValues<TextureFormat>()
+        .Where(format => format >= TextureFormat.R8Unorm && format <= TextureFormat.RGBA32Sint).ToArray();
 
     private static readonly TextureFormat[] Norm16Formats =
     {
@@ -41,7 +53,7 @@ public unsafe class TextureFormatFeaturesTests
     public void GetTextureFormatFeatures_promises_what_a_device_with_all_the_features_accepts(WebGpuRenderPath renderPath)
     {
         //Arrange
-        using WebGpuDevice gpu = CreateDevice(renderPath, AvailableFeatures(renderPath));
+        using WebGpuDevice gpu = CreateDevice(renderPath, AvailableFeatures(renderPath, FormatFeatures));
         List<string> wrong = new List<string>();
 
         //Act
@@ -59,10 +71,35 @@ public unsafe class TextureFormatFeaturesTests
     [Theory]
     [InlineData(WebGpuRenderPath.GpuNoFallback)]
     [InlineData(WebGpuRenderPath.Cpu)]
+    public void the_raw_call_promises_what_a_device_with_all_the_features_accepts_for_every_color_format(WebGpuRenderPath renderPath)
+    {
+        //Arrange
+        Assert.SkipUnless(NativeBackend.Current.GetType().Name == "DesktopBackend", "This is about the table in this repository's own native library.");
+        using WebGpuDevice gpu = CreateDevice(renderPath, AvailableFeatures(renderPath, ColorFormatFeatures));
+        List<string> wrong = new List<string>();
+
+        //Act
+        foreach (TextureFormat format in ColorFormats)
+        {
+            CodebrixTextureFormatFeatures raw = default;
+            Status status = WebGpu.CodebrixAdapterGetTextureFormatFeatures(gpu.Adapter, format, &raw);
+            CodebrixTextureFormatFeatureFlags accepted = Accepted(gpu, format) | AcceptedForStorage(gpu, format);
+            if (status != Status.Success || raw.Flags != accepted) wrong.Add(format + ": says " + raw.Flags + ", accepts " + accepted);
+            bool renderable = Accepts(gpu, () => WebGpu.TextureRelease(CreateTexture(gpu, format, 1)));
+            if (raw.AllowedUsages.HasFlag(TextureUsage.RenderAttachment) != renderable) wrong.Add(format + ": usages " + raw.AllowedUsages + ", renderable " + renderable);
+        }
+
+        //Assert
+        string.Join("; ", wrong).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(WebGpuRenderPath.GpuNoFallback)]
+    [InlineData(WebGpuRenderPath.Cpu)]
     public void refused_format_features_follow_the_features_of_the_device(WebGpuRenderPath renderPath)
     {
         //Arrange
-        FeatureName[] available = AvailableFeatures(renderPath);
+        FeatureName[] available = AvailableFeatures(renderPath, FormatFeatures);
         List<string> wrong = new List<string>();
 
         //Act
@@ -102,10 +139,10 @@ public unsafe class TextureFormatFeaturesTests
         return WebGpuDevice.Create(new WebGpuDeviceOptions { RenderPath = renderPath, RequiredFeatures = features, UncapturedError = (_, _) => { } });
     }
 
-    private static FeatureName[] AvailableFeatures(WebGpuRenderPath renderPath)
+    private static FeatureName[] AvailableFeatures(WebGpuRenderPath renderPath, FeatureName[] features)
     {
         using WebGpuDevice gpu = CreateDevice(renderPath);
-        return FormatFeatures.Where(feature => WebGpu.AdapterHasFeature(gpu.Adapter, feature) != 0).ToArray();
+        return features.Where(feature => WebGpu.AdapterHasFeature(gpu.Adapter, feature) != 0).ToArray();
     }
 
     private static bool IsAvailable(WebGpuDevice gpu, TextureFormat format)
@@ -121,6 +158,15 @@ public unsafe class TextureFormatFeaturesTests
         return flags;
     }
 
+    private static CodebrixTextureFormatFeatureFlags AcceptedForStorage(WebGpuDevice gpu, TextureFormat format)
+    {
+        CodebrixTextureFormatFeatureFlags flags = CodebrixTextureFormatFeatureFlags.None;
+        if (Accepts(gpu, () => BindForStorage(gpu, format, StorageTextureAccess.ReadOnly))) flags |= CodebrixTextureFormatFeatureFlags.StorageReadOnly;
+        if (Accepts(gpu, () => BindForStorage(gpu, format, StorageTextureAccess.WriteOnly))) flags |= CodebrixTextureFormatFeatureFlags.StorageWriteOnly;
+        if (Accepts(gpu, () => BindForStorage(gpu, format, StorageTextureAccess.ReadWrite))) flags |= CodebrixTextureFormatFeatureFlags.StorageReadWrite;
+        return flags;
+    }
+
     // Whether the engine makes the object without a validation error.
     private static bool Accepts(WebGpuDevice gpu, Action make)
     {
@@ -133,11 +179,11 @@ public unsafe class TextureFormatFeaturesTests
         return result.Type == ErrorType.NoError;
     }
 
-    private static Texture CreateTexture(WebGpuDevice gpu, TextureFormat format, uint sampleCount)
+    private static Texture CreateTexture(WebGpuDevice gpu, TextureFormat format, uint sampleCount, TextureUsage usage = TextureUsage.TextureBinding | TextureUsage.RenderAttachment)
     {
         TextureDescriptor descriptor = new TextureDescriptor
         {
-            Usage = TextureUsage.TextureBinding | TextureUsage.RenderAttachment,
+            Usage = usage,
             Dimension = TextureDimension.Dimension2D,
             Size = new Extent3D { Width = 4, Height = 4, DepthOrArrayLayers = 1 },
             Format = format,
@@ -213,7 +259,7 @@ public unsafe class TextureFormatFeaturesTests
         layoutEntry.Texture.ViewDimension = TextureViewDimension.Dimension2D;
         BindGroupLayoutDescriptor layoutDescriptor = new BindGroupLayoutDescriptor { EntryCount = 1, Entries = &layoutEntry };
         BindGroupLayout layout = WebGpu.DeviceCreateBindGroupLayout(gpu.Device, &layoutDescriptor);
-        Texture texture = CreateTexture(gpu, format, 1);
+        Texture texture = CreateTexture(gpu, format, 1, TextureUsage.TextureBinding);
         TextureView view = WebGpu.TextureCreateView(texture, null);
         BindGroupEntry entry = new BindGroupEntry { TextureView = view };
         BindGroupDescriptor descriptor = new BindGroupDescriptor { Layout = layout, EntryCount = 1, Entries = &entry };
@@ -221,6 +267,17 @@ public unsafe class TextureFormatFeaturesTests
         WebGpu.TextureViewRelease(view);
         WebGpu.TextureRelease(texture);
         WebGpu.BindGroupLayoutRelease(layout);
+    }
+
+    // A bind group layout with a storage texture of the format.
+    private static void BindForStorage(WebGpuDevice gpu, TextureFormat format, StorageTextureAccess access)
+    {
+        BindGroupLayoutEntry entry = new BindGroupLayoutEntry { Visibility = ShaderStage.Compute };
+        entry.StorageTexture.Access = access;
+        entry.StorageTexture.Format = format;
+        entry.StorageTexture.ViewDimension = TextureViewDimension.Dimension2D;
+        BindGroupLayoutDescriptor descriptor = new BindGroupLayoutDescriptor { EntryCount = 1, Entries = &entry };
+        WebGpu.BindGroupLayoutRelease(WebGpu.DeviceCreateBindGroupLayout(gpu.Device, &descriptor));
     }
 
     [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]

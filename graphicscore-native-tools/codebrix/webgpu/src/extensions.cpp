@@ -47,13 +47,24 @@ struct QueueState {
     std::atomic<uint64_t> lastWork{0};
 };
 
-// One state per queue ever seen. Never freed: a callback of a finished submission may still arrive after the queue
-// is released, and the states are a few bytes per queue.
+// The state of each queue, by its address. A state is made when its queue is first used here, and never freed: a
+// callback of a finished submission may still arrive after the queue is released. That keeps a few bytes for each
+// device that was polled or submitted to by index, however many are made one after the other; the map itself has at most
+// one entry for each address.
+struct QueueStates {
+    std::mutex mutex;
+    std::unordered_map<WGPUQueue, QueueState*> states;
+};
+
+QueueStates& Queues() {
+    static QueueStates queues;
+    return queues;
+}
+
 QueueState* StateOf(WGPUQueue queue) {
-    static std::mutex mutex;
-    static std::unordered_map<WGPUQueue, QueueState*> states;
-    std::lock_guard<std::mutex> lock(mutex);
-    QueueState*& state = states[queue];
+    QueueStates& queues = Queues();
+    std::lock_guard<std::mutex> lock(queues.mutex);
+    QueueState*& state = queues.states[queue];
     if (state == nullptr) {
         state = new QueueState();
     }
@@ -87,6 +98,16 @@ uint64_t AddMarker(WGPUQueue queue, QueueState* state, bool work) {
 }
 
 }  // namespace
+
+void ForgetQueueState(WGPUDevice device) {
+    WGPUQueue queue = Procs().deviceGetQueue(device);
+    {
+        QueueStates& queues = Queues();
+        std::lock_guard<std::mutex> lock(queues.mutex);
+        queues.states.erase(queue);
+    }
+    Procs().queueRelease(queue);
+}
 
 uint64_t SubmitForIndex(WGPUQueue queue, size_t commandCount, const WGPUCommandBuffer* commands) {
     Procs().queueSubmit(queue, commandCount, commands);

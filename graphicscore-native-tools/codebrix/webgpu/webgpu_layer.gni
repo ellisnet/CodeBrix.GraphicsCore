@@ -27,6 +27,8 @@
 #   - Optional: dawn-patches/0002-codebrix-log-sink.patch lets the layer receive Dawn's own dawn::*Log messages
 #     (routed to wgpuSetLogCallback at the wgpuSetLogLevel level, dropped without a callback); without it Dawn
 #     prints them to stdout/stderr itself.
+#   - dawn-patches/0005-codebrix-finish-tasks-after-disconnect.patch corrects Dawn's queue and is not used by the layer:
+#     without it, releasing a lost device whose host-mapped buffers were alive ends the process.
 #   - Optional: set CODEBRIX_PATCHES (a string define) to the comma-separated names of the CodeBrix patches applied
 #     to the vendored sources; it is reported by wgpuCodebrixGetBuildInfo.
 

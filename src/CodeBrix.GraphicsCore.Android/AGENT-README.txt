@@ -146,13 +146,13 @@ THREADS
 
 LOSS OF THE DEVICE
   WebGpuDevice.IsLost, WebGpuDeviceOptions.DeviceLost and the WebGPU
-  device-lost callback report a loss, as on the desktop. Here
-  GfxGpuContext.IsDeviceLost is true then as well (on the desktop it stays
-  false), also when the device has no device-lost callback. Afterwards WebGPU
-  calls report errors and SurfaceGetCurrentTexture returns the status Error.
-  Drawing with Skia has no effect: InsertRecording returns AddCommandsFailed,
-  and a read-back gives null. Dispose what was made with the device, in any
-  order, and create a new device, context and surface.
+  device-lost callback report a loss, as on the desktop.
+  GfxGpuContext.IsDeviceLost is true then as well, also when the device has no
+  device-lost callback. Afterwards WebGPU calls report errors and
+  SurfaceGetCurrentTexture returns the status Error. Drawing with Skia has no
+  effect: InsertRecording returns AddCommandsFailed, and a read-back gives null.
+  Dispose what was made with the device, in any order, and create a new device,
+  context and surface.
 
   What was under way:
     - Recordings already inserted can still be submitted, safely. After
@@ -412,7 +412,6 @@ GPU and Skia
   * GfxGpuContext.CreateVulkan works here (on the desktop it returns null), on
     a Vulkan device of your own. Such a context cannot use WebGPU textures. Use
     CreateWebGpu unless you have your own Vulkan code.
-  * GfxGpuContext.IsDeviceLost: works here (the desktop always says false).
   * Antialiased edges on Intel GPUs: Skia does not use its internal
     multisampling there, so path edges can look slightly different from other
     GPUs. Not an error. Nothing to do.

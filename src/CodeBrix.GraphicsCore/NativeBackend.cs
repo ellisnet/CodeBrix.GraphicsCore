@@ -138,8 +138,8 @@ internal abstract unsafe class NativeBackend
     public abstract string WebGpuLibraryPath { get; }
 
     /// <summary>
-    /// The flags <see cref="WebGpu.Native.WebGpu.CodebrixAdapterGetTextureFormatFeatures" /> reports for a format although
-    /// the platform's WebGPU engine then refuses them.
+    /// The flags the platform's WebGPU engine refuses for a format, which
+    /// <see cref="WebGpu.Native.WebGpu.GetTextureFormatFeatures" /> clears, whatever the native library reports.
     /// </summary>
     /// <param name="format">The format.</param>
     /// <param name="hasFeature">Whether the adapter has a feature.</param>

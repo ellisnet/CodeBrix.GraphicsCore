@@ -1,8 +1,8 @@
 PROVENANCE of the native libraries in this folder (written by graphicscore-native-tools/linux/build.sh adopt x64)
-adopted: 2026-12-21 17:49:30 UTC
+adopted: 2026-12-27 23:37:22 UTC
 
 CodeBrix.GraphicsCore natives - linux-x64 - BUILD-INFO
-built      : 2026-12-21 17:43:58 UTC (8s)
+built      : 2026-12-27 23:24:21 UTC (16s)
 image      : codebrix-graphicscore-build-x86_64
 base       : quay.io/pypa/manylinux_2_28_x86_64@sha256:a61875a2f84cab7df8de222ff12cabc08ff86eb4ad402ac90ba7bdaed9600cca
 network    : none (interfaces: lo)
@@ -69,6 +69,7 @@ patches/codebrix:
   0007-dawn-cmake-cpu-name-for-riscv64.patch
   0010-dawn-build-for-macos-and-windows.patch
   0011-skia-mac-link-without-malformed-version-flag.patch
+  0012-graphite-dawn-reports-a-lost-device.patch
 
 gn args:
   target_os="linux" target_cpu="x64" is_official_build=true is_debug=false
@@ -82,10 +83,10 @@ gn args:
   skia_enable_skottie=true skia_use_fontconfig=true skia_use_dng_sdk=false skia_use_piex=false skia_enable_tools=false
   extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "-DHAVE_SYSCALL_GETRANDOM", "-DXML_DEV_URANDOM", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "-include", "/work/build-scratch/gen/codebrix_c_api_rename.h", "-mretpoline" ] extra_ldflags=[]
   codebrix_gen_dir="/work/build-scratch/gen" codebrix_with_webgpu_layer=true codebrix_llvm_objcopy="/usr/bin/llvm-objcopy"
-  codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn)"
+  codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0012-graphite-dawn-reports-a-lost-device,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn),0005-codebrix-finish-tasks-after-disconnect(dawn)"
 
-libCodeBrixSkia.so: 17681672 bytes, sha256 34afaa00969567bfecb9cc08a5ce96bafe0ad9ba01fa4afb42b4ca61e4ccf83a
-  unstripped: 21816544 bytes, sha256 fc2862edfaa5671a4f90c8a29f75c1e808cf4832de518c3f02e42fac5dcf8fa4
+libCodeBrixSkia.so: 17683080 bytes, sha256 ee466a29714362ce89b5e7265dd9cb9da00aaa84f6c2ea1b9634aad067d4a877
+  unstripped: 21817896 bytes, sha256 990b5e5be01511b8f3a18b5013b21dc629170c783bee25e640777e05f2abea1c
   soname: libCodeBrixSkia.so
 libcodebrix_harfbuzz.so: 3485080 bytes, sha256 235bbee225de5d1276e1c256b34bfdaf64ea06a3d86e9e5292f8d42fd108f825
   unstripped: 4011504 bytes, sha256 6c816c222ed03f33daceeeaf0974d5db5b07855691340545cc92f09e166f22f6

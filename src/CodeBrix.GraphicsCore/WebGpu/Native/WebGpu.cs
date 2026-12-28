@@ -51,18 +51,14 @@ public static unsafe partial class WebGpu
     }
 
     /// <summary>
-    /// What the adapter allows for one texture format (<c>wgpuCodebrixAdapterGetTextureFormatFeatures</c>), without the
-    /// flags the native library reports although the engine then refuses them.
+    /// What the adapter allows for one texture format (<c>wgpuCodebrixAdapterGetTextureFormatFeatures</c>).
     /// </summary>
     /// <remarks>
     /// The answer is for a device that is created with every feature of the adapter that concerns the format. The engine
     /// goes by the features enabled on the DEVICE, so request them: <see cref="FeatureName.TextureFormatsTier1" />,
     /// <see cref="WebGpuExtendedFeatures.Unorm16TextureFormats" /> and <see cref="WebGpuExtendedFeatures.Unorm16Filterable" /> for the 16-bit
     /// normalised formats, and <see cref="NativeFeature.TextureAdapterSpecificFormatFeatures" /> where the adapter has it,
-    /// for what it can do with any format beyond the WebGPU standard. The raw call
-    /// <see cref="CodebrixAdapterGetTextureFormatFeatures" />, and native modules that use the function table, get the
-    /// uncorrected answer: R32Uint and R32Sint as multisampled, and the 16-bit normalised formats as resolvable, blendable
-    /// and filterable whatever the features.
+    /// for what it can do with any format beyond the WebGPU standard.
     /// </remarks>
     /// <param name="adapter">The adapter.</param>
     /// <param name="format">The format.</param>

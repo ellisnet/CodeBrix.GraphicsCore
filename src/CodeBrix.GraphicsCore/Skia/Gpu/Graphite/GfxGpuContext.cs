@@ -198,12 +198,11 @@ public unsafe class GfxGpuContext : GfxObject
 		}
 	}
 
-	/// <summary>Gets a value indicating whether Skia has seen the underlying GPU device being lost.</summary>
-	/// <value><see langword="true" /> if Skia knows that the device has been lost; otherwise, <see langword="false" />.</value>
+	/// <summary>Gets a value indicating whether the underlying GPU device has been lost or destroyed.</summary>
+	/// <value><see langword="true" /> if the device has been lost; otherwise, <see langword="false" />.</value>
 	/// <remarks>
-	/// With the desktop platform libraries Skia does not track the loss of the device: this property is always
-	/// <see langword="false" /> there, also after the device has been lost. To learn about a loss everywhere, use the
-	/// device-lost callback given when the WebGPU device is requested.
+	/// A loss is final: nothing drawn afterwards reaches the GPU. To be told of it when it happens, use the device-lost
+	/// callback given when the WebGPU device is requested.
 	/// </remarks>
 	public bool IsDeviceLost {
 		get {

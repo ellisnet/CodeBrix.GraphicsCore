@@ -512,6 +512,7 @@ void RegisterDevice(DeviceHooks* hooks, WGPUDevice device) {
     WGPULoggingCallbackInfo logging = WGPU_LOGGING_CALLBACK_INFO_INIT;
     logging.callback = DawnLoggingCallback;
     Procs().deviceSetLoggingCallback(device, logging);
+    ForgetQueueState(device);
 }
 
 void ReleaseHooks(DeviceHooks* hooks) {

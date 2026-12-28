@@ -91,8 +91,8 @@ size_t DawnBackendsFor(WGPUInstanceBackend mask, WGPUBackendType* out, size_t ca
 // releases it.
 struct DeviceHooks;
 DeviceHooks* InstallDeviceHooks(WGPUDeviceDescriptor* descriptor);
-// Associates a created device with its hooks, so fault listeners can be added to it, and gives the device the
-// layer's logging callback.
+// Associates a created device with its hooks, so fault listeners can be added to it, gives the device the layer's
+// logging callback, and lets its queue begin without submissions (ForgetQueueState). For every device the layer creates.
 void RegisterDevice(DeviceHooks* hooks, WGPUDevice device);
 // Drops one of the two references the hooks start with (one belongs to the device-lost trampoline, one to the
 // code that creates the device).
@@ -103,6 +103,9 @@ WGPUStatus RemoveFaultListener(WGPUDevice device, uint64_t listenerId);
 
 // ---------------------------------------------------------------------------------------------- queues
 
+// For a device that was just created: drops what is recorded for the address of its queue. That is the state of an
+// earlier queue, already released, whose submission indices would otherwise count as this device's.
+void ForgetQueueState(WGPUDevice device);
 // Submission indices (wgpuQueueSubmitForIndex) and the poll that waits for them.
 uint64_t SubmitForIndex(WGPUQueue queue, size_t commandCount, const WGPUCommandBuffer* commands);
 WGPUCodebrixPollResult PollDevice(WGPUDevice device, bool wait, uint64_t timeoutNs, const uint64_t* submissionIndex);

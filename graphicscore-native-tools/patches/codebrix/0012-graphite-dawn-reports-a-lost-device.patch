@@ -1,0 +1,42 @@
+CodeBrix: skgpu::graphite::Context::isDeviceLost() answers for a Dawn device.
+
+Why: DawnSharedContext did not override SharedContext::isDeviceLost(), so the C API's
+sk_graphite_context_is_device_lost (GfxGpuContext.IsDeviceLost) said false for ever, also after the
+loss. It now asks Dawn, which keeps the state anyway (dawn::native::IsDeviceLost, a thread-safe
+read; true from the loss or wgpuDeviceDestroy on). Nothing in Graphite's Dawn code reads
+isDeviceLost(), so drawing does not change.
+
+--- a/src/gpu/graphite/dawn/DawnSharedContext.cpp
++++ b/src/gpu/graphite/dawn/DawnSharedContext.cpp
+@@ -15,6 +15,7 @@
+ #include "src/gpu/graphite/dawn/DawnGraphicsPipeline.h"
+ #include "src/gpu/graphite/dawn/DawnResourceProvider.h"
+ 
++#include "dawn/native/DawnNative.h"
+ #include "webgpu/webgpu_cpp.h"  // NO_G3_REWRITE
+ 
+ namespace skgpu::graphite {
+@@ -110,6 +111,11 @@
+     context->checkAsyncWorkCompletion();
+ }
+ 
++bool DawnSharedContext::isDeviceLost() const {
++    // Dawn's own state of the device; reading it is thread-safe.
++    return dawn::native::IsDeviceLost(this->device().Get());
++}
++
+ void DawnSharedContext::createUniformBuffersBindGroupLayout() {
+     const Caps* caps = this->caps();
+ 
+--- a/src/gpu/graphite/dawn/DawnSharedContext.h
++++ b/src/gpu/graphite/dawn/DawnSharedContext.h
+@@ -53,6 +53,9 @@
+ 
+     void deviceTick(Context*) override;
+ 
++    // CodeBrix: whether Dawn has lost the device, or it has been destroyed.
++    bool isDeviceLost() const override;
++
+     const wgpu::BindGroupLayout& getUniformBuffersBindGroupLayout(
+             wgpu::ShaderStage storageVisibility) const {
+         uint32_t index = static_cast<uint32_t>(storageVisibility);

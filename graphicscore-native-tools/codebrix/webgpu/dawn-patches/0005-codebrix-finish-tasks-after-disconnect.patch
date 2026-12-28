@@ -1,0 +1,51 @@
+CodeBrix: run the dispose callback of a host-mapped buffer that is destroyed after its device was lost.
+
+Why: a buffer over the application's own memory (BufferHostMappedPointer) queues its dispose callback on the device's
+queue when it is destroyed (vulkan/BufferVk.cpp, d3d12/BufferD3D12.cpp: QueueBase::TrackPendingTask). Once a lost
+device has been disconnected from the GPU, nothing ticks that queue again: the callback never came, and releasing the
+device ended the process in ~QueueBase(), DAWN_CHECK(mTasksInFlight->Empty()). The task now goes straight to the
+device's callback task manager, where tasks that have finished go in every other case, and runs once: at the device's
+next tick or at its release. All commands are complete in that state, so the memory is no longer in use. The same for
+TrackTaskAfterEventualFlush, which Direct3D 12 uses for the memory of shared buffers (d3d12/SharedBufferMemoryD3D12.cpp).
+The change is in the frontend, so it is the same code on Vulkan and Direct3D 12. Metal does not use this queue for the
+callback (metal/BufferMTL.mm adds it to the callback task manager itself).
+Dawn's main branch of 2026-12-26 (799aeec2) still had the fault.
+Apply from the Dawn root (skia/third_party/externals/dawn in the build scratch copy): patch -p1 < this file.
+
+--- a/src/dawn/native/Queue.cpp
++++ b/src/dawn/native/Queue.cpp
+@@ -270,12 +270,34 @@
+     }
+ }
+ 
++// CodeBrix: hands a task to the callback task manager when the device has been disconnected from the
++// GPU. Every command is finished then, and nothing ticks this queue again: a task enqueued now would
++// never run, and ~QueueBase() would end the process because of it. As with every other task, the
++// callback runs when the device flushes its callbacks (its next tick, or when it is released),
++// never under the device's lock. Returns false, and leaves the task alone, in every other state.
++static bool FinishTaskIfDisconnected(QueueBase* queue, std::unique_ptr<TrackTaskCallback>& task) {
++    DeviceBase* device = queue->GetDevice();
++    DeviceBase::State state = device->GetState();
++    if (state != DeviceBase::State::Disconnected && state != DeviceBase::State::Destroyed) {
++        return false;
++    }
++    task->SetFinishedSerial(queue->GetCompletedCommandSerial());
++    device->GetCallbackTaskManager()->AddCallbackTask(std::move(task));
++    return true;
++}
++
+ void QueueBase::TrackTaskAfterEventualFlush(std::unique_ptr<TrackTaskCallback> task) {
++    if (FinishTaskIfDisconnected(this, task)) {
++        return;
++    }
+     ForceEventualFlushOfCommands();
+     TrackTask(std::move(task), GetScheduledWorkDoneSerial());
+ }
+ 
+ void QueueBase::TrackPendingTask(std::unique_ptr<TrackTaskCallback> task) {
++    if (FinishTaskIfDisconnected(this, task)) {
++        return;
++    }
+     mTasksInFlight->Enqueue(std::move(task), GetPendingCommandSerial());
+ }
+ 

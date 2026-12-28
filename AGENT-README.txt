@@ -337,8 +337,8 @@ GraphicsContext's).
             (+ an overload with rescale gamma / mode); the result is valid
             only inside the callback: GetPlaneData(0), GetPlaneRowBytes(0)
         GfxGpuBackend Backend; int MaxTextureSize;
-        bool IsDeviceLost      always false on WebGPU: Skia does not track the
-                               loss there; use the WebGPU device-lost callback
+        bool IsDeviceLost      true once the device has been lost or destroyed;
+                               the WebGPU device-lost callback tells you when
         long CurrentBudgetedBytes; long MaxBudgetedBytes { get; set; }
         void FreeGpuResources(); void PerformDeferredCleanup(TimeSpan)
         void DeleteBackendTexture(GfxGpuBackendTexture)
@@ -801,10 +801,6 @@ THE CODEBRIX EXTRAS
         // the device must be created with the features a format needs (for
         // the 16-bit normalised formats FeatureName.TextureFormatsTier1,
         // WebGpuExtendedFeatures.Unorm16TextureFormats, WebGpuExtendedFeatures.Unorm16Filterable).
-        // Use this method, not the raw CodebrixAdapterGetTextureFormatFeatures
-        // (nor its entry in the function table): the raw answer promises
-        // multisampling of R32Uint / R32Sint and resolving, blending and
-        // filtering of 16-bit normalised formats that the engine refuses.
 
   Bounded poll that never fails hard:
     CodebrixPollResult WebGpu.PollDevice(Device, bool wait, TimeSpan timeout,
@@ -1507,12 +1503,6 @@ COMMON PITFALLS TO AVOID
   * Callbacks must be static [UnmanagedCallersOnly(CallConvs = new[] {
     typeof(CallConvCdecl) })] methods matching the callback-info field's
     function pointer type exactly; no exception may escape them.
-  * LOSING A DEVICE WHILE BUFFERS OVER YOUR OWN MEMORY ARE ALIVE. If a device
-    is lost while buffers made with BufferHostMappedPointer still exist,
-    releasing that device can abort the whole process, and the buffers'
-    dispose callbacks never come. It is a defect in Dawn, and no order of
-    calls avoids it. Without such buffers, losing and releasing a device is
-    clean, for Graphite too.
 
 
 WHAT THIS PACKAGE DOES NOT DO

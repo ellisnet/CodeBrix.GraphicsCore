@@ -11,10 +11,11 @@ using Xunit;
 namespace CodeBrix.GraphicsCore.WebGpu.Native.Tests;
 
 /// <summary>
-/// Runs ONE test of this assembly again in a child process with the Vulkan loader restricted to chosen drivers
-/// (VK_DRIVER_FILES / VK_ICD_FILENAMES), for the scenarios that need a machine with fewer adapters than this one. The
-/// loader reads those variables when the process creates its Vulkan instance, and every other test of this process
-/// shares the loader, so the restriction cannot be applied in-process.
+/// Runs ONE test of this assembly again in a child process. <see cref="Run" /> restricts its Vulkan loader to chosen
+/// drivers (VK_DRIVER_FILES / VK_ICD_FILENAMES), for the scenarios that need a machine with fewer adapters than this one.
+/// The loader reads those variables when the process creates its Vulkan instance, and every other test of this process
+/// shares the loader, so the restriction cannot be applied in-process. <see cref="RunUnrestricted" /> is for a scenario
+/// that ends the process when it goes wrong: it works on every platform and reports how the child ended.
 /// </summary>
 /// <remarks>
 /// The same test method plays both roles: launched normally it is the PARENT - it calls <see cref="Run" />, which
@@ -95,6 +96,24 @@ internal static class ChildTestProcess
     /// <returns>The outcome.</returns>
     public static Dictionary<string, string> Run(Type testClass, string method, string driverManifest, CancellationToken cancellationToken)
     {
+        (int exitCode, Dictionary<string, string> outcome, string log) = Start(testClass, method, driverManifest, cancellationToken);
+        Assert.True(outcome != null, "The child process wrote no outcome (exit code " + exitCode + "):\n" + log);
+        return outcome;
+    }
+
+    /// <summary>
+    /// Runs one test method of this assembly in a child process with the same adapters as this one, and returns how it
+    /// ended. A child that ends early leaves the outcome it wrote last.
+    /// </summary>
+    /// <param name="testClass">The test class.</param>
+    /// <param name="method">The test method's name (also the scenario name).</param>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    /// <returns>The exit code, the outcome (null when the child wrote none) and what the child printed.</returns>
+    public static (int ExitCode, Dictionary<string, string> Outcome, string Log) RunUnrestricted(Type testClass, string method, CancellationToken cancellationToken)
+        => Start(testClass, method, null, cancellationToken);
+
+    private static (int ExitCode, Dictionary<string, string> Outcome, string Log) Start(Type testClass, string method, string driverManifest, CancellationToken cancellationToken)
+    {
         string folder = Path.Combine(Path.GetTempPath(), "codebrix-graphicscore-child-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try
@@ -112,13 +131,17 @@ internal static class ChildTestProcess
             start.ArgumentList.Add(testClass.FullName + "." + method);
             start.ArgumentList.Add("-noLogo");
             start.ArgumentList.Add("-noColor");
-            foreach (string variable in new[] { "VK_ADD_DRIVER_FILES", "VK_LOADER_DRIVERS_SELECT", "VK_LOADER_DRIVERS_DISABLE", "VK_INSTANCE_LAYERS", "VK_LOADER_LAYERS_ENABLE" })
+            if (driverManifest != null)
             {
-                start.Environment.Remove(variable);
+                foreach (string variable in new[] { "VK_ADD_DRIVER_FILES", "VK_LOADER_DRIVERS_SELECT", "VK_LOADER_DRIVERS_DISABLE", "VK_INSTANCE_LAYERS", "VK_LOADER_LAYERS_ENABLE" })
+                {
+                    start.Environment.Remove(variable);
+                }
+
+                start.Environment["VK_DRIVER_FILES"] = driverManifest;
+                start.Environment["VK_ICD_FILENAMES"] = driverManifest;
             }
 
-            start.Environment["VK_DRIVER_FILES"] = driverManifest;
-            start.Environment["VK_ICD_FILENAMES"] = driverManifest;
             start.Environment[ScenarioVariable] = method;
             start.Environment[OutputVariable] = output;
 
@@ -138,8 +161,8 @@ internal static class ChildTestProcess
             }
 
             string log = standardOutput.GetAwaiter().GetResult() + standardError.GetAwaiter().GetResult();
-            Assert.True(File.Exists(output), "The child process wrote no outcome (exit code " + process.ExitCode + "):\n" + log);
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(output));
+            Dictionary<string, string> outcome = File.Exists(output) ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(output)) : null;
+            return (process.ExitCode, outcome, log);
         }
         finally
         {

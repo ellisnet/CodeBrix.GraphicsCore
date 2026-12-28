@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Threading;
 using SilverAssertions;
 using Xunit;
@@ -80,6 +82,49 @@ public unsafe class DevicePollTests
         //Assert
         result.Should().Be(0u);
         session.UncapturedErrors.Should().ContainSingle().Which.Type.Should().Be(ErrorType.Validation);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_new_device_does_not_inherit_the_submission_count_of_a_released_one(bool createDirectly)
+    {
+        //Arrange (devices are made and released until the queue of one has the address of an earlier one's)
+        using GpuSession session = CreateSession();
+        delegate* unmanaged[Cdecl]<Adapter, DeviceDescriptor*, Device> createDevice = null;
+        if (createDirectly)
+        {
+            fixed (byte* name = "wgpuAdapterCreateDevice"u8) createDevice = (delegate* unmanaged[Cdecl]<Adapter, DeviceDescriptor*, Device>)WebGpu.GetProcAddress(WgpuString.FromPinned(name, 23));
+            Assert.SkipWhen(createDevice == null, "This engine creates devices through wgpuAdapterRequestDevice only.");
+        }
+
+        HashSet<IntPtr> released = new HashSet<IntPtr>();
+        CodebrixPollResult? foreign = null;
+        ulong first = 0;
+
+        //Act
+        for (int attempt = 0; attempt < 300 && foreign == null; attempt++)
+        {
+            Device device = createDirectly ? createDevice(session.Adapter, null) : GpuSession.RequestDevice(session.Instance, session.Adapter, null, out _);
+            device.IsNull.Should().BeFalse();
+            Queue queue = WebGpu.DeviceGetQueue(device);
+            if (released.Contains(queue.Handle)) foreign = WebGpu.PollDevice(device, true, TimeSpan.FromSeconds(10), 3);
+            ulong index = 0;
+            for (int submission = 0; submission < 3; submission++)
+            {
+                index = WebGpu.QueueSubmitForIndex(queue, 0, null);
+                if (submission == 0) first = index;
+            }
+
+            WebGpu.PollDevice(device, true, TimeSpan.FromSeconds(10), index);
+            released.Add(queue.Handle);
+            WebGpu.QueueRelease(queue);
+            WebGpu.DeviceRelease(device);
+        }
+
+        //Assert
+        foreign.Should().Be(CodebrixPollResult.InvalidSubmissionIndex);
+        first.Should().Be(1UL);
     }
 
     [Fact]

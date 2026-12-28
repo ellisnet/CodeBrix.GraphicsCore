@@ -42,7 +42,7 @@
 
   <!-- The same versions as in CodeBrix.GraphicsCore.Android.csproj, and their native libraries for Linux; those for macOS and Windows come with them. -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.WebGpu.Native.MitLicenseForever" Version="1.0.361.1318" GeneratePathProperty="true" />
+    <PackageReference Include="CodeBrix.WebGpu.Native.MitLicenseForever" Version="1.0.362.28" GeneratePathProperty="true" />
     <PackageReference Include="HarfBuzzSharp" Version="15.0.0.100" />
     <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="15.0.0.100" />
     <PackageReference Include="SkiaSharp" Version="4.159.0" />

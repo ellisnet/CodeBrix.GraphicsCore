@@ -73,3 +73,9 @@ built. They are documented there.
       (ld-27200) reads the bare "macosx_version_min=11.0" as an input file and stops. The flag is
       dropped: the "-target <arch>-apple-macos<min>" of the same block already sets the minimum
       macOS, which the macOS gate checks (11.0 in both dylibs).
+
+  0012-graphite-dawn-reports-a-lost-device.patch
+      src/gpu/graphite/dawn/DawnSharedContext.cpp, DawnSharedContext.h. Graphite's Dawn context
+      never said that its device was lost (sk_graphite_context_is_device_lost, the C#'s
+      GfxGpuContext.IsDeviceLost); it now asks Dawn, which keeps the state. Nothing in Graphite's
+      Dawn code reads the answer, so drawing does not change.
