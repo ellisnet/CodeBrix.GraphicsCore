@@ -399,8 +399,8 @@ void Draw (GfxCanvas canvas, int width, int height).
     }
 
 
-WHAT IS NOT SUPPORTED OR DIFFERENT ON ANDROID
-=============================================
+NOTES FOR ANDROID
+=================
 What is not listed here works as the main AGENT-README describes it. An
 operation that is not supported throws a PlatformNotSupportedException whose
 message says "is not supported on Android" and names it.
@@ -415,6 +415,30 @@ GPU and Skia
   * Antialiased edges on Intel GPUs: Skia does not use its internal
     multisampling there, so path edges can look slightly different from other
     GPUs. Not an error. Nothing to do.
+  * Android 16 with an Adreno 7xx GPU: a translucent fill can come out with
+    holes. On a Samsung device with Android 16 and an Adreno 730 GPU, Skia's
+    Graphite renderer drew a translucent area with large rectangular holes.
+    Other Android devices (with Adreno 6xx, Mali and Intel GPUs) drew the
+    same thing correctly. It is believed to be an interaction between
+    SkiaSharp's Graphite GPU backend and the Adreno 7xx GPU or its driver -
+    SkiaSharp alone, without this package, draws it wrong too - and a GPU
+    driver update or a SkiaSharp update with improved Graphite support may
+    resolve it. On such a device these operations MAY meet it when they come
+    in this order, on one GPU surface in one frame, with Skia's internal
+    multisampling on (the default):
+      1. A path is stroked: a line, a curve, an outline.
+      2. A path that overlaps that stroke is FILLED with a translucent color
+         (alpha below 255).
+      3. Something else is stroked afterwards: a frame, an axis.
+    Examples: the filled area under or between the curves of a chart, a
+    translucent highlight or selection over outlined shapes, a translucent
+    region over the lines of a map. These are drawn correctly there: an
+    opaque fill; a fill drawn BEFORE the stroke it overlaps; a fill with no
+    stroke before it, or with none after it; everything Skia draws with the
+    CPU. Antialiasing on or off makes no difference. If it shows, create the
+    context with one sample - GfxGpuContext.CreateWebGpu (backend, new
+    GfxGpuContextOptions { InternalMultisampleCount = 1 }) - or draw that
+    part with the CPU.
   * An image that an image provider returned to Skia can be used directly only
     while the image it was uploaded from is alive; afterwards a
     PlatformNotSupportedException says so. Upload it again.
