@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using CodeBrix.GraphicsCore.Android.Tests.Scenes;
+using CodeBrix.GraphicsCore.WebGpu.Native;
 using SilverAssertions;
 using Xunit;
 
@@ -50,6 +51,7 @@ public class SceneTests : IClassFixture<SceneTests.DesktopScenes>
     {
         //Arrange
         Assert.SkipUnless(desktop.HasGpuPictures, "This machine has no usable adapter.");
+        using (WebGpuDevice gpu = WebGpuDevice.Create(new WebGpuDeviceOptions())) Assert.SkipUnless(gpu.Backend == BackendType.Vulkan, "The device is not on Vulkan.");
         List<string> compared = new List<string>();
         List<string> different = new List<string>();
 

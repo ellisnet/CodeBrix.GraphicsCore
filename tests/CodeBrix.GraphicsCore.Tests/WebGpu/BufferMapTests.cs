@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -107,10 +108,12 @@ public unsafe class BufferMapTests : IClassFixture<GpuFixture>
             WebGpu.DeviceDestroy(device);
         }
 
-        for (int attempt = 0; attempt < 1000 && Volatile.Read(ref status) == 0; attempt++)
+        // An engine can report it only when the GPU has finished the copies, so this waits for a time, not for a number of polls.
+        for (Stopwatch waiting = Stopwatch.StartNew(); Volatile.Read(ref status) == 0 && waiting.Elapsed < TimeSpan.FromSeconds(10);)
         {
             if (!byTheLastRelease) WebGpu.DevicePoll(device, 0, null);
             WebGpu.InstanceProcessEvents(gpu.Instance);
+            if (Volatile.Read(ref status) == 0) Thread.Sleep(1);
         }
 
         //Assert

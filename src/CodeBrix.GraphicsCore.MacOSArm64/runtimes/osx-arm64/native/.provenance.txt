@@ -1,10 +1,10 @@
 PROVENANCE of the native libraries in this folder (written by graphicscore-native-tools/macos/build-osx-arm64.sh adopt)
-adopted: 2026-12-21 17:21:05 UTC
+adopted: 2026-12-28 01:05:07 UTC
 
 CodeBrix.GraphicsCore natives - osx-arm64 - BUILD-INFO
-built      : 2026-12-21 17:19:17 UTC (14s)
+built      : 2026-12-28 01:04:10 UTC (25s)
 by         : graphicscore-native-tools/macos/build-osx-arm64.sh (native (Apple Silicon))
-host       : macOS 27.3 (arm64)
+host       : macOS 27.3.1 (arm64)
 network    : not used - every source is in the repository (no fetch step exists in this build)
 webgpu     : codebrix/webgpu layer compiled in
 
@@ -52,11 +52,13 @@ patches/codebrix:
   0007-dawn-cmake-cpu-name-for-riscv64.patch
   0010-dawn-build-for-macos-and-windows.patch
   0011-skia-mac-link-without-malformed-version-flag.patch
+  0012-graphite-dawn-reports-a-lost-device.patch
 codebrix/webgpu/dawn-patches:
   0001-codebrix-vk-texture-info.patch
   0002-codebrix-log-sink.patch
   0003-codebrix-d3d12-texture-info.patch
   0004-codebrix-metal-native-handles.patch
+  0005-codebrix-finish-tasks-after-disconnect.patch
 
 gn args:
   target_os="mac" target_cpu="arm64" is_official_build=true is_debug=false
@@ -71,11 +73,11 @@ gn args:
   skia_use_dng_sdk=false skia_use_piex=false skia_enable_tools=false
   extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "-DHAVE_ARC4RANDOM_BUF", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "-include", "/Volumes/VideoWork/GitHome/CodeBrix.GraphicsCore/graphicscore-native-tools/build-scratch/gen-macos/codebrix_c_api_rename.h" ] extra_ldflags=[]
   codebrix_gen_dir="/Volumes/VideoWork/GitHome/CodeBrix.GraphicsCore/graphicscore-native-tools/build-scratch/gen-macos" codebrix_with_webgpu_layer=true codebrix_nm="/Volumes/VideoWork/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/nm"
-  codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn)"
+  codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0012-graphite-dawn-reports-a-lost-device,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn),0005-codebrix-finish-tasks-after-disconnect(dawn)"
 
-libCodeBrixSkia.dylib: 13000736 bytes (stripped + ad-hoc signed), sha256 38767c6d32d2191948d4bd3b5363e9de2c9d90b2b0a350339bf83dfb4559af1b
-  unstripped: 18495064 bytes, sha256 3e39c7394395831a17112f4cb24b95d429f5333d203d5469d546bb1bbbd11514
-  LC_UUID: 9EBFBF0D-2D76-39ED-A971-3870BCB03B8D
+libCodeBrixSkia.dylib: 13017136 bytes (stripped + ad-hoc signed), sha256 758ec6514106c91bf7cc280671c2788246d346d30ce3ca50ce3b01502e30603c
+  unstripped: 18511528 bytes, sha256 73ac0eea143dfda7ba6034334f0fbc8ab375884afd4927b34a03069b96250750
+  LC_UUID: C92263AD-7B94-3AE6-94B7-83AB4D8E70AC
 libcodebrix_harfbuzz.dylib: 2880096 bytes (stripped + ad-hoc signed), sha256 922662e4f571cba0c1b187045fa38a0e1bcd5aece76999224546b113324296c2
   unstripped: 3599688 bytes, sha256 4a618d4687b3447c615f488a03650668f7374a581e8208ef654de6876d684ed6
   LC_UUID: 00D2AD5F-72E1-3538-91D3-C0B32CDE41A8

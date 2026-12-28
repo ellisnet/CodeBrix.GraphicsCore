@@ -225,13 +225,13 @@ when its fix is in the adopted binaries of all seven platforms. "G" numbers
 are those of the GraphicsCore FIXLIST of 2026-12-21 / 2026-12-22 (its G2 was
 C# only and is done).
 
-    1  DevicePoll accepts another device's submission index    our layer  Linux done
-    2  Texture format table promises what Dawn refuses (G3)    our layer  Linux done
-    3  Releasing a lost device can abort the process (G4)      Dawn       Linux done
+    1  DevicePoll accepts another device's submission index    our layer  Linux, macOS done
+    2  Texture format table promises what Dawn refuses (G3)    our layer  Linux, macOS done
+    3  Releasing a lost device can abort the process (G4)      Dawn       Linux, macOS done
     4  Some SPIR-V shaders end the process (G1)                Dawn
 
-  1 to 3 are in the source: building and adopting the natives of Windows and
-  macOS is all they need. The tests named below fail there until then.
+  1 to 3 are in the source: building and adopting the natives of Windows is
+  all they need. The tests named below fail there until then.
 
   "Our layer" is graphicscore-native-tools/codebrix/webgpu/src/: edit it
   directly. A Dawn fix is a new patch in codebrix/webgpu/dawn-patches/ (never
@@ -239,8 +239,8 @@ C# only and is done).
 
 1. A NEW DEVICE CAN INHERIT A FREED DEVICE'S SUBMISSION COUNT
    State:   FIXED IN SOURCE on 2026-12-27; adopted for linux-x64, linux-arm64,
-            linux-riscv64; Windows and macOS natives still to be rebuilt by the
-            owner.
+            linux-riscv64, osx-arm64, osx-x64; Windows natives still to be
+            rebuilt by the owner.
    Where:   extensions.cpp, StateOf(). It kept one QueueState per WGPUQueue
             ADDRESS and never replaced one.
    Fault:   when a device is released and a later device's queue gets the
@@ -266,8 +266,8 @@ C# only and is done).
 
 2. THE TEXTURE FORMAT TABLE PROMISES WHAT DAWN REFUSES (G3)
    State:   FIXED IN SOURCE on 2026-12-27; adopted for linux-x64, linux-arm64,
-            linux-riscv64; Windows and macOS natives still to be rebuilt by the
-            owner.
+            linux-riscv64, osx-arm64, osx-x64; Windows natives still to be
+            rebuilt by the owner.
    Where:   capabilities.cpp, the fixed table behind
             wgpuCodebrixAdapterGetTextureFormatFeatures.
    Fault:   it set flags for which Dawn then reports a validation error:
@@ -295,8 +295,8 @@ C# only and is done).
 
 3. RELEASING A LOST DEVICE CAN ABORT THE PROCESS (G4)
    State:   FIXED IN SOURCE on 2026-12-27; adopted for linux-x64, linux-arm64,
-            linux-riscv64; Windows and macOS natives still to be rebuilt by the
-            owner.
+            linux-riscv64, osx-arm64, osx-x64; Windows natives still to be
+            rebuilt by the owner.
    Where:   Dawn, src/dawn/native/Queue.cpp, ~QueueBase():
             DAWN_CHECK(mTasksInFlight->Empty()).
    Fault:   if a device was lost while a buffer made with
@@ -349,9 +349,10 @@ Not faults, but they also need a rebuild - decide on each at that time:
   - GfxGpuContext.IsDeviceLost was always false: Skia's Dawn shared context
     did not override isDeviceLost().
     State: FIXED IN SOURCE on 2026-12-27 (patches/codebrix/0012); adopted for
-    linux-x64, linux-arm64, linux-riscv64; Windows and macOS natives still to
-    be rebuilt by the owner. They answer false until then (GfxGpuContextTests
-    fails there); the documents already say what is true after the rebuild.
+    linux-x64, linux-arm64, linux-riscv64, osx-arm64, osx-x64; Windows natives
+    still to be rebuilt by the owner. They answer false until then
+    (GfxGpuContextTests fails there); the documents already say what is true
+    after the rebuild.
   - SurfaceSourceSwapChainPanel (WinUI) is not translated for Dawn. The C#
     struct SurfaceDescriptorFromWindowsWinUISwapChainPanel is the way that
     should work; neither has been tried in a real WinUI window.
