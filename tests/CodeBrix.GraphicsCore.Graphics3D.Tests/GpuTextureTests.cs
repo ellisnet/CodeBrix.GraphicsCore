@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using CodeBrix.GraphicsCore.WebGpu.Native;
+using CodeBrix.GraphicsCore.Tests;
 using SilverAssertions;
 using Xunit;
 
@@ -336,6 +337,7 @@ public class GpuTextureTests : IClassFixture<GraphicsGpuFixture>
     [Fact]
     public void Texture_over_an_external_Vulkan_image_is_refused_by_this_engine()
     {
+        AndroidLayer.Skip("the engine can wrap a Vulkan image.");
         //Arrange - the current engine (Dawn) cannot wrap a bare VkImage, so the wrapper reports it instead of crashing
         gpu.RequireDevice();
         Assert.SkipUnless(gpu.Context.Backend == BackendType.Vulkan, "The device is not on Vulkan.");

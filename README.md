@@ -47,7 +47,7 @@ A platform package contains the native libraries, the assembly that loads and ca
 
 Without the matching package the project still compiles, and the first call into a native library fails with a `GraphicsCoreNativeLibraryException` that names the package to add. `GraphicsCoreNativeLibraries.EnsureAvailable()` makes that check at start-up.
 
-SVG loading and rendering on this library is the companion package `CodeBrix.GraphicsCore.Svg.ApacheLicenseForever` (CodeBrix.SkiaSvg moved onto CodeBrix.GraphicsCore - see its [README](https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/src/CodeBrix.GraphicsCore.Svg/README.md)).
+SVG loading and rendering on this library is the companion package `CodeBrix.GraphicsCore.Svg.ApacheLicenseForever` (see its [README](https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/src/CodeBrix.GraphicsCore.Svg/README.md)).
 
 ## CodeBrix.GraphicsCore supports:
 
@@ -59,7 +59,7 @@ SVG loading and rendering on this library is the companion package `CodeBrix.Gra
 * **Text** - fonts from files, streams or the system's font configuration; variable and colour fonts; text blobs and glyph runs
 * **Text shaping** - the HarfBuzz API (buffers, faces, fonts, features, scripts) and `GfxShaper` / `DrawShapedText` for ligatures, kerning and complex scripts
 * **Vector animation** - Lottie animations: loading, seeking and rendering, with a scene graph and resource providers
-* **WebGPU** - the complete WebGPU C API as a thin, unmarshalled .NET binding, plus device polling, submission indices, logging, native-handle interop (Vulkan on Linux, Direct3D 12 on Windows, Metal on macOS), fault listeners and contracts for sharing one device and one texture between libraries
+* **WebGPU** - the WebGPU C API as a thin, unmarshalled .NET binding, with shaders in WGSL (SPIR-V is refused; the package CodeBrix.GraphicsCore.Shader.ApacheLicenseForever translates it to WGSL), plus device polling, submission indices, logging, native-handle interop (Vulkan on Linux, Direct3D 12 on Windows, Metal on macOS), fault listeners and contracts for sharing one device and one texture between libraries
 * **Windows** - WebGPU surfaces created from the native handles of an SDL3 window (X11 or Wayland on Linux, Win32 on Windows, a Metal layer on macOS)
 * **GPU or CPU** - `WebGpuDevice.Create()` gives a ready WebGPU device in one call. One setting, `WebGpuRenderPath`, chooses where it runs: `GpuAuto` (the default: a GPU, or the operating system's software adapter when there is no GPU), `GpuNoFallback` (a GPU or a clear error) or `Cpu` (the software adapter: WARP on Windows, Mesa's lavapipe on Linux; macOS has none)
 * **One GPU device** - Graphite, your own WebGPU code and the CodeBrix.GraphicsCore.Graphics3D package draw on the same device and the same textures, in submission order, with no copies

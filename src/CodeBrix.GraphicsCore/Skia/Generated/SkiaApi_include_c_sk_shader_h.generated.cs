@@ -18,7 +18,7 @@ internal unsafe partial class SkiaApi
 
 	// sk_shader_t* sk_shader_new_blender(sk_blender_t* blender, const sk_shader_t* dst, const sk_shader_t* src)
 	internal static sk_shader_t sk_shader_new_blender (sk_blender_t blender, sk_shader_t dst, sk_shader_t src) =>
-		Backend.sk_shader_new_blender (blender, dst, src);
+		Backend.sk_shader_new_blender (NativeHandle.Live (blender, "GfxBlender"), dst, src);
 
 	// sk_shader_t* sk_shader_new_color(sk_color_t color)
 	internal static sk_shader_t sk_shader_new_color (UInt32 color) =>
@@ -82,11 +82,11 @@ internal unsafe partial class SkiaApi
 
 	// sk_shader_t* sk_shader_with_color_filter(const sk_shader_t* shader, const sk_colorfilter_t* filter)
 	internal static sk_shader_t sk_shader_with_color_filter (sk_shader_t shader, sk_colorfilter_t filter) =>
-		Backend.sk_shader_with_color_filter (shader, filter);
+		Backend.sk_shader_with_color_filter (NativeHandle.Live (shader, "GfxShader"), filter);
 
 	// sk_shader_t* sk_shader_with_local_matrix(const sk_shader_t* shader, const sk_matrix_t* localMatrix)
 	internal static sk_shader_t sk_shader_with_local_matrix (sk_shader_t shader, GfxMatrix* localMatrix) =>
-		Backend.sk_shader_with_local_matrix (shader, localMatrix);
+		Backend.sk_shader_with_local_matrix (NativeHandle.Live (shader, "GfxShader"), localMatrix);
 
 	#endregion
 

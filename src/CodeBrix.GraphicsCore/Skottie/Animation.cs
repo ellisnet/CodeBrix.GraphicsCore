@@ -83,8 +83,10 @@ public unsafe class Animation : GfxObject, IGfxNonVirtualReferenceCounted, IGfxS
 	{
 		_ = stream ?? throw new ArgumentNullException (nameof (stream));
 
+		// null when the stream is too short or fails
 		using var data = GfxData.Create (stream);
-		return TryCreate (data, out animation);
+		animation = null;
+		return data != null && TryCreate (data, out animation);
 	}
 
 	/// <summary>Creates an animation from a Skia stream containing Lottie JSON data.</summary>
@@ -105,8 +107,10 @@ public unsafe class Animation : GfxObject, IGfxNonVirtualReferenceCounted, IGfxS
 	{
 		_ = stream ?? throw new ArgumentNullException (nameof (stream));
 
+		// null when the stream is too short or fails
 		using var data = GfxData.Create (stream);
-		return TryCreate (data, out animation);
+		animation = null;
+		return data != null && TryCreate (data, out animation);
 	}
 
 	/// <summary>Creates an animation from Lottie JSON data.</summary>

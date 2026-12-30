@@ -68,8 +68,8 @@ runtime_paragraph() {
             echo "The library uses the C++ runtime of macOS (libc++), which is part of the"
             echo "operating system and is not contained in the library." ;;
         windows)
-            # Microsoft's own words, with where each is published. Checked against those pages on
-            # 2026-12-23; look at them again when the toolset or the Windows SDK changes.
+            # Microsoft's own words, with where each is published. Compare them with those pages
+            # again when the toolset or the Windows SDK changes.
             # THIRD-PARTY-NOTICES.txt, section 10, repeats this text: change both together.
             cat <<'MICROSOFT_RUNTIME'
 The library also contains parts of the Microsoft C/C++ runtime, linked in

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using CodeBrix.GraphicsCore.WebGpu.Native;
+using CodeBrix.GraphicsCore.Tests;
 using SilverAssertions;
 using Xunit;
 
@@ -97,6 +98,7 @@ public class GraphicsContextTests : IClassFixture<GraphicsGpuFixture>
     [Fact]
     public void Context_is_a_device_source_that_wraps_and_hands_off_directly()
     {
+        AndroidLayer.Skip("there is no function table for native modules.");
         //Arrange
         gpu.RequireDevice();
         GraphicsContext owner = gpu.Context;

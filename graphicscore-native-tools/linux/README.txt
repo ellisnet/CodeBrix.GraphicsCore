@@ -22,10 +22,9 @@ PREREQUISITES
   compiler, gn, ninja, cmake and every header live in the build images; every source lives in
   ../skia/. This script installs nothing on the host; a missing engine or emulator is named, with
   the command to install it.
-  Disk: about 1 GB of build-scratch/ per architecture plus one image per architecture (about
-  2.5 GB each). A first x64 build on 24 cores takes under five minutes (after the image exists);
-  incremental builds take one or two. Under qemu-user emulation a first arm64 or riscv64 build
-  takes far longer (each compile runs emulated).
+  Disk: one build tree in build-scratch/ and one image per architecture. The first build of an
+  architecture is the long one, later builds are incremental. Under qemu-user emulation an arm64 or
+  riscv64 build takes far longer than an x64 one (each compile runs emulated).
 
 FILES
 -----

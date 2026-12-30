@@ -32,7 +32,7 @@ public static unsafe class GfxSkiaVersion
 	}
 
 	internal static string NativeString =>
-		Marshal.PtrToStringAnsi ((IntPtr)SkiaApi.sk_version_get_string ());
+		Marshal.PtrToStringUTF8 ((IntPtr)SkiaApi.sk_version_get_string ());
 
 	/// <summary>Checks whether the native library version is compatible with the managed assembly.</summary>
 	/// <param name="throwIfIncompatible"><see langword="true" /> to throw an exception if the native library is incompatible; otherwise, <see langword="false" />.</param>

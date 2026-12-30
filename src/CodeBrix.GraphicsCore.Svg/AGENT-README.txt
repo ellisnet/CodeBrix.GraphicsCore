@@ -17,8 +17,8 @@ SMIL animation playback, layer-based native composition, pointer-event
 dispatch, an editing/inspection API over the intermediate drawing model, and
 export to raster and vector formats.
 
-It is CodeBrix.SkiaSvg (CodeBrix.SkiaSvg.MitLicenseForever, the same library
-on SkiaSharp) moved onto CodeBrix.GraphicsCore: the same members, in other
+It has the API of CodeBrix.SkiaSvg (CodeBrix.SkiaSvg.MitLicenseForever, the
+library on SkiaSharp): the same members, in other
 namespaces and with other type names. Code written against CodeBrix.SkiaSvg
 ports with these ordered replacements, whole words only. Namespaces:
 
@@ -207,7 +207,7 @@ Instance loading methods (each returns the rendered CodeBrix.GraphicsCore.Skia.G
     CodeBrix.GraphicsCore.Skia.GfxPicture Load(Stream stream, SvgParameters? parameters = null)
     CodeBrix.GraphicsCore.Skia.GfxPicture Load(Stream stream)
     CodeBrix.GraphicsCore.Skia.GfxPicture Load(Stream stream, SvgParameters? parameters,
-                             Uri baseUri)
+                             Uri baseUri)   // absolute
     CodeBrix.GraphicsCore.Skia.GfxPicture Load(XmlReader reader)
     CodeBrix.GraphicsCore.Skia.GfxPicture LoadVectorDrawable(string path,
                                            SvgParameters? parameters = null)
@@ -247,13 +247,89 @@ SvgParameters (namespace CodeBrix.GraphicsCore.Svg.Model) is a readonly record s
     public readonly record struct SvgParameters(
         Dictionary<string, string> Entities, string Css);
 Pass it to any load method to inject XML entity values and an extra CSS
-stylesheet applied to the document.
+stylesheet applied to the document. A style attribute in the document wins over
+the stylesheet, unless the declaration has !important:
+
+    svg.Load(stream, new SvgParameters(null, "rect { fill: green !important }"));
+
+Encodings. A file or stream is read with the encoding its byte order mark or XML
+declaration names, code pages such as windows-1251 and shift_jis included, and as
+UTF-8 without either. You do not have to register a provider. Only for an
+XmlReader you make yourself that is your part:
+Encoding.RegisterProvider(CodePagesEncodingProvider.Instance).
 
 DrawAttributes (namespace CodeBrix.GraphicsCore.Svg.Model) is a [Flags] enum used by
 IgnoreAttributes to skip SVG features during rendering:
     None = 0, Display = 1, Visibility = 2, Opacity = 4, Filter = 8,
     ClipPath = 16, Mask = 32, RequiredFeatures = 64,
     RequiredExtensions = 128, SystemLanguage = 256
+
+
+WHAT A DOCUMENT FETCHES WHILE IT IS LOADED
+------------------------------------------
+An SVG can name things outside itself, and by default this library fetches
+them: loading a document that somebody else wrote sends the requests that
+person wants, and reads the files that person names.
+
+    svg.Settings.EnableExternalResources = false;   // before Load: nothing is
+                                                    //   fetched
+
+An application that shows SVGs from people it does not know (mail, uploads,
+the web) should do that. The static CreateFrom... methods load at once with
+the default settings, so for such documents make the GfxSvg first:
+
+    using var svg = new GfxSvg();
+    svg.Settings.EnableExternalResources = false;
+    svg.Load(stream);
+
+What is fetched when it is true (the default):
+  - pictures and SVG documents named by <image> and <feImage>;
+  - elements of other documents (href="other.svg#id"): use, tref, textPath,
+    mpath, marker-start/-mid/-end, the href of a filter, and the clip-path of
+    a clipPath. The clip-path, mask, filter, fill and stroke of what is drawn,
+    and the href of a gradient or pattern, work only with elements of the same
+    document: with an address of another one they have no effect;
+  - SVG fonts of other documents (font-face-uri, @font-face);
+  - style sheet files named by @import, when the document was loaded from a
+    path or from an XmlReader that knows its address (files only, never the
+    web);
+  - the same for every SVG document that was fetched.
+When: during Load, on the calling thread, which waits; and again when the scene
+is compiled anew for an animation frame, a mutation or ReLoad.
+From where: http, https and file addresses. No other scheme is fetched. A
+relative link is taken from xml:base (pictures) or the address of the document:
+the path of Load(path), or the baseUri of Load(stream, parameters, baseUri). A
+document loaded from a string, or from a stream without a baseUri, has no
+address, and its relative links lead nowhere.
+An SVG document may be gzip-compressed, whatever its name and media type.
+Limits: 15 seconds for each resource, to its last byte. There is no limit for
+their number or their size. Redirects are followed; no cookies and no
+credentials are sent.
+
+The static switches SvgDocument.ResolveExternalImages and
+ResolveExternalElements of CodeBrix.SvgParse hold as well, for the whole
+process: what they do not allow is left out as if it could not be fetched.
+
+A link that cannot be fetched does not stop the load: what uses it is left out,
+and one line goes to System.Diagnostics.Trace as a warning, once for each
+address in a load:
+
+    CodeBrix.GraphicsCore.Svg: a link of the document could not be fetched,
+    and what uses it is left out: <address> (<exception type>: <message>)
+
+An address that failed is asked again by the next load, by the next call of a
+static helper, and after a mutation you apply; not for the next animation frame.
+
+With EnableExternalResources = false the same is left out, and nothing is
+traced. data: links, #id references and links to the document's own address
+work as before. The setting belongs to one GfxSvg; for the static helpers and
+SvgSceneRuntime it is the one in the GfxSvgSettings of the GfxSkiaModel that
+the GfxSkiaSvgAssetLoader was made with. An ISvgAssetLoader of your own only
+decodes pictures; it does not switch the fetching off.
+
+SvgService.Open(path) has no settings: it reads the @import files. External XML
+entities are never read unless the application sets the static property
+SvgDocument.ResolveExternalXmlEntities of CodeBrix.SvgParse; leave it as it is.
 
 
 SAVING AND EXPORT
@@ -308,8 +384,14 @@ Supported export formats:
             file at that path untouched.
     Vector/document: SVG, PDF, XPS (via the extension methods above).
             XPS needs Skia's XPS backend, which exists on Windows only:
-            elsewhere (Linux x64 today) ToXps returns false and writes
+            elsewhere ToXps returns false and writes
             nothing (the path overload creates no file).
+What the return value and an exception say: false means that nothing was
+written, because the picture is empty, the format has no encoder or, for the
+path overloads of ToSvg and ToPdf, the file could not be opened. A stream or
+file that takes only a part throws its exception (an IOException for a full
+disk). Save(string path, ...) and ToXps(path) throw when the file cannot be
+opened.
 
 
 ================================================================================
@@ -555,8 +637,7 @@ one-call model creation:
 SvgSceneRenderer - flattens a compiled scene into a drawing model:
     static ShimSkia.GfxPicture Render(SvgSceneDocument sceneDocument)
 
-SvgSceneCompilationStrategy enum - the strategy recorded on each scene node;
-currently one value:
+SvgSceneCompilationStrategy enum - the strategy recorded on each scene node:
     DirectRetained
 
 
@@ -689,11 +770,13 @@ SvgNativeCompositionScene / SvgNativeCompositionFrame:
 SvgNativeCompositionLayer:
     int DocumentChildIndex { get; }
     bool IsAnimated { get; }
-    CodeBrix.GraphicsCore.Skia.GfxPicture Picture { get; }
-    CodeBrix.GraphicsCore.Skia.GfxPoint Offset { get; }
-    CodeBrix.GraphicsCore.Skia.GfxSize Size { get; }
+    GfxPicture Picture { get; }
+    GfxPoint Offset { get; }
+    GfxSize Size { get; }
     float Opacity { get; }
     bool IsVisible { get; }
+(GfxRect / GfxPicture / GfxPoint / GfxSize here are the ShimSkia types.
+svg.SkiaModel.ToGfxPicture(layer.Picture) makes the Skia picture to draw.)
 
 
 ================================================================================
@@ -826,9 +909,15 @@ CONFIGURATION: GfxSvgSettings
     CodeBrix.GraphicsCore.Skia.GfxColorSpace SrgbLinear { get; set; }
     CodeBrix.GraphicsCore.Skia.GfxColorSpace Srgb { get; set; }
     IList<ITypefaceProvider> TypefaceProviders { get; set; }
-    CodeBrix.GraphicsCore.Skia.GfxRect? StandaloneViewport { get; set; }  // default null
+    CodeBrix.GraphicsCore.Skia.GfxRect? StandaloneViewport { get; set; }  // default null;
+                                                    //   what width and height
+                                                    //   in percent refer to;
+                                                    //   only its size counts
     bool EnableSvgFonts { get; set; }               // default true
     bool EnableTextReferences { get; set; }         // default true (<tref>)
+    bool EnableExternalResources { get; set; }      // default true; see WHAT A
+                                                    //   DOCUMENT FETCHES WHILE
+                                                    //   IT IS LOADED
 
 Default typeface provider chain, in order:
     1. FontManagerTypefaceProvider()   // system fonts via GfxFontManager
@@ -1071,8 +1160,12 @@ Example - recolor every red fill in the drawing model and re-render:
 
 GRADIENT MESH
 -------------
-A mesh of colored points that can be turned into a shader (namespace
-CodeBrix.GraphicsCore.Svg.Model / .Services):
+A list of colored points (namespace CodeBrix.GraphicsCore.Svg.Model /
+.Services). NOT a mesh gradient, in spite of the name: ToShader makes a linear
+gradient from the FIRST point to the LAST one in their two colors, and does not
+use the points between them. It returns null for less than two points. No SVG
+element uses these types (the library does not draw <meshgradient>). For a real
+mesh use GfxVertices and GfxCanvas.DrawVertices of CodeBrix.GraphicsCore:
     public sealed class GradientMesh
     {
         List<GradientMeshPoint> Points { get; }
@@ -1088,8 +1181,8 @@ CodeBrix.GraphicsCore.Svg.Model / .Services):
 
 ================================================================================
 
-SHIMSKIASHARP: THE INTERMEDIATE DRAWING MODEL
-=============================================
+SHIMSKIA: THE INTERMEDIATE DRAWING MODEL
+========================================
 Namespace CodeBrix.GraphicsCore.Svg.ShimSkia. This is a self-contained,
 inspectable description of what to draw - a picture is a list of canvas
 commands, a path is a list of path commands - which GfxSkiaModel later replays
@@ -1146,7 +1239,9 @@ Shaders (abstract record GfxShader):
 
 Color filters (abstract record GfxColorFilter):
     BlendModeColorFilter(GfxColor Color, GfxBlendMode Mode),
-    ColorMatrixColorFilter(float[] Matrix), LumaColorColorFilter,
+    ColorMatrixColorFilter(float[] Matrix)   // 4 rows of 5; the fifth column
+                                             //   goes from 0 to 1, not 255
+    LumaColorColorFilter,
     TableColorFilter(byte[] TableA, byte[] TableR, byte[] TableG,
                      byte[] TableB)
 
@@ -1378,8 +1473,11 @@ Example 10: Interactive view - hover cursor and click
     Console.WriteLine($"clicked: {pressed.TargetElement?.ID}");
 
 
-Example 11: Rasterize an SVG whose content does not start at (0,0)
-------------------------------------------------------------------
+Example 11: Draw an SVG whose content does not start at (0,0) yourself
+----------------------------------------------------------------------
+Save() and the extension methods move the picture to (0,0) themselves. When you
+draw svg.Picture (or call svg.Draw) on a canvas of your own, do it like this:
+
     using CodeBrix.GraphicsCore.Svg;
     using CodeBrix.GraphicsCore.Skia;
 
@@ -1489,11 +1587,24 @@ PERFORMANCE TIPS
 
 8.  Use ToBitmap() with the GfxColorType your platform actually uses to avoid
     an extra color-format conversion.
-    SHARP EDGE (verified 2026-07-29): ToBitmap()/Draw() scale by
-    CullRect.Width/Height but do NOT translate by CullRect.Left/Top - an SVG
-    whose content bounds do not start at (0,0) comes out clipped or offset.
-    For such files rasterize by hand as in Example 11. Also note that
-    ToBitmap truncates (int)(Width * scale) rather than rounding.
+    A document with a viewBox and without width and height gets the size of
+    the viewBox, wherever that begins; with only one of the two, the other is
+    the one of the viewBox. Width and height in percent are a part of
+    Settings.StandaloneViewport when you set it before Load, otherwise of the
+    viewBox. The size is rounded to whole units, and the picture begins at
+    (0,0). With a viewBox a size below half a unit stays as it is: draw it
+    with a scale. Without one it is no size: the picture is 1 by 1, or goes to
+    the end of the content when only one of the two is so small.
+    Without a viewBox, and with width or height missing or in percent, the
+    picture goes from (0,0) to the end of the content, or begins further left
+    or above when the content does (a percentage counts when
+    Settings.StandaloneViewport is set). Save(),
+    ToBitmap(), ToImage(), ToSvg(), ToPdf(), ToXps() and the Draw() extension
+    move a picture that does not begin at (0,0) there, and round its size up
+    to whole pixels. A picture that begins at (0,0) is not moved, and
+    ToBitmap() truncates its size: (int)(Width * scale). GfxSvg.Draw(canvas)
+    and canvas.DrawPicture() draw at the coordinates of the document and move
+    nothing; see Example 11.
     SHARP EDGE: CreateFromStream()/Load() on non-SVG bytes throws (for
     example System.Xml.XmlException) rather than returning null - wrap the
     load in try/catch when the input is untrusted (user files, zip entries).
@@ -1605,13 +1716,114 @@ COMMON PITFALLS TO AVOID
     x="130" y="10" is authored at 0 0; authored at 130 10 it lands at
     260 20, outside the region, and the feImage result is empty.
 
-19. DO NOT expect anything inside a reference cycle to be drawn. A pattern
+19. DO NOT load documents of people you do not know with the default
+    settings: they can make the application send requests and read files. Set
+    svg.Settings.EnableExternalResources = false before Load (see WHAT A
+    DOCUMENT FETCHES WHILE IT IS LOADED).
+
+20. DO NOT expect anything inside a reference cycle to be drawn. A pattern
     painted inside its own content (directly or through other patterns,
     masks, markers or use elements) is an invalid paint reference there - the
     fallback colour of the paint applies, otherwise none; a marker inside its
     own content is not drawn; a gradient whose xlink:href chain loops back
     uses what the chain provides up to the repeat. Such documents load and
     render; they never overflow the stack.
+
+
+================================================================================
+
+WHICH PARTS OF SVG ARE DRAWN
+============================
+The library draws static SVG 1.1 and plays its SMIL animations. A value that
+is in error, or a feature that is not supported, does not stop the picture, as
+in browsers: the value is left out (the inherited or initial one holds), or
+what uses it is. (SVG 1.1 would end the drawing at the element in error.)
+
+Style sheets, colors and lengths are read by CodeBrix.SvgParse, whose
+AGENT-README has the rules (selectors, the cascade, the forms of a color). What
+you see of them in the picture:
+  - !important, invalid declarations and invalid selectors work as in CSS: an
+    invalid declaration counts as not written, an invalid selector drops its
+    rule. The names of properties ignore case.
+  - A rule for svg or :root applies to the drawing, but its width and height do
+    not: the picture keeps the size the document declares. A rule that reaches
+    the document by class, id, attribute or * sets the size too.
+  - The words of font-size are sizes that begin at 12 for medium, each step 1.2
+    times the one before; larger and smaller are relative to the parent.
+  - Of a color with an ICC part, green icc-color(...), the sRGB color in front
+    is drawn.
+  - An alpha above 1 in rgba() is read as a number of 255 parts, and some forms
+    of a color that CSS does not have are read too. To have colors read exactly
+    as CSS does, set the parser's own switch, before the first document is
+    loaded:
+
+        CodeBrix.SvgParse.SvgDocument.CssCompliantColors = true;
+
+    It is static and holds for the whole process, for every GfxSvg and every
+    other user of the parser; documents already loaded do not change. It is no
+    member of GfxSvgSettings. The list of what it changes is in the AGENT-README
+    of CodeBrix.SvgParse, under CSS-COMPLIANT COLORS.
+
+SVG 1.1, not supported or only in part:
+  - foreignObject, cursor and script elements, and color-profile: nothing is
+    drawn for them. Use <switch> with a fallback for foreignObject.
+  - An animation changes a property also when its declaration has !important.
+  - dominant-baseline, alignment-baseline, glyph-orientation-horizontal and
+    the kerning property have no effect. Move text with dy or baseline-shift.
+  - altGlyph draws its text with the ordinary glyphs.
+  - writing-mode "rl" and "rl-tb" are horizontal text like "lr", as in
+    CSS Writing Modes. Set direction="rtl" for right-to-left text.
+  - systemLanguage: "en" in the document holds for a system set to en-US, but
+    "en-GB" does not hold for one set to en. The rule of SVG 1.1 is the other
+    way round.
+  - textPath: method and spacing have no effect.
+  - color-interpolation="linearRGB" holds for gradients and filters
+    (color-interpolation-filters), not for masks and opacity.
+  - clip-path, mask, filter and paints work with elements of the same document
+    only (see WHAT A DOCUMENT FETCHES WHILE IT IS LOADED).
+  - A gradient without stops paints nothing, even when a fallback colour
+    follows it.
+  - An image that shows its own document, and anything else that would contain
+    itself, is not drawn (pitfall 20).
+
+SVG 2 and CSS, supported: href without xlink:, paint-order, the colours
+rgba(), hsl(), hsla(), #rgba and #rrggbbaa, all blend modes of feBlend, the "vertical-rl" and
+"vertical-lr" writing modes, and image-rendering="pixelated" and "crisp-edges".
+
+SVG 2 and CSS, NOT supported:
+  - filter functions in the filter property (blur(), drop-shadow() and the
+    others) and feDropShadow
+  - mix-blend-mode, isolation, mask-type
+  - vector-effect, stroke-linejoin arcs and miter-clip, markers on rect,
+    circle and ellipse, context-fill and context-stroke,
+    orient="auto-start-reverse"
+  - geometry and transform as CSS properties, transform-origin,
+    transform-box, transform on a symbol, refX and refY of a symbol
+  - fr of a radial gradient, mesh gradients, hatches
+  - an ellipse with only one radius: it is not drawn
+  - clip-path with a basic shape such as circle()
+  - text that wraps (inline-size, shape-inside), textPath with a path
+    attribute, along a basic shape or with side="right" (drawn as "left")
+  - CSS variables, calc(), the units rem, vw, vh and their like, @font-face
+    with a font file (register the font: see TYPEFACE PROVIDERS), and media
+    queries: the rules inside @media have no effect, whatever its condition
+  - the color, style and thickness of text-decoration; its lines are drawn
+
+Known differences in text. The letters are drawn by the text rasterizer of
+Skia for the platform, so their edges, and their places by a fraction of a
+pixel, differ from browsers and between platforms. Beside that:
+  - small-caps are capitals at a fixed smaller size, not the small capitals of
+    the font
+  - baseline-shift "sub" and "super" move by one ex, whatever the font says
+  - ex is half the font size, whatever the font says
+  - in vertical text, sideways letters stand on the central baseline, and
+    upright ones are set by the ascent and descent of the font, not by its
+    vertical metrics
+  - Arabic letters that are drawn one by one (on a path, rotated, spread by
+    textLength) keep the form they have in the word; those of other joining
+    scripts, such as Syriac and N'Ko, have their isolated form there
+  - a font family that is not there is replaced by the font of the system;
+    the result depends on the machine. Register the fonts of your documents.
 
 
 ================================================================================
@@ -1635,7 +1847,7 @@ Do NOT reach for this library for:
     them into a movie is your job.
   - Browser-identical SVG rendering. It rasterizes with Skia, not with
     a browser engine, and it implements SVG 1.1 plus SMIL, not the whole of
-    SVG 2.
+    SVG 2 (see WHICH PARTS OF SVG ARE DRAWN).
   - PDF/XPS text extraction or reflow. ToPdf/ToXps write the rendering, not
     a structured document.
   - Validating an SVG against the specification, or reporting parse
@@ -1659,6 +1871,12 @@ at:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/tree/main/tests/CodeBrix.GraphicsCore.Svg.Tests
 
 Feature-to-test-file map:
+
+  Rules of SVG 1.1, one small document each (gradients, dashes, text):
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SvgDrawingRulesTests.cs
+
+  Values that are in error:
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SvgInvalidValueTests.cs
 
   Core SVG loading and rendering:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/GfxSvgTests.cs
@@ -1723,6 +1941,15 @@ Feature-to-test-file map:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/Model/PaintingServiceTests.cs
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/Model/SvgPatternPaintStateResolverTests.cs
 
+  Style sheets, colors and the words of font-size in the picture:
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SvgStyleSheetTests.cs
+
+  Documents in code pages:
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SvgDocumentEncodingTests.cs
+
+  Colors exactly as in CSS (SvgDocument.CssCompliantColors):
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/CssCompliantColorsTests.cs
+
   Conditional processing (requiredFeatures / systemLanguage):
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/Model/SvgConditionalProcessingTests.cs
 
@@ -1735,6 +1962,9 @@ Feature-to-test-file map:
 
   Rendering-conformance suite (resvg):
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/resvgTests.cs
+
+  What a document links to outside itself (EnableExternalResources, limits):
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SvgExternalResourcesTests.cs
 
   Missing external SVG font documents (text falls back):
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/SvgFontTextRendererTests.cs
@@ -1844,6 +2074,7 @@ Then:               svg.RebuildFromModel()
 Custom fonts:       svg.Settings.TypefaceProviders.Insert(0, provider)
 SVG fonts:          svg.Settings.EnableSvgFonts = true
 Text references:    svg.Settings.EnableTextReferences = true
+Fetch nothing:      svg.Settings.EnableExternalResources = false
 Viewport:           svg.Settings.StandaloneViewport = rect
 
 --- Cleanup ---

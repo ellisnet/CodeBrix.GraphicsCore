@@ -18,7 +18,7 @@ public sealed class GpuShader : GraphicsResource
     /// <summary>The native shader module. Owned by this object.</summary>
     public ShaderModule Handle { get; private set; }
 
-    /// <summary>The WGSL source it was compiled from (null for SPIR-V and wrapped modules).</summary>
+    /// <summary>The WGSL source it was compiled from (null for wrapped modules).</summary>
     public string Source { get; }
 
     /// <summary>The language the module was created from.</summary>

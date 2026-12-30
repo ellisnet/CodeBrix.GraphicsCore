@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
+using CodeBrix.GraphicsCore.Tests;
 using SilverAssertions;
 using Xunit;
 
@@ -93,6 +94,7 @@ public unsafe class CodebrixExtrasTests : IClassFixture<GpuFixture>
         ((IntPtr)info.GetInstanceProcAddr).Should().NotBe(IntPtr.Zero);
         info.InstanceApiVersion.Should().BeGreaterThan(0u);
         info.QueueIndex.Should().Be(0u);
+        AndroidLayer.Skip("the engine reports the enabled extensions.");
         Names(info.EnabledDeviceExtensions, info.EnabledDeviceExtensionCount).Should().BeEmpty("this engine does not report the enabled extensions");
         Names(info.EnabledInstanceExtensions, info.EnabledInstanceExtensionCount).Should().BeEmpty("this engine does not report the enabled extensions");
     }
@@ -217,6 +219,7 @@ public unsafe class CodebrixExtrasTests : IClassFixture<GpuFixture>
     [Fact]
     public void the_create_texture_from_functions_return_null_with_this_engine()
     {
+        AndroidLayer.Skip("the engine can wrap a Vulkan image.");
         //Arrange
         RequireLinuxGpu();
         TextureDescriptor descriptor = new TextureDescriptor

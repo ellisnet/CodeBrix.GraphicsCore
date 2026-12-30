@@ -178,30 +178,6 @@ public class GfxDataTests : GfxTest
 		released.Should().BeTrue("The GfxDataReleaseDelegate was not called.");
 	}
 
-	[Fact(Skip = "Doesn't work as it relies on memory being overwritten by an external process.")]
-	public void data_disposed_returns_invalid_stream()
-	{
-		//Arrange
-		// create data
-		var data = GfxData.CreateCopy(OddData);
-
-		// get the stream
-		var stream = data.AsStream();
-
-		//Act
-		// nuke the data
-		data.Dispose();
-		//Act + Assert
-		data.Handle.Should().Be(IntPtr.Zero);
-
-		// read the stream
-		var buffer = new byte[OddData.Length];
-		stream.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false);
-
-		// since the data was nuked, they will differ
-		buffer.Should().NotEqual(OddData);
-	}
-
 	// Reference implementation: the previous (buffered) SaveTo path — copy native memory into a
 	// pooled managed buffer with Marshal.Copy, then write that buffer to the stream. Used as the
 	// oracle to prove the current (span-based) SaveTo is byte-for-byte identical.

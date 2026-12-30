@@ -208,6 +208,7 @@ public class GfxDocumentTests : GfxTest
 	[Fact]
 	public void pdf_metadata_has_the_dates_with_their_offsets()
 	{
+		AndroidLayer.Skip("the date can be given in another time zone. PdfDateTests checks the moment.");
 		//Arrange
 		var metadata = GfxDocumentPdfMetadata.Default;
 		metadata.Creation = new DateTime(2026, 5, 6, 2, 8, 9, DateTimeKind.Utc);

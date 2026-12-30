@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -115,6 +116,60 @@ public class ApiTests : BaseTest
 				import.LibraryName.Should().Be(expectedLibrary, $"{apiType.DeclaringType.Name}.{method.Name} must load the CodeBrix native library");
 				import.EntryPoint.Should().Be("codebrix_" + method.Name, $"{apiType.DeclaringType.Name}.{method.Name} must call the codebrix_-prefixed export");
 			}
+		}
+	}
+
+	// An exception that leaves a callback ends the process. So each of them either catches every exception or calls one of
+	// the guards of the two DelegateProxies classes.
+	[Trait(Traits.Category.Key, Traits.Category.Values.Api)]
+	[Fact]
+	public void callbacks_let_no_exception_into_native_code()
+	{
+		//Arrange
+		string[] guards = ["CallObject", "DestroyObject", "CallDelegate", "CallDelegateOnce", "CallWithUserData", "CallFontFunction", "Release"];
+		string[] withoutGuard =
+		[
+			"GfxImageRasterReleaseProxyImplementationForCoTaskMem", // frees memory, calls no code of the application
+			"OnAdapter", // these two copy the answer to a request, and call no code of the application
+			"OnDevice",
+		];
+
+		//Act
+		var callbacks = typeof(SkiaApi).Assembly.GetTypes()
+			.SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+			.Where(method => method.GetCustomAttribute<UnmanagedCallersOnlyAttribute>() != null)
+			.ToList();
+		var unguarded = callbacks.Where(method => !CatchesEverything(method) && !CalledMethods(method).Any(IsGuard));
+
+		//Assert
+		callbacks.Should().HaveCountGreaterThan(40);
+		unguarded.Select(method => method.Name).Should().BeEquivalentTo(withoutGuard);
+
+		bool IsGuard(MethodBase method) =>
+			method.DeclaringType?.Name == "DelegateProxies" && guards.Contains(method.Name);
+	}
+
+	private static bool CatchesEverything(MethodBase method) =>
+		method.GetMethodBody().ExceptionHandlingClauses.Any(clause => clause.Flags == ExceptionHandlingClauseOptions.Clause && clause.CatchType == typeof(Exception));
+
+	private static IEnumerable<MethodBase> CalledMethods(MethodBase method)
+	{
+		var code = method.GetMethodBody().GetILAsByteArray();
+		for (var i = 0; i + 4 < code.Length; i++)
+		{
+			if (code[i] != OpCodes.Call.Value)
+				continue;
+			MethodBase called = null;
+			try
+			{
+				called = method.Module.ResolveMethod(BitConverter.ToInt32(code, i + 1));
+			}
+			catch (ArgumentException)
+			{
+				// The byte belongs to another instruction.
+			}
+			if (called != null)
+				yield return called;
 		}
 	}
 

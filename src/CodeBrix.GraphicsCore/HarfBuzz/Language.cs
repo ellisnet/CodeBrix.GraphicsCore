@@ -48,7 +48,7 @@ public unsafe class Language : NativeObject
 	/// <value>The language tag string.</value>
 	/// <remarks />
 	public string Name =>
-		name ??= Marshal.PtrToStringAnsi ((IntPtr)HarfBuzzApi.hb_language_to_string (language));
+		name ??= Marshal.PtrToStringUTF8 ((IntPtr)HarfBuzzApi.hb_language_to_string (language));
 
 	/// <summary>Returns a string representation of the language.</summary>
 	/// <returns>The BCP 47 language tag string.</returns>

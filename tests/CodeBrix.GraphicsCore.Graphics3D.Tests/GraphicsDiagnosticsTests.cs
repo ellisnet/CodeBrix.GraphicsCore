@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using CodeBrix.GraphicsCore.WebGpu.Native;
+using CodeBrix.GraphicsCore.Tests;
 using SilverAssertions;
 using Xunit;
 
@@ -20,6 +21,7 @@ public class GraphicsDiagnosticsTests : IClassFixture<GraphicsGpuFixture>
     [Fact]
     public void EngineVersion_matches_the_build_info()
     {
+        AndroidLayer.Skip("the engine is another one, with its own version, build information and function states.");
         //Arrange
         gpu.RequireDevice();
 
@@ -60,6 +62,7 @@ public class GraphicsDiagnosticsTests : IClassFixture<GraphicsGpuFixture>
     [Fact]
     public void Timed_waits_on_futures_are_available()
     {
+        AndroidLayer.Skip("the engine has no futures.");
         //Arrange
         gpu.RequireDevice();
 
@@ -80,6 +83,7 @@ public class GraphicsDiagnosticsTests : IClassFixture<GraphicsGpuFixture>
     [Fact]
     public void Log_callback_receives_engine_messages_at_the_chosen_level()
     {
+        AndroidLayer.Skip("the engine does not log the warnings of the shader compiler.");
         //Arrange
         gpu.RequireDevice();
         ConcurrentQueue<(LogLevel Level, string Message)> messages = new ConcurrentQueue<(LogLevel, string)>();

@@ -30,10 +30,9 @@ FXC: DXC (dxcompiler.dll / dxil.dll) is never built or shipped (dawn_use_built_d
 
 THE COMPILER
 ------------
-pins.txt WINDOWS_COMPILER=clang-cl: LLVM's clang-cl + lld-link with the Build Tools' headers and
-libraries and the Windows SDK (SkiaSharp's choice). msvc switches Skia, Dawn and HarfBuzz to cl.exe
-+ link.exe + lib.exe - but ..\codebrix\webgpu\src and ..\codebrix\webgpu\dawn-patches use
-__attribute__((weak / visibility)), which cl.exe rejects; those need MSVC spellings first.
+LLVM's clang-cl + lld-link with the Build Tools' headers and libraries and the Windows SDK
+(SkiaSharp's choice). Visual Studio's own cl.exe cannot be used: ..\codebrix\webgpu\src and
+..\codebrix\webgpu\dawn-patches use __attribute__((weak / visibility)), which it rejects.
 
 PREREQUISITES (the scripts check them and name what is missing; they never install anything)
 -----------------------------------------------------------------------------------------------
@@ -72,12 +71,12 @@ THE BUILD ROOT
 --------------
 The scratch copy of the Skia tree, the gn/ninja build folders and Dawn's CMake build live under
 C:\cbgc (pins.txt BUILD_ROOT_DEFAULT; -BuildRoot <folder> overrides): Dawn's CMake object paths
-are long, and Windows build tools stop at 260 characters, so the root must be short. Allow a few
-GB. The results go to ..\build-scratch\output\<rid>\ in the repository (git-ignored).
+are long, and Windows build tools stop at 260 characters, so the root must be short.
+The results go to ..\build-scratch\output\<rid>\ in the repository (git-ignored).
 
 FILES
 -----
-  pins.txt               the Windows-only pins: THE COMPILER, LLVM and build-root defaults, gn CIPD
+  pins.txt               the Windows-only pins: LLVM and build-root defaults, gn CIPD
                          URL + zip sha256, tool floors, DLL names, the allowed imports (the shared
                          pins are read from ..\linux\pins.env)
   build-common.ps1       the build, the gate, BUILD-INFO.txt, adopt (dot-sourced by the two scripts)
@@ -124,8 +123,8 @@ GATES (all must pass or be SKIPPED; adopt refuses a build with a failed gate)
     no vcruntime / msvcp / ucrtbase / api-ms-win-crt (the C runtime is static); no dxcompiler /
     dxil; no dxcompiler.dll / dxil.dll built anywhere.
   * Dawn's CMake configuration (cmake_dawn\CMakeCache.txt): D3D12 on; D3D11, Vulkan, Metal,
-    OpenGL/GLES off; DAWN_USE_BUILT_DXC off; CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded; SPIR-V reader
-    on; no dependency fetching.
+    OpenGL/GLES off; DAWN_USE_BUILT_DXC off; CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded; no SPIR-V
+    reader; no dependency fetching.
   * The native-module headers compile as C11 and C++17 (clang-cl); Dawn's generated
     dawn/webgpu.h and dawn_version.h equal the committed codebrix\webgpu\include-dawn\ copies.
   * Coexistence: ..\linux\coexistence-check.c (with compat\dlfcn.h, built by cl for the RID) loads

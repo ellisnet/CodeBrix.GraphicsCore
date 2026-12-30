@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
@@ -593,6 +594,9 @@ public unsafe class GfxMemoryStream : GfxStreamMemory
 /// <remarks />
 public unsafe abstract class GfxWStream : GfxObject
 {
+	// The documents and pictures that are being written, which want to know of a failure.
+	internal readonly List<WriteFailureWatch> watches = new List<WriteFailureWatch> ();
+
 	internal GfxWStream (IntPtr handle, bool owns)
 		: base (handle, owns)
 	{
@@ -795,6 +799,8 @@ public unsafe abstract class GfxWStream : GfxObject
 /// <remarks />
 public unsafe class GfxFileWStream : GfxWStream
 {
+	private readonly string path;
+
 	internal GfxFileWStream (IntPtr handle, bool owns)
 		: base (handle, owns)
 	{
@@ -809,6 +815,18 @@ public unsafe class GfxFileWStream : GfxWStream
 		if (Handle == IntPtr.Zero) {
 			throw new InvalidOperationException ("Unable to create a new GfxFileWStream instance.");
 		}
+		this.path = path;
+	}
+
+	// Writes what is still buffered. When that or an earlier write failed, those who watch the stream get the exception; when
+	// nobody does, it goes to the trace.
+	internal void CheckWrites (bool close)
+	{
+		if (SkiaApi.sk_filewstream_finish (Handle, close))
+			return;
+		var message = $"The file '{path}' could not be written completely. The disk may be full, or the file can no longer be reached.";
+		if (!WriteFailureWatch.Take (this, null, new IOException (message)))
+			CallbackFailures.Write (message);
 	}
 
 	private static IntPtr CreateNew (string path)
@@ -827,8 +845,11 @@ public unsafe class GfxFileWStream : GfxWStream
 
 	/// <summary>Implemented by derived <see cref="T:CodeBrix.GraphicsCore.Skia.GfxObject" /> types to destroy any native objects.</summary>
 	/// <remarks />
-	protected override void DisposeNative () =>
+	protected override void DisposeNative ()
+	{
+		CheckWrites (close: true);
 		SkiaApi.sk_filewstream_destroy (Handle);
+	}
 
 	/// <summary>Gets a value indicating whether the file could be opened.</summary>
 	/// <value><see langword="true" /> if the file was opened successfully; otherwise, <see langword="false" />.</value>

@@ -26,7 +26,7 @@ committed files.
 The scripts, in the order regenerate.sh runs them:
 
   trim_specs.py            removes every wgpu.yml / codebrix.yml item for a
-                           feature Dawn lacks; sets the contract version (5)
+                           feature Dawn lacks; sets the contract version
   dawn_docs.py             rewrites the doc text of items that behave
                            differently on Dawn
   proc-table-notes.txt     the function-table notes (Dawn statuses), copied

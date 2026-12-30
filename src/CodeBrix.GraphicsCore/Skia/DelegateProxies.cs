@@ -52,106 +52,121 @@ public delegate void GfxGlyphPathDelegate (GfxPath path, GfxMatrix matrix);
 
 internal static unsafe partial class DelegateProxies
 {
+	// Application code that native code calls runs through one of the four methods below, in every callback, a new one
+	// too. An exception that leaves a callback runs into the native code that called it, and that ends the process. So the
+	// exception goes to the trace (CallbackFailures), and the native code gets the answer for a failure.
+	// ApiTests.callbacks_let_no_exception_into_native_code checks it.
+
+	// An object of the application, or of this library, whose methods native code calls: a stream, a drawable.
+	private static TResult CallObject<TObject, TArgument, TResult> (void* context, string member, TArgument argument, Func<TObject, TArgument, TResult> call, TResult failure)
+		where TObject : GfxObject
+	{
+		TObject target = null;
+		try {
+			target = GetUserData<TObject> ((IntPtr)context, out _);
+			return call (target, argument);
+		} catch (Exception exception) {
+			CallbackFailures.Report (target, (target?.GetType () ?? typeof (TObject)).Name + "." + member, exception);
+			return failure;
+		}
+	}
+
+	// The same when the native object is gone. The handle is freed whatever the object does.
+	private static void DestroyObject<TObject> (void* context, Action<TObject> destroy)
+		where TObject : GfxObject
+	{
+		var target = GetUserData<TObject> ((IntPtr)context, out var gch);
+		try {
+			if (target != null)
+				destroy (target);
+		} catch (Exception exception) {
+			CallbackFailures.Report (target, target.GetType ().Name + "." + nameof (target.Dispose), exception);
+		} finally {
+			gch.Free ();
+		}
+	}
+
+	// A delegate that native code calls any number of times.
+	private static TResult CallDelegate<TDelegate, TArgument, TResult> (void* context, TArgument argument, Func<TDelegate, TArgument, TResult> call, TResult failure)
+		where TDelegate : Delegate
+	{
+		TDelegate del = null;
+		try {
+			del = Get<TDelegate> ((IntPtr)context, out _);
+			return call (del, argument);
+		} catch (Exception exception) {
+			CallbackFailures.Report (del, typeof (TDelegate).Name, exception);
+			return failure;
+		}
+	}
+
+	// A delegate that native code calls once. The handle is freed whatever the delegate does.
+	private static void CallDelegateOnce<TDelegate, TArgument> (void* context, TArgument argument, Action<TDelegate, TArgument> call)
+		where TDelegate : Delegate
+	{
+		var del = Get<TDelegate> ((IntPtr)context, out var gch);
+		try {
+			call (del, argument);
+		} catch (Exception exception) {
+			CallbackFailures.Report (null, typeof (TDelegate).Name, exception);
+		} finally {
+			gch.Free ();
+		}
+	}
+
 	// internal proxy implementations
 
-	private static partial void GfxBitmapReleaseProxyImplementation (void* addr, void* context)
-	{
-		var del = Get<GfxBitmapReleaseDelegate> ((IntPtr)context, out var gch);
-		try {
-			del.Invoke ((IntPtr)addr, null);
-		} finally {
-			gch.Free ();
-		}
-	}
+	private static partial void GfxBitmapReleaseProxyImplementation (void* addr, void* context) =>
+		CallDelegateOnce (context, (IntPtr)addr, static (GfxBitmapReleaseDelegate del, IntPtr address) => del.Invoke (address, null));
 
-	private static partial void GfxDataReleaseProxyImplementation (void* ptr, void* context)
-	{
-		var del = Get<GfxDataReleaseDelegate> ((IntPtr)context, out var gch);
-		try {
-			del.Invoke ((IntPtr)ptr, null);
-		} finally {
-			gch.Free ();
-		}
-	}
+	private static partial void GfxDataReleaseProxyImplementation (void* ptr, void* context) =>
+		CallDelegateOnce (context, (IntPtr)ptr, static (GfxDataReleaseDelegate del, IntPtr address) => del.Invoke (address, null));
 
-	private static partial void GfxImageRasterReleaseProxyImplementation (void* addr, void* context)
-	{
-		var del = Get<GfxImageRasterReleaseDelegate> ((IntPtr)context, out var gch);
-		try {
-			del.Invoke ((IntPtr)addr, null);
-		} finally {
-			gch.Free ();
-		}
-	}
+	private static partial void GfxImageRasterReleaseProxyImplementation (void* addr, void* context) =>
+		CallDelegateOnce (context, (IntPtr)addr, static (GfxImageRasterReleaseDelegate del, IntPtr address) => del.Invoke (address, null));
 
-	private static partial void GfxSurfaceRasterReleaseProxyImplementation (void* addr, void* context)
-	{
-		var del = Get<GfxSurfaceReleaseDelegate> ((IntPtr)context, out var gch);
-		try {
-			del.Invoke ((IntPtr)addr, null);
-		} finally {
-			gch.Free ();
-		}
-	}
+	private static partial void GfxSurfaceRasterReleaseProxyImplementation (void* addr, void* context) =>
+		CallDelegateOnce (context, (IntPtr)addr, static (GfxSurfaceReleaseDelegate del, IntPtr address) => del.Invoke (address, null));
 
 	private static partial void GfxImageRasterReleaseProxyImplementationForCoTaskMem (void* addr, void* context)
 	{
 		Marshal.FreeCoTaskMem ((IntPtr)addr);
 	}
 
-	private static partial IntPtr GfxGpuVkGetProxyImplementation (void* userData, void* name, IntPtr instance, IntPtr device)
-	{
-		var del = Get<GfxGpuVkGetProcedureAddressDelegate> ((IntPtr)userData, out _);
+	// No library calls it. The desktop ones are built without Skia's own Vulkan backend, and the Android library takes the
+	// delegate from the user data, because Skia calls the first functions it asks for without looking whether it got them:
+	// see VulkanLookup there.
+	private static partial IntPtr GfxGpuVkGetProxyImplementation (void* userData, void* name, IntPtr instance, IntPtr device) =>
+		CallDelegate (userData, (Name: Marshal.PtrToStringUTF8 ((IntPtr)name), Instance: instance, Device: device),
+			static (GfxGpuVkGetProcedureAddressDelegate del, (string Name, IntPtr Instance, IntPtr Device) a) => del.Invoke (a.Name, a.Instance, a.Device),
+			failure: IntPtr.Zero);
 
-		return del.Invoke (Marshal.PtrToStringAnsi ((IntPtr)name), instance, device);
-	}
+	private static partial void GfxGpuReleaseProxyImplementation (void* releaseContext) =>
+		CallDelegateOnce (releaseContext, 0, static (GfxGpuReleaseDelegate del, int _) => del.Invoke ());
 
-	private static partial void GfxGpuReleaseProxyImplementation (void* releaseContext)
-	{
-		var del = Get<GfxGpuReleaseDelegate> ((IntPtr)releaseContext, out var gch);
-		try {
-			del.Invoke ();
-		} finally {
-			gch.Free ();
-		}
-	}
-
-	private static partial IntPtr GfxGpuImageProviderProxyImplementation (void* userData, IntPtr recorder, IntPtr image, byte mipmapped)
-	{
+	private static partial IntPtr GfxGpuImageProviderProxyImplementation (void* userData, IntPtr recorder, IntPtr image, byte mipmapped) =>
 		// userData is a GCHandle pinned by GfxGpuContext.CreateRecorder; the
 		// recorder keeps it alive for its own lifetime and frees it in DisposeNative.
 		// Returning IntPtr.Zero drops the draw, same as if no callback were installed.
-		var del = Get<GfxGpuFindOrCreateImageProxy> ((IntPtr)userData, out _);
-		try {
-			return del.Invoke (recorder, image, mipmapped != 0);
-		} catch {
-			// Never throw across the FFI boundary. Drop the draw on any
-			// managed exception inside FindOrCreate.
-			return IntPtr.Zero;
-		}
-	}
+		CallDelegate (userData, (Recorder: recorder, Image: image, Mipmapped: mipmapped != 0),
+			static (GfxGpuFindOrCreateImageProxy del, (IntPtr Recorder, IntPtr Image, bool Mipmapped) a) => del.Invoke (a.Recorder, a.Image, a.Mipmapped),
+			failure: IntPtr.Zero);
 
-	private static partial void GfxGlyphPathProxyImplementation (IntPtr pathOrNull, GfxMatrix* matrix, void* context)
-	{
-		var del = Get<GfxGlyphPathDelegate> ((IntPtr)context, out _);
-		// Skia lends a path of its glyph cache, for this call only. The callback gets a copy of its own: one that is
-		// kept stays valid, and changing it neither frees nor changes the glyph Skia draws.
-		//was previously: SKPath.GetObject (pathOrNull, false);
-		var path = pathOrNull == IntPtr.Zero ? null : GfxPath.GetObject (SkiaApi.sk_path_clone (pathOrNull));
-		del.Invoke (path, *matrix);
-	}
+	// After a failure Skia goes on with the next glyph.
+	private static partial void GfxGlyphPathProxyImplementation (IntPtr pathOrNull, GfxMatrix* matrix, void* context) =>
+		CallDelegate (context, (Path: pathOrNull, Matrix: *matrix), static (GfxGlyphPathDelegate del, (IntPtr Path, GfxMatrix Matrix) glyph) => {
+			// Skia lends a path of its glyph cache, for this call only. The callback gets a copy of its own: one that is
+			// kept stays valid, and changing it neither frees nor changes the glyph Skia draws.
+			//was previously: SKPath.GetObject (pathOrNull, false);
+			var path = glyph.Path == IntPtr.Zero ? null : GfxPath.GetObject (SkiaApi.sk_path_clone (glyph.Path));
+			del.Invoke (path, glyph.Matrix);
+			return true;
+		}, failure: false);
 
-	private static partial void GfxImageAsyncReadPixelsProxyImplementation (void* context, IntPtr result)
-	{
+	private static partial void GfxImageAsyncReadPixelsProxyImplementation (void* context, IntPtr result) =>
 		// The captured Action<IntPtr> is the closure built by GfxImage/GfxSurface.RequestReadPixels.
 		// `result` is non-owning and only valid for the duration of this invocation (it is IntPtr.Zero
 		// on failure); the closure must read all data before returning. This fires at most once, so the
 		// pinning handle is freed here.
-		var del = Get<Action<IntPtr>> ((IntPtr)context, out var gch);
-		try {
-			del.Invoke (result);
-		} finally {
-			gch.Free ();
-		}
-	}
+		CallDelegateOnce (context, result, static (Action<IntPtr> del, IntPtr r) => del.Invoke (r));
 }

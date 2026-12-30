@@ -71,8 +71,9 @@ public sealed unsafe class AnimationBuilder : GfxObject, IGfxSkipObjectRegistrat
 	{
 		_ = stream ?? throw new ArgumentNullException (nameof (stream));
 
+		// null when the stream is too short or fails
 		using var data = GfxData.Create (stream);
-		return Build (data);
+		return data == null ? null : Build (data);
 	}
 
 	/// <summary>Builds an animation from a Skia stream containing Lottie JSON data.</summary>
@@ -83,8 +84,9 @@ public sealed unsafe class AnimationBuilder : GfxObject, IGfxSkipObjectRegistrat
 	{
 		_ = stream ?? throw new ArgumentNullException (nameof (stream));
 
+		// null when the stream is too short or fails
 		using var data = GfxData.Create (stream);
-		return Build (data);
+		return data == null ? null : Build (data);
 	}
 
 	/// <summary>Builds an animation from Lottie JSON data.</summary>

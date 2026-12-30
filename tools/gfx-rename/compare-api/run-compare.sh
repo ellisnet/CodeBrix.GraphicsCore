@@ -1,8 +1,8 @@
 #!/bin/bash
-# Compares the public API of a built CodeBrix.GraphicsCore tree with the published 1.0.361.30, after the rename.
+# Compares the public API of a built CodeBrix.GraphicsCore tree with that of the last release with the old names (the
+# listing beside this script), after the rename.
 # Usage: run-compare.sh <root of the built tree> [Release|Debug] [folder for the dump and the report]
-# The ten assemblies of the published packages are compared. CodeBrix.GraphicsCore.Desktop.dll has no public API of its
-# own; it is dumped apart, and must be empty.
+# The assemblies with a public API are compared. The platform libraries have none; they are dumped apart below.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$1" && pwd)"
@@ -19,12 +19,20 @@ for name in CodeBrix.GraphicsCore CodeBrix.GraphicsCore.{Graphics3D,Svg,LinuxX64
 done
 "${dump[@]}" -o "$out/api-new.txt" "${assemblies[@]}"
 
-desktop="$root/src/CodeBrix.GraphicsCore.Desktop/bin/$configuration/net10.0/CodeBrix.GraphicsCore.Desktop.dll"
-if [ -f "$desktop" ]; then
-    "${dump[@]}" -o "$out/api-desktop.txt" "$desktop"
-    if [ "$(tr -d '\n' < "$out/api-desktop.txt" | wc -c)" -ne 0 ]; then
-        echo "WARNING: CodeBrix.GraphicsCore.Desktop has public types: $out/api-desktop.txt"
+# The platform libraries behind the packages have no public type of their own. The Android one is checked when it was built.
+for library in "Desktop/bin/$configuration/net10.0" "Android/bin/$configuration/$(sed -n 's/.*<TargetFramework>\(.*\)<.*/\1/p' "$root/src/CodeBrix.GraphicsCore.Android/CodeBrix.GraphicsCore.Android.csproj")"; do
+    name="${library%%/*}"
+    assembly="$root/src/CodeBrix.GraphicsCore.$library/CodeBrix.GraphicsCore.$name.dll"
+    dumped="$out/api-${name,,}.txt"
+    if [ -f "$assembly" ]; then
+        "${dump[@]}" -o "$dumped" "$assembly"
+        if grep -q . "$dumped"; then
+            echo "FAILED: CodeBrix.GraphicsCore.$name has public types: $dumped" >&2
+            exit 1
+        fi
+    else
+        echo "not checked, because it was not built: $assembly"
     fi
-fi
+done
 
 python3 "$here/compare_api.py" "$here/api-1.0.361.30.txt" "$out/api-new.txt" --report "$out/api-compare.txt"

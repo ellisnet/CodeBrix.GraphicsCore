@@ -18,8 +18,8 @@
 #     on Linux and macOS src/d3d12.cpp compiles to its stubs). On macOS, Dawn built with the Metal backend and
 #     dawn-patches/0004-codebrix-metal-native-handles.patch applied (src/metal.cpp links to the patch's device, queue
 #     and texture accessors; on Linux and Windows src/metal.cpp compiles to its stubs). On every
-#     platform, Tint's SPIR-V reader (TINT_BUILD_SPV_READER=ON) for wgpuDeviceCreateShaderModuleSpirV (Linux: the
-#     Vulkan backend turns it on; macOS/Windows: patches/codebrix/0010).
+#     platform, Dawn built without Tint's SPIR-V reader (TINT_BUILD_SPV_READER=OFF, patches/codebrix/0016): the layer
+#     refuses SPIR-V (src/wrappers.cpp).
 #   - The exported names are exactly expected-exports.txt (one per line, '#' lines are comments).
 #   - Optional: dawn-patches/0001-codebrix-vk-texture-info.patch adds the accessor behind
 #     wgpuCodebrixTextureGetVulkanInfo; without it that function reports WGPUStatus_Error (and its proc status

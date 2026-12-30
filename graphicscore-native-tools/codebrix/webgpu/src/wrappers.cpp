@@ -1,6 +1,7 @@
 // The standard wgpu* exports the layer implements itself instead of forwarding them unchanged: they take the
 // wgpu-native extension structs out of descriptor chains, translate wgpu-native feature values to Dawn's, put the
-// fault-listener hooks around a device's callbacks and give devices and instances the layer's logging callback.
+// fault-listener hooks around a device's callbacks, give devices and instances the layer's logging callback, and
+// refuse shaders in SPIR-V.
 
 #include <algorithm>
 #include <atomic>
@@ -676,7 +677,92 @@ uint32_t DeviceMaxImmediateSize(WGPUDevice device) {
     return Procs().deviceGetLimits(device, &limits) == WGPUStatus_Success ? limits.maxImmediateSize : 0;
 }
 
+// Puts Dawn's struct for a WinUI SwapChainPanel in the place of the wgpu-native one (WGPUSurfaceSourceSwapChainPanel)
+// while the chain is in Dawn's hands; the rest of the chain stays as it is, and the caller's links are restored when this
+// goes out of scope. Both structs carry a COM pointer to the panel. wgpu-native asks for its ISwapChainPanelNative; Dawn
+// takes any interface of it (IUnknown), holds a reference, and queries it for ISwapChainPanelNative itself. Every COM
+// interface is an IUnknown, so the pointer goes over unchanged. Dawn refuses the struct where there is no WinUI.
+class SwapChainPanelTranslation {
+  public:
+    explicit SwapChainPanelTranslation(WGPUChainedStruct** head) {
+        for (WGPUChainedStruct** slot = head; *slot != nullptr; slot = &(*slot)->next) {
+            if (static_cast<uint32_t>((*slot)->sType) != WGPUSType_SurfaceSourceSwapChainPanel) {
+                continue;
+            }
+            mSlot = slot;
+            mOriginal = *slot;
+            mTranslated.chain.next = mOriginal->next;
+            mTranslated.swapChainPanel = reinterpret_cast<const WGPUSurfaceSourceSwapChainPanel*>(mOriginal)->panelNative;
+            *mSlot = &mTranslated.chain;
+            return;
+        }
+    }
+    ~SwapChainPanelTranslation() {
+        if (mSlot != nullptr) {
+            *mSlot = mOriginal;
+        }
+    }
+    SwapChainPanelTranslation(const SwapChainPanelTranslation&) = delete;
+    SwapChainPanelTranslation& operator=(const SwapChainPanelTranslation&) = delete;
+
+  private:
+    WGPUChainedStruct** mSlot = nullptr;
+    WGPUChainedStruct* mOriginal = nullptr;
+    WGPUSurfaceDescriptorFromWindowsWinUISwapChainPanel mTranslated = WGPU_SURFACE_DESCRIPTOR_FROM_WINDOWS_WINUI_SWAP_CHAIN_PANEL_INIT;
+};
+
+// Dawn's instance features without the one this layer does not offer (SPIR-V shader modules). The list is Dawn's own
+// constant one, so it is the same for every call and never freed.
+const std::vector<WGPUInstanceFeatureName>& InstanceFeatures() {
+    static const std::vector<WGPUInstanceFeatureName>* const features = [] {
+        WGPUSupportedInstanceFeatures dawn = WGPU_SUPPORTED_INSTANCE_FEATURES_INIT;
+        Procs().getInstanceFeatures(&dawn);
+        auto* list = new std::vector<WGPUInstanceFeatureName>(dawn.features, dawn.features + dawn.featureCount);
+        list->erase(std::remove(list->begin(), list->end(), WGPUInstanceFeatureName_ShaderSourceSPIRV), list->end());
+        Procs().supportedInstanceFeaturesFreeMembers(dawn);
+        return list;
+    }();
+    return *features;
+}
+
+bool HasInstanceFeature(WGPUInstanceFeatureName feature) {
+    const std::vector<WGPUInstanceFeatureName>& features = InstanceFeatures();
+    return std::find(features.begin(), features.end(), feature) != features.end();
+}
+
+// Some SPIR-V modules, valid ones included, end the process in Dawn's shader compiler, so none gets there. The text is
+// the one of the managed guard (SpirVRefusal.Message in src/CodeBrix.GraphicsCore/WebGpu/Native/SpirVRefusal.cs).
+constexpr std::string_view kSpirVRefused =
+    "This library does not accept SPIR-V: its shader compiler cannot handle every SPIR-V module, and one that it cannot "
+    "handle would end the process. Translate the shader to WGSL with ShaderTranslator.Translate of the package "
+    "CodeBrix.GraphicsCore.Shader.ApacheLicenseForever, and pass the WGSL (ShaderSourceWGSL).";
+
 }  // namespace
+
+WGPUShaderModule RefuseSpirV(WGPUDevice device, WGPUStringView label) {
+    WGPUShaderModuleDescriptor module = WGPU_SHADER_MODULE_DESCRIPTOR_INIT;
+    module.label = label;
+    // Dawn's own error for such a module does not say why. So that one is taken away, and the message goes the same way.
+    WGPUPopErrorScopeCallbackInfo ignore = WGPU_POP_ERROR_SCOPE_CALLBACK_INFO_INIT;
+    ignore.mode = WGPUCallbackMode_AllowSpontaneous;
+    ignore.callback = [](WGPUPopErrorScopeStatus, WGPUErrorType, WGPUStringView, void*, void*) {};
+    Procs().devicePushErrorScope(device, WGPUErrorFilter_Validation);
+    WGPUShaderModule refused = Procs().deviceCreateErrorShaderModule(device, &module, FromStringView(kSpirVRefused));
+    Procs().devicePopErrorScope(device, ignore);
+    Procs().deviceInjectError(device, WGPUErrorType_Validation, FromStringView(kSpirVRefused));
+    return refused;
+}
+
+WGPUShaderModule CreateShaderModule(WGPUDevice device, WGPUShaderModuleDescriptor const* descriptor) {
+    if (descriptor != nullptr) {
+        for (const WGPUChainedStruct* node = descriptor->nextInChain; node != nullptr; node = node->next) {
+            if (node->sType == WGPUSType_ShaderSourceSPIRV || node->sType == WGPUSType_DawnShaderSourceSPIRV) {
+                return RefuseSpirV(device, descriptor->label);
+            }
+        }
+    }
+    return Procs().deviceCreateShaderModule(device, descriptor);
+}
 
 WGPUBackendType DeviceBackend(WGPUDevice device) {
     if (device == nullptr) {
@@ -724,12 +810,18 @@ WGPU_EXPORT WGPUInstance wgpuCreateInstance(WGPUInstanceDescriptor const* descri
         copy.nextInChain = reinterpret_cast<WGPUChainedStruct*>(static_cast<wgpu::ChainedStruct*>(&dawnDescriptor));
     }
 
-    // wgpu-native semantics on top of what the caller asked for: SPIR-V shader modules, timed waits and several
-    // devices per adapter are always available there, so the instance gets those features when Dawn offers them.
+    // wgpu-native semantics on top of what the caller asked for: timed waits and several devices per adapter are always
+    // available there, so the instance gets those features when Dawn offers them.
     std::vector<WGPUInstanceFeatureName> features(copy.requiredFeatures, copy.requiredFeatures + copy.requiredFeatureCount);
-    for (WGPUInstanceFeatureName feature : {WGPUInstanceFeatureName_ShaderSourceSPIRV, WGPUInstanceFeatureName_TimedWaitAny,
-                                            WGPUInstanceFeatureName_MultipleDevicesPerAdapter}) {
-        if (std::find(features.begin(), features.end(), feature) == features.end() && Procs().hasInstanceFeature(feature)) {
+    // An application that asks for SPIR-V shader modules still gets its instance: each such module is refused with a
+    // message that says what to do, which a null instance would not.
+    auto spirv = std::remove(features.begin(), features.end(), WGPUInstanceFeatureName_ShaderSourceSPIRV);
+    if (spirv != features.end()) {
+        features.erase(spirv, features.end());
+        Log(WGPULogLevel_Warn, kSpirVRefused);
+    }
+    for (WGPUInstanceFeatureName feature : {WGPUInstanceFeatureName_TimedWaitAny, WGPUInstanceFeatureName_MultipleDevicesPerAdapter}) {
+        if (std::find(features.begin(), features.end(), feature) == features.end() && HasInstanceFeature(feature)) {
             features.push_back(feature);
         }
     }
@@ -743,6 +835,32 @@ WGPU_EXPORT WGPUInstance wgpuCreateInstance(WGPUInstanceDescriptor const* descri
         SetInstanceBackends(instance, extras != nullptr ? extras->backends : WGPUInstanceBackend_All);
     }
     return instance;
+}
+
+WGPU_EXPORT void wgpuGetInstanceFeatures(WGPUSupportedInstanceFeatures* features) {
+    if (features == nullptr) {
+        return;
+    }
+    const std::vector<WGPUInstanceFeatureName>& all = InstanceFeatures();
+    features->featureCount = all.size();
+    features->features = all.data();
+}
+
+WGPU_EXPORT WGPUBool wgpuHasInstanceFeature(WGPUInstanceFeatureName feature) {
+    return HasInstanceFeature(feature);
+}
+
+WGPU_EXPORT WGPUSurface wgpuInstanceCreateSurface(WGPUInstance instance, WGPUSurfaceDescriptor const* descriptor) {
+    if (descriptor == nullptr) {
+        return Procs().instanceCreateSurface(instance, descriptor);
+    }
+    WGPUSurfaceDescriptor copy = *descriptor;
+    SwapChainPanelTranslation translation(&copy.nextInChain);
+    return Procs().instanceCreateSurface(instance, &copy);
+}
+
+WGPU_EXPORT WGPUShaderModule wgpuDeviceCreateShaderModule(WGPUDevice device, WGPUShaderModuleDescriptor const* descriptor) {
+    return CreateShaderModule(device, descriptor);
 }
 
 WGPU_EXPORT WGPUFuture wgpuInstanceRequestAdapter(WGPUInstance instance, WGPU_NULLABLE WGPURequestAdapterOptions const* options, WGPURequestAdapterCallbackInfo callbackInfo) {

@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 
 namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 
@@ -1577,7 +1578,7 @@ public unsafe class GfxCanvas : GfxObject
 	/// <param name="offset">The offset from the path origin.</param>
 	/// <param name="font">The font used to render the text.</param>
 	/// <param name="paint">The paint used to draw the text.</param>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	[Obsolete ("Use the overload with GfxTextAlign parameter instead.")]
 	public void DrawTextOnPath (string text, GfxPath path, GfxPoint offset, GfxFont font, GfxPaint paint) =>
 		DrawTextOnPath (text, path, offset, true, paint.GetLegacyTextAlign (), font, paint);
@@ -1589,7 +1590,7 @@ public unsafe class GfxCanvas : GfxObject
 	/// <param name="textAlign">The text alignment along the path.</param>
 	/// <param name="font">The font used to render the text.</param>
 	/// <param name="paint">The paint used to draw the text.</param>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public void DrawTextOnPath (string text, GfxPath path, GfxPoint offset, GfxTextAlign textAlign, GfxFont font, GfxPaint paint) =>
 		DrawTextOnPath (text, path, offset, true, textAlign, font, paint);
 
@@ -1600,7 +1601,7 @@ public unsafe class GfxCanvas : GfxObject
 	/// <param name="vOffset">The vertical offset from the path.</param>
 	/// <param name="font">The font used to render the text.</param>
 	/// <param name="paint">The paint used to draw the text.</param>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	[Obsolete ("Use the overload with GfxTextAlign parameter instead.")]
 	public void DrawTextOnPath (string text, GfxPath path, float hOffset, float vOffset, GfxFont font, GfxPaint paint) =>
 		DrawTextOnPath (text, path, new GfxPoint (hOffset, vOffset), true, paint.GetLegacyTextAlign (), font, paint);
@@ -1613,7 +1614,7 @@ public unsafe class GfxCanvas : GfxObject
 	/// <param name="textAlign">The text alignment along the path.</param>
 	/// <param name="font">The font used to render the text.</param>
 	/// <param name="paint">The paint used to draw the text.</param>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public void DrawTextOnPath (string text, GfxPath path, float hOffset, float vOffset, GfxTextAlign textAlign, GfxFont font, GfxPaint paint) =>
 		DrawTextOnPath (text, path, new GfxPoint (hOffset, vOffset), true, textAlign, font, paint);
 
@@ -1624,7 +1625,7 @@ public unsafe class GfxCanvas : GfxObject
 	/// <param name="warpGlyphs">Whether to warp the glyphs to follow the path curvature.</param>
 	/// <param name="font">The font used to render the text.</param>
 	/// <param name="paint">The paint used to draw the text.</param>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	[Obsolete ("Use the overload with GfxTextAlign parameter instead.")]
 	public void DrawTextOnPath (string text, GfxPath path, GfxPoint offset, bool warpGlyphs, GfxFont font, GfxPaint paint) =>
 		DrawTextOnPath (text, path, offset, warpGlyphs, paint.GetLegacyTextAlign (), font, paint);
@@ -1637,7 +1638,7 @@ public unsafe class GfxCanvas : GfxObject
 	/// <param name="textAlign">The text alignment along the path.</param>
 	/// <param name="font">The font used to render the text.</param>
 	/// <param name="paint">The paint used to draw the text.</param>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public void DrawTextOnPath (string text, GfxPath path, GfxPoint offset, bool warpGlyphs, GfxTextAlign textAlign, GfxFont font, GfxPaint paint)
 	{
 		if (text == null)
@@ -1721,7 +1722,7 @@ public unsafe class GfxCanvas : GfxObject
 
 	/// <summary>Annotates the canvas by associating the specified URL with the specified rectangle (in local coordinates).</summary>
 	/// <param name="rect">The bounds of the annotation.</param>
-	/// <param name="value">The data that specifies the URL.</param>
+	/// <param name="value">The URL in ASCII, with a zero byte at the end. Without the zero nothing is written.</param>
 	/// <remarks><format type="text/markdown"><![CDATA[
 	/// ## Remarks
 	///
@@ -1739,19 +1740,39 @@ public unsafe class GfxCanvas : GfxObject
 
 	/// <summary>Annotates the canvas by associating the specified URL with the specified rectangle (in local coordinates).</summary>
 	/// <param name="rect">The bounds of the annotation.</param>
-	/// <param name="value">The URL.</param>
+	/// <param name="value">The URL. Letters outside of ASCII are written as percent-encoded UTF-8, because a PDF file can have only ASCII there. Everything else is written as it is given.</param>
 	/// <returns>Returns the actual data object that was attached to the canvas.</returns>
 	/// <remarks>If the backend of this canvas does not support annotations, this call is safely ignored.</remarks>
 	public GfxData DrawUrlAnnotation (GfxRect rect, string value)
 	{
-		var data = GfxData.FromCString (value);
+		var data = GfxData.FromCString (PercentEncoded (value));
 		DrawUrlAnnotation (rect, data);
 		return data;
 	}
 
+	// The mapping of RFC 3987, 3.1: only what is not ASCII changes, so a URL that is encoded already stays as it is. A URL in
+	// a PDF file has to be ASCII. The name of a destination could be UTF-8, but not every reader finds such a name (MuPDF
+	// does not). SkiaSharp writes "?" for each letter that is not ASCII, so that two names can become the same.
+	private static string PercentEncoded (string text)
+	{
+		if (text == null || Ascii.IsValid (text))
+			return text;
+		var encoded = new StringBuilder ();
+		Span<byte> bytes = stackalloc byte[4];
+		foreach (var rune in text.EnumerateRunes ()) {
+			if (rune.IsAscii) {
+				encoded.Append ((char)rune.Value);
+				continue;
+			}
+			foreach (var value in bytes.Slice (0, rune.EncodeToUtf8 (bytes)))
+				encoded.Append ('%').Append (value.ToString ("X2"));
+		}
+		return encoded.ToString ();
+	}
+
 	/// <summary>Annotates the canvas by associating a name with the specified point (see <see cref="M:CodeBrix.GraphicsCore.Skia.GfxCanvas.DrawLinkDestinationAnnotation(CodeBrix.GraphicsCore.Skia.GfxRect,CodeBrix.GraphicsCore.Skia.GfxData)" />).</summary>
 	/// <param name="point">The location of the destination.</param>
-	/// <param name="value">The data that specifies the name of the destination.</param>
+	/// <param name="value">The name of the destination, best in ASCII, with a zero byte at the end. Without the zero nothing is written.</param>
 	/// <remarks><format type="text/markdown"><![CDATA[
 	/// ## Remarks
 	///
@@ -1769,19 +1790,19 @@ public unsafe class GfxCanvas : GfxObject
 
 	/// <summary>Annotates the canvas by associating a name with the specified point (see <see cref="M:CodeBrix.GraphicsCore.Skia.GfxCanvas.DrawLinkDestinationAnnotation(CodeBrix.GraphicsCore.Skia.GfxRect,System.String)" />).</summary>
 	/// <param name="point">The location of the destination.</param>
-	/// <param name="value">The name of the destination.</param>
+	/// <param name="value">The name of the destination. Letters outside of ASCII are written as percent-encoded UTF-8, here and in a link, so that every reader finds the destination.</param>
 	/// <returns>Returns the actual data object that was attached to the canvas.</returns>
 	/// <remarks>If the backend of this canvas does not support annotations, this call is safely ignored.</remarks>
 	public GfxData DrawNamedDestinationAnnotation (GfxPoint point, string value)
 	{
-		var data = GfxData.FromCString (value);
+		var data = GfxData.FromCString (PercentEncoded (value));
 		DrawNamedDestinationAnnotation (point, data);
 		return data;
 	}
 
 	/// <summary>Annotates the canvas by making the specified rectangle link to a named destination (see <see cref="M:CodeBrix.GraphicsCore.Skia.GfxCanvas.DrawNamedDestinationAnnotation(CodeBrix.GraphicsCore.Skia.GfxPoint,CodeBrix.GraphicsCore.Skia.GfxData)" />).</summary>
 	/// <param name="rect">The bounds of the annotation.</param>
-	/// <param name="value">The data that specifies the name of the link's destination.</param>
+	/// <param name="value">The name of the link's destination, the same bytes as for the destination, with a zero byte at the end. Without the zero nothing is written.</param>
 	/// <remarks><format type="text/markdown"><![CDATA[
 	/// ## Remarks
 	///
@@ -1799,12 +1820,12 @@ public unsafe class GfxCanvas : GfxObject
 
 	/// <summary>Annotates the canvas by making the specified rectangle link to a named destination (see <see cref="M:CodeBrix.GraphicsCore.Skia.GfxCanvas.DrawNamedDestinationAnnotation(CodeBrix.GraphicsCore.Skia.GfxPoint,System.String)" />).</summary>
 	/// <param name="rect">The bounds of the annotation.</param>
-	/// <param name="value">The name of the link's destination.</param>
+	/// <param name="value">The name of the link's destination, the same text as for the destination.</param>
 	/// <returns>Returns the actual data object that was attached to the canvas.</returns>
 	/// <remarks>If the backend of this canvas does not support annotations, this call is safely ignored.</remarks>
 	public GfxData DrawLinkDestinationAnnotation (GfxRect rect, string value)
 	{
-		var data = GfxData.FromCString (value);
+		var data = GfxData.FromCString (PercentEncoded (value));
 		DrawLinkDestinationAnnotation (rect, data);
 		return data;
 	}

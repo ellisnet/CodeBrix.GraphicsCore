@@ -64,6 +64,40 @@ public sealed unsafe class HostMappedBufferTests
         Assert.True(exitCode == 0, "exit code " + exitCode + ":\n" + log);
     }
 
+    // The memory still belongs to the application then, so the callback must not come. The first address does not pass the
+    // validation; the second does, and nothing is there, so the graphics driver refuses it.
+    [Theory]
+    [InlineData(0x10010)]
+    [InlineData(0x10000)]
+    public void a_buffer_that_cannot_be_made_does_not_call_back(long address)
+    {
+        //Arrange
+        Assert.SkipWhen(address % 4096 == 0 && OperatingSystem.IsMacOS(), "Metal does not look at the memory here.");
+        Memory memory = default;
+        BufferHostMappedPointer host = new BufferHostMappedPointer { Pointer = (void*)address, DisposeCallback = &OnRefused, Userdata = &memory };
+        host.Chain.SType = BufferHostMappedPointer.StructType;
+        BufferDescriptor descriptor = new BufferDescriptor { NextInChain = &host.Chain, Usage = BufferUsage.CopySrc, Size = 256 * 1024 };
+        int errors;
+
+        //Act
+        using (GpuSession session = GpuSession.CreateWithFeatures(WebGpuExtendedFeatures.HostMappedPointer))
+        {
+            Assert.SkipWhen(session.SkipReason != null, session.SkipReason ?? string.Empty);
+            Buffer buffer = WebGpu.DeviceCreateBuffer(session.Device, &descriptor);
+            WebGpu.DevicePoll(session.Device, 0, null);
+            WebGpu.InstanceProcessEvents(session.Instance);
+            errors = session.UncapturedErrors.Count + session.DeviceLostCount;
+            WebGpu.BufferRelease(buffer);
+        }
+
+        //Assert
+        errors.Should().BeGreaterThan(0);
+        memory.Calls.Should().Be(0);
+    }
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static void OnRefused(void* userdata) => ((Memory*)userdata)->Calls++;
+
     // Child side. The outcome is written before and after each order, so it names the one that ended the process.
     private static void RunOrders(WebGpuRenderPath renderPath)
     {

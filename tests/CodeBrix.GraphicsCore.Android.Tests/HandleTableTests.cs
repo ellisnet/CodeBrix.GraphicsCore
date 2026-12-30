@@ -26,6 +26,24 @@ public class HandleTableTests
     }
 
     [Fact]
+    public void a_disposed_object_throws()
+    {
+        //Arrange
+        using GfxBitmap bitmap = new GfxBitmap(4, 4);
+        using GfxCanvas canvas = new GfxCanvas(bitmap);
+        GfxPaint paint = new GfxPaint();
+        paint.Dispose();
+
+        //Act
+        Action on = () => paint.Color = GfxColors.Red;
+        Action with = () => canvas.DrawRect(0, 0, 2, 2, paint);
+
+        //Assert
+        on.Should().Throw<ObjectDisposedException>().Which.ObjectName.Should().Be("GfxPaint");
+        with.Should().Throw<ObjectDisposedException>();
+    }
+
+    [Fact]
     public void the_same_object_has_the_same_handle()
     {
         //Arrange

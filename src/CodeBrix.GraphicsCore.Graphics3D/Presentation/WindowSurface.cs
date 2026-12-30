@@ -12,7 +12,8 @@ public enum SurfaceAcquireResult
 
     /// <summary>
     /// No frame this time: the window is minimised (zero size), the surface was out of date or lost and has been
-    /// reconfigured, or acquiring timed out. Skip rendering and try again next frame.
+    /// reconfigured, or the window system gave no image back within its time limit, as it does for a window that nobody
+    /// sees. Skip rendering and try again next frame.
     /// </summary>
     Skipped,
 }
@@ -199,8 +200,13 @@ public sealed unsafe class WindowSurface : GraphicsResource
 
     /// <summary>
     /// Acquires the next frame. On <see cref="SurfaceAcquireResult.Ready" /> render into <paramref name="target" /> and
-    /// call <see cref="Present" />; on <see cref="SurfaceAcquireResult.Skipped" /> do neither.
+    /// call <see cref="Present" />; on <see cref="SurfaceAcquireResult.Skipped" /> do neither, and try again at the next frame.
     /// </summary>
+    /// <remarks>
+    /// The call waits until the window system has an image for the window. While it holds them back (a hidden, minimised or
+    /// covered window, a display that is off) that takes up to a second on Linux and macOS, and then the frame is skipped; the
+    /// surface stays as it is. Do not acquire frames for a window that is hidden, or do it away from the thread of the window.
+    /// </remarks>
     /// <param name="target">The frame's target (with the depth texture when the surface keeps one).</param>
     /// <returns>Whether a frame is ready.</returns>
     /// <exception cref="InvalidOperationException">The surface has not been configured, or a frame is already acquired.</exception>
@@ -224,6 +230,7 @@ public sealed unsafe class WindowSurface : GraphicsResource
                 if (!surfaceTexture.Texture.IsNull) WebGpu.Native.WebGpu.TextureRelease(surfaceTexture.Texture);
                 Resize(Width, Height);
                 return SurfaceAcquireResult.Skipped;
+            case SurfaceGetCurrentTextureStatus.Timeout: // nothing is wrong with the surface
             default:
                 if (!surfaceTexture.Texture.IsNull) WebGpu.Native.WebGpu.TextureRelease(surfaceTexture.Texture);
                 return SurfaceAcquireResult.Skipped;

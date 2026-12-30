@@ -59,6 +59,7 @@ public class GfxColorSpaceTests : GfxTest
 	[Fact]
 	public void image_info_color_space_is_referenced_correctly()
 	{
+		AndroidLayer.Skip("SkiaSharp does not tell the reference count of a native object.");
 		//Arrange
 		SkipOnMono();
 
@@ -122,6 +123,7 @@ public class GfxColorSpaceTests : GfxTest
 	[Fact]
 	public unsafe void references_counted_correctly()
 	{
+		AndroidLayer.Skip("SkiaSharp does not tell the reference count of a native object.");
 		//Arrange
 		var colorspace = GfxColorSpace.CreateRgb(
 			new GfxColorSpaceTransferFn { A = 0.1f, B = 0.2f, C = 0.3f, D = 0.4f, E = 0.5f, F = 0.6f },
@@ -150,6 +152,7 @@ public class GfxColorSpaceTests : GfxTest
 	[Fact]
 	public void color_space_is_not_disposed_prematurely()
 	{
+		AndroidLayer.Skip("SkiaSharp does not tell the reference count of a native object.");
 		//Arrange
 		SkipOnMono();
 

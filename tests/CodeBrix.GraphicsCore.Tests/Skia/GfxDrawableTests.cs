@@ -39,10 +39,7 @@ public class GfxDrawableTests : GfxTest
 	[Fact]
 	public void can_create_snapshot()
 	{
-		//Act
-		SkipOnPlatform(IsMac || IsIOS || IsMacCatalyst, "sk_sp<SkPicture> SkDrawable::onMakePictureSnapshot() is causing issues on Apple platforms");
-
-		//Assert
+		//Act + Assert
 		using (var drawable = new TestDrawable())
 		{
 			var picture = drawable.Snapshot();
@@ -55,7 +52,6 @@ public class GfxDrawableTests : GfxTest
 	public void snapshot_holds_the_only_reference_to_its_picture()
 	{
 		//Arrange
-		SkipOnPlatform(IsMac || IsIOS || IsMacCatalyst, "sk_sp<SkPicture> SkDrawable::onMakePictureSnapshot() is causing issues on Apple platforms");
 		using var drawable = new TestDrawable();
 
 		//Act
@@ -92,7 +88,6 @@ public class GfxDrawableTests : GfxTest
 	public void snapshots_of_a_picture_the_drawable_keeps_add_no_references()
 	{
 		//Arrange
-		SkipOnPlatform(IsMac || IsIOS || IsMacCatalyst, "sk_sp<SkPicture> SkDrawable::onMakePictureSnapshot() is causing issues on Apple platforms");
 		using var recorder = new GfxPictureRecorder();
 		recorder.BeginRecording(GfxRect.Create(100, 100)).DrawColor(GfxColors.Blue);
 		using var kept = recorder.EndRecording();
@@ -112,10 +107,7 @@ public class GfxDrawableTests : GfxTest
 	[Fact]
 	public void can_use_all_members()
 	{
-		//Act
-		SkipOnPlatform(IsMac || IsIOS || IsMacCatalyst, "sk_sp<SkPicture> SkDrawable::onMakePictureSnapshot() is causing issues on Apple platforms");
-
-		//Assert
+		//Act + Assert
 		using (var drawable = new TestDrawable())
 		{
 			drawable.Bounds.Should().Be(GfxRect.Create(100, 100));

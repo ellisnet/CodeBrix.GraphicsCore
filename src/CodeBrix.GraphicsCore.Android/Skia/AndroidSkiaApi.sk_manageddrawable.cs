@@ -46,9 +46,26 @@ internal sealed unsafe partial class AndroidSkiaApi
 		protected override int OnGetApproximateBytesUsed () =>
 			Size (drawableProcs.fApproximateBytesUsed (IntPtr.Zero, context.Pointer));
 
+		/// <summary>Whether the drawable gave no picture when it was last asked for a snapshot.</summary>
+		public bool HasNoSnapshot { get; private set; }
+
 		// The main library lends the picture; SkiaSharp takes its own reference to it.
-		protected override S.SKPicture OnSnapshot () =>
-			Picture (drawableProcs.fMakePictureSnapshot (IntPtr.Zero, context.Pointer));
+		//
+		// Without a picture SkiaSharp's Skia drops the snapshots of all drawables of a recording, and drawing the recorded
+		// picture then ends the process. The desktop library is patched (patches/codebrix/0013). An empty picture has the
+		// same effect: this drawable draws nothing, the others are drawn.
+		protected override S.SKPicture OnSnapshot ()
+		{
+			S.SKPicture picture = Picture (drawableProcs.fMakePictureSnapshot (IntPtr.Zero, context.Pointer));
+			HasNoSnapshot = picture == null;
+			return picture ?? Empty.Value;
+		}
+
+		private static readonly Lazy<S.SKPicture> Empty = new Lazy<S.SKPicture> (static () => {
+			using S.SKPictureRecorder recorder = new S.SKPictureRecorder ();
+			recorder.BeginRecording (S.SKRect.Empty);
+			return recorder.EndRecording ();
+		});
 
 		/// <summary>
 		/// Ends the main library's context. Skia does that when the native object ends, which SkiaSharp does not tell; it is

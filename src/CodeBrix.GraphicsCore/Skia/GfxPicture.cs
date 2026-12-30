@@ -84,6 +84,7 @@ public unsafe class GfxPicture : GfxObject, IGfxReferenceCounted
 	/// <summary>Serializes the picture to the specified .NET stream.</summary>
 	/// <param name="stream">The .NET stream to write the serialized picture to.</param>
 	/// <remarks />
+	/// <exception cref="T:System.Exception">The first exception that the stream threw while the picture was written, for example a <see cref="T:System.IO.IOException" />. What is in the stream is incomplete.</exception>
 	public void Serialize (Stream stream)
 	{
 		if (stream == null)
@@ -96,14 +97,18 @@ public unsafe class GfxPicture : GfxObject, IGfxReferenceCounted
 	/// <summary>Serializes the picture to the specified stream.</summary>
 	/// <param name="stream">The GfxWStream to write the serialized picture to.</param>
 	/// <remarks />
+	/// <exception cref="T:System.IO.IOException">The file of a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxFileWStream" /> could not be written completely, or a stream class of your own returned <see langword="false" /> from <see cref="M:CodeBrix.GraphicsCore.Skia.GfxAbstractManagedWStream.OnWrite(System.IntPtr,System.IntPtr)" />.</exception>
+	/// <exception cref="T:System.Exception">The first exception that a <see cref="T:CodeBrix.GraphicsCore.Skia.GfxAbstractManagedWStream" /> threw while the picture was written. What is in the stream is incomplete.</exception>
 	public void Serialize (GfxWStream stream)
 	{
 		if (stream == null)
 			throw new ArgumentNullException (nameof (stream));
 
+		var failures = WriteFailureWatch.Start (stream);
 		SkiaApi.sk_picture_serialize_to_stream (Handle, stream.Handle);
 		GC.KeepAlive (stream);
 		GC.KeepAlive (this);
+		failures?.ThrowFailure ();
 	}
 
 	// Playback
@@ -170,7 +175,7 @@ public unsafe class GfxPicture : GfxObject, IGfxReferenceCounted
 	/// <param name="tmy">The tile mode for the Y axis.</param>
 	/// <param name="localMatrix">The local transformation matrix to apply.</param>
 	/// <param name="tile">The rectangle defining the tile boundary.</param>
-	/// <returns>A new shader that renders this picture.</returns>
+	/// <returns>A new shader that renders this picture, or <see langword="null" /> when <paramref name="localMatrix" /> cannot be inverted.</returns>
 	/// <remarks />
 	public GfxShader ToShader (GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxMatrix localMatrix, GfxRect tile) =>
 		ToShader (tmx, tmy, GfxFilterMode.Nearest, &localMatrix, &tile);
@@ -181,7 +186,7 @@ public unsafe class GfxPicture : GfxObject, IGfxReferenceCounted
 	/// <param name="filterMode">The filter mode to apply when scaling.</param>
 	/// <param name="localMatrix">The local transformation matrix to apply.</param>
 	/// <param name="tile">The rectangle defining the tile boundary.</param>
-	/// <returns>A new shader that renders this picture.</returns>
+	/// <returns>A new shader that renders this picture, or <see langword="null" /> when <paramref name="localMatrix" /> cannot be inverted.</returns>
 	/// <remarks />
 	public GfxShader ToShader (GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxFilterMode filterMode, GfxMatrix localMatrix, GfxRect tile) =>
 		ToShader (tmx, tmy, filterMode, &localMatrix, &tile);

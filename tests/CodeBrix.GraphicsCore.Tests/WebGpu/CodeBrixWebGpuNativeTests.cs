@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using CodeBrix.GraphicsCore.Tests;
 using SilverAssertions;
 using Xunit;
 
@@ -45,6 +46,7 @@ public class CodeBrixWebGpuNativeTests
     [Fact]
     public void PackedLibraryVersion_is_skia_milestone_159()
     {
+        AndroidLayer.Skip("the engine is another one, with its own version, build information and function states.");
         //Arrange
         NativeLibraryPresence.RequireNative();
 
@@ -58,6 +60,7 @@ public class CodeBrixWebGpuNativeTests
     [Fact]
     public void LibraryVersion_unpacks_the_packed_value()
     {
+        AndroidLayer.Skip("the engine is another one, with its own version, build information and function states.");
         //Arrange
         NativeLibraryPresence.RequireNative();
 
@@ -79,6 +82,7 @@ public class CodeBrixWebGpuNativeTests
     [Fact]
     public void BuildInfo_reports_every_field()
     {
+        AndroidLayer.Skip("the engine is another one, with its own version, build information and function states.");
         //Arrange
         NativeLibraryPresence.RequireNative();
 
@@ -246,11 +250,15 @@ public class CodeBrixWebGpuNativeTests
     [InlineData("wgpuDeviceCreateBuffer", "wgpuDeviceCreateBuffer")]
     [InlineData("wgpuRenderPassEncoderMultiDrawIndirectCount", "wgpuRenderPassEncoderMultiDrawIndirectCount")]
     public void ExportName_maps_only_the_wgpu_multi_draw_pair(string symbol, string expected)
-        => CodeBrixWebGpuNative.ExportName(symbol).Should().Be(expected);
+    {
+        if (symbol != expected) AndroidLayer.Skip("the engine exports every function under its own name.");
+        CodeBrixWebGpuNative.ExportName(symbol).Should().Be(expected);
+    }
 
     [Fact]
     public void GetProcStatus_reports_what_the_loaded_library_knows()
     {
+        AndroidLayer.Skip("the engine is another one, with its own version, build information and function states.");
         //Arrange
         NativeLibraryPresence.RequireNative();
 
@@ -298,6 +306,7 @@ public class CodeBrixWebGpuNativeTests
     [Fact]
     public void GetProcStatus_matches_the_static_table_for_every_entry()
     {
+        AndroidLayer.Skip("the engine is another one, with its own version, build information and function states.");
         //Arrange
         NativeLibraryPresence.RequireNative();
         CodeBrixWebGpuNative.EnsureLoaded();

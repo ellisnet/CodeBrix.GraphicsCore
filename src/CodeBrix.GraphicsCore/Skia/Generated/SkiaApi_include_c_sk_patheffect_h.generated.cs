@@ -12,7 +12,7 @@ internal unsafe partial class SkiaApi
 
 	// sk_path_effect_t* sk_path_effect_create_1d_path(const sk_path_t* path, float advance, float phase, sk_path_effect_1d_style_t style)
 	internal static sk_path_effect_t sk_path_effect_create_1d_path (sk_path_t path, Single advance, Single phase, GfxPath1DPathEffectStyle style) =>
-		Backend.sk_path_effect_create_1d_path (path, advance, phase, style);
+		Backend.sk_path_effect_create_1d_path (NativeHandle.Live (path, "GfxPath"), advance, phase, style);
 
 	// sk_path_effect_t* sk_path_effect_create_2d_line(float width, const sk_matrix_t* matrix)
 	internal static sk_path_effect_t sk_path_effect_create_2d_line (Single width, GfxMatrix* matrix) =>
@@ -20,7 +20,7 @@ internal unsafe partial class SkiaApi
 
 	// sk_path_effect_t* sk_path_effect_create_2d_path(const sk_matrix_t* matrix, const sk_path_t* path)
 	internal static sk_path_effect_t sk_path_effect_create_2d_path (GfxMatrix* matrix, sk_path_t path) =>
-		Backend.sk_path_effect_create_2d_path (matrix, path);
+		Backend.sk_path_effect_create_2d_path (matrix, NativeHandle.Live (path, "GfxPath"));
 
 	// sk_path_effect_t* sk_path_effect_create_compose(sk_path_effect_t* outer, sk_path_effect_t* inner)
 	internal static sk_path_effect_t sk_path_effect_create_compose (sk_path_effect_t outer, sk_path_effect_t inner) =>

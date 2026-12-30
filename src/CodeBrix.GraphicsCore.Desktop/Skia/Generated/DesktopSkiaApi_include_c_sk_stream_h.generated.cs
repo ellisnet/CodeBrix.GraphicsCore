@@ -46,6 +46,9 @@ internal sealed unsafe partial class DesktopSkiaApi
 	internal override void sk_filewstream_destroy (sk_wstream_filestream_t cstream) =>
 		Native.sk_filewstream_destroy (cstream);
 
+	internal override bool sk_filewstream_finish (sk_wstream_filestream_t cstream, bool close) =>
+		Native.sk_filewstream_finish (cstream, close);
+
 	internal override bool sk_filewstream_is_valid (sk_wstream_filestream_t cstream) =>
 		Native.sk_filewstream_is_valid (cstream);
 
@@ -236,6 +239,11 @@ internal sealed unsafe partial class DesktopSkiaApi
 		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_filewstream_destroy")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
 		internal static partial void sk_filewstream_destroy (sk_wstream_filestream_t cstream);
+
+		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_filewstream_finish")]
+		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
+		[return: MarshalAs (UnmanagedType.I1)]
+		internal static partial bool sk_filewstream_finish (sk_wstream_filestream_t cstream, [MarshalAs (UnmanagedType.I1)] bool close);
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_filewstream_is_valid")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
@@ -459,6 +467,6 @@ internal sealed unsafe partial class DesktopSkiaApi
 		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_wstream_write_text")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
 		[return: MarshalAs (UnmanagedType.I1)]
-		internal static partial bool sk_wstream_write_text (sk_wstream_t cstream, [MarshalAs (UnmanagedType.LPStr)] String value);
+		internal static partial bool sk_wstream_write_text (sk_wstream_t cstream, [MarshalAs (UnmanagedType.LPUTF8Str)] String value);
 	}
 }

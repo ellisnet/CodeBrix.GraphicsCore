@@ -113,7 +113,7 @@ internal sealed unsafe partial class DesktopHarfBuzzApi
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_feature_from_string")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
 		[return: MarshalAs (UnmanagedType.I1)]
-		internal static partial bool hb_feature_from_string ([MarshalAs (UnmanagedType.LPStr)] String str, Int32 len, Feature* feature);
+		internal static partial bool hb_feature_from_string ([MarshalAs (UnmanagedType.LPUTF8Str)] String str, Int32 len, Feature* feature);
 
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_feature_to_string")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
@@ -125,7 +125,7 @@ internal sealed unsafe partial class DesktopHarfBuzzApi
 
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_language_from_string")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-		internal static partial IntPtr hb_language_from_string ([MarshalAs (UnmanagedType.LPStr)] String str, Int32 len);
+		internal static partial IntPtr hb_language_from_string ([MarshalAs (UnmanagedType.LPUTF8Str)] String str, Int32 len);
 
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_language_get_default")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
@@ -154,7 +154,7 @@ internal sealed unsafe partial class DesktopHarfBuzzApi
 
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_script_from_string")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-		internal static partial UInt32 hb_script_from_string ([MarshalAs (UnmanagedType.LPStr)] String str, Int32 len);
+		internal static partial UInt32 hb_script_from_string ([MarshalAs (UnmanagedType.LPUTF8Str)] String str, Int32 len);
 
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_script_get_horizontal_direction")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]

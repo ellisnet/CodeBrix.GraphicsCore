@@ -22,7 +22,7 @@ internal sealed unsafe partial class AndroidSkiaApi
 		HandleTable.Own (S.SKPathEffect.CreateCorner (radius));
 
 	internal override IntPtr sk_path_effect_create_dash (float* intervals, int count, float phase) =>
-		HandleTable.Own (S.SKPathEffect.CreateDash (Array<float> (intervals, count), phase));
+		HandleTable.Own (S.SKPathEffect.CreateDash (Items<float> (intervals, count), phase));
 
 	internal override IntPtr sk_path_effect_create_discrete (float segLength, float deviation, uint seedAssist) =>
 		HandleTable.Own (S.SKPathEffect.CreateDiscrete (segLength, deviation, seedAssist));

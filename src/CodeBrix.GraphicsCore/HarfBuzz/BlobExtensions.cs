@@ -31,8 +31,9 @@ public static class BlobExtensions
 		else
 		{
 			var ptr = Marshal.AllocCoTaskMem(size);
-			asset.Read(ptr, size);
-			blob = new Blob(ptr, size, MemoryMode.ReadOnly, () =>
+			// Only what the stream gave: the rest of the memory was never written.
+			var read = asset.Read(ptr, size);
+			blob = new Blob(ptr, read, MemoryMode.ReadOnly, () =>
 			{
 				Marshal.FreeCoTaskMem(ptr);
 				asset.Dispose();

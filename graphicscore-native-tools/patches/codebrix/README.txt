@@ -2,7 +2,8 @@ patches/codebrix/ - CodeBrix.GraphicsCore's own changes to the vendored sources
 ==============================================================================
 
 The vendored tree (graphicscore-native-tools/skia/) is never edited: it stays exactly what
-revendor.sh produces. Every change the native build needs is a patch here, applied IN ORDER by
+revendor.sh produces, without the files of REMOVED-UPSTREAM-FILES.txt. Every change the native
+build needs is a patch here, applied IN ORDER by
 codebrix/tools/prepare_source.py to the scratch copy the build compiles
 (build-scratch/skia/). Each patch starts with a header saying what it changes and why; the diff
 paths are relative to skia/ (patch -p1). The build stops if a patch no longer applies (after a
@@ -52,15 +53,14 @@ revendor.sh and therefore part of the vendored tree.)
 
 The WebGPU layer may carry its own Dawn patches in codebrix/webgpu/dawn-patches/ (diff paths
 relative to third_party/externals/dawn); the build applies them after these when the layer is
-built. They are documented there.
+built. Each has a header that says what it changes and why.
 
   0010-dawn-build-for-macos-and-windows.patch
       third_party/dawn/build_dawn.py, cmake_utils.py, BUILD.gn - macOS and Windows only (every
-      change sits in a macOS-only or Windows-only branch; Linux runs the code it ran before).
+      change sits in a macOS-only or Windows-only branch; the Linux build is not affected).
       macOS: Dawn built for MACOSX_DEPLOYMENT_TARGET (11.0) instead of Dawn's CMake default 12.0,
-      Tint's SPIR-V reader on (wgpuDeviceCreateShaderModuleSpirV, as on Linux), hidden visibility
-      and per-function sections (as on Linux), and only -Wunguarded-availability-new kept of the
-      warnings (counted into BUILD-INFO.txt). Windows: SPIR-V reader on; clang-cl given
+      hidden visibility and per-function sections (as on Linux), and only
+      -Wunguarded-availability-new kept of the warnings (counted into BUILD-INFO.txt). Windows: clang-cl given
       --target=arm64-pc-windows-msvc for win-arm64 (cross-compiled on x64); DAWN_SUPPORTS_CXX_MODULES
       preset OFF (CMake cannot scan C++20 modules for clang-cl); rc.exe / mt.exe from
       the HOST's SDK folder (the arm64 ones cannot run on x64); spaces escaped in Dawn's depfile;
@@ -79,3 +79,24 @@ built. They are documented there.
       never said that its device was lost (sk_graphite_context_is_device_lost, the C#'s
       GfxGpuContext.IsDeviceLost); it now asks Dawn, which keeps the state. Nothing in Graphite's
       Dawn code reads the answer, so drawing does not change.
+
+  0013-drawable-without-a-snapshot-draws-nothing.patch
+      src/core/SkRecordCanvas.cpp, src/xamarin/SkManagedDrawable.cpp. A drawable that gives no
+      snapshot when a picture is recorded gets an empty one; before, drawing such a picture read
+      through a null pointer. The managed drawable's bounds start with an empty rectangle.
+
+  0014-file-stream-reports-failed-writes.patch
+      include/core/SkStream.h, src/core/SkStream.cpp, src/core/SkOSFile.h,
+      src/ports/SkOSFile_stdio.cpp, include/c/sk_stream.h, src/c/sk_stream.cpp. SkFILEWStream
+      remembers a write, flush or close that failed. New C function sk_filewstream_finish: writes
+      what is buffered, closes the file when asked to, and says whether all of it was written.
+      bytesWritten() no longer asks a file that is gone, which ended the process.
+
+  0015-readers-end-at-a-read-of-nothing.patch
+      src/codec/SkWebpCodec.cpp, src/core/SkStream.cpp. Two loops that read a stream until it says
+      that it is at its end also stop when a read gives nothing.
+
+  0016-dawn-without-the-spirv-reader.patch
+      third_party/dawn/build_dawn.py. Dawn is built without Tint's SPIR-V reader on every platform:
+      some SPIR-V modules end the process in it, the WebGPU layer refuses SPIR-V, and Skia gives
+      Dawn WGSL. Applies after 0010.

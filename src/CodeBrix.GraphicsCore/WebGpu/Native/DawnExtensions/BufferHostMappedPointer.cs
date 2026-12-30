@@ -23,7 +23,8 @@ public unsafe struct BufferHostMappedPointer
     public void* Pointer;
 
     /// <summary>
-    /// Called with <see cref="Userdata" /> when the engine no longer uses the memory. A static
+    /// Called with <see cref="Userdata" />, once, when the engine no longer uses the memory. Never called when the buffer
+    /// could not be made (the device reports an error then): the memory is still the application's. A static
     /// <see cref="UnmanagedCallersOnlyAttribute" /> method; no exception may escape it.
     /// </summary>
     public delegate* unmanaged[Cdecl]<void*, void> DisposeCallback;

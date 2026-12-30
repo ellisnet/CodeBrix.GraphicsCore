@@ -172,7 +172,7 @@ internal sealed unsafe partial class DesktopSkottieApi
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_skottie_animation_make_from_file")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-		internal static partial skottie_animation_t skottie_animation_make_from_file ([MarshalAs (UnmanagedType.LPStr)] String path);
+		internal static partial skottie_animation_t skottie_animation_make_from_file ([MarshalAs (UnmanagedType.LPUTF8Str)] String path);
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_skottie_animation_make_from_stream")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
@@ -180,7 +180,7 @@ internal sealed unsafe partial class DesktopSkottieApi
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_skottie_animation_make_from_string")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-		internal static partial skottie_animation_t skottie_animation_make_from_string ([MarshalAs (UnmanagedType.LPStr)] String data, int length);
+		internal static partial skottie_animation_t skottie_animation_make_from_string ([MarshalAs (UnmanagedType.LPUTF8Str)] String data, int length);
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_skottie_animation_ref")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]

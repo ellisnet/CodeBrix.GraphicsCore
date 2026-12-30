@@ -525,11 +525,53 @@ public unsafe class GfxCodec : GfxObject, IGfxSkipObjectRegistration
 		if (stream is GfxFileStream filestream && !filestream.IsValid)
 			throw new ArgumentException ("File stream was not valid.", nameof(stream));
 
+		if (IsIcon (stream))
+			stream = Copy (stream);
+
 		fixed (GfxCodecResult* r = &result) {
 			var codec = GetObject (SkiaApi.sk_codec_new_from_stream (stream.Handle, r));
 			stream.RevokeOwnership (codec);
 			return codec;
 		}
+	}
+
+	// Skia copies an icon or a cursor out of its stream with the length the stream claims, and goes on without the copy when
+	// fewer bytes come: the file was cut short, or a read failed. That ends the process. SkiaSharp has that fault too. A copy
+	// made here has the length it claims. The signature is the one Skia looks for (SkIcoCodec::IsIco).
+	private static bool IsIcon (GfxStream stream)
+	{
+		// Without a length Skia reads to the end, and takes what there is.
+		if (!stream.HasLength)
+			return false;
+
+		var start = new byte[4];
+		fixed (byte* s = start) {
+			if (stream.Peek ((IntPtr)s, start.Length) > 0)
+				return IsIconSignature (start);
+		}
+
+		// A file does not peek. Skia reads and goes back as well then, and does without the picture when that fails.
+		var position = stream.HasPosition ? stream.Position : 0;
+		var isIcon = stream.Read (start, start.Length) == start.Length && IsIconSignature (start);
+		if (!stream.HasPosition || !stream.Seek (position))
+			stream.Rewind ();
+		return isIcon;
+	}
+
+	private static bool IsIconSignature (byte[] start) =>
+		start[0] == 0 && start[1] == 0 && (start[2] == 1 || start[2] == 2) && start[3] == 0;
+
+	private static GfxMemoryStream Copy (GfxStream stream)
+	{
+		using var copy = new GfxDynamicMemoryWStream ();
+		var buffer = new byte[16384];
+		for (int count; (count = stream.Read (buffer, buffer.Length)) > 0;)
+			copy.Write (buffer, count);
+
+		// Skia is done with the stream as early.
+		stream.DisposeInternal ();
+		using var data = copy.DetachAsData ();
+		return new GfxMemoryStream (data);
 	}
 
 	// create (data)

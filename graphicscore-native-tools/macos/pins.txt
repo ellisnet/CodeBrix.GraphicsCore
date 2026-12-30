@@ -20,7 +20,7 @@ MACOS_DEPLOYMENT_TARGET=11.0
 # Infrastructure Package Deployment (CIPD) - what mono/skia's bin/fetch-gn downloads. The build
 # never downloads it: build-common.sh prints these steps when gn is missing. The sha256 values are
 # CIPD's own instance digests of the two zips (the package file /dl/ serves), read from CIPD's
-# ResolveVersion metadata API on 2026-12-20 - no binary was downloaded to obtain them. The same API
+# ResolveVersion metadata API - no binary was downloaded to obtain them. The same API
 # gives linux/pins.env's GN_ZIP_SHA256 for linux-amd64, which is how the method was checked.
 GN_CIPD_URL_MAC_ARM64=https://chrome-infra-packages.appspot.com/dl/gn/gn/mac-arm64/+/git_revision:dc390672c2b73f5bd3f72fff33a00bb12f88c1d6
 GN_ZIP_SHA256_MAC_ARM64=63712cd01b91b10c76e9fe46499f2598c630eacad28ad89f3bd6ef31e84591a0

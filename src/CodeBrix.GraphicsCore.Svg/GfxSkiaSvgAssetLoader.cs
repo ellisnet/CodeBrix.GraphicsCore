@@ -12,7 +12,7 @@ namespace CodeBrix.GraphicsCore.Svg; //Was previously: namespace Svg.Skia;
 /// <summary>
 /// Asset loader implementation using Skia types.
 /// </summary>
-public partial class GfxSkiaSvgAssetLoader : Model.ISvgAssetLoader, Model.ISvgTextReferenceRenderingOptions, Model.ISvgTextRunTypefaceResolver, Model.ISvgTextGlyphRunResolver, Model.ISvgTextDirectedGlyphRunResolver
+public partial class GfxSkiaSvgAssetLoader : Model.ISvgAssetLoader, Model.ISvgTextReferenceRenderingOptions, Model.ISvgTextRunTypefaceResolver, Model.ISvgTextGlyphRunResolver, Model.ISvgTextDirectedGlyphRunResolver, Model.Services.ISvgExternalResourceOptions
 {
     private readonly GfxSkiaModel _skiaModel;
 
@@ -31,11 +31,15 @@ public partial class GfxSkiaSvgAssetLoader : Model.ISvgAssetLoader, Model.ISvgTe
     /// <inheritdoc />
     public bool EnableTextReferences => _skiaModel.Settings.EnableTextReferences;
 
+    bool Model.Services.ISvgExternalResourceOptions.EnableExternalResources => _skiaModel.Settings.EnableExternalResources;
+
     /// <inheritdoc />
+    /// <exception cref="System.IO.InvalidDataException">The data is not a picture this library can read.</exception>
     public ShimSkia.GfxImage LoadImage(System.IO.Stream stream)
     {
         var data = ShimSkia.GfxImage.FromStream(stream);
-        using var image = CodeBrix.GraphicsCore.Skia.GfxImage.FromEncodedData(data);
+        using var image = CodeBrix.GraphicsCore.Skia.GfxImage.FromEncodedData(data)
+            ?? throw new System.IO.InvalidDataException("The data is not a picture this library can read."); //was previously: a NullReferenceException in the next line
         return new ShimSkia.GfxImage { Data = data, Width = image.Width, Height = image.Height };
     }
 
@@ -88,13 +92,29 @@ public partial class GfxSkiaSvgAssetLoader : Model.ISvgAssetLoader, Model.ISvgTe
 
         for (; i < text.Length; i++)
         {
-            var typeface = matchCharacter(char.ConvertToUtf32(text, i));
+            // A joiner in front is in the font of the letter after it.
+            var letterIndex = i;
+            while (i == 0 && letterIndex + 1 < text.Length && IsInvisibleJoiner(text[letterIndex]))
+            {
+                letterIndex++;
+            }
+
+            var typeface = matchCharacter(char.ConvertToUtf32(text, letterIndex));
             if (runningFont.Typeface is { } currentTypeface &&
                 char.IsWhiteSpace(text, i))
             {
                 // Keep whitespace in the active span so bidi/shaping stays attached to the
                 // surrounding script run instead of splitting on a font fallback for spaces.
                 typeface = currentTypeface;
+            }
+            else if (i > 0 &&
+                     runningFont.Typeface is { } markedTypeface &&
+                     ExtendsPreviousCharacter(text, i) &&
+                     (IsInvisibleJoiner(text[i]) || runningFont.ContainsGlyph(char.ConvertToUtf32(text, i))))
+            {
+                // A mark, a joiner and what it joins stay in the font of the letter they belong to.
+                //was previously: a font was looked up for each of them, which broke accents and joined emoji apart
+                typeface = markedTypeface;
             }
 
             if (i == 0)
@@ -123,6 +143,19 @@ public partial class GfxSkiaSvgAssetLoader : Model.ISvgAssetLoader, Model.ISvgTe
 
         return ret;
     }
+
+    private static bool ExtendsPreviousCharacter(string text, int index)
+    {
+        return IsInvisibleJoiner(text[index]) ||
+               text[index - 1] == '\u200D' ||
+               System.Globalization.CharUnicodeInfo.GetUnicodeCategory(text, index) is
+                   System.Globalization.UnicodeCategory.NonSpacingMark or
+                   System.Globalization.UnicodeCategory.SpacingCombiningMark or
+                   System.Globalization.UnicodeCategory.EnclosingMark;
+    }
+
+    // The zero width joiner and non-joiner and the variation selectors draw nothing themselves.
+    private static bool IsInvisibleJoiner(char value) => value is '\u200C' or '\u200D' or >= '\uFE00' and <= '\uFE0F';
 
     /// <inheritdoc />
     public ShimSkia.GfxTypeface FindRunTypeface(string text, ShimSkia.GfxPaint paintPreferredTypeface)
@@ -258,7 +291,11 @@ public partial class GfxSkiaSvgAssetLoader : Model.ISvgAssetLoader, Model.ISvgTe
             return null;
         }
 
-        using var skPath = font.GetTextPath(text, new CodeBrix.GraphicsCore.Skia.GfxPoint(x, y));
+        // The same glyphs at the same places as when the text is drawn.
+        //was previously: font.GetTextPath, which knows neither kerning nor ligatures, so a text used as a clip
+        // path was wider than the same text when drawn
+        using var skPath = _skiaModel.GetShapedTextPath(text, x, y, font) ??
+                           font.GetTextPath(text, new CodeBrix.GraphicsCore.Skia.GfxPoint(x, y));
         return _skiaModel.FromGfxPath(skPath);
     }
 
@@ -526,7 +563,7 @@ public partial class GfxSkiaSvgAssetLoader : Model.ISvgAssetLoader, Model.ISvgTe
         for (var i = 0; i < text.Length; i++)
         {
             var codepoint = char.ConvertToUtf32(text, i);
-            if (char.IsWhiteSpace(text, i))
+            if (char.IsWhiteSpace(text, i) || IsInvisibleJoiner(text[i]))
             {
                 if (char.IsHighSurrogate(text[i]))
                 {

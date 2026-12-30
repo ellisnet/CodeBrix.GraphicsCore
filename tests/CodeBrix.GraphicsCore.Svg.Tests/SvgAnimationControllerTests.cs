@@ -305,7 +305,13 @@ public class SvgAnimationControllerTests
         renderedDocument.ViewBox.Width.Should().BeApproximately(50f, 0.001f);
         renderedDocument.ViewBox.Height.Should().BeApproximately(50f, 0.001f);
         svg.HitTestTopmostElement(new GfxPoint(65, 65)).Should().BeNull();
-        (svg.HitTestTopmostElement(new GfxPoint(25, 25))?.ID).Should().Be("target");
+
+        // The picture is as large as the viewBox, 50 by 50, so the square from 60 to 70 lies from 10 to 20.
+        //was previously: the target at (25, 25); the size was 100 by 100, the viewBox with its left and top added
+        (svg.HitTestTopmostElement(new GfxPoint(15, 15))?.ID).Should().Be("target");
+        svg.HitTestTopmostElement(new GfxPoint(25, 25)).Should().BeNull();
+        svg.Model!.CullRect.Width.Should().BeApproximately(50f, 0.001f);
+        svg.Model.CullRect.Height.Should().BeApproximately(50f, 0.001f);
     }
 
     [Fact]

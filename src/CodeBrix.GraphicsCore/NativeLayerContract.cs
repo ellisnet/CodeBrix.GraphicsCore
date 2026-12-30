@@ -8,5 +8,5 @@ internal static class NativeLayerContract
     /// A hash of the names and signatures of all native operations and of the abstract members of
     /// <see cref="NativeBackend" />. The compiler copies it into the platform library, which reports it back.
     /// </summary>
-    internal const ulong Hash = 0x605CDF1887F19275;
+    internal const ulong Hash = 0x74BE6835F1DD473D;
 }

@@ -24,11 +24,11 @@ internal unsafe partial class SkiaApi
 
 	// bool sk_colorspace_gamma_close_to_srgb(const sk_colorspace_t* colorspace)
 	internal static bool sk_colorspace_gamma_close_to_srgb (sk_colorspace_t colorspace) =>
-		Backend.sk_colorspace_gamma_close_to_srgb (colorspace);
+		Backend.sk_colorspace_gamma_close_to_srgb (NativeHandle.Live (colorspace, "GfxColorSpace"));
 
 	// bool sk_colorspace_gamma_is_linear(const sk_colorspace_t* colorspace)
 	internal static bool sk_colorspace_gamma_is_linear (sk_colorspace_t colorspace) =>
-		Backend.sk_colorspace_gamma_is_linear (colorspace);
+		Backend.sk_colorspace_gamma_is_linear (NativeHandle.Live (colorspace, "GfxColorSpace"));
 
 	// void sk_colorspace_icc_profile_delete(sk_colorspace_icc_profile_t* profile)
 	internal static void sk_colorspace_icc_profile_delete (sk_colorspace_icc_profile_t profile) =>
@@ -36,11 +36,11 @@ internal unsafe partial class SkiaApi
 
 	// const uint8_t* sk_colorspace_icc_profile_get_buffer(const sk_colorspace_icc_profile_t* profile, uint32_t* size)
 	internal static Byte* sk_colorspace_icc_profile_get_buffer (sk_colorspace_icc_profile_t profile, UInt32* size) =>
-		Backend.sk_colorspace_icc_profile_get_buffer (profile, size);
+		Backend.sk_colorspace_icc_profile_get_buffer (NativeHandle.Live (profile, "GfxColorSpaceIccProfile"), size);
 
 	// bool sk_colorspace_icc_profile_get_to_xyzd50(const sk_colorspace_icc_profile_t* profile, sk_colorspace_xyz_t* toXYZD50)
 	internal static bool sk_colorspace_icc_profile_get_to_xyzd50 (sk_colorspace_icc_profile_t profile, GfxColorSpaceXyz* toXYZD50) =>
-		Backend.sk_colorspace_icc_profile_get_to_xyzd50 (profile, toXYZD50);
+		Backend.sk_colorspace_icc_profile_get_to_xyzd50 (NativeHandle.Live (profile, "GfxColorSpaceIccProfile"), toXYZD50);
 
 	// sk_colorspace_icc_profile_t* sk_colorspace_icc_profile_new()
 	internal static sk_colorspace_icc_profile_t sk_colorspace_icc_profile_new () =>
@@ -48,11 +48,11 @@ internal unsafe partial class SkiaApi
 
 	// bool sk_colorspace_icc_profile_parse(const void* buffer, size_t length, sk_colorspace_icc_profile_t* profile)
 	internal static bool sk_colorspace_icc_profile_parse (void* buffer, IntPtr length, sk_colorspace_icc_profile_t profile) =>
-		Backend.sk_colorspace_icc_profile_parse (buffer, length, profile);
+		Backend.sk_colorspace_icc_profile_parse (buffer, length, NativeHandle.Live (profile, "GfxColorSpaceIccProfile"));
 
 	// bool sk_colorspace_is_numerical_transfer_fn(const sk_colorspace_t* colorspace, sk_colorspace_transfer_fn_t* transferFn)
 	internal static bool sk_colorspace_is_numerical_transfer_fn (sk_colorspace_t colorspace, GfxColorSpaceTransferFn* transferFn) =>
-		Backend.sk_colorspace_is_numerical_transfer_fn (colorspace, transferFn);
+		Backend.sk_colorspace_is_numerical_transfer_fn (NativeHandle.Live (colorspace, "GfxColorSpace"), transferFn);
 
 	// bool sk_colorspace_is_srgb(const sk_colorspace_t* colorspace)
 	internal static bool sk_colorspace_is_srgb (sk_colorspace_t colorspace) =>
@@ -60,11 +60,11 @@ internal unsafe partial class SkiaApi
 
 	// sk_colorspace_t* sk_colorspace_make_linear_gamma(const sk_colorspace_t* colorspace)
 	internal static sk_colorspace_t sk_colorspace_make_linear_gamma (sk_colorspace_t colorspace) =>
-		Backend.sk_colorspace_make_linear_gamma (colorspace);
+		Backend.sk_colorspace_make_linear_gamma (NativeHandle.Live (colorspace, "GfxColorSpace"));
 
 	// sk_colorspace_t* sk_colorspace_make_srgb_gamma(const sk_colorspace_t* colorspace)
 	internal static sk_colorspace_t sk_colorspace_make_srgb_gamma (sk_colorspace_t colorspace) =>
-		Backend.sk_colorspace_make_srgb_gamma (colorspace);
+		Backend.sk_colorspace_make_srgb_gamma (NativeHandle.Live (colorspace, "GfxColorSpace"));
 
 	// sk_colorspace_t* sk_colorspace_new_cicp(sk_colorspace_primaries_cicp_t colorPrimaries, sk_colorspace_transfer_fn_cicp_t transferCharacteristics)
 	internal static sk_colorspace_t sk_colorspace_new_cicp (GfxColorspacePrimariesCicp colorPrimaries, GfxColorspaceTransferFnCicp transferCharacteristics) =>
@@ -72,7 +72,7 @@ internal unsafe partial class SkiaApi
 
 	// sk_colorspace_t* sk_colorspace_new_icc(const sk_colorspace_icc_profile_t* profile)
 	internal static sk_colorspace_t sk_colorspace_new_icc (sk_colorspace_icc_profile_t profile) =>
-		Backend.sk_colorspace_new_icc (profile);
+		Backend.sk_colorspace_new_icc (NativeHandle.Live (profile, "GfxColorSpaceIccProfile"));
 
 	// sk_colorspace_t* sk_colorspace_new_rgb(const sk_colorspace_transfer_fn_t* transferFn, const sk_colorspace_xyz_t* toXYZD50)
 	internal static sk_colorspace_t sk_colorspace_new_rgb (GfxColorSpaceTransferFn* transferFn, GfxColorSpaceXyz* toXYZD50) =>
@@ -96,11 +96,11 @@ internal unsafe partial class SkiaApi
 
 	// void sk_colorspace_to_profile(const sk_colorspace_t* colorspace, sk_colorspace_icc_profile_t* profile)
 	internal static void sk_colorspace_to_profile (sk_colorspace_t colorspace, sk_colorspace_icc_profile_t profile) =>
-		Backend.sk_colorspace_to_profile (colorspace, profile);
+		Backend.sk_colorspace_to_profile (NativeHandle.Live (colorspace, "GfxColorSpace"), NativeHandle.Live (profile, "GfxColorSpaceIccProfile"));
 
 	// bool sk_colorspace_to_xyzd50(const sk_colorspace_t* colorspace, sk_colorspace_xyz_t* toXYZD50)
 	internal static bool sk_colorspace_to_xyzd50 (sk_colorspace_t colorspace, GfxColorSpaceXyz* toXYZD50) =>
-		Backend.sk_colorspace_to_xyzd50 (colorspace, toXYZD50);
+		Backend.sk_colorspace_to_xyzd50 (NativeHandle.Live (colorspace, "GfxColorSpace"), toXYZD50);
 
 	// float sk_colorspace_transfer_fn_eval(const sk_colorspace_transfer_fn_t* transferFn, float x)
 	internal static Single sk_colorspace_transfer_fn_eval (GfxColorSpaceTransferFn* transferFn, Single x) =>

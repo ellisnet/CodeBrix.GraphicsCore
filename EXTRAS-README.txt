@@ -4,11 +4,10 @@ Samples, tools and other content in this repository that is not part of a NuGet
 package
 ================================================================================
 
-None of the content below is included in the CodeBrix.GraphicsCore,
-CodeBrix.GraphicsCore.Graphics3D or CodeBrix.GraphicsCore.Svg packages or
-in the seven platform packages (CodeBrix.GraphicsCore.<Platform>, which
-ship the native libraries that graphicscore-native-tools/ builds, not the
-tools themselves).
+None of the content below is included in a NuGet package of this repository
+(the desktop platform packages, CodeBrix.GraphicsCore.<Platform>, ship the
+native libraries that graphicscore-native-tools/ builds, not the tools
+themselves).
 
 For runnable, compilable usage of the libraries, read the test projects and
 the samples: the "WORKING EXAMPLES ON GITHUB" section of each AGENT-README file
@@ -62,9 +61,9 @@ output under runtimes/<rid>/native/:
     GraphicsCoreDemo.Windows   WindowsX64, WindowsArm64
     GraphicsCoreDemo.MacOS     MacOSArm64, MacOSX64
 
-The Assets folder is copied next to each head's executable. All four
-projects are in the solution's Samples folder, are not packable, and build
-with the solution.
+The Assets folder is copied next to each head's executable. The projects
+are in the solution's Samples folder, are not packable, and build with the
+solution.
 
 Run it live, in a window (Left / Right switch scenes, Space pauses, H hides
 the HUD, Escape quits) - on Linux:
@@ -141,8 +140,8 @@ HelloWorldApp.Run with its platform) that references
 CodeBrix.GraphicsCore.Desktop and its operating system's platform projects, as
 GraphicsCoreDemo's heads do. The heads choose SDL's video driver by the same
 rule as GraphicsCoreDemo's (on Linux: SDL_VIDEO_DRIVER when set, otherwise
-wayland in a Wayland session, otherwise x11; no fallback). All four projects
-are in the solution's Samples folder, are not packable, and build with the
+wayland in a Wayland session, otherwise x11; no fallback). The projects are
+in the solution's Samples folder, are not packable, and build with the
 solution.
 
     dotnet run --project samples/HelloWorld/HelloWorld.Linux
@@ -175,6 +174,28 @@ native layer's tables) from CodeBrix.WebGpu's binding generator, trimmed to
 this library's API. See tools/binding-regeneration/README.txt and
 MAINTAINER-README.txt (THE WEBGPU LAYER).
 
+
+PLATFORM LAYER
+==============
+    tools/native-layer/
+
+native_layer.py splits each native declaration into the forwarder of the main
+library, the abstract operation and the desktop library's call;
+android_webgpu.py writes the Android library's WebGPU operations from them;
+selftest/ checks the first. See MAINTAINER-README.txt (THE PLATFORM LAYER,
+THE ANDROID LIBRARY).
+
+
+THE GFX NAMES
+=============
+    tools/gfx-rename/
+
+The script that gives SkiaSharp's type names the names used here, for merging a
+new SkiaSharp version; its self-test; and compare-api/, which compares the
+public API of a built tree with the one it began with. See
+MAINTAINER-README.txt (THE GFX NAMES).
+
+
 TEST PROJECTS
 =============
     tests/CodeBrix.GraphicsCore.Tests/
@@ -183,7 +204,7 @@ TEST PROJECTS
         Content/                     test fonts and animations (licences in
                                      THIRD-PARTY-NOTICES.txt)
         GraphicsCoreNativeLibrariesTests.cs, and <Platform>RuntimeTests.cs
-        for each of the seven platform packages
+        for each desktop platform package
     tests/CodeBrix.GraphicsCore.Graphics3D.Tests/
         the Graphics3D library on real devices; Assets/ (fonts, models, an
         HDR environment - a licence file beside each set)
@@ -197,8 +218,9 @@ TEST PROJECTS
         and ChromeReference/ are read in place. A THIRD-PARTY-NOTICES.txt is
         beside each set; .gitattributes there keeps them byte for byte.
         resvg cases whose reference was made with macOS text rendering are
-        skipped on Linux (Common/LinuxTestGate.cs), and upstream's
-        not-yet-passing cases carry Skip = "TODO".
+        skipped on Linux (Common/LinuxTestGate.cs), and a case whose picture
+        differs on purpose or by a choice of the reference has the reason in
+        its Skip text.
 
     tests/CodeBrix.GraphicsCore.Android.Tests/
         the Android library, compiled for a desktop and run there: every
@@ -206,9 +228,9 @@ TEST PROJECTS
         tests/CodeBrix.GraphicsCore.Android.DesktopScenes/ draws), and WebGPU
         and Skia on one device
 
-xUnit v3; the first three reference CodeBrix.GraphicsCore.Desktop and the seven
-desktop platform projects, so the committed natives are in their output (the resolver
-picks the machine's own). Run them as described in MAINTAINER-README.txt
+xUnit v3; all but the Android tests reference CodeBrix.GraphicsCore.Desktop and
+the desktop platform projects, so the committed natives are in their output (the
+resolver picks the machine's own). Run them as described in MAINTAINER-README.txt
 (TESTING).
 
 RestrictedDriverScenarios.cs (in the first two) tests the render paths on a

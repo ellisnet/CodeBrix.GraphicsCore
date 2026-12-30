@@ -13,6 +13,10 @@ public unsafe abstract class GfxAbstractManagedWStream : GfxWStream
 
 	internal int fromNative;
 
+	// The bytes that OnWrite has taken, and whether the last flush failed. Set by DelegateProxies.
+	internal long acceptedBytes;
+	internal bool flushFailed;
+
 	static GfxAbstractManagedWStream ()
 	{
 		delegates = new GfxManagedWStreamDelegates {

@@ -49,7 +49,7 @@ PREREQUISITES (the scripts check them and name what is missing; they never insta
      in any scratch project. Without them that one gate is SKIPPED.
   6. Optional, for osx-x64's coexistence gate on Apple Silicon: Rosetta 2
      (softwareupdate --install-rosetta).
-Disk: ../build-scratch/ holds the scratch Skia tree and one build folder per RID (allow a few GB).
+Disk: ../build-scratch/ holds the scratch Skia tree and one build folder per RID.
 
 FILES
 -----
@@ -108,7 +108,7 @@ GATES (all must pass or be SKIPPED; adopt refuses a build with a failed gate)
   * Minimum macOS 11.0 in both dylibs AND in every object of Dawn's archive.
   * Valid code signature (ad-hoc) after stripping.
   * Dawn's CMake configuration (cmake_dawn/CMakeCache.txt): Metal on; Vulkan, D3D11, D3D12,
-    OpenGL/GLES off; SPIR-V reader on; no dependency fetching; the deployment target; the arch.
+    OpenGL/GLES off; no SPIR-V reader; no dependency fetching; the deployment target; the arch.
   * The native-module headers compile as C11 and C++17; Dawn's generated dawn/webgpu.h and
     dawn_version.h equal the committed codebrix/webgpu/include-dawn/ copies.
   * Coexistence: ../linux/coexistence-check.c (plain dlopen/dlsym, compiled for the RID's arch)

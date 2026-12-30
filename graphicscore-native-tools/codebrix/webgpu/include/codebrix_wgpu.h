@@ -49,9 +49,9 @@ typedef enum WGPUCodebrixProcStatus {
     WGPUCodebrixProcStatus_Unknown = 0x000C0000,
     /** Implemented; no recorded abort path. */
     WGPUCodebrixProcStatus_Implemented = 0x000C0001,
-    /** Not implemented by the engine: calling it ENDS THE PROCESS. */
+    /** Not implemented by the engine. Never call it. */
     WGPUCodebrixProcStatus_AbortsUnimplemented = 0x000C0002,
-    /** Implemented, but ENDS THE PROCESS on the inputs or states its note names. */
+    /** Implemented, but fails hard on the inputs or states its note names. */
     WGPUCodebrixProcStatus_AbortsOnError = 0x000C0003,
     /** Safe to call, but always fails (WGPUStatus_Error / NULL) with this engine. */
     WGPUCodebrixProcStatus_Unsupported = 0x000C0004,

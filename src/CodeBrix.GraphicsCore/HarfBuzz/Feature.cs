@@ -81,7 +81,7 @@ public unsafe partial struct Feature
 		fixed (Feature* f = &this) {
 			HarfBuzzApi.hb_feature_to_string (f, buffer, MaxFeatureStringSize);
 		}
-		return Marshal.PtrToStringAnsi ((IntPtr)buffer);
+		return Marshal.PtrToStringUTF8 ((IntPtr)buffer);
 	}
 
 	/// <summary>Tries to parse the feature string.</summary>

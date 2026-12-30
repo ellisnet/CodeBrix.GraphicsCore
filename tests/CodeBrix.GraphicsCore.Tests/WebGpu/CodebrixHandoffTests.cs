@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using CodeBrix.GraphicsCore.Tests;
 using SilverAssertions;
 using Xunit;
 using Buffer = CodeBrix.GraphicsCore.WebGpu.Native.Buffer;
@@ -188,6 +189,7 @@ public sealed unsafe class CodebrixHandoffTests : IClassFixture<GpuFixture>
     [Fact]
     public void a_device_hand_off_is_filled_from_any_device_source()
     {
+        AndroidLayer.Skip("there is no function table for native modules.");
         //Arrange
         NativeLibraryPresence.RequireNative();
         FakeDeviceSource source = new FakeDeviceSource
@@ -315,6 +317,7 @@ public sealed unsafe class CodebrixHandoffTests : IClassFixture<GpuFixture>
     [Fact]
     public void a_module_renders_into_a_target_through_the_hand_offs()
     {
+        AndroidLayer.Skip("there is no function table for native modules.");
         //Arrange
         Require();
         const int Width = 16;

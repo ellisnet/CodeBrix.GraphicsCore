@@ -1,5 +1,4 @@
 using System;
-using System.Text;
 using CodeBrix.GraphicsCore.Skia;
 using S = SkiaSharp;
 
@@ -11,6 +10,9 @@ internal sealed unsafe partial class AndroidSkiaApi
 	{
 		// Skia looks its functions up while the context is made, and not later: the caller may free the user data once
 		// it has let go of the context, while something made with the context still keeps it.
+		VulkanLookup lookup = init.fGetProc == null ? null : new VulkanLookup (DelegateProxies.Get<GfxGpuVkGetProcedureAddressDelegate> ((IntPtr)init.fGetProcUserData, out _));
+		if (lookup != null && !lookup.Prepare (init.fInstance))
+			return IntPtr.Zero;
 		using S.SKGraphiteVkBackendContext description = new S.SKGraphiteVkBackendContext {
 			VkInstance = init.fInstance,
 			VkPhysicalDevice = init.fPhysicalDevice,
@@ -19,12 +21,16 @@ internal sealed unsafe partial class AndroidSkiaApi
 			GraphicsQueueIndex = init.fGraphicsQueueIndex,
 			MaxApiVersion = init.fMaxAPIVersion,
 			ProtectedContext = init.fProtectedContext != 0,
-			GetProcedureAddress = init.fGetProc == null ? null : (name, instance, device) => {
-				fixed (byte* text = Encoding.UTF8.GetBytes (name + "\0"))
-					return init.fGetProc (init.fGetProcUserData, text, instance, device);
-			},
+			GetProcedureAddress = lookup == null ? null : lookup.Resolve,
 		};
-		return HandleTable.Own (GpuSharing.GraphiteContext.Create (description, *(S.SKGraphiteContextOptions*)opts));
+		GpuSharing.GraphiteContext context = GpuSharing.GraphiteContext.Create (description, *(S.SKGraphiteContextOptions*)opts);
+		try {
+			lookup?.ThrowFailure ();
+		} catch {
+			context?.Dispose ();
+			throw;
+		}
+		return HandleTable.Own (context);
 	}
 
 	internal override IntPtr sk_graphite_vk_backend_texture_new (int width, int height, GfxGpuVkTextureInfo* info, int imageLayout, uint queueFamilyIndex, void* vkImage)

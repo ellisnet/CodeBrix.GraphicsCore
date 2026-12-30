@@ -1,0 +1,26 @@
+CodeBrix.GraphicsCore patch 0016 - Dawn is built without its SPIR-V reader
+
+Why: some SPIR-V shaders, valid ones included, end the process in Tint's SPIR-V reader or in the
+compiler behind it. The CodeBrix WebGPU layer therefore refuses every shader module that is made
+from SPIR-V (codebrix/webgpu/src/wrappers.cpp). Nothing else here needs the reader: Skia's Dawn
+code gives Dawn WGSL only (src/gpu/graphite/dawn/), and so do Dawn's own internal shaders.
+Without the reader Dawn refuses SPIR-V itself, so a way around the layer ends in an error too.
+What: third_party/dawn/build_dawn.py passes TINT_BUILD_SPV_READER=OFF on every platform (Dawn
+turns the reader on with the Vulkan backend, which is what Linux uses). The SPIR-V writer, which
+the Vulkan backend needs, is not affected.
+
+Applied after 0010 by codebrix/tools/prepare_source.py to the scratch copy of skia/ (never to
+skia/ itself).
+
+--- a/third_party/dawn/build_dawn.py
++++ b/third_party/dawn/build_dawn.py
+@@ -120,6 +120,9 @@
+       # SPIRV_VALIDATION defaults to on in Windows builds, which we don't need
+       # in a D3D only build.
+       f"-DDAWN_ENABLE_SPIRV_VALIDATION={gn_bool_to_cmake(args.dawn_enable_vulkan)}",
++      # CodeBrix: no SPIR-V input. The CodeBrix WebGPU layer refuses it, and Skia
++      # gives Dawn WGSL. Dawn turns the reader on by itself with the Vulkan backend.
++      "-DTINT_BUILD_SPV_READER=OFF",
+   ]
+   configure_cmd += get_third_party_locations()
+ 

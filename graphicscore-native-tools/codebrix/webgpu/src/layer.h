@@ -146,6 +146,14 @@ inline WGPUStringView FromStringView(std::string_view view) {
 
 WGPUBackendType DeviceBackend(WGPUDevice device);
 
+// ---------------------------------------------------------------------------------------------- shaders
+
+// The answer to every shader module made from SPIR-V: a module that is in error, and a validation error of the device
+// (error scopes, then the uncaptured-error callback) with a message that says what to do instead.
+WGPUShaderModule RefuseSpirV(WGPUDevice device, WGPUStringView label);
+// wgpuDeviceCreateShaderModule of this layer: Dawn's, but SPIR-V in the chain is refused.
+WGPUShaderModule CreateShaderModule(WGPUDevice device, WGPUShaderModuleDescriptor const* descriptor);
+
 }  // namespace codebrix::webgpu
 
 #endif  // CODEBRIX_WEBGPU_LAYER_H_

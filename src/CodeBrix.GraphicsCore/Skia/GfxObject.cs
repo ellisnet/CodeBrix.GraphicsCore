@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -16,6 +17,9 @@ public abstract class GfxObject : GfxNativeObject
 
 	// The object whose native memory this one uses, see OwnedBy. Null for every other object.
 	private GfxObject nativeOwner;
+
+	// The n-way canvases that draw to a native canvas which ends with this object. Null for almost every object.
+	private List<WeakReference<GfxNWayCanvas>> drawnToBy;
 
 	internal ConcurrentDictionary<IntPtr, GfxObject> OwnedObjects {
 		get {
@@ -49,8 +53,47 @@ public abstract class GfxObject : GfxNativeObject
 	/// <remarks>Always dispose the object before you release your last reference to the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxObject" />. Otherwise, the resources it is using will not be freed until the garbage collector calls the finalizer.</remarks>
 	protected override void Dispose (bool disposing)
 	{
+		// Not from the finalizer: an n-way canvas keeps this object, so it is gone as well then.
+		if (disposing)
+			LeaveNWayCanvases ();
 		base.Dispose (disposing);
+		if (disposing)
+			ForgetTargets ();
 		nativeOwner = null;
+	}
+
+	// For an n-way canvas, after its native canvas was deleted.
+	internal virtual void ForgetTargets ()
+	{
+	}
+
+	// The object whose end ends the native object as well: this one, or the owner of native memory this one only uses.
+	internal GfxObject NativeLifetime =>
+		OwnsHandle || nativeOwner == null ? this : nativeOwner.NativeLifetime;
+
+	// An n-way canvas has only the addresses of the native canvases it draws to. So it registers here, and is told before
+	// they are deleted.
+	internal void JoinNWayCanvas (GfxNWayCanvas canvas)
+	{
+		drawnToBy ??= new List<WeakReference<GfxNWayCanvas>> ();
+		drawnToBy.RemoveAll (reference => !reference.TryGetTarget (out var other) || other == canvas);
+		drawnToBy.Add (new WeakReference<GfxNWayCanvas> (canvas));
+	}
+
+	internal void LeaveNWayCanvas (GfxNWayCanvas canvas) =>
+		drawnToBy?.RemoveAll (reference => !reference.TryGetTarget (out var other) || other == canvas);
+
+	// Takes the native canvases that end now out of every n-way canvas.
+	internal void LeaveNWayCanvases ()
+	{
+		var canvases = drawnToBy;
+		drawnToBy = null;
+		if (canvases == null)
+			return;
+		foreach (var reference in canvases) {
+			if (reference.TryGetTarget (out var canvas))
+				canvas.RemoveTargetsOf (this);
+		}
 	}
 
 	/// <summary>Gets or sets the handle to the underlying native object.</summary>
@@ -222,7 +265,8 @@ public abstract class GfxObject : GfxNativeObject
 
 		OwnsHandle = false;
 
-		if (newOwner == null) {
+		// Skia may be done with it already, and has disposed it: it copies an icon out of its stream and ends the stream.
+		if (newOwner == null || IsDisposed) {
 			DisposeInternal ();
 		}
 		else {
@@ -364,19 +408,25 @@ public abstract class GfxNativeObject : IDisposable
 	/// <remarks>Always dispose the object before you release your last reference to the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxNativeObject" />. Otherwise, the resources it is using will not be freed until the garbage collector calls the finalizer.</remarks>
 	protected virtual void Dispose (bool disposing)
 	{
-		// dispose any objects that are owned/created by native code
-		if (disposing)
-			DisposeUnownedManaged ();
+		// A stream of the application can throw when it is disposed with the object that uses it. The native object is
+		// destroyed all the same, and its address does not stay registered for this object.
+		try {
+			// dispose any objects that are owned/created by native code
+			if (disposing)
+				DisposeUnownedManaged ();
+		} finally {
+			try {
+				// destroy the native object
+				if (Handle != IntPtr.Zero && OwnsHandle)
+					DisposeNative ();
 
-		// destroy the native object
-		if (Handle != IntPtr.Zero && OwnsHandle)
-			DisposeNative ();
-
-		// dispose any remaining managed-created objects
-		if (disposing)
-			DisposeManaged ();
-
-		Handle = IntPtr.Zero;
+				// dispose any remaining managed-created objects
+				if (disposing)
+					DisposeManaged ();
+			} finally {
+				Handle = IntPtr.Zero;
+			}
+		}
 	}
 
 	/// <summary>Releases all resources used by this <see cref="T:CodeBrix.GraphicsCore.Skia.GfxNativeObject" />.</summary>

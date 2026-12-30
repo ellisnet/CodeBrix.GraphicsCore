@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using CodeBrix.GraphicsCore.WebGpu.Native;
 using Buffer = CodeBrix.GraphicsCore.WebGpu.Native.Buffer;
@@ -121,14 +122,59 @@ internal sealed unsafe partial class AndroidWebGpu : NativeWebGpu
         return status;
     }
 
-    // The engine gives such a module to the driver unchecked, for which it needs a feature it does not offer.
-    internal override ShaderModule DeviceCreateShaderModuleSpirV(Device device, ShaderModuleDescriptorSpirV* descriptor)
+    // Shaders in SPIR-V are refused, see SpirVRefusal.
+    internal override ShaderModule DeviceCreateShaderModule(Device device, ShaderModuleDescriptor* descriptor) =>
+        SpirVRefusal.IsIn(descriptor)
+            ? RefuseSpirV(device, descriptor->Label)
+            : new ShaderModule(Engine.WebGpu.DeviceCreateShaderModule(new Engine.Device(device.Handle), (Engine.ShaderModuleDescriptor*)descriptor).Handle);
+
+    internal override ShaderModule DeviceCreateShaderModuleTrusted(Device device, ShaderModuleDescriptor* descriptor, ShaderRuntimeChecks runtimeChecks) =>
+        SpirVRefusal.IsIn(descriptor)
+            ? RefuseSpirV(device, descriptor->Label)
+            : new ShaderModule(Engine.WebGpu.DeviceCreateShaderModuleTrusted(new Engine.Device(device.Handle), (Engine.ShaderModuleDescriptor*)descriptor, (Engine.ShaderRuntimeChecks)runtimeChecks).Handle);
+
+    internal override ShaderModule DeviceCreateShaderModuleSpirV(Device device, ShaderModuleDescriptorSpirV* descriptor) =>
+        descriptor == null ? ShaderModule.Null : RefuseSpirV(device, descriptor->Label);
+
+    internal override uint HasInstanceFeature(InstanceFeatureName feature) =>
+        feature == InstanceFeatureName.ShaderSourceSPIRV ? 0 : Engine.WebGpu.HasInstanceFeature((Engine.InstanceFeatureName)feature);
+
+    internal override void GetInstanceFeatures(SupportedInstanceFeatures* features)
     {
-        if (descriptor == null) return ShaderModule.Null;
-        ShaderSourceSPIRV source = new ShaderSourceSPIRV { CodeSize = descriptor->SourceSize, Code = descriptor->Source };
-        source.Chain.SType = ShaderSourceSPIRV.StructType;
-        ShaderModuleDescriptor module = new ShaderModuleDescriptor { NextInChain = &source.Chain, Label = descriptor->Label };
-        return DeviceCreateShaderModule(device, &module);
+        Engine.WebGpu.GetInstanceFeatures((Engine.SupportedInstanceFeatures*)features);
+        SpirVRefusal.RemoveFeature(features);
+    }
+
+    // The engine has no function for a module in error. The message is no WGSL, so the engine makes one of it, and its
+    // error quotes the line that it could not read.
+    private static ShaderModule RefuseSpirV(Device device, StringView label)
+    {
+        using WgpuUtf8String message = new WgpuUtf8String(SpirVRefusal.Message);
+        ShaderSourceWGSL source = new ShaderSourceWGSL { Code = message.View };
+        source.Chain.SType = ShaderSourceWGSL.StructType;
+        ShaderModuleDescriptor module = new ShaderModuleDescriptor { NextInChain = &source.Chain, Label = label };
+        return new ShaderModule(Engine.WebGpu.DeviceCreateShaderModule(new Engine.Device(device.Handle), (Engine.ShaderModuleDescriptor*)&module).Handle);
+    }
+
+    // The engine reports success also when nobody captures. RenderDoc, the debugger it asks, is a library in the process.
+    internal override uint DeviceStartGraphicsDebuggerCapture(Device device) =>
+        DebuggerIsThere() ? Engine.WebGpu.DeviceStartGraphicsDebuggerCapture(new Engine.Device(device.Handle)) : 0;
+
+    internal override void DeviceStopGraphicsDebuggerCapture(Device device)
+    {
+        if (DebuggerIsThere()) Engine.WebGpu.DeviceStopGraphicsDebuggerCapture(new Engine.Device(device.Handle));
+    }
+
+    private static bool DebuggerIsThere()
+    {
+        try
+        {
+            return File.ReadLines("/proc/self/maps").Any(line => line.Contains("renderdoc", StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     [NotOnAndroid(NoFutures)]

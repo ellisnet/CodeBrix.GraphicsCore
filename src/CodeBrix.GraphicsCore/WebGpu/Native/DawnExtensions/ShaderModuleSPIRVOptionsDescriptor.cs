@@ -3,8 +3,8 @@ using System.Runtime.InteropServices;
 namespace CodeBrix.GraphicsCore.WebGpu.Native;
 
 /// <summary>
-/// Chained in <see cref="ShaderModuleDescriptor" />, beside the SPIR-V source, to choose how the engine reads the SPIR-V.
-/// It is an optional extension outside the WebGPU standard, available with the desktop engine (Linux, macOS and Windows).
+/// Chained in <see cref="ShaderModuleDescriptor" />, beside a SPIR-V source, it chose how the engine reads the SPIR-V. This
+/// library refuses SPIR-V (see <see cref="ShaderSourceSPIRV" />), so the struct has no effect.
 /// </summary>
 /// <remarks>C type: <c>WGPUDawnShaderModuleSPIRVOptionsDescriptor</c>.</remarks>
 [StructLayout(LayoutKind.Sequential)]
@@ -17,8 +17,8 @@ public unsafe struct ShaderModuleSPIRVOptionsDescriptor
     public ChainedStruct Chain;
 
     /// <summary>
-    /// 1 to accept derivatives (and texture samples that need them) in control flow the engine cannot prove uniform, which
-    /// it refuses otherwise; 0 to refuse them.
+    /// 1 to accept derivatives (and texture samples that need them) in control flow the engine cannot prove uniform. In WGSL
+    /// the directive <c>diagnostic(off, derivative_uniformity);</c> does that.
     /// </summary>
     public uint AllowNonUniformDerivatives;
 }

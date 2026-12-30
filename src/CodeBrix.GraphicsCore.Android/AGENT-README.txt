@@ -188,6 +188,7 @@ a SurfaceSourceAndroidNativeWindow to the SurfaceDescriptor.
      with CopyDst, copy your picture into the surface's texture; without it,
      draw it there with a render pass that samples it.
   5. SurfaceGetCurrentTexture can return Outdated or Lost: configure again. With
+     Timeout (no buffer within a second) skip the frame and change nothing. With
      Error, make a new surface or see LOSS OF THE DEVICE.
   6. Draw upright, in the window's width and height, whatever way the device is
      held. Android turns the frames when the screen is turned away from the
@@ -411,10 +412,23 @@ GPU and Skia
   * Textures Skia can draw into or sample: see ONE GPU DEVICE above.
   * GfxGpuContext.CreateVulkan works here (on the desktop it returns null), on
     a Vulkan device of your own. Such a context cannot use WebGPU textures. Use
-    CreateWebGpu unless you have your own Vulkan code.
+    CreateWebGpu unless you have your own Vulkan code. When GetProcedureAddress
+    throws, CreateVulkan throws that exception; when it does not have a function
+    Skia needs, CreateVulkan returns null.
   * Antialiased edges on Intel GPUs: Skia does not use its internal
     multisampling there, so path edges can look slightly different from other
-    GPUs. Not an error. Nothing to do.
+    GPUs. Not an error. But a curve exactly 1 wide has gaps then, as with
+    InternalMultisampleCount = 1 on every GPU: draw it 1.01 wide.
+  * Intel GPUs: about once in several hundred drawings one or two pixels at the
+    edge of a letter came out wrong, for one frame. SkiaSharp does it without
+    this package too. There is nothing to do about it.
+  * Skia corrects known faults of GPU drivers. On a device whose Vulkan is
+    version 1.1 it is not told the driver's name, because SkiaSharp has no way
+    to pass it, so some of those corrections may not be applied there.
+  * On a Samsung tablet the memory of the process grew by about 0.1 MB a minute
+    while frames were presented, and not otherwise; on another device it did
+    not. The objects this package holds do not become more meanwhile. Where the
+    memory goes is not known.
   * Android 16 with an Adreno 7xx GPU: a translucent fill can come out with
     holes. On a Samsung device with Android 16 and an Adreno 730 GPU, Skia's
     Graphite renderer drew a translucent area with large rectangular holes.
@@ -468,11 +482,14 @@ WebGPU (another engine than on the desktop: wgpu, not Dawn)
     TextureComponentSwizzle are never offered. For the 16-bit normalised
     formats request NativeFeature.TextureFormat16bitNorm or
     WebGpuExtendedFeatures.Unorm16TextureFormats.
-  * ShaderModuleSPIRVOptionsDescriptor is accepted; AllowNonUniformDerivatives
-    = 0 is not enforced.
+  * SPIR-V shaders are refused with the same message as on the desktop, and
+    ShaderModuleSPIRVOptionsDescriptor has no effect. The package that
+    translates them to WGSL (CodeBrix.GraphicsCore.Shader) has native libraries
+    for the desktop platforms only: translate while you build the application
+    and ship the WGSL.
   * The ...SetLabel functions do nothing. Give labels in the descriptors.
-  * DeviceStartGraphicsDebuggerCapture always reports success, also without a
-    debugger.
+  * DeviceStartGraphicsDebuggerCapture reports success only while RenderDoc is
+    loaded in the application's process. No other debugger is recognised.
   * CodeBrixWebGpuNative.LibraryVersion, BuildInfo and GetProcStatus describe
     the wgpu engine. The Metal and Direct3D functions fail, as they do on a
     Linux desktop. Do not call the addresses of WebGpu.GetProcAddress (WHAT
@@ -486,11 +503,11 @@ WebGPU (another engine than on the desktop: wgpu, not Dawn)
     is the color type of new GfxImageInfo (w, h) and new GfxBitmap (w, h), and
     the order of the bytes in Android's own Argb_8888 bitmaps. Code that reads
     pixels has to look at ColorType, or ask for a fixed one.
-  * Dates in PDF metadata: the date and time are right, but the time zone
-    beside them is wrong while the local date and the UTC date differ (evenings
-    in America, mornings in Asia), and it is given in whole hours. SkiaSharp
-    writes it. When it matters, leave GfxDocumentPdfMetadata.Creation and
-    Modified unset and put the date into Subject or Keywords.
+  * Dates in PDF metadata: the moment is right, but it can be given in another
+    time zone than the one of the device: while the local date and the UTC date
+    differ, and always in a zone that is not whole hours, because SkiaSharp
+    writes whole hours only. On the night of a change of the clocks in a zone
+    that is not whole hours there can be a half hour whose date is left out.
   * Text looks slightly lighter or darker than on the desktop at the edges of
     the letters: SkiaSharp's Android library smooths text with another
     gamma. Positions and sizes are the same.

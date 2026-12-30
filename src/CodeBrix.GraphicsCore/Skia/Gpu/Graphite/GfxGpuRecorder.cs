@@ -119,10 +119,30 @@ public unsafe class GfxGpuRecorder : GfxObject
 		}
 	}
 
+	// The canvases of this recorder's surfaces end with it.
+	private void EndCanvases ()
+	{
+		List<IntPtr> own;
+		lock (surfaces) {
+			own = new List<IntPtr> ();
+			foreach (var surface in surfaces) {
+				if (surface.Value.Recorder.TryGetTarget (out var recorder) && recorder == this)
+					own.Add (surface.Key);
+			}
+		}
+		foreach (var surface in own) {
+			if (GetInstance<GfxSurface> (surface, out var instance))
+				instance.EndCanvas ();
+		}
+	}
+
 	/// <summary>Releases the native resources used by the recorder.</summary>
 	/// <remarks />
 	protected override void DisposeNative ()
 	{
+		// A surface keeps its recorder, so in the finalizer there is none.
+		if (!fromFinalizer)
+			EndCanvases ();
 		DeleteAdoptedSurfaces ();
 		imageCallbackDispose?.Invoke ();
 		imageCallbackDispose = null;

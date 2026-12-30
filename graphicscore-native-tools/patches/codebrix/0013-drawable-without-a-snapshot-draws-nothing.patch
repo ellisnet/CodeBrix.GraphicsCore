@@ -1,0 +1,38 @@
+CodeBrix: a recorded picture with a drawable that gives no snapshot can be drawn.
+
+Why: when one drawable of a recording gave no snapshot, SkDrawableList::newDrawableSnapshot()
+dropped the list of all of them. The picture still had its DrawDrawable commands, and drawing it
+read the snapshots through a null pointer (SkRecordDraw.cpp), which ends the process. An
+application gets there with a GfxDrawable whose OnSnapshot returns null. The drawable now has an
+empty picture there; the other drawables of the recording are drawn.
+Also: SkManagedDrawable::onGetBounds() returned a rectangle that it left to its callback to set; it
+starts with an empty one.
+
+--- a/src/core/SkRecordCanvas.cpp
++++ b/src/core/SkRecordCanvas.cpp
+@@ -67,11 +67,9 @@
+     AutoTMalloc<const SkPicture*> pics(count);
+     for (int i = 0; i < count; ++i) {
+         pics[i] = fArray[i]->makePictureSnapshot().release();
+-        if (pics[i]) continue;
+-
+-        // if pics[i] is null, then unref all previous pics and return nullptr
+-        for (int j = 0; j < i; ++j) pics[j]->unref();
+-        return nullptr;
++        // CodeBrix: a drawable without a snapshot draws nothing. Without the list the picture could
++        // not be played back: it reads the snapshots of all its drawables there.
++        if (!pics[i]) pics[i] = SkPicturePriv::MakeEmptyPicture().release();
+     }
+     return new SkSnapshotArray(pics.release(), count);
+ }
+--- a/src/xamarin/SkManagedDrawable.cpp
++++ b/src/xamarin/SkManagedDrawable.cpp
+@@ -29,7 +29,7 @@
+     fProcs.fDraw(this, fContext, canvas);
+ }
+ SkRect SkManagedDrawable::onGetBounds() {
+-    SkRect rect;
++    SkRect rect = SkRect::MakeEmpty();
+     if (fProcs.fGetBounds)
+         fProcs.fGetBounds(this, fContext, &rect);
+     return rect;

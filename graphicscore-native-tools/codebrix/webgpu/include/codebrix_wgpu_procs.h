@@ -550,7 +550,7 @@ typedef struct WGPUCodebrixDeviceHandoff {
     uint32_t apiVersion;
     /** The backend the device runs on (WGPUBackendType_Undefined without a device). */
     WGPUBackendType backend;
-    /** Bit WGPU_CODEBRIX_DEVICE_HANDOFF_FLAG_UNCAPTURED_ERROR_HANDLER: the device has an uncaptured-error handler. Without it any uncaptured validation error ENDS THE PROCESS - keep risky work inside error scopes. */
+    /** Bit WGPU_CODEBRIX_DEVICE_HANDOFF_FLAG_UNCAPTURED_ERROR_HANDLER: the device has an uncaptured-error handler. Without it uncaptured validation errors are only logged - keep risky work inside error scopes. */
     uint32_t flags;
     /** Zero. */
     uint32_t reserved;

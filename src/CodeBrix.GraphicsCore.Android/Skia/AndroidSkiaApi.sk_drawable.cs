@@ -25,7 +25,14 @@ internal sealed unsafe partial class AndroidSkiaApi
 		Drawable (param0).GenerationId;
 
 	internal override IntPtr sk_drawable_new_picture_snapshot (IntPtr param0) =>
-		Holding (HandleTable.Own (Drawable (param0), static drawable => drawable.Snapshot ()), param0);
+		Holding (HandleTable.Own (Drawable (param0), static drawable => Snapshot (drawable)), param0);
+
+	// None when the application's drawable gives none: the empty picture is only for a recording.
+	private static S.SKPicture Snapshot (S.SKDrawable drawable)
+	{
+		S.SKPicture picture = drawable.Snapshot ();
+		return drawable is ManagedDrawable { HasNoSnapshot: true } ? null : picture;
+	}
 
 	internal override void sk_drawable_notify_drawing_changed (IntPtr param0) =>
 		Drawable (param0).NotifyDrawingChanged ();

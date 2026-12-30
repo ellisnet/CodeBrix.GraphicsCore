@@ -531,6 +531,9 @@ public unsafe class GfxPixmap : GfxObject
 	{
 		_ = dst ?? throw new ArgumentNullException (nameof (dst));
 		var result = SkiaApi.sk_jpegencoder_encode (dst.Handle, Handle, &options);
+		// This encoder flushes the stream at its end and is not told when that fails.
+		if (dst is GfxAbstractManagedWStream { flushFailed: true })
+			result = false;
 		GC.KeepAlive (this);
 		GC.KeepAlive (dst);
 		return result;

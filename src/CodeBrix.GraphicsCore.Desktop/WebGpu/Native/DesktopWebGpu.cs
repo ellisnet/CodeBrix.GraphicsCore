@@ -1,4 +1,6 @@
 using System;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using CodeBrix.GraphicsCore.WebGpu.Native;
 
 namespace CodeBrix.GraphicsCore.Desktop;
@@ -30,6 +32,53 @@ internal sealed unsafe partial class DesktopWebGpu : NativeWebGpu
     {
         UncapturedErrorLog.SetLogLevel(level);
         Native.SetLogLevel(level);
+    }
+
+    // By hand: shaders in SPIR-V are refused, see SpirVRefusal.
+    internal override ShaderModule DeviceCreateShaderModule(Device device, ShaderModuleDescriptor* descriptor) =>
+        SpirVRefusal.IsIn(descriptor) ? RefuseSpirV(device, descriptor->Label) : Native.DeviceCreateShaderModule(device, descriptor);
+
+    internal override ShaderModule DeviceCreateShaderModuleTrusted(Device device, ShaderModuleDescriptor* descriptor, ShaderRuntimeChecks runtimeChecks) =>
+        SpirVRefusal.IsIn(descriptor) ? RefuseSpirV(device, descriptor->Label) : Native.DeviceCreateShaderModuleTrusted(device, descriptor, runtimeChecks);
+
+    internal override ShaderModule DeviceCreateShaderModuleSpirV(Device device, ShaderModuleDescriptorSpirV* descriptor) =>
+        descriptor == null ? ShaderModule.Null : RefuseSpirV(device, descriptor->Label);
+
+    internal override uint HasInstanceFeature(InstanceFeatureName feature) =>
+        feature == InstanceFeatureName.ShaderSourceSPIRV ? 0 : Native.HasInstanceFeature(feature);
+
+    internal override void GetInstanceFeatures(SupportedInstanceFeatures* features)
+    {
+        Native.GetInstanceFeatures(features);
+        SpirVRefusal.RemoveFeature(features);
+    }
+
+    // The engine's own error for such a module does not say why. So that one is taken away, and the message goes the same
+    // way: to the error scopes of the application, then to the uncaptured-error callback.
+    private ShaderModule RefuseSpirV(Device device, StringView label)
+    {
+        using WgpuUtf8String message = new WgpuUtf8String(SpirVRefusal.Message);
+        ShaderModuleDescriptor descriptor = new ShaderModuleDescriptor { Label = label };
+        DevicePushErrorScope(device, ErrorFilter.Validation);
+        ShaderModule module = ErrorFunctions.DeviceCreateErrorShaderModule(device, &descriptor, message.View);
+        DevicePopErrorScope(device, new PopErrorScopeCallbackInfo { Mode = CallbackMode.AllowSpontaneous, Callback = &IgnoreError });
+        ErrorFunctions.DeviceInjectError(device, ErrorType.Validation, message.View);
+        return module;
+    }
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static void IgnoreError(PopErrorScopeStatus status, ErrorType type, StringView message, void* userdata1, void* userdata2)
+    {
+    }
+
+    // Functions of the engine that are no operations of the binding.
+    private static partial class ErrorFunctions
+    {
+        [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceCreateErrorShaderModule")]
+        public static partial ShaderModule DeviceCreateErrorShaderModule(Device device, ShaderModuleDescriptor* descriptor, StringView errorMessage);
+
+        [LibraryImport("CodeBrixSkia", EntryPoint = "wgpuDeviceInjectError")]
+        public static partial void DeviceInjectError(Device device, ErrorType type, StringView message);
     }
 
     /// <summary>

@@ -12,8 +12,8 @@ tested, how it is packaged, and the conventions the source follows.
 
 PURPOSE AND SCOPE
 =================
-This repository produces ten NuGet packages: three libraries and seven
-platform packages.
+This repository produces these NuGet packages: the libraries, and the
+platform packages that make them run.
 
     PackageId:  CodeBrix.GraphicsCore.ApacheLicenseForever
     Assembly:   CodeBrix.GraphicsCore
@@ -111,7 +111,7 @@ REPOSITORY LAYOUT
     src/CodeBrix.GraphicsCore.Svg/          the SVG library (CodeBrix.SkiaSvg on
                                             this repository's Skia API), with its
                                             own README.md and AGENT-README.txt
-    src/CodeBrix.GraphicsCore.<Platform>/   the seven platform packages (LinuxX64,
+    src/CodeBrix.GraphicsCore.<Platform>/   the desktop platform packages (LinuxX64,
                                             LinuxArm64, LinuxRiscv64, MacOSArm64,
                                             MacOSX64, WindowsX64, WindowsArm64):
                                             the adopted native libraries under
@@ -132,7 +132,7 @@ REPOSITORY LAYOUT
     tests/CodeBrix.GraphicsCore.Tests/      tests of the main library (Skia/,
                                             HarfBuzz/, Skottie/, WebGpu/,
                                             Content/ test assets) and of the
-                                            seven platform packages' constants
+                                            desktop platform packages' constants
     tests/CodeBrix.GraphicsCore.Graphics3D.Tests/
                                             tests of the Graphics3D library
                                             (Assets/ test assets)
@@ -142,7 +142,7 @@ REPOSITORY LAYOUT
                                             read in place; a nested
                                             .gitattributes keeps them byte for
                                             byte)
-    samples/HelloWorld/                     the two sample applications
+    samples/HelloWorld/                     the sample applications
     samples/GraphicsCoreDemo/               (EXTRAS-README.txt, and README.md in
                                             each): each is a <Name>.Core library
                                             holding the whole program plus three
@@ -174,8 +174,8 @@ REPOSITORY LAYOUT
                                    nuget.config, README-INDEX.txt, README.md
                                    and THIRD-PARTY-NOTICES.txt; its Tests
                                    folder holds the test projects; its
-                                   Samples folder holds the eight sample
-                                   projects (two Cores, six heads).
+                                   Samples folder holds the sample projects
+                                   (Cores and heads).
       global.json                  selects the Microsoft.Testing.Platform test
                                    runner; pins no SDK.
       nuget.config                 nuget.org only.
@@ -183,7 +183,7 @@ REPOSITORY LAYOUT
                                    the shipped natives are never converted.
       icon-codebrix-128.png, LICENSE, README.md, AGENT-README.txt,
       MAINTAINER-README.txt, EXTRAS-README.txt, README-INDEX.txt,
-      THIRD-PARTY-NOTICES.txt, and the eight AI-agent pointer files
+      THIRD-PARTY-NOTICES.txt, and the AI-agent pointer files
       (AGENTS.md, CLAUDE.md, .clinerules, .cursorrules,
       .cursor/rules/agent-readme.mdc, .windsurfrules,
       .github/copilot-instructions.md, .junie/guidelines.md).
@@ -219,24 +219,25 @@ NATIVE FIX LIST - DO THESE AT THE NEXT NATIVE REBUILD
 =====================================================
 Known faults that can only be fixed in the native libraries. READ THIS LIST
 BEFORE STARTING ANY WORK THAT REBUILDS THE BINARIES: the code is shared, so
-each fix needs all seven platforms rebuilt and adopted, and should not miss
-the next one. Last checked against the source on 2026-12-27. Delete an entry
-when its fix is in the adopted binaries of all seven platforms. "G" numbers
-are those of the GraphicsCore FIXLIST of 2026-12-21 / 2026-12-22 (its G2 was
-C# only and is done).
+each fix needs all desktop platforms rebuilt and adopted, and should not miss
+the next one. Delete an entry when its fix is in the adopted binaries of all
+desktop platforms.
 
-    1  Some SPIR-V shaders end the process (G1)                Dawn
+    1  Some SPIR-V shaders end the process (path closed)       Dawn, our layer
+    2  A drawable without a snapshot ends the process          Skia
+    3  A file that cannot be written gives no sign             Skia
+    4  On macOS 11, looking for a GPU ends the process         Dawn
 
   "Our layer" is graphicscore-native-tools/codebrix/webgpu/src/: edit it
   directly. A Dawn fix is a new patch in codebrix/webgpu/dawn-patches/ (never
   an edit of the vendored tree); first check whether a newer Dawn has it.
+  A Skia fix is a new patch in graphicscore-native-tools/patches/codebrix/, on
+  the same terms. The Skia paths below are under graphicscore-native-tools/skia/.
 
-1. SOME SPIR-V SHADERS END THE PROCESS, VALID ONES INCLUDED (G1)
-   Where:   Dawn's shader compiler (Tint), reached by DeviceCreateShaderModule
-            with ShaderSourceSPIRV. On an internal error it never returns:
-            ~InternalCompilerError() in src/tint/utils/ice/ice.cc reports the
-            error and then traps.
-   Fault:   the process ends instead of the module failing. Seen with:
+1. SOME SPIR-V SHADERS END THE PROCESS, VALID ONES INCLUDED
+   Where:   Dawn's shader compiler (Tint) and its SPIR-V reader. On an internal
+            error it never returns: ~InternalCompilerError() in
+            src/tint/utils/ice/ice.cc reports the error and then traps. Seen with
               - a comparison read at a level of detail other than constant 0
               - a loop header with a phi and more than one way in (segfault)
               - atomic exchange / load / store on floats; signed min / max on
@@ -248,21 +249,123 @@ C# only and is done).
               - ArrayStride on a non-array; an entry point without a name;
                 types larger than 1 GiB
             The list is not proven complete.
-   Now:     consumers avoid it by sending WGSL (CodeBrix.GraphicsCore.Shader
-            translates SPIR-V to WGSL).
-   Fix:     hard, and there may be no small patch: an
-            internal error would have to come back as a compile error, and the
-            segfault and the memory case are separate faults. At least re-test
-            these cases whenever the Dawn pin moves.
+   Now:     THE PATH IS CLOSED, and these faults are not fixed. No SPIR-V of an
+            application reaches Dawn:
+              - managed code refuses it on every platform (SpirVRefusal in
+                src/CodeBrix.GraphicsCore/WebGpu/Native/, called by the
+                overrides by hand in DesktopWebGpu and AndroidWebGpu)
+              - our layer refuses it, for native code that calls the library
+                itself (RefuseSpirV and CreateShaderModule in wrappers.cpp),
+                with the same text, and does not offer the instance feature
+              - Dawn is built without the reader (patches/codebrix/0016; each
+                platform's build has a gate for it)
+            Skia and Dawn's own shaders do not need it: they are WGSL.
+            Applications translate with CodeBrix.GraphicsCore.Shader (root
+            AGENT-README.txt, SHADERS IN SPIR-V).
+   Fix:     none planned. KEEP THE PATH CLOSED: do not open it again before
+            every case above comes back as a compile error, tested against the
+            Dawn pin of that time, in Dawn's compiler as well as its reader.
+            Our layer's part and patch 0016 are in the adopted Linux libraries;
+            macOS and Windows get them with their next build. Until then only
+            the managed code refuses there.
+   Rebuild: libCodeBrixSkia, all desktop platforms. When it is adopted
+            everywhere, take the number out of this list and keep the text: the
+            reason why the path stays closed is recorded nowhere else.
 
-Not faults, but they also need a rebuild - decide on each at that time:
+2. A DRAWABLE WITHOUT A SNAPSHOT ENDS THE PROCESS
+   Where:   Draw::draw(const DrawDrawable&) in src/core/SkRecordDraw.cpp and
+            SkDrawableList::newDrawableSnapshot() in src/core/SkRecordCanvas.cpp.
+            When one drawable gives no snapshot, the second gives up the list for
+            all of them, and the first then reads through a null pointer.
+   Fault:   segmentation fault when a recorded picture is drawn. An application
+            gets there with a GfxDrawable whose OnSnapshot returns null: it draws
+            the drawable on the canvas of a GfxPictureRecorder, ends the
+            recording and draws the picture.
+   Now:     an exception in OnSnapshot is caught, and Skia gets an empty picture
+            (Skia/DelegateProxies.drawable.cs). A null that OnSnapshot returns is
+            passed on. Keep the managed part when the patch is in: the exception
+            must not reach native code in any case.
+   Fix:     draw nothing when there is no list, or put an empty picture into it
+            for the one that is missing, so that the others are still drawn. In
+            the same patch: SkManagedDrawable::onGetBounds() in
+            src/xamarin/SkManagedDrawable.cpp returns a rectangle that it does
+            not set itself; start with an empty one.
+            The patch exists (patches/codebrix/0013). The adopted Linux libraries
+            have it; macOS and Windows get it with their next build.
+   Rebuild: libCodeBrixSkia, all desktop platforms.
+
+3. A FILE THAT CANNOT BE WRITTEN GIVES NO SIGN
+   Where:   SkFILEWStream in src/core/SkStream.cpp: flush() and the destructor
+            ignore what fflush and fclose return (src/ports/SkOSFile_stdio.cpp).
+            SkDocument::close() and SkPicture::serialize() ignore what write()
+            returns and return nothing.
+   Fault:   a document or picture that is written to a GfxFileWStream, or to a
+            path, looks saved when it is not, for example on a full disk:
+            the native code of Close and Serialize returns as usual. A small
+            file fails only when it is closed, so GfxFileWStream.IsValid does
+            not tell either.
+   Now:     Close and Serialize throw what Skia/WriteFailureWatch.cs has
+            remembered: the exception of a .NET stream, a write that a stream
+            class answered with false, and what the native file stream says. The
+            last one needs the function below: without it every GfxFileWStream
+            throws an EntryPointNotFoundException. Keep the managed part when the
+            patch is in.
+   Fix:     SkFILEWStream remembers a write, flush or close that failed, and a
+            new function of the C interface closes the file and says whether all
+            of it was written. Close and Serialize ask it.
+            The patch exists (patches/codebrix/0014, sk_filewstream_finish). The
+            adopted Linux libraries have it; macOS and Windows get it with their
+            next build.
+   Rebuild: libCodeBrixSkia, all desktop platforms.
+
+4. ON MACOS 11, LOOKING FOR A GPU ENDS THE PROCESS
+   Where:   GetDeviceIORegistryPCIInfo() in Dawn's
+            src/dawn/native/metal/PhysicalDeviceMTL.mm.
+   Fault:   it reads kIOMainPortDefault, which IOKit has only from macOS 12 on. The
+            libraries import it weakly, so on macOS 11 it is a null pointer. The
+            one compiler warning that the macOS builds counted is this place.
+   Now:     nothing: every WebGPU adapter is looked at this way.
+   Fix:     MACH_PORT_NULL, which means the same port. The patch exists
+            (codebrix/webgpu/dawn-patches/0009) and changes only the macOS
+            libraries, which get it with their next build. That build must count 0
+            warnings (-Wunguarded-availability-new, in BUILD-INFO.txt).
+   Rebuild: libCodeBrixSkia, both macOS platforms.
+
+Smaller ones, by the same rule:
   - Surface acquire has no time limit: Dawn calls vkAcquireNextImageKHR with
     an endless timeout (vulkan/SwapChainVk.cpp), so SurfaceGetCurrentTexture
-    can block the calling thread (about 1 s per frame was measured on X11
-    with the monitor off).
-  - SurfaceSourceSwapChainPanel (WinUI) is not translated for Dawn. The C#
-    struct SurfaceDescriptorFromWindowsWinUISwapChainPanel is the way that
-    should work; neither has been tried in a real WinUI window.
+    can block the calling thread. The patch exists (dawn-patches/0007: a second,
+    then the status Timeout). The adopted Linux libraries have it, and no other
+    platform uses Vulkan.
+  - SurfaceSourceSwapChainPanel (WinUI) is not translated for Dawn, which knows
+    SurfaceDescriptorFromWindowsWinUISwapChainPanel. Our layer translates it now
+    (SwapChainPanelTranslation in wrappers.cpp, the same code on every platform).
+    The adopted Linux libraries have it; macOS and Windows get it with their next
+    build, and only Windows has such a panel.
+  - A buffer over the application's memory that cannot be made: on Metal the
+    dispose callback came all the same, elsewhere not. The patch exists
+    (dawn-patches/0008: it never comes then) and changes only the macOS
+    libraries, which get it with their next build.
+  - Two loops of Skia go on after a read that gives nothing:
+    get_header_from_stream in src/codec/SkWebpCodec.cpp (a WebP picture that
+    announces Exif data) and SkStreamPriv::CopyStreamToData in
+    src/core/SkStream.cpp. They stop only when the stream says it is at its end.
+    The managed stream says so after such a read, which is where the fault
+    was; ending both loops at a read of 0 is a second safety for other streams.
+    The patch exists (patches/codebrix/0015). The adopted Linux libraries have it;
+    macOS and Windows get it with their next build.
+  - Icons and cursors: SkIcoCodec::MakeFromStream in src/codec/SkIcoCodec.cpp
+    copies the stream with the length it claims and uses the copy without asking
+    whether there is one, which ends the process when fewer bytes come.
+    There is no patch and none is needed: GfxCodec.Create gives Skia a copy of
+    its own (IsIcon there). Fix, when the libraries are rebuilt for something
+    else: return kIncompleteInput when there is no copy.
+
+WHEN THE macOS AND WINDOWS LIBRARIES ARE BUILT AND ADOPTED, delete from this list:
+the entries 2, 3 and 4 and the four smaller ones above the one on icons, which
+stays. Of entry 1 only the number goes: its text stays, as the rule that keeps the
+way for SPIR-V closed. Take out the sentence on patch 0016 in
+THIRD-PARTY-NOTICES.txt, item 1, as well.
 
 
 NATIVE LIBRARIES
@@ -296,11 +399,12 @@ the build works, updating) and graphicscore-native-tools/linux/README.txt
   Vendored sources: graphicscore-native-tools/skia/ is made by revendor.sh
   from vendor-pins.txt (mono/skia + Dawn + every dependency under
   skia/third_party/externals/<name>, trimmed of tests/docs) and is NEVER
-  edited by hand or by the build. patches/skia/ holds the three upstream
-  Google chrome/m159 fixes, which revendor.sh applies (they are part of the
-  vendored tree). UPSTREAM.txt records where every pin comes from;
-  BUILD-PROVENANCE.txt records the build that produced the committed
-  binaries.
+  edited by hand or by the build; only the files that REMOVED-UPSTREAM-FILES.txt
+  lists are deleted from it, again after every revendor.sh. patches/skia/ holds
+  the three upstream Google chrome/m159 fixes, which revendor.sh applies (they
+  are part of the vendored tree). UPSTREAM.txt records where every pin comes from;
+  BUILD-PROVENANCE.txt records the builds that produced the committed Linux
+  binaries, .provenance.txt beside each platform's binaries their own build.
 
   Our own changes: patches/codebrix/*.patch (each with a header saying what
   and why; listed in patches/codebrix/README.txt), applied IN ORDER by
@@ -315,7 +419,10 @@ the build works, updating) and graphicscore-native-tools/linux/README.txt
   only on macOS, and the macOS build needs it, 0005 = runs the dispose callback of
   a buffer over the application's memory that outlives the loss of its device,
   0006 = compiles shaders that read textures in a loop that can end early, such
-  as Perlin noise and matrix convolution, with FXC - it compiles only on Windows).
+  as Perlin noise and matrix convolution, with FXC - it compiles only on Windows,
+  0007 = gives SurfaceGetCurrentTexture a time limit on Vulkan, 0008 = no dispose
+  callback for a buffer over the application's memory that could not be made, and
+  0009 = reads no constant that macOS 11 lacks - both compile only on macOS).
   Both sets show up in BuildInfo.Patches. Our build files
   (codebrix/BUILD.gn, dotfile.gn, tools/) are overlaid as //codebrix. The
   build stops when a patch no longer applies.
@@ -394,10 +501,13 @@ THE WEBGPU LAYER (graphicscore-native-tools/codebrix/webgpu/)
                          timestamp_quantization off; the caller's own
                          DawnTogglesDescriptor wins); implicit device
                          synchronisation on every device; fault-listener
-                         trampolines; the Dawn log sink
+                         trampolines; the Dawn log sink; the refusal of SPIR-V
+                         shaders (NATIVE FIX LIST 1: keep it); wgpu-native's
+                         struct for a WinUI panel turned into Dawn's
     src/extensions.cpp, capabilities.cpp
-                         the kept wgpu.h extensions (wgpu-native semantics)
-                         and the codebrix extensions (contract version 5)
+                         the kept wgpu.h extensions (wgpu-native semantics;
+                         wgpuDeviceCreateShaderModuleSpirV stays exported and
+                         refuses every module) and the codebrix extensions
     src/vulkan.cpp, d3d12.cpp, metal.cpp
                          the native-handle getters of each backend (Vulkan on
                          Linux, Direct3D 12 on Windows, Metal on macOS; each
@@ -447,7 +557,7 @@ THE WEBGPU LAYER (graphicscore-native-tools/codebrix/webgpu/)
   Format.cpp by hand: compare the two after a Dawn update.
   TextureFormatFeaturesTests compares its answers with what Dawn accepts.
   WebGpu.GetTextureFormatFeatures (C#) also clears the flags that Dawn refuses
-  (DesktopWebGpu.RefusedFormatFeatures), which older tables promised.
+  (DesktopWebGpu.RefusedFormatFeatures), whatever the native table says.
 
 NATIVE LOADING (managed side, in CodeBrix.GraphicsCore.Desktop)
   One DllImportResolver for the whole assembly (WgpuLibrary.cs, installed when
@@ -542,6 +652,22 @@ THE THREE PARTS ARE WRITTEN BY A SCRIPT, tools/native-layer/native_layer.py
   delete its forwarder and run split.
   The WebGPU binding: tools/binding-regeneration/regenerate.sh runs split.
 
+  Disposed objects: a disposed object's handle is null, and native code reads
+  through it, which ends the process. So the forwarders pass each handle through
+  NativeHandle.Live, which throws an ObjectDisposedException for null. Tables at
+  the top of the script say what is checked:
+      HANDLES           each handle type and the class to name in the exception.
+                        The script stops on a type it does not know
+      NULL_IS_NONE      parameters for which the library itself passes null
+      NULL_IS_HARMLESS  parameters for which the native function looks for null
+                        before it uses them, so that these calls never failed
+  A new operation is checked unless it is in one of the last two. Releasing an
+  object is never checked, and neither is the raw WebGPU binding.
+  DisposedObjectTests (CodeBrix.GraphicsCore.Tests) calls every public member on
+  a disposed object and with one for each argument. It fails when a call ends the
+  process, when a member returns that is not in its list, and when it cannot make
+  an object of a new type: give Samples one.
+
   A desktop operation that needs more than the call: override it by hand in
   Desktop<Api>.cs, as DesktopWebGpu.cs does, and run split, which then leaves
   its own override out.
@@ -583,6 +709,16 @@ An operation is an override with the native function's name:
     graphicscore-native-tools/skia/src/c/ has the C functions.
   - Structs and enums that are the same in both libraries are cast. Add each
     one to LayoutTests, which fails when a new version of SkiaSharp changes it.
+  - A NATIVE PATCH OF OURS IS NOT IN SKIASHARP'S LIBRARY. Every patch in
+    patches/codebrix/ that changes what Skia does needs its counterpart here, in
+    managed code: 0013 = AndroidSkiaApi.sk_manageddrawable.cs (an empty picture
+    for a drawable without a snapshot), 0014 = FileWStream in
+    AndroidSkiaApi.sk_stream.cs, 0015 = readNothing in
+    AndroidSkiaApi.sk_managedstream.cs, 0016 = the refusal of SPIR-V in
+    AndroidWebGpu. The test of the patch has to run on this layer too.
+  - An empty array of the application arrives as a null pointer. Where SkiaSharp
+    throws for null and the native function does nothing, or makes nothing, use
+    Items instead of Array (AndroidSkiaApi.Objects.cs).
   - Never return something made up. Not possible with the public API at all:
     NotOnAndroid (the attribute and the exception). Not possible with these
     arguments: throw NotOnAndroid.With ("...").
@@ -742,18 +878,17 @@ tests can reach, chooses it in place of the desktop library.
     accepted. That
     comparison turns Skia's internal multisampling off: by default Skia
     antialiases paths with four samples, but not on Intel through Vulkan, so on
-    such a machine path edges look different from the desktop's.
+    such a machine path edges look different from the desktop's. A difference
+    counts only when it repeats: SkiaSharp's Skia sometimes sets one or two
+    pixels wrong on an Intel GPU (the comment in SceneTests says how often). One
+    pixel of the desktop library's own picture (shaped_text) was wrong once on
+    such a GPU as well. It never came again, and why is not known.
   - GpuSharing/: both renderers on one device.
   - With -p:WithMainTests=true the main library's own tests, and those of
-    Graphics3D, run on it as well. Expected to fail there: the WebGPU tests that
-    check something only the desktop's engine does (its version, build
-    information, export names, function table and function states, timed waits,
-    that it refuses other people's Vulkan images, compiler warnings in the log),
-    three GfxColorSpaceTests that read the reference count of a native object,
-    which SkiaSharp does not tell, pdf_metadata_has_the_dates_with_their_offsets,
-    because SkiaSharp writes a wrong offset, and
-    issue3817_sk_font_manager_default_does_not_throw_from_cold_start, whose
-    second copy of the main library looks for the desktop library.
+    Graphics3D, run on it as well, and none may fail. A test of something only
+    the desktop library has calls AndroidLayer.Skip with the reason, right before
+    the first step that is different; in the other test projects that call is not
+    compiled. Run it after every change of the Android library.
 
 
 THE GFX NAMES
@@ -809,13 +944,28 @@ folder that holds the new code, which can be this repository:
     build_names.py made the first lists; running it again loses the lines added
     by hand.
 
-The public API of a build against that of 1.0.361.30, the last release with the
-old names, once the names are translated (exit code 0: no difference):
+The public API of a build against that of the last release with the old names
+(its listing is in tools/gfx-rename/compare-api/), once the names are translated
+(exit code 0: no difference):
 
     tools/gfx-rename/compare-api/run-compare.sh <this repository> Release <folder for the report>
 
-It also says when CodeBrix.GraphicsCore.Desktop.dll has a public type; it must
-have none.
+It ends with "the APIs differ" and exit code 1, because of exactly two
+differences, both in CodeBrix.GraphicsCore.Svg and both intended:
+  - Extra: the property GfxSvgSettings.EnableExternalResources, the switch for
+    what a document may fetch. The owner decided on it; CodeBrix.SkiaSvg has the
+    same one on SKSvgSettings.
+  - Changed declaration: GfxSkiaSvgAssetLoader also implements
+    ISvgExternalResourceOptions, which carries that switch. The interface is
+    internal, so nothing changes for a consumer.
+The script has no list of accepted differences, so read its report: Missing has
+to be 0, and Extra and Changed 1 each with the names above. Anything else is a
+mistake, or needs the owner's decision and a line here.
+
+It also fails when CodeBrix.GraphicsCore.Desktop.dll or, when it was built,
+CodeBrix.GraphicsCore.Android.dll has a public type; they must have none. The
+.NET SDK for Android would write a public class Resource into the latter; the
+property AndroidGenerateResourceDesigner in its project file stops that.
 
 
 TESTING
@@ -828,6 +978,7 @@ or, for a reliable exit code, build and execute the test assemblies directly:
     dotnet tests/CodeBrix.GraphicsCore.Tests/bin/Debug/net10.0/CodeBrix.GraphicsCore.Tests.dll
     dotnet tests/CodeBrix.GraphicsCore.Graphics3D.Tests/bin/Debug/net10.0/CodeBrix.GraphicsCore.Graphics3D.Tests.dll
     dotnet tests/CodeBrix.GraphicsCore.Svg.Tests/bin/Debug/net10.0/CodeBrix.GraphicsCore.Svg.Tests.dll
+    dotnet tests/CodeBrix.GraphicsCore.Android.Tests/bin/Debug/net10.0/CodeBrix.GraphicsCore.Android.Tests.dll
 
 One namespace only (example):
 
@@ -841,10 +992,12 @@ run summary:" block.
 
 Test dependencies: xunit.v3, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk
 and SilverAssertions.ApacheLicenseForever. No coverage collector is referenced.
-Every test project references CodeBrix.GraphicsCore.Desktop and all seven
-platform projects, so the committed
+Every test project but the Android tests references
+CodeBrix.GraphicsCore.Desktop and all desktop platform projects, so the committed
 native libraries are copied into the test output (each under
-runtimes/<rid>/native/; the resolver picks the machine's own). The Svg tests also reference
+runtimes/<rid>/native/; the resolver picks the machine's own). The Android tests
+reference the packages that library is built on instead. The Svg tests also
+reference
 CodeBrix.Imaging.ApacheLicenseForever (reading and comparing rendered PNGs;
 the Svg library itself does not use it).
 
@@ -884,26 +1037,32 @@ TEST POLICY - natives and skips:
   * The Svg tests need the natives for everything that draws: they FAIL
     (GraphicsCoreNativeLibraryException) when the natives are missing.
   * Every other skip is a platform or opt-in skip: Windows-only font paths
-    and XPS documents, pixel formats raster code cannot address, OpenGL
-    adapters (none on Linux), upstream skips carried over, and the
+    and XPS documents, the window system or GPU API of another platform, pixel
+    formats raster code cannot address, upstream skips carried over, and the
     Graphics3D gallery / corpus / timing tests that run only when their
     environment variable is set (CODEBRIX_GRAPHICS3D_RENDER_OUTPUT,
     _MODEL_CORPUS, _POLYHAVEN, _MODEL_TIMING, _ANIMATION_TIMING,
     _ENVIRONMENT_TIMING, _WATER_STRESS, ...), and in the Svg tests: resvg
     cases whose reference image was made with macOS text rendering (Linux
-    renders glyphs through FreeType; Common/LinuxTestGate.cs), upstream's
-    not-yet-passing resvg cases (Skip = "TODO" - remove the Skip when a
-    change makes a row pass), the Windows-only "Sign in" comparison and XPS
-    export, and Common/OSXTheory's non-macOS/Linux skip. A new skip must be one of
-    those kinds - never "native missing".
-  * Load-sensitive: Graphics3D FrameTimerTests bounds a median CPU time; it
-    can fail in a fully parallel run on a busy machine. Re-run it alone (or
-    the suite with -parallel none) before treating it as a regression.
+    renders glyphs through FreeType; Common/LinuxTestGate.cs), resvg cases
+    whose picture differs from the reference for the reason in their Skip
+    text (SVG 2, undefined by the specification, a choice of the reference or
+    no reference, another font, a setting of the SVG parser that is off by
+    default; a Skip never says "TODO", and goes when a change makes the row
+    pass), the Windows-only "Sign in"
+    comparison and XPS export, and Common/OSXTheory's non-macOS/Linux skip. A
+    new skip must be one of those kinds - never "native missing".
+  * Load-sensitive: Graphics3D FrameTimerTests bounds a median CPU time. The
+    class runs alone (RunAloneCollection), so other tests do not disturb it, but
+    other programs on a busy machine can. Run it again before treating a failure
+    as a regression.
+  * SceneTests of the Android library: a GPU picture that differs is drawn again,
+    and only a difference that repeats fails.
 
 Test assets carry an identified licence each (licence file beside the asset
 or the licence in the font's name table); THIRD-PARTY-NOTICES.txt item 6
 lists them. CodeBrix.SkiaSvg's W3C SVG 1.1 pixel-comparison suite
-(W3CTestSuiteTests, 526 rows, run on macOS only) was not ported and its
+(W3CTestSuiteTests, run on macOS only) was not ported and its
 corpus not copied: its resources/ folder carries fonts under other licences
 (GNU FreeFont, GPL-3.0-or-later) - see
 tests/CodeBrix.GraphicsCore.Svg.Tests/Externals/README.txt. Tests whose
@@ -914,7 +1073,7 @@ means adding an asset with a known licence first.
 PACKAGE-TO-PACKAGE REFERENCES
 =============================
 The packages are published in LOCKSTEP: one build, one version, all of them
-pushed together - never a subset. Graphics3D, Svg, Android and the seven desktop
+pushed together - never a subset. Graphics3D, Svg, Android and the desktop
 platform projects reference the main project by ProjectReference, and that stays so:
 at pack time a ProjectReference becomes a package dependency on the main
 package at the version of that same build, which is always one that is
@@ -927,7 +1086,7 @@ and the Svg tests the same CodeBrix.Imaging. Bump them together.
 Svg pins CodeBrix.SvgParse.MsplLicenseForever (its only dependency besides
 the main package). The animation code uses SvgParse internals
 (SvgElementAddress), granted to the assembly name CodeBrix.GraphicsCore.Svg
-by InternalsVisibleTo in CodeBrix.SvgParse (published from 1.0.353.1380).
+by InternalsVisibleTo in CodeBrix.SvgParse: pin only a version that has it.
 
 CodeBrix.GraphicsCore.Desktop has no package. Each platform project references
 it with PrivateAssets="all", which keeps it out of the package's dependencies,
@@ -944,8 +1103,8 @@ minimum for every application, so they are also the oldest versions the library
 supports. The Android tests pin the same versions; bump both together
 (PackageTests compares them).
 
-CodeBrix.Sdl3.ZlibLicenseForever is pinned in the seven platform projects and
-in the two samples' Core projects (GraphicsCoreDemo.Core, HelloWorld.Core);
+CodeBrix.Sdl3.ZlibLicenseForever is pinned in the desktop platform projects
+and in the samples' Core projects (GraphicsCoreDemo.Core, HelloWorld.Core);
 bump all of them together. Nothing else here uses it: the main library's code
 must not.
 
@@ -955,9 +1114,8 @@ PACKAGING AND PUBLISHING
 Every packable csproj carries the family's date-stamped version block
 (1.<years since 2026>.<UTC day of year>.<UTC minute of day>) and
 GeneratePackageOnBuild, so every build produces fresh packages under
-src/<project>/bin/<Configuration>/, all at the same version. (A build takes less
-than a minute as a rule; when it crosses a full minute the versions can differ
-by one. Then build again.)
+src/<project>/bin/<Configuration>/, all at the same version. (When a build
+crosses a full minute the versions can differ by one. Then build again.)
 "dotnet pack" does not build (that is how it works with GeneratePackageOnBuild):
 it packs what the last build left, under a new version number. So build, and
 use "dotnet pack -o <folder>" only right after a build, to collect the packages
@@ -1021,8 +1179,8 @@ CODING CONVENTIONS
   Behaviour that departs from Svg.Skia inside such a file is marked where it
   happens with a "//was previously: <upstream code or behaviour>" comment
   (CodeBrix.SkiaSvg's convention; its MAINTAINER-README lists the filter and
-  reference-cycle departures), including this repository's two: a missing
-  external SVG font document no longer fails rendering
+  reference-cycle departures), including this repository's own: a missing
+  external SVG font document does not fail rendering
   (SvgFontTextRenderer.TryGetSvgFont) and ToXps returns false where Skia
   has no XPS backend (GfxPictureExtensions).
 - Svg: GfxSvg and the scene-graph / animation / interaction types are in the
@@ -1083,6 +1241,18 @@ API PARITY RULES (main assembly)
         Use it for every new object whose native memory another one owns.
       - GfxNWayCanvas and GfxOverdrawCanvas keep their canvases, a GfxRunBuffer
         its builder.
+      - They also take a canvas out before the native one is deleted: with the
+        object whose end ends it (GfxObject.NativeLifetime, LeaveNWayCanvases).
+        A new kind of canvas that ends in another way has to call
+        LeaveNWayCanvases, as GfxDocument does for an XPS page and
+        GfxGpuRecorder for its surfaces. Skia's overdraw canvas cannot be without
+        a canvas, so it gets a stand-in that draws nothing.
+      - A GfxPictureRecorder begins and ends an empty recording after each one
+        (End). Skia's recorder gives its commands to the picture, but its canvas
+        goes on adding to them, also when the picture is gone.
+      - A GfxTextBlobBuilder that handed out a GfxRawRunBuffer keeps itself until
+        Build or Dispose (withRuns). The struct has pointers only, as SkiaSharp's
+        has, under which the builder can be collected.
       - GfxSurface.Create, GfxImage.FromPixels and GfxBitmap.InstallPixels keep
         the owner of a pixmap's pixels (GfxPixmap.pixelSource). Image and bitmap
         do it with Skia's release callback, because native objects such as a
@@ -1091,6 +1261,44 @@ API PARITY RULES (main assembly)
         leaves the native canvas alone, when their stream is being collected
         too (OutputStreamReference): deleting them writes to the stream.
       - HarfBuzz Blob.FromStream pins its bytes until HarfBuzz releases them.
+  * Departure from SkiaSharp for disposed objects: a call that needs the native
+    object throws an ObjectDisposedException (THE PLATFORM LAYER). In SkiaSharp
+    it ends the process.
+  * Departure from SkiaSharp for the text of annotations (GfxCanvas.DrawUrl...,
+    DrawNamedDestination..., DrawLinkDestinationAnnotation with a string): the
+    letters outside of ASCII are percent-encoded UTF-8. SkiaSharp writes "?" for
+    each. The Android library must go on using SkiaSharp's overloads that take
+    data, not those that take a string. NonAsciiTextTests compares the bytes in
+    the PDF file on both.
+  * Departure from SkiaSharp for icons and cursors: GfxCodec.Create copies them
+    before Skia gets them (NATIVE FIX LIST, the last of the smaller ones).
+  * Departure from SkiaSharp when Skia can make no shader: GfxShader.CreatePicture
+    and CreateImage return null, as every other factory of a shader does.
+    SkiaSharp's throw an ArgumentNullException for the picture or image that is
+    there.
+  * Departures from SkiaSharp for application code that throws in a callback, to
+    keep in a merge. In SkiaSharp the exception runs into the native code that
+    called it, which ends the process:
+      - Every callback of the two DelegateProxies classes (Skia/, HarfBuzz/) calls
+        the application through one of the guards in DelegateProxies.cs, a new
+        one too. They answer with a failure and write the exception to
+        System.Diagnostics Trace (CallbackFailures). ApiTests checks it and names
+        the callbacks without a guard, with the reasons.
+      - After a read that failed or gave nothing the stream says that it is at its
+        end, as SkStream::isAtEnd promises: some native loops read until then and
+        do not look at how much they got.
+      - A drawable whose OnSnapshot throws gives an empty picture: Skia draws a
+        picture that lacks a drawable's snapshot through a null pointer.
+      - GfxDocument.Close and GfxPicture.Serialize throw the exception of the
+        stream after the native call (WriteFailureWatch), never in the callback.
+        They also throw when a stream class answered false or a file could not be
+        written completely.
+      - GfxGpuContext.CreateVulkan (Android only) throws the exception of the
+        application's function lookup. VulkanLookup there looks up the first two
+        functions before Skia, which calls them without looking whether it got
+        them.
+      - A stream without a position counts what was written, for PDF documents.
+        The JPEG encoding looks whether the flush at its end failed.
   * Ganesh stays out: no GR* type, no member taking one, no gr_* import
     (ApiTests enforces the imports).
   * SkiaSharp's [Obsolete(..., error: true)] public members are left out,
@@ -1125,7 +1333,7 @@ NOTES
   libraries without conflict. Coexisting with another library that exports
   wgpu* (CodeBrix.WebGpu's libcodebrix_wgpu) is not a goal.
 - Not built: RAW/DNG decoding (dng_sdk + piex are not vendored). SkiaSharp
-  itself dropped RAW/DNG decoding, so this is no gap in SkiaSharp parity.
+  has none either, so this is no gap in SkiaSharp parity.
 - The demo sample is the end-to-end check of Graphite and Graphics3D on one
   device and of the window paths (X11 / Wayland through
   GraphicsCoreDemo.Linux, Win32 and Metal through the .Windows / .MacOS

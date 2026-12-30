@@ -1,3 +1,4 @@
+using CodeBrix.GraphicsCore.Tests;
 using SilverAssertions;
 using Xunit;
 
@@ -28,6 +29,7 @@ public class MetalPreciseMathTests
     [Fact]
     public void SetMetalPreciseMath_is_unsupported_in_the_proc_status_table()
     {
+        AndroidLayer.Skip("the engine is another one, with its own version, build information and function states.");
         //Arrange
         NativeLibraryPresence.RequireNative();
 

@@ -1000,7 +1000,7 @@ public unsafe struct DepthStencilState
 
     /// <summary>
     /// <para>
-    /// TODO
+    /// The depth bias that is added in proportion to the slope of the primitive.
     /// </para>
     /// <para>
     /// If non-finite, produces a NonFiniteFloatValueError.
@@ -1010,7 +1010,7 @@ public unsafe struct DepthStencilState
 
     /// <summary>
     /// <para>
-    /// TODO
+    /// The largest depth bias of a fragment (the smallest for a negative value); 0 for no limit.
     /// </para>
     /// <para>
     /// If non-finite, produces a NonFiniteFloatValueError.
@@ -2265,7 +2265,7 @@ public unsafe struct SamplerDescriptor
 
     /// <summary>
     /// <para>
-    /// TODO
+    /// The lowest level of detail (the most detailed mip level) that is sampled.
     /// </para>
     /// <para>
     /// If non-finite, produces a NonFiniteFloatValueError.
@@ -2275,7 +2275,7 @@ public unsafe struct SamplerDescriptor
 
     /// <summary>
     /// <para>
-    /// TODO
+    /// The highest level of detail (the least detailed mip level) that is sampled.
     /// </para>
     /// <para>
     /// If non-finite, produces a NonFiniteFloatValueError.
@@ -2295,7 +2295,8 @@ public unsafe struct SamplerDescriptor
 }
 
 /// <summary>
-/// Mirrors <c>WGPUSamplerDescriptorExtras</c>.
+/// Chained in <see cref="SamplerDescriptor" /> to ask for a border color. The desktop engine has none: it accepts the struct
+/// and ignores it, with a warning to the log callback (<see cref="WebGpu.SetLogCallback" />).
 /// </summary>
 /// <remarks>C type: <c>WGPUSamplerDescriptorExtras</c>.</remarks>
 [StructLayout(LayoutKind.Sequential)]
@@ -2334,7 +2335,7 @@ public unsafe struct ShaderModuleDescriptor
 }
 
 /// <summary>
-/// Descriptor for creating a SPIR-V shader module.
+/// Descriptor for creating a SPIR-V shader module, which this library refuses: see <see cref="WebGpu.DeviceCreateShaderModuleSpirV" />.
 /// </summary>
 /// <remarks>C type: <c>WGPUShaderModuleDescriptorSpirV</c>.</remarks>
 [StructLayout(LayoutKind.Sequential)]
@@ -2357,7 +2358,10 @@ public unsafe struct ShaderModuleDescriptorSpirV
 }
 
 /// <summary>
-/// Mirrors <c>WGPUShaderSourceSPIRV</c>.
+/// A shader in SPIR-V, which this library refuses: chained in <see cref="ShaderModuleDescriptor" /> it makes
+/// <see cref="WebGpu.DeviceCreateShaderModule" /> return a module in error. Translate the shader to WGSL
+/// (<c>ShaderTranslator.Translate</c> of the package CodeBrix.GraphicsCore.Shader.ApacheLicenseForever) and chain
+/// <see cref="ShaderSourceWGSL" />.
 /// </summary>
 /// <remarks>C type: <c>WGPUShaderSourceSPIRV</c>.</remarks>
 [StructLayout(LayoutKind.Sequential)]
@@ -2799,7 +2803,8 @@ public unsafe struct SurfaceSourceSwapChainPanel
 
     /// <summary>
     /// A pointer to the <c>ISwapChainPanelNative</c> (https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/win32/microsoft.ui.xaml.media.dxinterop/nn-microsoft-ui-xaml-media-dxinterop-iswapchainpanelnative)
-    /// interface of the SwapChainPanel that will be wrapped by the <see cref="Surface" />.
+    /// interface of the SwapChainPanel that will be wrapped by the <see cref="Surface" />. Any other COM interface pointer of the panel
+    /// will do. The surface holds a reference until it is released. The same as <see cref="SurfaceDescriptorFromWindowsWinUISwapChainPanel" />.
     /// </summary>
     public void* PanelNative;
 }
@@ -3288,9 +3293,7 @@ public unsafe struct VertexAttribute
 /// <para>
 /// If <c>attributes</c> is empty but <c>stepMode</c> is not <see cref="VertexStepMode.Undefined" />,
 /// indicates a vertex buffer with no attributes, with behavior equivalent to
-/// <c>{ attributes: [] }</c> in the JS API. (TODO: If the JS API changes not to
-/// distinguish these cases, then this distinction doesn't matter and we can
-/// remove this documentation.)
+/// <c>{ attributes: [] }</c> in the JS API.
 /// </para>
 /// <para>
 /// If <c>stepMode</c> is <see cref="VertexStepMode.Undefined" /> but <c>attributes</c> is not empty,

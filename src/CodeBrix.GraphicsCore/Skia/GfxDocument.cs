@@ -22,6 +22,14 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 	// Deleting a document writes its end to the stream.
 	private OutputStreamReference output;
 
+	// Null for a stream in memory, and after the document was closed or aborted.
+	private WriteFailureWatch failures;
+
+	// The canvas of the open page of an XPS document. Skia deletes it when the page ends. The one of a PDF document lives as
+	// long as the document and draws nothing between two pages.
+	private GfxCanvas xpsPage;
+	private bool isXps;
+
 	internal GfxDocument (IntPtr handle, bool owns)
 		: base (handle, owns)
 	{
@@ -41,6 +49,10 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 		base.Dispose (disposing);
 		GC.KeepAlive (stream);
 		output.Free ();
+
+		// Not thrown: in a using block it could hide the exception that ended the block.
+		failures?.ReportFailure ();
+		failures = null;
 	}
 
 	/// <summary>Stops producing the document immediately.</summary>
@@ -49,6 +61,8 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 	{
 		SkiaApi.sk_document_abort (Handle);
 		GC.KeepAlive (this);
+		failures?.End ();
+		failures = null;
 	}
 
 	/// <summary>Begins a new page for the document, returning the canvas that will draw into the page.</summary>
@@ -58,7 +72,10 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 	/// <remarks>The document owns this canvas, and it will go out of scope when <see cref="M:CodeBrix.GraphicsCore.Skia.GfxDocument.EndPage" /> or <see cref="M:CodeBrix.GraphicsCore.Skia.GfxDocument.Close" /> is called, or the document is deleted.</remarks>
 	public GfxCanvas BeginPage (float width, float height)
 	{
+		EndXpsPage ();
 		var result = OwnedBy (GfxCanvas.GetObject (SkiaApi.sk_document_begin_page (Handle, width, height, null), false), this);
+		if (isXps)
+			xpsPage = result;
 		GC.KeepAlive (this);
 		return result;
 	}
@@ -71,7 +88,10 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 	/// <remarks>The document owns this canvas, and it will go out of scope when <see cref="M:CodeBrix.GraphicsCore.Skia.GfxDocument.EndPage" /> or <see cref="M:CodeBrix.GraphicsCore.Skia.GfxDocument.Close" /> is called, or the document is deleted.</remarks>
 	public GfxCanvas BeginPage (float width, float height, GfxRect content)
 	{
+		EndXpsPage ();
 		var result = OwnedBy (GfxCanvas.GetObject (SkiaApi.sk_document_begin_page (Handle, width, height, &content), false), this);
+		if (isXps)
+			xpsPage = result;
 		GC.KeepAlive (this);
 		return result;
 	}
@@ -80,16 +100,33 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 	/// <remarks />
 	public void EndPage ()
 	{
+		EndXpsPage ();
 		SkiaApi.sk_document_end_page (Handle);
 		GC.KeepAlive (this);
 	}
 
 	/// <summary>Closes the current file or stream holding the document's contents.</summary>
-	/// <remarks />
+	/// <remarks>Call it when you have to know whether the document was written. <see cref="M:CodeBrix.GraphicsCore.Skia.GfxNativeObject.Dispose" /> closes the document as well, but does not throw: it writes the failure to <see cref="T:System.Diagnostics.Trace" />.</remarks>
+	/// <exception cref="T:System.IO.IOException">The file of the document could not be written completely, or a stream class of your own returned <see langword="false" /> from <see cref="M:CodeBrix.GraphicsCore.Skia.GfxAbstractManagedWStream.OnWrite(System.IntPtr,System.IntPtr)" />.</exception>
+	/// <exception cref="T:System.Exception">The first exception that the .NET stream threw while the document was written, also in an earlier call such as <see cref="M:CodeBrix.GraphicsCore.Skia.GfxDocument.EndPage" />. The document is closed all the same, and what is in the stream is incomplete.</exception>
 	public void Close ()
 	{
+		EndXpsPage ();
 		SkiaApi.sk_document_close (Handle);
 		GC.KeepAlive (this);
+		var watch = failures;
+		failures = null;
+		watch?.ThrowFailure ();
+	}
+
+	// Before Skia deletes the canvas, so that using it throws and no n-way canvas draws to it.
+	private void EndXpsPage ()
+	{
+		if (xpsPage == null)
+			return;
+		LeaveNWayCanvases ();
+		xpsPage.DisposeInternal ();
+		xpsPage = null;
 	}
 
 	// CreateXps
@@ -127,7 +164,7 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 		}
 
 		var stream = GfxFileWStream.OpenStream (path);
-		return Owned (CreateXps (stream, dpi), stream);
+		return OwnedFile (CreateXps (stream, dpi), stream);
 	}
 
 	/// <summary>Create a XPS-backed document, writing the results into a stream.</summary>
@@ -156,7 +193,8 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 			throw new ArgumentNullException (nameof (stream));
 		}
 
-		return Referenced (GetObject (SkiaApi.sk_document_create_xps_from_stream (stream.Handle, dpi), stream), stream);
+		var failures = WriteFailureWatch.Start (stream);
+		return Referenced (GetObject (SkiaApi.sk_document_create_xps_from_stream (stream.Handle, dpi), stream, failures, isXps: true), stream);
 	}
 
 	/// <summary>Creates an XPS document writer that writes to the specified file using the provided options.</summary>
@@ -171,7 +209,7 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 		}
 
 		var stream = GfxFileWStream.OpenStream (path);
-		return Owned (CreateXps (stream, options), stream);
+		return OwnedFile (CreateXps (stream, options), stream);
 	}
 
 	/// <summary>Creates an XPS document writer that writes to the specified managed stream using the provided options.</summary>
@@ -200,7 +238,8 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 			throw new ArgumentNullException (nameof (stream));
 		}
 
-		return Referenced (GetObject (SkiaApi.sk_document_create_xps_from_stream_with_options (stream.Handle, &options), stream), stream);
+		var failures = WriteFailureWatch.Start (stream);
+		return Referenced (GetObject (SkiaApi.sk_document_create_xps_from_stream_with_options (stream.Handle, &options), stream, failures, isXps: true), stream);
 	}
 
 	// CreatePdf
@@ -216,7 +255,7 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 		}
 
 		var stream = GfxFileWStream.OpenStream (path);
-		return Owned (CreatePdf (stream), stream);
+		return OwnedFile (CreatePdf (stream), stream);
 	}
 
 	/// <summary>Create a PDF-backed document, writing the results into a stream.</summary>
@@ -243,7 +282,8 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 			throw new ArgumentNullException (nameof (stream));
 		}
 
-		return Referenced (GetObject (SkiaApi.sk_document_create_pdf_from_stream (stream.Handle), stream), stream);
+		var failures = WriteFailureWatch.Start (stream);
+		return Referenced (GetObject (SkiaApi.sk_document_create_pdf_from_stream (stream.Handle), stream, failures), stream);
 	}
 
 	/// <summary>Create a PDF-backed document, writing the results into a file.</summary>
@@ -282,7 +322,7 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 		}
 
 		var stream = GfxFileWStream.OpenStream (path);
-		return Owned (CreatePdf (stream, metadata), stream);
+		return OwnedFile (CreatePdf (stream, metadata), stream);
 	}
 
 	/// <summary>Create a PDF-backed document with the specified metadata, writing the results into a stream.</summary>
@@ -341,9 +381,23 @@ public unsafe class GfxDocument : GfxObject, IGfxReferenceCounted, IGfxSkipObjec
 			cmetadata.fModified = &modified;
 		}
 
-		return Referenced (GetObject (SkiaApi.sk_document_create_pdf_from_stream_with_metadata (stream.Handle, &cmetadata), stream), stream);
+		var failures = WriteFailureWatch.Start (stream);
+		return Referenced (GetObject (SkiaApi.sk_document_create_pdf_from_stream_with_metadata (stream.Handle, &cmetadata), stream, failures), stream);
 	}
 
-	internal static GfxDocument GetObject (IntPtr handle, GfxWStream stream) =>
-		handle == IntPtr.Zero ? null : new GfxDocument (handle, true) { output = new OutputStreamReference (stream) };
+	private static GfxDocument OwnedFile (GfxDocument document, GfxWStream file)
+	{
+		if (document != null)
+			document.failures.ClosesFile = true;
+		return Owned (document, file);
+	}
+
+	private static GfxDocument GetObject (IntPtr handle, GfxWStream stream, WriteFailureWatch failures, bool isXps = false)
+	{
+		if (handle != IntPtr.Zero)
+			return new GfxDocument (handle, true) { output = new OutputStreamReference (stream), failures = failures, isXps = isXps };
+
+		failures?.ReportFailure ();
+		return null;
+	}
 }

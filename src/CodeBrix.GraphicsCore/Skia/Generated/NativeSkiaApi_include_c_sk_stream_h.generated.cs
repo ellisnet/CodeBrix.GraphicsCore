@@ -43,6 +43,9 @@ internal abstract unsafe partial class NativeSkiaApi
 	internal virtual void sk_filewstream_destroy (sk_wstream_filestream_t cstream) =>
 		throw NativeBackend.NotSupported (nameof (sk_filewstream_destroy));
 
+	internal virtual bool sk_filewstream_finish (sk_wstream_filestream_t cstream, bool close) =>
+		throw NativeBackend.NotSupported (nameof (sk_filewstream_finish));
+
 	internal virtual bool sk_filewstream_is_valid (sk_wstream_filestream_t cstream) =>
 		throw NativeBackend.NotSupported (nameof (sk_filewstream_is_valid));
 

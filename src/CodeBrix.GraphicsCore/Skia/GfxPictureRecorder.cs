@@ -6,6 +6,13 @@ namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 /// <remarks />
 public unsafe class GfxPictureRecorder : GfxObject, IGfxSkipObjectRegistration
 {
+	// The native recorder gives its commands to the picture and forgets them, but its canvas goes on adding to them: to a
+	// finished picture, or, when that is gone, to freed memory. And it cannot end a recording without commands to give away.
+	// So after each recording an empty one is begun and ended, whose commands stay with the recorder. What is drawn to the
+	// canvas between two recordings goes there and is thrown away. SkiaSharp does not do that.
+	private bool isRecording;
+	private bool hasOwnCommands;
+	private GfxRect cullRect;
 	internal GfxPictureRecorder (IntPtr handle, bool owns)
 		: base (handle, owns)
 	{
@@ -38,6 +45,7 @@ public unsafe class GfxPictureRecorder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public GfxCanvas BeginRecording (GfxRect cullRect)
 	{
+		Begin (cullRect);
 		var result = OwnedBy (GfxCanvas.GetObject (SkiaApi.sk_picture_recorder_begin_recording (Handle, &cullRect), false), this);
 		GC.KeepAlive (this);
 		return result;
@@ -55,6 +63,8 @@ public unsafe class GfxPictureRecorder : GfxObject, IGfxSkipObjectRegistration
 			return BeginRecording (cullRect);
 		}
 
+		Begin (cullRect);
+
 		// an R-Tree was requested, so create the R-Tree BBH factory
 		var rtreeHandle = IntPtr.Zero;
 		try {
@@ -69,8 +79,40 @@ public unsafe class GfxPictureRecorder : GfxObject, IGfxSkipObjectRegistration
 		}
 	}
 
+	private void Begin (GfxRect rect)
+	{
+		if (!isRecording && hasOwnCommands)
+			DropRecording ();
+		isRecording = true;
+		cullRect = rect;
+	}
+
+	// The picture or drawable is with the application now, and the canvas gets commands that belong to the recorder.
+	private void End ()
+	{
+		var rect = cullRect;
+		SkiaApi.sk_picture_recorder_begin_recording (Handle, &rect);
+		DropRecording ();
+		isRecording = false;
+		hasOwnCommands = true;
+	}
+
+	// The commands stay with the recorder when there are none, and go away with the picture when there are some.
+	private void DropRecording () =>
+		SkiaApi.sk_picture_unref (SkiaApi.sk_picture_recorder_end_recording (Handle));
+
+	// Nothing is being recorded, so there is nothing to give.
+	private void RequireRecording ()
+	{
+		if (isRecording)
+			return;
+		var rect = cullRect;
+		Begin (rect);
+		SkiaApi.sk_picture_recorder_begin_recording (Handle, &rect);
+	}
+
 	/// <summary>Signal that the caller is done recording.</summary>
-	/// <returns>Returns the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPicture" /> containing the recorded content.</returns>
+	/// <returns>Returns the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPicture" /> containing the recorded content. It is empty when nothing is being recorded.</returns>
 	/// <remarks><format type="text/markdown"><![CDATA[
 	/// ## Remarks
 	///
@@ -80,13 +122,15 @@ public unsafe class GfxPictureRecorder : GfxObject, IGfxSkipObjectRegistration
 	/// ]]></format></remarks>
 	public GfxPicture EndRecording ()
 	{
+		RequireRecording ();
 		var result = GfxPicture.GetObject (SkiaApi.sk_picture_recorder_end_recording (Handle));
+		End ();
 		GC.KeepAlive (this);
 		return result;
 	}
 
 	/// <summary>Signal that the caller is done recording.</summary>
-	/// <returns>Returns the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxDrawable" /> containing the recorded content.</returns>
+	/// <returns>Returns the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxDrawable" /> containing the recorded content. It is empty when nothing is being recorded.</returns>
 	/// <remarks><format type="text/markdown"><![CDATA[
 	/// ## Remarks
 	///
@@ -103,7 +147,9 @@ public unsafe class GfxPictureRecorder : GfxObject, IGfxSkipObjectRegistration
 	/// ]]></format></remarks>
 	public GfxDrawable EndRecordingAsDrawable ()
 	{
+		RequireRecording ();
 		var result = GfxDrawable.GetObject (SkiaApi.sk_picture_recorder_end_recording_as_drawable (Handle));
+		End ();
 		GC.KeepAlive (this);
 		return result;
 	}

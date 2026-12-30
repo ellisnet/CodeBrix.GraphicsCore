@@ -1,5 +1,7 @@
 #nullable enable
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 
 namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 
@@ -326,7 +328,7 @@ public unsafe class GfxTextBlob : GfxObject, IGfxNonVirtualReferenceCounted, IGf
 	/// <param name="textAlign">The alignment of the text along the path.</param>
 	/// <param name="origin">The starting point along the path.</param>
 	/// <returns>A new text blob, or <see langword="null" /> if creation fails.</returns>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public static GfxTextBlob? CreatePathPositioned (string text, GfxFont font, GfxPath path, GfxTextAlign textAlign = GfxTextAlign.Left, GfxPoint origin = default) =>
 		CreatePathPositioned (text.AsSpan (), font, path, textAlign, origin);
 
@@ -337,7 +339,7 @@ public unsafe class GfxTextBlob : GfxObject, IGfxNonVirtualReferenceCounted, IGf
 	/// <param name="textAlign">The alignment of the text along the path.</param>
 	/// <param name="origin">The starting point along the path.</param>
 	/// <returns>A new text blob, or <see langword="null" /> if creation fails.</returns>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public static GfxTextBlob? CreatePathPositioned (ReadOnlySpan<char> text, GfxFont font, GfxPath path, GfxTextAlign textAlign = GfxTextAlign.Left, GfxPoint origin = default)
 	{
 		fixed (void* t = text) {
@@ -354,7 +356,7 @@ public unsafe class GfxTextBlob : GfxObject, IGfxNonVirtualReferenceCounted, IGf
 	/// <param name="textAlign">The alignment of the text along the path.</param>
 	/// <param name="origin">The starting point along the path.</param>
 	/// <returns>A new text blob, or <see langword="null" /> if creation fails.</returns>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public static GfxTextBlob? CreatePathPositioned (IntPtr text, int length, GfxTextEncoding encoding, GfxFont font, GfxPath path, GfxTextAlign textAlign = GfxTextAlign.Left, GfxPoint origin = default) =>
 		CreatePathPositioned (text.AsReadOnlySpan (length), encoding, font, path, textAlign, origin);
 
@@ -366,7 +368,7 @@ public unsafe class GfxTextBlob : GfxObject, IGfxNonVirtualReferenceCounted, IGf
 	/// <param name="textAlign">The alignment of the text along the path.</param>
 	/// <param name="origin">The starting point along the path.</param>
 	/// <returns>A new text blob, or <see langword="null" /> if creation fails.</returns>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public static GfxTextBlob? CreatePathPositioned (ReadOnlySpan<byte> text, GfxTextEncoding encoding, GfxFont font, GfxPath path, GfxTextAlign textAlign = GfxTextAlign.Left, GfxPoint origin = default)
 	{
 		fixed (void* t = text) {
@@ -460,6 +462,10 @@ public unsafe class GfxTextBlob : GfxObject, IGfxNonVirtualReferenceCounted, IGf
 /// <remarks />
 public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 {
+	// The builders with a run that the application may still fill through a GfxRawRunBuffer. That struct has only pointers
+	// into the memory of the builder, so the builder must not be collected before it makes the blob or is disposed.
+	private static readonly ConcurrentDictionary<GfxTextBlobBuilder, byte> withRuns = new (ReferenceEqualityComparer.Instance);
+
 	internal GfxTextBlobBuilder (IntPtr x, bool owns)
 		: base (x, owns)
 	{
@@ -475,8 +481,11 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <summary>Releases the unmanaged resources used by the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxTextBlobBuilder" /> and optionally releases the managed resources.</summary>
 	/// <param name="disposing"><see langword="true" /> to release both managed and unmanaged resources; <see langword="false" /> to release only unmanaged resources.</param>
 	/// <remarks>Always dispose the object before you release your last reference to the <see cref="T:CodeBrix.GraphicsCore.Skia.GfxTextBlobBuilder" />. Otherwise, the resources it is using will not be freed until the garbage collector calls the finalizer.</remarks>
-	protected override void Dispose (bool disposing) =>
+	protected override void Dispose (bool disposing)
+	{
+		withRuns.TryRemove (this, out _);
 		base.Dispose (disposing);
+	}
 
 	/// <summary>Implemented by derived <see cref="T:CodeBrix.GraphicsCore.Skia.GfxObject" /> types to destroy any native objects.</summary>
 	/// <remarks />
@@ -493,9 +502,11 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public GfxTextBlob? Build ()
 	{
-		var blob = GfxTextBlob.GetObject (SkiaApi.sk_textblob_builder_make (Handle));
+		var blob = SkiaApi.sk_textblob_builder_make (Handle);
+		// The memory of the runs is the blob's now, or there was none.
+		withRuns.TryRemove (this, out _);
 		GC.KeepAlive (this);
-		return blob;
+		return GfxTextBlob.GetObject (blob);
 	}
 
 	// AddRun
@@ -507,7 +518,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public void AddRun (ReadOnlySpan<ushort> glyphs, GfxFont font, GfxPoint origin = default)
 	{
-		var buffer = AllocateRawPositionedRun (font, glyphs.Length);
+		var buffer = NewPositionedRun (font, glyphs.Length);
 		glyphs.CopyTo (buffer.Glyphs);
 		font.GetGlyphPositions (buffer.Glyphs, buffer.Positions, origin);
 		GC.KeepAlive (this);
@@ -523,7 +534,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public void AddHorizontalRun (ReadOnlySpan<ushort> glyphs, GfxFont font, ReadOnlySpan<float> positions, float y)
 	{
-		var buffer = AllocateRawHorizontalRun (font, glyphs.Length, y);
+		var buffer = NewHorizontalRun (font, glyphs.Length, y);
 		glyphs.CopyTo (buffer.Glyphs);
 		positions.CopyTo (buffer.Positions);
 		GC.KeepAlive (this);
@@ -538,7 +549,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public void AddPositionedRun (ReadOnlySpan<ushort> glyphs, GfxFont font, ReadOnlySpan<GfxPoint> positions)
 	{
-		var buffer = AllocateRawPositionedRun (font, glyphs.Length);
+		var buffer = NewPositionedRun (font, glyphs.Length);
 		glyphs.CopyTo (buffer.Glyphs);
 		positions.CopyTo (buffer.Positions);
 		GC.KeepAlive (this);
@@ -553,7 +564,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public void AddRotationScaleRun (ReadOnlySpan<ushort> glyphs, GfxFont font, ReadOnlySpan<GfxRotationScaleMatrix> positions)
 	{
-		var buffer = AllocateRawRotationScaleRun (font, glyphs.Length);
+		var buffer = NewRotationScaleRun (font, glyphs.Length);
 		glyphs.CopyTo (buffer.Glyphs);
 		positions.CopyTo (buffer.Positions);
 		GC.KeepAlive (this);
@@ -568,7 +579,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="glyphOffsets">The offsets for each glyph.</param>
 	/// <param name="path">The path along which glyphs are positioned.</param>
 	/// <param name="textAlign">The text alignment along the path.</param>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public void AddPathPositionedRun (ReadOnlySpan<ushort> glyphs, GfxFont font, ReadOnlySpan<float> glyphWidths, ReadOnlySpan<GfxPoint> glyphOffsets, GfxPath path, GfxTextAlign textAlign = GfxTextAlign.Left)
 	{
 		using var pathMeasure = new GfxPathMeasure (path);
@@ -622,6 +633,12 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 
 	// Allocate*
 
+	private GfxRawRunBuffer<T> HandOut<T> (GfxRawRunBuffer<T> run)
+	{
+		withRuns.TryAdd (this, 0);
+		return run;
+	}
+
 	// Allocate*Run
 
 	/// <summary>Allocates a buffer for a run at a fixed origin.</summary>
@@ -634,7 +651,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public GfxRunBuffer AllocateRun (GfxFont font, int count, float x, float y, GfxRect? bounds = null)
 	{
-		var buffer = AllocateRawRun (font, count, x, y, bounds);
+		var buffer = NewRun (font, count, x, y, bounds);
 		return new GfxRunBuffer (buffer.buffer, count) { builder = this };
 	}
 
@@ -646,7 +663,10 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="bounds">Optional bounds for the run.</param>
 	/// <returns>A raw run buffer for writing glyph data.</returns>
 	/// <remarks />
-	public GfxRawRunBuffer<float> AllocateRawRun (GfxFont font, int count, float x, float y, GfxRect? bounds = null)
+	public GfxRawRunBuffer<float> AllocateRawRun (GfxFont font, int count, float x, float y, GfxRect? bounds = null) =>
+		HandOut (NewRun (font, count, x, y, bounds));
+
+	private GfxRawRunBuffer<float> NewRun (GfxFont font, int count, float x, float y, GfxRect? bounds = null)
 	{
 		if (font == null)
 			throw new ArgumentNullException (nameof (font));
@@ -673,7 +693,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public GfxTextRunBuffer AllocateTextRun (GfxFont font, int count, float x, float y, int textByteCount, GfxRect? bounds = null)
 	{
-		var buffer = AllocateRawTextRun (font, count, x, y, textByteCount, bounds);
+		var buffer = NewTextRun (font, count, x, y, textByteCount, bounds);
 		return new GfxTextRunBuffer (buffer.buffer, count, textByteCount) { builder = this };
 	}
 
@@ -686,7 +706,10 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="bounds">Optional bounds for the run.</param>
 	/// <returns>A run buffer for writing glyph and rotation-scale matrix data.</returns>
 	/// <remarks />
-	public GfxRawRunBuffer<float> AllocateRawTextRun (GfxFont font, int count, float x, float y, int textByteCount, GfxRect? bounds = null)
+	public GfxRawRunBuffer<float> AllocateRawTextRun (GfxFont font, int count, float x, float y, int textByteCount, GfxRect? bounds = null) =>
+		HandOut (NewTextRun (font, count, x, y, textByteCount, bounds));
+
+	private GfxRawRunBuffer<float> NewTextRun (GfxFont font, int count, float x, float y, int textByteCount, GfxRect? bounds = null)
 	{
 		if (font == null)
 			throw new ArgumentNullException (nameof (font));
@@ -713,7 +736,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public GfxHorizontalRunBuffer AllocateHorizontalRun (GfxFont font, int count, float y, GfxRect? bounds = null)
 	{
-		var buffer = AllocateRawHorizontalRun (font, count, y, bounds);
+		var buffer = NewHorizontalRun (font, count, y, bounds);
 		return new GfxHorizontalRunBuffer (buffer.buffer, count) { builder = this };
 	}
 
@@ -724,7 +747,10 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="bounds">Optional bounds for the run.</param>
 	/// <returns>A raw run buffer for writing glyph and X position data.</returns>
 	/// <remarks />
-	public GfxRawRunBuffer<float> AllocateRawHorizontalRun (GfxFont font, int count, float y, GfxRect? bounds = null)
+	public GfxRawRunBuffer<float> AllocateRawHorizontalRun (GfxFont font, int count, float y, GfxRect? bounds = null) =>
+		HandOut (NewHorizontalRun (font, count, y, bounds));
+
+	private GfxRawRunBuffer<float> NewHorizontalRun (GfxFont font, int count, float y, GfxRect? bounds = null)
 	{
 		if (font == null)
 			throw new ArgumentNullException (nameof (font));
@@ -750,7 +776,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public GfxHorizontalTextRunBuffer AllocateHorizontalTextRun (GfxFont font, int count, float y, int textByteCount, GfxRect? bounds = null)
 	{
-		var buffer = AllocateRawHorizontalTextRun (font, count, y, textByteCount, bounds);
+		var buffer = NewHorizontalTextRun (font, count, y, textByteCount, bounds);
 		return new GfxHorizontalTextRunBuffer (buffer.buffer, count, textByteCount) { builder = this };
 	}
 
@@ -762,7 +788,10 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="bounds">Optional bounds for the run.</param>
 	/// <returns>A raw buffer containing glyph IDs, horizontal positions, and text data.</returns>
 	/// <remarks />
-	public GfxRawRunBuffer<float> AllocateRawHorizontalTextRun (GfxFont font, int count, float y, int textByteCount, GfxRect? bounds = null)
+	public GfxRawRunBuffer<float> AllocateRawHorizontalTextRun (GfxFont font, int count, float y, int textByteCount, GfxRect? bounds = null) =>
+		HandOut (NewHorizontalTextRun (font, count, y, textByteCount, bounds));
+
+	private GfxRawRunBuffer<float> NewHorizontalTextRun (GfxFont font, int count, float y, int textByteCount, GfxRect? bounds = null)
 	{
 		if (font == null)
 			throw new ArgumentNullException (nameof (font));
@@ -789,7 +818,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public GfxPositionedRunBuffer AllocatePositionedRun (GfxFont font, int count, GfxRect? bounds = null)
 	{
-		var buffer = AllocateRawPositionedRun (font, count, bounds);
+		var buffer = NewPositionedRun (font, count, bounds);
 		return new GfxPositionedRunBuffer (buffer.buffer, count) { builder = this };
 	}
 
@@ -799,7 +828,10 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="bounds">Optional bounds for the run.</param>
 	/// <returns>A raw run buffer for writing glyph and position data.</returns>
 	/// <remarks />
-	public GfxRawRunBuffer<GfxPoint> AllocateRawPositionedRun (GfxFont font, int count, GfxRect? bounds = null)
+	public GfxRawRunBuffer<GfxPoint> AllocateRawPositionedRun (GfxFont font, int count, GfxRect? bounds = null) =>
+		HandOut (NewPositionedRun (font, count, bounds));
+
+	private GfxRawRunBuffer<GfxPoint> NewPositionedRun (GfxFont font, int count, GfxRect? bounds = null)
 	{
 		if (font == null)
 			throw new ArgumentNullException (nameof (font));
@@ -824,7 +856,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public GfxPositionedTextRunBuffer AllocatePositionedTextRun (GfxFont font, int count, int textByteCount, GfxRect? bounds = null)
 	{
-		var buffer = AllocateRawPositionedTextRun (font, count, textByteCount, bounds);
+		var buffer = NewPositionedTextRun (font, count, textByteCount, bounds);
 		return new GfxPositionedTextRunBuffer (buffer.buffer, count, textByteCount) { builder = this };
 	}
 
@@ -835,7 +867,10 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="bounds">Optional bounds for the run.</param>
 	/// <returns>A raw run buffer for writing glyph and position data.</returns>
 	/// <remarks />
-	public GfxRawRunBuffer<GfxPoint> AllocateRawPositionedTextRun (GfxFont font, int count, int textByteCount, GfxRect? bounds = null)
+	public GfxRawRunBuffer<GfxPoint> AllocateRawPositionedTextRun (GfxFont font, int count, int textByteCount, GfxRect? bounds = null) =>
+		HandOut (NewPositionedTextRun (font, count, textByteCount, bounds));
+
+	private GfxRawRunBuffer<GfxPoint> NewPositionedTextRun (GfxFont font, int count, int textByteCount, GfxRect? bounds = null)
 	{
 		if (font == null)
 			throw new ArgumentNullException (nameof (font));
@@ -861,7 +896,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public GfxRotationScaleRunBuffer AllocateRotationScaleRun (GfxFont font, int count, GfxRect? bounds = null)
 	{
-		var buffer = AllocateRawRotationScaleRun (font, count, bounds);
+		var buffer = NewRotationScaleRun (font, count, bounds);
 		return new GfxRotationScaleRunBuffer (buffer.buffer, count) { builder = this };
 	}
 
@@ -871,7 +906,10 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="bounds">Optional bounds for the run.</param>
 	/// <returns>A raw run buffer for writing glyph and rotation-scale matrix data.</returns>
 	/// <remarks />
-	public GfxRawRunBuffer<GfxRotationScaleMatrix> AllocateRawRotationScaleRun (GfxFont font, int count, GfxRect? bounds = null)
+	public GfxRawRunBuffer<GfxRotationScaleMatrix> AllocateRawRotationScaleRun (GfxFont font, int count, GfxRect? bounds = null) =>
+		HandOut (NewRotationScaleRun (font, count, bounds));
+
+	private GfxRawRunBuffer<GfxRotationScaleMatrix> NewRotationScaleRun (GfxFont font, int count, GfxRect? bounds = null)
 	{
 		if (font == null)
 			throw new ArgumentNullException (nameof (font));
@@ -896,7 +934,7 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <remarks />
 	public GfxRotationScaleTextRunBuffer AllocateRotationScaleTextRun (GfxFont font, int count, int textByteCount, GfxRect? bounds = null)
 	{
-		var buffer = AllocateRawRotationScaleTextRun (font, count, textByteCount, bounds);
+		var buffer = NewRotationScaleTextRun (font, count, textByteCount, bounds);
 		return new GfxRotationScaleTextRunBuffer (buffer.buffer, count, textByteCount) { builder = this };
 	}
 
@@ -907,7 +945,10 @@ public unsafe class GfxTextBlobBuilder : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="bounds">Optional bounds for the run.</param>
 	/// <returns>A raw run buffer for writing glyph and rotation-scale matrix data.</returns>
 	/// <remarks />
-	public GfxRawRunBuffer<GfxRotationScaleMatrix> AllocateRawRotationScaleTextRun (GfxFont font, int count, int textByteCount, GfxRect? bounds = null)
+	public GfxRawRunBuffer<GfxRotationScaleMatrix> AllocateRawRotationScaleTextRun (GfxFont font, int count, int textByteCount, GfxRect? bounds = null) =>
+		HandOut (NewRotationScaleTextRun (font, count, textByteCount, bounds));
+
+	private GfxRawRunBuffer<GfxRotationScaleMatrix> NewRotationScaleTextRun (GfxFont font, int count, int textByteCount, GfxRect? bounds = null)
 	{
 		if (font == null)
 			throw new ArgumentNullException (nameof (font));

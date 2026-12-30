@@ -188,7 +188,13 @@ public sealed unsafe class GpuSession : IDisposable
 
     /// <summary>Pops the device's innermost error scope; the engine calls back before returning.</summary>
     /// <returns>The pop status, the captured error type and its message.</returns>
-    public (PopErrorScopeStatus Status, ErrorType Type, string Message) PopErrorScope()
+    public (PopErrorScopeStatus Status, ErrorType Type, string Message) PopErrorScope() => PopErrorScope(Instance, Device);
+
+    /// <summary>Pops a device's innermost error scope; the engine calls back before returning.</summary>
+    /// <param name="instance">The instance.</param>
+    /// <param name="device">The device.</param>
+    /// <returns>The pop status, the captured error type and its message.</returns>
+    public static (PopErrorScopeStatus Status, ErrorType Type, string Message) PopErrorScope(Instance instance, Device device)
     {
         RequestState result = default;
         PopErrorScopeCallbackInfo info = new PopErrorScopeCallbackInfo
@@ -198,10 +204,10 @@ public sealed unsafe class GpuSession : IDisposable
             Userdata1 = &result,
         };
 
-        WebGpu.DevicePopErrorScope(Device, info);
+        WebGpu.DevicePopErrorScope(device, info);
         for (int attempt = 0; attempt < 1000 && Volatile.Read(ref result.Called) == 0; attempt++)
         {
-            WebGpu.InstanceProcessEvents(Instance);
+            WebGpu.InstanceProcessEvents(instance);
         }
 
         string message = result.Message == IntPtr.Zero ? string.Empty : TakeMessage(result.Message);

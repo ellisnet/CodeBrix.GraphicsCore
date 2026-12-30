@@ -7,13 +7,16 @@ namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 /// <remarks />
 public unsafe abstract class GfxAbstractManagedStream : GfxStreamAsset
 {
-	private static readonly GfxManagedStreamDelegates delegates;
-
 	internal int fromNative;
 
-	static GfxAbstractManagedStream ()
-	{
-		delegates = new GfxManagedStreamDelegates {
+	// The last read failed or gave nothing, and the stream was not moved since. Set by DelegateProxies.
+	internal bool readNothing;
+
+	static GfxAbstractManagedStream () =>
+		SkiaApi.sk_managedstream_set_procs (CreateDelegates ());
+
+	internal static GfxManagedStreamDelegates CreateDelegates () =>
+		new GfxManagedStreamDelegates {
 			fRead = DelegateProxies.GfxManagedStreamReadProxy,
 			fPeek = DelegateProxies.GfxManagedStreamPeekProxy,
 			fIsAtEnd = DelegateProxies.GfxManagedStreamIsAtEndProxy,
@@ -28,8 +31,6 @@ public unsafe abstract class GfxAbstractManagedStream : GfxStreamAsset
 			fFork = DelegateProxies.GfxManagedStreamForkProxy,
 			fDestroy = DelegateProxies.GfxManagedStreamDestroyProxy,
 		};
-		SkiaApi.sk_managedstream_set_procs (delegates);
-	}
 
 	/// <summary>Creates a new instance of <see cref="T:CodeBrix.GraphicsCore.Skia.GfxAbstractManagedStream" />.</summary>
 	/// <remarks />
@@ -129,7 +130,8 @@ public unsafe abstract class GfxAbstractManagedStream : GfxStreamAsset
 	protected internal virtual IntPtr OnFork ()
 	{
 		var stream = OnCreateNew ();
-		SkiaApi.sk_stream_seek (stream, SkiaApi.sk_stream_get_position (Handle));
+		if (stream != IntPtr.Zero)
+			SkiaApi.sk_stream_seek (stream, SkiaApi.sk_stream_get_position (Handle));
 		return stream;
 	}
 

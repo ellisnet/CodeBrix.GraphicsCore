@@ -7,13 +7,12 @@ or Windows-only branch: the Linux build runs exactly the code it ran before.
 
   third_party/dawn/build_dawn.py
     macOS:   Dawn is configured for MACOSX_DEPLOYMENT_TARGET (11.0, the floor of the whole
-             library) instead of Dawn's own CMake default of 12.0; Tint's SPIR-V reader is built
-             (wgpuDeviceCreateShaderModuleSpirV; on Linux the Vulkan backend turns it on); Dawn is
-             compiled with hidden visibility and per-function sections, as on Linux; and instead
-             of silencing every warning (-w), only -Wunguarded-availability-new is kept, so an
-             API newer than the deployment target used without an availability check shows in
-             the build log (the macOS build counts it into BUILD-INFO.txt).
-    Windows: Tint's SPIR-V reader is built (as above); with clang-cl, an ARM64 build passes
+             library) instead of Dawn's own CMake default of 12.0; Dawn is compiled with hidden
+             visibility and per-function sections, as on Linux; and instead of silencing every
+             warning (-w), only -Wunguarded-availability-new is kept, so an API newer than the
+             deployment target used without an availability check shows in the build log (the
+             macOS build counts it into BUILD-INFO.txt).
+    Windows: with clang-cl, an ARM64 build passes
              --target=arm64-pc-windows-msvc (clang-cl otherwise compiles for the x64 host, and
              win-arm64 is cross-compiled on an x64 machine); DAWN_SUPPORTS_CXX_MODULES is preset
              OFF - with clang-cl and clang-scan-deps beside it (both LLVM and Visual Studio's
@@ -77,28 +76,23 @@ codebrix/tools/prepare_source.py to the scratch copy of skia/ (never to skia/ it
    ar_exe_path = os.path.join(args.win_vc, "Tools", "MSVC",
 --- a/third_party/dawn/build_dawn.py
 +++ b/third_party/dawn/build_dawn.py
-@@ -140,6 +140,31 @@
+@@ -140,6 +140,26 @@
      if target_cpu in ("x64", "x86_64"):
        args.cxx_flags.append("-mretpoline")
  
 +  if target_os == "Darwin":
 +    # CodeBrix: the deployment target the rest of the library is built for (MACOSX_DEPLOYMENT_TARGET,
 +    # set by graphicscore-native-tools/macos/build-common.sh) instead of Dawn's own CMake default
-+    # (12.0); Tint's SPIR-V reader for wgpuDeviceCreateShaderModuleSpirV, as on Linux (where the
-+    # Vulkan backend turns it on); and objects fit for a shared library that exports only its own
-+    # API, as on Linux.
++    # (12.0); and objects fit for a shared library that exports only its own API, as on Linux.
 +    configure_cmd.append("-DCMAKE_OSX_DEPLOYMENT_TARGET=" + os.environ.get("MACOSX_DEPLOYMENT_TARGET", "11.0"))
-+    configure_cmd.append("-DTINT_BUILD_SPV_READER=ON")
 +    args.cxx_flags = (args.cxx_flags or []) + [
 +        "-fvisibility=hidden", "-fvisibility-inlines-hidden",
 +        "-ffunction-sections", "-fdata-sections",
 +    ]
 +
 +  if target_os == "Windows":
-+    # CodeBrix: Tint's SPIR-V reader for wgpuDeviceCreateShaderModuleSpirV, as on Linux (where the
-+    # Vulkan backend turns it on). clang-cl compiles for the host unless told otherwise, so an ARM64
-+    # build (cross-compiled on an x64 machine) names its target, as Skia's own GN flags do.
-+    configure_cmd.append("-DTINT_BUILD_SPV_READER=ON")
++    # CodeBrix: clang-cl compiles for the host unless told otherwise, so an ARM64 build
++    # (cross-compiled on an x64 machine) names its target, as Skia's own GN flags do.
 +    # CodeBrix: no C++20 module target. With clang-cl, Dawn's check enables it when clang-scan-deps
 +    # is found, but CMake cannot scan modules for clang-cl and the configure step fails. Presetting
 +    # the cached result skips the check; dawncpp_module (unused here) is then not defined.
@@ -109,7 +103,7 @@ codebrix/tools/prepare_source.py to the scratch copy of skia/ (never to skia/ it
    cxx_flags = args.cxx_flags or []
    ld_flags = args.ld_flags or []
  
-@@ -161,7 +186,12 @@
+@@ -161,7 +181,12 @@
        configure_cmd.append("-DDAWN_ALWAYS_ASSERT=ON")
    else:
      configure_cmd.append("-DTINT_BUILD_HLSL_WRITER=OFF")

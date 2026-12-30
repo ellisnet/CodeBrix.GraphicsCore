@@ -251,7 +251,7 @@ internal sealed unsafe partial class DesktopHarfBuzzApi
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_buffer_deserialize_glyphs")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
 		[return: MarshalAs (UnmanagedType.I1)]
-		internal static partial bool hb_buffer_deserialize_glyphs (hb_buffer_t buffer, [MarshalAs (UnmanagedType.LPStr)] String buf, Int32 buf_len, /* char */ void** end_ptr, hb_font_t font, SerializeFormat format);
+		internal static partial bool hb_buffer_deserialize_glyphs (hb_buffer_t buffer, [MarshalAs (UnmanagedType.LPUTF8Str)] String buf, Int32 buf_len, /* char */ void** end_ptr, hb_font_t font, SerializeFormat format);
 
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_buffer_deserialize_unicode")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]

@@ -272,6 +272,7 @@ WGPU_EXPORT size_t wgpuInstanceEnumerateAdapters(WGPUInstance instance, WGPU_NUL
 WGPU_EXPORT WGPUSubmissionIndex wgpuQueueSubmitForIndex(WGPUQueue queue, size_t commandCount, WGPUCommandBuffer const * commands);
 WGPU_EXPORT float wgpuQueueGetTimestampPeriod(WGPUQueue queue);
 WGPU_EXPORT WGPUBool wgpuDevicePoll(WGPUDevice device, WGPUBool wait, WGPU_NULLABLE WGPUSubmissionIndex const * submissionIndex);
+/** CodeBrixSkia accepts no SPIR-V: the module is in error, and the device gets a validation error that says so. Give wgpuDeviceCreateShaderModule WGSL. */
 WGPU_EXPORT WGPUShaderModule wgpuDeviceCreateShaderModuleSpirV(WGPUDevice device, WGPUShaderModuleDescriptorSpirV const * descriptor);
 WGPU_EXPORT void wgpuSetLogCallback(WGPULogCallback callback, void * userdata);
 WGPU_EXPORT void wgpuSetLogLevel(WGPULogLevel level);

@@ -32,6 +32,11 @@
     <PackageReference Include="SilverAssertions.ApacheLicenseForever" Version="1.0.335.145" />
   </ItemGroup>
 
+  <!-- Of the main library's tests: the window system, for a window that gets no images, and the skips on the Android library. -->
+  <ItemGroup>
+    <Compile Include="..\CodeBrix.GraphicsCore.Tests\AndroidLayer.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WaylandCompositor.cs" LinkBase="MainTests" />
+  </ItemGroup>
+
   <!--
     Small CC0 glTF models and their textures (Kenney, Poly Haven) and two SIL OFL 1.1 fonts (Open Sans, Roboto) for
     the model-loading and text tests, copied to the output under Assets/. Credits: THIRD-PARTY-NOTICES.txt at the

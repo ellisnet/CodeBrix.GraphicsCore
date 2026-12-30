@@ -15,7 +15,7 @@
 #   build root (default C:\cbgc - short, because Dawn's CMake object paths are long), the C API
 #   rename header and expected export list are generated, gn + ninja build both libraries (Skia
 #   with Graphite on Dawn, Dawn's Direct3D 12 backend through Skia's third_party\dawn\build_dawn.py
-#   and CMake, the WebGPU layer, HarfBuzz) with clang-cl (THE COMPILER: pins.txt WINDOWS_COMPILER),
+#   and CMake, the WebGPU layer, HarfBuzz) with clang-cl (README.txt, THE COMPILER),
 #   the static C runtime (/MT) and FXC (d3dcompiler_47.dll, part of Windows) as the only shader
 #   compiler - DXC is neither built nor shipped. The result is gated and described in
 #   ..\build-scratch\output\<rid>\BUILD-INFO.txt; `adopt` copies a build whose gates all passed
@@ -62,13 +62,10 @@ function Read-Pins {
     Read-KeyValueFile -Path (Join-Path $ToolsDir 'linux\pins.env') -Into $pins
     Read-KeyValueFile -Path (Join-Path $ToolsDir 'windows\pins.txt') -Into $pins
     foreach ($required in @('GN_GIT_REVISION', 'COEXIST_SKIASHARP_VERSION', 'COEXIST_HARFBUZZSHARP_VERSION', 'SKIA_LICENSE_FILE_NAME',
-                            'HB_LICENSE_FILE_NAME', 'WINDOWS_COMPILER', 'LLVM_DIR_DEFAULT', 'BUILD_ROOT_DEFAULT', 'GN_CIPD_URL_WINDOWS_AMD64',
+                            'HB_LICENSE_FILE_NAME', 'LLVM_DIR_DEFAULT', 'BUILD_ROOT_DEFAULT', 'GN_CIPD_URL_WINDOWS_AMD64',
                             'GN_ZIP_SHA256_WINDOWS_AMD64', 'CMAKE_VERSION_MIN', 'PYTHON_VERSION_MIN', 'WINDOWS_SDK_VERSION_MIN',
                             'SKIA_DLL_NAME', 'HB_DLL_NAME', 'WINDOWS_ALLOWED_IMPORTS')) {
         if (-not $pins.ContainsKey($required)) { throw "No $required in ..\linux\pins.env or windows\pins.txt." }
-    }
-    if ($pins['WINDOWS_COMPILER'] -ne 'clang-cl' -and $pins['WINDOWS_COMPILER'] -ne 'msvc') {
-        throw "windows\pins.txt WINDOWS_COMPILER is '$($pins['WINDOWS_COMPILER'])'; it must be clang-cl or msvc."
     }
     return $pins
 }
@@ -416,7 +413,6 @@ function Invoke-GraphicsCoreWindowsBuild {
     $outDir    = Join-Path $toolsDir "build-scratch\output\$Rid"
     $skiaDll   = $pins['SKIA_DLL_NAME']
     $hbDll     = $pins['HB_DLL_NAME']
-    $compiler  = $pins['WINDOWS_COMPILER']
     if ($Jobs -le 0) { $Jobs = [Environment]::ProcessorCount }
     $startedAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss') + ' UTC'
     $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -430,7 +426,7 @@ function Invoke-GraphicsCoreWindowsBuild {
     Write-Host "  started    : $startedAt"
     Write-Host "  host       : $env:PROCESSOR_ARCHITECTURE, $osCaption $osVersion"
     Write-Host "  route      : $Route"
-    Write-Host "  compiler   : $compiler (windows\pins.txt WINDOWS_COMPILER)"
+    Write-Host "  compiler   : clang-cl"
     Write-Host "  build root : $BuildRoot"
     Write-Host "  jobs       : $Jobs"
     Write-Host ''
@@ -533,10 +529,9 @@ ARM64/ARM64EC build tools (Latest)") with the Visual Studio Installer, then re-r
     $genGn = '/' + (ConvertTo-ForwardSlashes $gen)            # GN's spelling of a system-absolute path: /C:/...
     $extraCflags = '"-DSKIA_C_DLL", "/MT", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", ' +
                    "`"/FI$(ConvertTo-ForwardSlashes (Join-Path $gen 'codebrix_c_api_rename.h'))`""
-    if ($compiler -eq 'clang-cl') { $compilerArgs = "clang_win=`"$(ConvertTo-ForwardSlashes $llvm.Dir)`"" } else { $compilerArgs = '' }
     $gnArgsLines = @(
         "target_os=`"win`" target_cpu=`"$GnCpu`" is_official_build=true is_debug=false",
-        $compilerArgs,
+        "clang_win=`"$(ConvertTo-ForwardSlashes $llvm.Dir)`"",
         "win_vc=`"$(ConvertTo-ForwardSlashes (Join-Path $vs.Path 'VC'))`" win_toolchain_version=`"$vcToolsVersion`"",
         "win_sdk=`"$(ConvertTo-ForwardSlashes $sdkDir)`" win_sdk_version=`"$sdkVersion`"",
         'skia_enable_ganesh=false skia_enable_graphite=true skia_use_dawn=true',
@@ -550,7 +545,7 @@ ARM64/ARM64EC build tools (Latest)") with the Visual Studio Installer, then re-r
         "extra_asmflags=[] extra_cflags=[ $extraCflags ] extra_ldflags=[]",
         "codebrix_gen_dir=`"$genGn`" codebrix_with_webgpu_layer=true codebrix_nm=`"$(ConvertTo-ForwardSlashes (Join-Path $llvm.Dir 'bin\llvm-nm.exe'))`"",
         "codebrix_patch_names=`"$patchNamesText`""
-    ) | Where-Object { $_ -ne '' }
+    )
     Write-Host '--- gn gen ---'
     $gnArgsLines | ForEach-Object { Write-Host "  $_" }
     New-Item -ItemType Directory -Force -Path $build | Out-Null
@@ -683,20 +678,20 @@ ARM64/ARM64EC build tools (Latest)") with the Visual Studio Installer, then re-r
     if ($builtDxc.Count -gt 0) { Add-Gate 'FAIL' "DXC was built: $(($builtDxc | ForEach-Object { $_.FullName }) -join ' ')" }
     else { Add-Gate 'ok' 'no dxcompiler.dll / dxil.dll was built' }
 
-    # Dawn's CMake configuration: Direct3D 12 only, no DXC, static CRT, SPIR-V reader, no fetching
+    # Dawn's CMake configuration: Direct3D 12 only, no DXC, static CRT, no SPIR-V reader, no fetching
     $cache = Join-Path $build 'cmake_dawn\CMakeCache.txt'
     $cacheLines = @()
     if (Test-Path -LiteralPath $cache) { $cacheLines = @(Get-Content -LiteralPath $cache) }
     $badCfg = @()
     foreach ($want in @('DAWN_ENABLE_D3D12=ON', 'DAWN_ENABLE_D3D11=OFF', 'DAWN_ENABLE_VULKAN=OFF', 'DAWN_ENABLE_METAL=OFF', 'DAWN_ENABLE_OPENGLES=OFF',
-                        'DAWN_ENABLE_DESKTOP_GL=OFF', 'DAWN_USE_BUILT_DXC=OFF', 'DAWN_FETCH_DEPENDENCIES=OFF', 'TINT_BUILD_SPV_READER=ON',
+                        'DAWN_ENABLE_DESKTOP_GL=OFF', 'DAWN_USE_BUILT_DXC=OFF', 'DAWN_FETCH_DEPENDENCIES=OFF', 'TINT_BUILD_SPV_READER=OFF',
                         'CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded')) {
         $k = $want.Substring(0, $want.IndexOf('='))
         $v = $want.Substring($want.IndexOf('=') + 1)
         $pattern = '^' + [regex]::Escape($k) + ':[A-Z]*=' + [regex]::Escape($v) + '$'
         if (-not ($cacheLines | Where-Object { $_ -cmatch $pattern })) { $badCfg += $want }
     }
-    if ($badCfg.Count -eq 0) { Add-Gate 'ok' 'Dawn configured Direct3D 12-only, no DXC, static CRT, SPIR-V reader on, no dependency fetching (cmake_dawn\CMakeCache.txt)' }
+    if ($badCfg.Count -eq 0) { Add-Gate 'ok' 'Dawn configured Direct3D 12-only, no DXC, static CRT, no SPIR-V reader, no dependency fetching (cmake_dawn\CMakeCache.txt)' }
     else { Add-Gate 'FAIL' "Dawn's CMakeCache.txt ($cache) does not have: $($badCfg -join ' ')" }
 
     # the native-module headers compile as C11 and C++17; Dawn's generated webgpu.h is the committed one
@@ -774,7 +769,7 @@ ARM64/ARM64EC build tools (Latest)") with the Visual Studio Installer, then re-r
     $info.Add('webgpu     : codebrix/webgpu layer compiled in')
     $info.Add('')
     $info.Add('toolchain:')
-    $info.Add("  compiler: $compiler (windows/pins.txt WINDOWS_COMPILER)")
+    $info.Add("  compiler: clang-cl")
     $info.Add("  Visual Studio: $($vs.DisplayName) $($vs.DisplayVersion) [$($vs.Version)]; vcvarsall $VcVarsArch")
     $info.Add("  MSVC toolset $vcToolsVersion ($clVersion)")
     $info.Add("  Windows SDK $sdkVersion")

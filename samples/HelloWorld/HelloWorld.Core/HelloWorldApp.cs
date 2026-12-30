@@ -150,16 +150,23 @@ public static unsafe class HelloWorldApp
         using GfxGpuRecorder recorder = graphite.CreateRecorder();
         Mark("Graphite context and recorder");
 
-        // 6. Draw once, then sleep in SDL_WaitEvent; draw again only when the window is resized or exposed.
-        if (!Draw(surface, graphite, recorder, colorType, typeface, paint, label, labelPaint, width, height))
-            Console.Error.WriteLine("The first frame could not be drawn.");
+        // 6. Draw once, then sleep in SDL_WaitEvent; draw again only when the window is resized or exposed, or when there
+        //    was no texture to draw into (a window that nobody sees yet): then try again a little later.
+        bool drawn = Draw(surface, graphite, recorder, colorType, typeface, paint, label, labelPaint, width, height);
+        if (!drawn) Console.Error.WriteLine("The first frame could not be drawn.");
         Mark("first frame presented");
 
         bool running = !exitAfterFirstFrame;
         while (running)
         {
             SDL_Event e;
-            if (!SDL_WaitEvent(&e)) break;
+            if (!(drawn ? SDL_WaitEvent(&e) : SDL_WaitEventTimeout(&e, 250)))
+            {
+                if (drawn) break;
+                drawn = Draw(surface, graphite, recorder, colorType, typeface, paint, label, labelPaint, width, height);
+                continue;
+            }
+
             switch ((SDL_EventType)e.type)
             {
                 case SDL_EventType.SDL_EVENT_QUIT:
@@ -172,10 +179,10 @@ public static unsafe class HelloWorldApp
                 case SDL_EventType.SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
                     SDL_GetWindowSizeInPixels(window, &width, &height);
                     Configure(surface, device, format, width, height);
-                    Draw(surface, graphite, recorder, colorType, typeface, paint, label, labelPaint, width, height);
+                    drawn = Draw(surface, graphite, recorder, colorType, typeface, paint, label, labelPaint, width, height);
                     break;
                 case SDL_EventType.SDL_EVENT_WINDOW_EXPOSED:
-                    Draw(surface, graphite, recorder, colorType, typeface, paint, label, labelPaint, width, height);
+                    drawn = Draw(surface, graphite, recorder, colorType, typeface, paint, label, labelPaint, width, height);
                     break;
             }
         }
@@ -224,7 +231,8 @@ public static unsafe class HelloWorldApp
 
     /// <summary>
     /// Draws "Hello World" centred in the window's current texture, and the window-system label (when there is one)
-    /// small in the bottom-right corner, and presents it.
+    /// small in the bottom-right corner, and presents it. Returns false when there is no texture this time: for example with
+    /// the status Timeout, while the window system holds the window's images back. Nothing is wrong then; draw later.
     /// </summary>
     private static bool Draw(Surface surface, GfxGpuContext graphite, GfxGpuRecorder recorder, GfxColorType colorType,
         GfxTypeface typeface, GfxPaint paint, string label, GfxPaint labelPaint, int width, int height)

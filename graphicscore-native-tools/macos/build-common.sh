@@ -346,14 +346,14 @@ codebrix_patch_names=\"$patch_names\""
     if [ "$dawn_minos" = "$MACOS_MIN" ]; then gate ok "every object of Dawn's archive (libdawn_combined.a) is built for macOS $MACOS_MIN"
     else gate FAIL "Dawn's archive objects are built for macOS '$dawn_minos', expected only $MACOS_MIN (patches/codebrix/0010, MACOSX_DEPLOYMENT_TARGET)"; fi
 
-    # Dawn's CMake configuration: Metal only, no network, the floor, the SPIR-V reader
+    # Dawn's CMake configuration: Metal only, no network, the floor, no SPIR-V reader
     local cache="$build/cmake_dawn/CMakeCache.txt" want bad_cfg=""
     for want in DAWN_ENABLE_METAL=ON DAWN_ENABLE_VULKAN=OFF DAWN_ENABLE_D3D11=OFF DAWN_ENABLE_D3D12=OFF DAWN_ENABLE_OPENGLES=OFF \
-                DAWN_ENABLE_DESKTOP_GL=OFF DAWN_FETCH_DEPENDENCIES=OFF TINT_BUILD_SPV_READER=ON \
+                DAWN_ENABLE_DESKTOP_GL=OFF DAWN_FETCH_DEPENDENCIES=OFF TINT_BUILD_SPV_READER=OFF \
                 "CMAKE_OSX_DEPLOYMENT_TARGET=$MACOS_MIN" "CMAKE_OSX_ARCHITECTURES=$arch"; do
         grep -q "^${want%%=*}:[A-Z]*=${want#*=}\$" "$cache" 2>/dev/null || bad_cfg="$bad_cfg $want"
     done
-    if [ -z "$bad_cfg" ]; then gate ok "Dawn configured Metal-only for macOS $MACOS_MIN $arch, SPIR-V reader on, no dependency fetching (cmake_dawn/CMakeCache.txt)"
+    if [ -z "$bad_cfg" ]; then gate ok "Dawn configured Metal-only for macOS $MACOS_MIN $arch, no SPIR-V reader, no dependency fetching (cmake_dawn/CMakeCache.txt)"
     else gate FAIL "Dawn's CMakeCache.txt does not have:$bad_cfg"; fi
 
     # the native-module headers compile as C11 and C++17; Dawn's generated webgpu.h is the committed one

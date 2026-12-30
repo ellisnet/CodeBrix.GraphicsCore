@@ -673,7 +673,7 @@ public unsafe class Font : NativeObject
 			shapersPtrs = new void*[shapers.Count + 1];
 			int i;
 			for (i = 0; i < shapers.Count; i++) {
-				shapersPtrs[i] = (void*)Marshal.StringToHGlobalAnsi (shapers[i]);
+				shapersPtrs[i] = (void*)Marshal.StringToCoTaskMemUTF8 (shapers[i]);
 			}
 			shapersPtrs[i] = null;
 		}
@@ -699,7 +699,7 @@ public unsafe class Font : NativeObject
 		if (shapersPtrs != null) {
 			for (var i = 0; i < shapersPtrs.Length; i++) {
 				if (shapersPtrs[i] != null)
-					Marshal.FreeHGlobal ((IntPtr)shapersPtrs[i]);
+					Marshal.FreeCoTaskMem ((IntPtr)shapersPtrs[i]);
 			}
 		}
 	}

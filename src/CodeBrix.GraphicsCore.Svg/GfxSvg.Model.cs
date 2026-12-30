@@ -170,7 +170,7 @@ public partial class GfxSvg : IDisposable
     /// <param name="assetLoader">The asset loader for resources.</param>
     public static void Draw(CodeBrix.GraphicsCore.Skia.GfxCanvas skCanvas, string path, GfxSkiaModel skiaModel, ISvgAssetLoader assetLoader)
     {
-        var svgDocument = SvgService.Open(path);
+        var svgDocument = SvgService.Open(path, null, SvgExternalResources.IsEnabled(assetLoader));
         if (svgDocument is { })
         {
             Draw(skCanvas, svgDocument, skiaModel, assetLoader);
@@ -398,6 +398,7 @@ public partial class GfxSvg : IDisposable
         clone.Settings.StandaloneViewport = Settings.StandaloneViewport;
         clone.Settings.EnableSvgFonts = Settings.EnableSvgFonts;
         clone.Settings.EnableTextReferences = Settings.EnableTextReferences;
+        clone.Settings.EnableExternalResources = Settings.EnableExternalResources;
         clone.Settings.TypefaceProviders = Settings.TypefaceProviders is null
             ? null
             : new List<TypefaceProviders.ITypefaceProvider>(Settings.TypefaceProviders);
@@ -429,6 +430,7 @@ public partial class GfxSvg : IDisposable
         if (SourceDocument?.DeepCopy() is SvgDocument sourceDocumentClone)
         {
             clone.SourceDocument = sourceDocumentClone;
+            SvgExternalResources.Share(SourceDocument, sourceDocumentClone);
 
             if (HasAnimations)
             {
@@ -460,7 +462,7 @@ public partial class GfxSvg : IDisposable
     /// <summary>Loads an SVG document from a stream with a base URI.</summary>
     /// <param name="stream">The stream containing SVG data.</param>
     /// <param name="parameters">Optional SVG parameters.</param>
-    /// <param name="baseUri">The base URI for resolving relative references.</param>
+    /// <param name="baseUri">The base URI for resolving relative references: an absolute one, or a path that begins at the root.</param>
     /// <returns>The rendered Skia picture.</returns>
     [RequiresUnreferencedCode("SVG document parsing may use trim-unsafe runtime discovery paths.")]
     public CodeBrix.GraphicsCore.Skia.GfxPicture Load(System.IO.Stream stream, SvgParameters? parameters, Uri baseUri)
@@ -475,7 +477,7 @@ public partial class GfxSvg : IDisposable
     [RequiresUnreferencedCode("SVG document parsing may use trim-unsafe runtime discovery paths.")]
     public CodeBrix.GraphicsCore.Skia.GfxPicture Load(string path, SvgParameters? parameters = null)
     {
-        return LoadPath(path, parameters, SourceFormat.Svg, SvgService.Open);
+        return LoadPath(path, parameters, SourceFormat.Svg, (p, q) => SvgService.Open(p, q, Settings.EnableExternalResources));
     }
 
     /// <summary>Loads an SVG document from a file path.</summary>
@@ -490,7 +492,7 @@ public partial class GfxSvg : IDisposable
     [RequiresUnreferencedCode("SVG document parsing may use trim-unsafe runtime discovery paths.")]
     public CodeBrix.GraphicsCore.Skia.GfxPicture Load(XmlReader reader)
     {
-        return LoadReader(reader, SourceFormat.Svg, SvgService.Open);
+        return LoadReader(reader, SourceFormat.Svg, r => SvgService.Open(r, Settings.EnableExternalResources));
     }
 
     /// <summary>Loads a VectorDrawable from a stream.</summary>
@@ -613,6 +615,9 @@ public partial class GfxSvg : IDisposable
         {
             svgDocument.BaseUri = baseUri;
         }
+
+        SvgExternalResources.Begin(svgDocument);
+        SvgExternalResources.Use(svgDocument, AssetLoader);
 
         SourceDocument = svgDocument;
         ClearAnimationRenderState();
@@ -809,8 +814,8 @@ public partial class GfxSvg : IDisposable
             return false;
         }
 
-        var width = model.CullRect.Width * scaleX;
-        var height = model.CullRect.Height * scaleY;
+        var cullRect = model.CullRect;
+        var (width, height) = GfxPictureExtensions.GetSize(new CodeBrix.GraphicsCore.Skia.GfxRect(cullRect.Left, cullRect.Top, cullRect.Right, cullRect.Bottom), scaleX, scaleY);
         if (!(width > 0) || !(height > 0))
         {
             return false;
@@ -945,7 +950,7 @@ public partial class GfxSvg : IDisposable
     {
         DisableAnimationLayerCaching();
 
-        if (!SvgSceneRuntime.TryCompile(svgDocument, AssetLoader, _ignoreAttributes, GetStandaloneViewport(), out var sceneDocument) ||
+        if (!SvgSceneRuntime.TryCompileInLoad(svgDocument, AssetLoader, _ignoreAttributes, GetStandaloneViewport(), out var sceneDocument) ||
             sceneDocument is null)
         {
             return null;
@@ -1007,7 +1012,7 @@ public partial class GfxSvg : IDisposable
             return false;
         }
 
-        if (!SvgSceneRuntime.TryCompile(currentDocument, AssetLoader, IgnoreAttributes, GetStandaloneViewport(), out var sceneDocument) ||
+        if (!SvgSceneRuntime.TryCompileInLoad(currentDocument, AssetLoader, IgnoreAttributes, GetStandaloneViewport(), out var sceneDocument) ||
             sceneDocument is null)
         {
             return false;

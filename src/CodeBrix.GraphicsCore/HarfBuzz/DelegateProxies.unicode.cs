@@ -52,47 +52,40 @@ public delegate bool DecomposeDelegate (UnicodeFunctions ufuncs, uint ab, out ui
 
 internal static unsafe partial class DelegateProxies
 {
-	private static partial int UnicodeCombiningClassProxyImplementation (IntPtr ufuncs, uint unicode, void* user_data)
-	{
-		GetMultiUserData<CombiningClassDelegate, UnicodeFunctions> ((IntPtr)user_data, out var del, out var functions, out _);
-		return (int)del.Invoke (functions, unicode);
-	}
+	// The answers for a failure are those of HarfBuzz for a function that is not set (hb_unicode_*_nil).
 
-	private static partial int UnicodeGeneralCategoryProxyImplementation (IntPtr ufuncs, uint unicode, void* user_data)
-	{
-		GetMultiUserData<GeneralCategoryDelegate, UnicodeFunctions> ((IntPtr)user_data, out var del, out var functions, out _);
-		return (int)del.Invoke (functions, unicode);
-	}
+	private static partial int UnicodeCombiningClassProxyImplementation (IntPtr ufuncs, uint unicode, void* user_data) =>
+		CallWithUserData (user_data, unicode,
+			static (CombiningClassDelegate del, UnicodeFunctions functions, uint u) => (int)del.Invoke (functions, u),
+			failure: (int)UnicodeCombiningClass.NotReordered);
 
-	private static partial uint UnicodeMirroringProxyImplementation (IntPtr ufuncs, uint unicode, void* user_data)
-	{
-		GetMultiUserData<MirroringDelegate, UnicodeFunctions> ((IntPtr)user_data, out var del, out var functions, out _);
-		return del.Invoke (functions, unicode);
-	}
+	private static partial int UnicodeGeneralCategoryProxyImplementation (IntPtr ufuncs, uint unicode, void* user_data) =>
+		CallWithUserData (user_data, unicode,
+			static (GeneralCategoryDelegate del, UnicodeFunctions functions, uint u) => (int)del.Invoke (functions, u),
+			failure: (int)UnicodeGeneralCategory.OtherLetter);
 
-	private static partial uint UnicodeScriptProxyImplementation (IntPtr ufuncs, uint unicode, void* user_data)
-	{
-		GetMultiUserData<ScriptDelegate, UnicodeFunctions> ((IntPtr)user_data, out var del, out var functions, out _);
-		return del.Invoke (functions, unicode);
-	}
+	private static partial uint UnicodeMirroringProxyImplementation (IntPtr ufuncs, uint unicode, void* user_data) =>
+		CallWithUserData (user_data, unicode,
+			static (MirroringDelegate del, UnicodeFunctions functions, uint u) => del.Invoke (functions, u),
+			failure: unicode);
 
-	private static partial int UnicodeComposeProxyImplementation (IntPtr ufuncs, uint a, uint b, uint* ab, void* user_data)
-	{
-		GetMultiUserData<ComposeDelegate, UnicodeFunctions> ((IntPtr)user_data, out var del, out var functions, out _);
-		var result = del.Invoke (functions, a, b, out var abManaged);
-		if (ab != null)
-			*ab = abManaged;
-		return result ? 1 : 0;
-	}
+	private static partial uint UnicodeScriptProxyImplementation (IntPtr ufuncs, uint unicode, void* user_data) =>
+		CallWithUserData (user_data, unicode,
+			static (ScriptDelegate del, UnicodeFunctions functions, uint u) => (uint)del.Invoke (functions, u),
+			failure: (uint)Script.Unknown);
 
-	private static partial int UnicodeDecomposeProxyImplementation (IntPtr ufuncs, uint ab, uint* a, uint* b, void* user_data)
-	{
-		GetMultiUserData<DecomposeDelegate, UnicodeFunctions> ((IntPtr)user_data, out var del, out var functions, out _);
-		var result = del.Invoke (functions, ab, out var aManaged, out var bManaged);
-		if (a != null)
-			*a = aManaged;
-		if (b != null)
-			*b = bManaged;
-		return result ? 1 : 0;
-	}
+	private static partial int UnicodeComposeProxyImplementation (IntPtr ufuncs, uint a, uint b, uint* ab, void* user_data) =>
+		CallWithUserData (user_data, (A: a, B: b, AB: (IntPtr)ab), static (ComposeDelegate del, UnicodeFunctions functions, (uint A, uint B, IntPtr AB) u) => {
+			var result = del.Invoke (functions, u.A, u.B, out var abManaged);
+			SetValue (u.AB, abManaged);
+			return result ? 1 : 0;
+		}, failure: 0);
+
+	private static partial int UnicodeDecomposeProxyImplementation (IntPtr ufuncs, uint ab, uint* a, uint* b, void* user_data) =>
+		CallWithUserData (user_data, (AB: ab, A: (IntPtr)a, B: (IntPtr)b), static (DecomposeDelegate del, UnicodeFunctions functions, (uint AB, IntPtr A, IntPtr B) u) => {
+			var result = del.Invoke (functions, u.AB, out var aManaged, out var bManaged);
+			SetValue (u.A, aManaged);
+			SetValue (u.B, bManaged);
+			return result ? 1 : 0;
+		}, failure: 0);
 }

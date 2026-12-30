@@ -753,13 +753,14 @@ public partial class GfxSkiaModel
                 }
             case PictureShader pictureShader:
                 {
-                    if (pictureShader.Src is null)
+                    if (pictureShader.Src is null || ToGfxPicture(pictureShader.Src) is not { } picture)
                     {
-                        return null;
+                        return null; //was previously: a picture without content went on to Skia, which threw
                     }
 
-                    return CodeBrix.GraphicsCore.Skia.GfxShader.CreatePicture(
-                        ToGfxPicture(pictureShader.Src),
+                    // Null when Skia can make no shader, for example of a tile of infinite size.
+                    //was previously: GfxShader.CreatePicture, which throws then
+                    return picture.ToShader(
                         CodeBrix.GraphicsCore.Skia.GfxShaderTileMode.Repeat,
                         CodeBrix.GraphicsCore.Skia.GfxShaderTileMode.Repeat,
                         ToGfxMatrix(pictureShader.LocalMatrix),
@@ -1048,7 +1049,7 @@ public partial class GfxSkiaModel
                         ToGfxImage(imageImageFilter.Image),
                         ToGfxRect(imageImageFilter.Src),
                         ToGfxRect(imageImageFilter.Dst),
-                        new CodeBrix.GraphicsCore.Skia.GfxSamplingOptions(CodeBrix.GraphicsCore.Skia.GfxCubicResampler.Mitchell));
+                        ToGfxSamplingOptions(imageImageFilter.FilterQuality)); //was previously: always the Mitchell resampler, whatever the filter asked for
                 }
             case MatrixConvolutionImageFilter matrixConvolutionImageFilter:
                 {
@@ -1208,7 +1209,7 @@ public partial class GfxSkiaModel
                         ? CodeBrix.GraphicsCore.Skia.GfxImageFilter.CreateSpotLitSpecular(
                             ToGfxPoint3(spotLitSpecularImageFilter.Location),
                             ToGfxPoint3(spotLitSpecularImageFilter.Target),
-                            spotLitSpecularImageFilter.Shininess,
+                            spotLitSpecularImageFilter.SpecularExponent, //was previously: spotLitSpecularImageFilter.Shininess
                             spotLitSpecularImageFilter.CutoffAngle,
                             ToGfxColor(spotLitSpecularImageFilter.LightColor),
                             spotLitSpecularImageFilter.SurfaceScale,
@@ -1224,7 +1225,7 @@ public partial class GfxSkiaModel
                             ToGfxColor(spotLitSpecularImageFilter.LightColor),
                             spotLitSpecularImageFilter.SurfaceScale,
                             spotLitSpecularImageFilter.Ks,
-                            spotLitSpecularImageFilter.SpecularExponent,
+                            spotLitSpecularImageFilter.Shininess, //was previously: spotLitSpecularImageFilter.SpecularExponent
                             ToGfxImageFilter(spotLitSpecularImageFilter.Input));
                 }
             case TileImageFilter tileImageFilter:
@@ -1358,6 +1359,13 @@ public partial class GfxSkiaModel
             ? CodeBrix.GraphicsCore.Skia.GfxColor.Empty :
             ToGfxColor(paint.Color.Value);
         var shader = ToGfxShader(paint.Shader);
+        if (shader is null && paint.Shader is not null)
+        {
+            // Skia makes no shader of this one (an empty pattern): there is nothing to paint with.
+            //was previously: the paint was used without it, in its colour, which is black
+            color = CodeBrix.GraphicsCore.Skia.GfxColor.Empty;
+        }
+
         var colorFilter = ToGfxColorFilter(paint.ColorFilter);
         var imageFilter = ToGfxImageFilter(paint.ImageFilter);
         var pathEffect = ToGfxPathEffect(paint.PathEffect);

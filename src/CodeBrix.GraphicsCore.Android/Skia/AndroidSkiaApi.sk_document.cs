@@ -25,14 +25,34 @@ internal sealed unsafe partial class AndroidSkiaApi
 
 		static string Text (IntPtr handle) => HandleTable.Get<NativeText> (handle)?.ToString ();
 
-		// The same moment as a local time. SkiaSharp takes the difference of the local and the UTC hour for the zone, which
-		// is right for a local time while both are on the same day; for a time in UTC it is wrong in every other zone.
-		static DateTime? Time (GfxTimeDateTimeInternal* time)
-		{
-			if (time == null) return null;
-			DateTime utc = new DateTime (time->fYear, time->fMonth, time->fDay, time->fHour, time->fMinute, time->fSecond, DateTimeKind.Utc);
-			return utc.AddMinutes (-time->fTimeZoneMinutes).ToLocalTime ();
+		static DateTime? Time (GfxTimeDateTimeInternal* time) =>
+			time == null
+				? null
+				: TimeForSkiaSharp (new DateTime (time->fYear, time->fMonth, time->fDay, time->fHour, time->fMinute, time->fSecond, DateTimeKind.Utc).AddMinutes (-time->fTimeZoneMinutes));
+	}
+
+	// SkiaSharp writes the fields of the DateTime it gets, and beside them as the zone the difference between the hours of
+	// ToLocalTime () and ToUniversalTime (). For a local time that is right while the local and the UTC date are the same,
+	// in a zone of whole hours. Otherwise the same moment is given in another zone, one that this difference gives. What it
+	// gives depends on the kind of the DateTime, so each kind is tried. Null when there is none: a wrong date is worse.
+	internal static DateTime? TimeForSkiaSharp (DateTime utc)
+	{
+		DateTime local = utc.ToLocalTime ();
+		if (TimeSpan.FromHours (Zone (local)) == TimeZoneInfo.Local.GetUtcOffset (utc)) return local;
+		foreach (DateTimeKind kind in new[] { DateTimeKind.Unspecified, DateTimeKind.Utc, DateTimeKind.Local }) {
+			for (int zone = 0; zone < 24; zone++) {
+				if (Shifted (zone, kind) is DateTime east && Zone (east) == zone) return east;
+				if (Shifted (-zone, kind) is DateTime west && Zone (west) == -zone) return west;
+			}
 		}
+		return null;
+
+		static int Zone (DateTime time) => time.ToLocalTime ().Hour - time.ToUniversalTime ().Hour;
+
+		DateTime? Shifted (int hours, DateTimeKind kind) =>
+			hours < 0 && utc.Ticks < TimeSpan.TicksPerDay * 2 || hours > 0 && DateTime.MaxValue.Ticks - utc.Ticks < TimeSpan.TicksPerDay * 2
+				? null
+				: DateTime.SpecifyKind (utc.AddHours (hours), kind);
 	}
 
 	internal override IntPtr sk_document_create_xps_from_stream (IntPtr stream, float dpi) =>

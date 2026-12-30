@@ -139,8 +139,6 @@ public class HBGlyphNameDelegateTests : HBTests
 	[Fact]
 	public void names_can_have_letters_outside_of_ascii()
 	{
-		Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows passes text to HarfBuzz in the code page of the system.");
-
 		//Arrange
 		const string Name = "Šamaš-𒀭";
 		string received = null;

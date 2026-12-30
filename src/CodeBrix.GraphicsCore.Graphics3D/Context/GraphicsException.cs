@@ -24,7 +24,7 @@ public class GraphicsException : Exception
     }
 }
 
-/// <summary>A WGSL shader did not compile; <see cref="Exception.Message" /> carries the compiler's diagnostics.</summary>
+/// <summary>A shader did not compile, or was refused; <see cref="Exception.Message" /> carries the diagnostics.</summary>
 public sealed class ShaderCompilationException : GraphicsException
 {
     /// <summary>Creates the exception.</summary>
@@ -32,6 +32,14 @@ public sealed class ShaderCompilationException : GraphicsException
     /// <param name="diagnostics">The compiler's diagnostics.</param>
     public ShaderCompilationException(string label, string diagnostics)
         : base("The WGSL shader" + (label == null ? string.Empty : " '" + label + "'") + " did not compile:" + Environment.NewLine + diagnostics)
+    {
+        Label = label;
+        Diagnostics = diagnostics;
+    }
+
+    internal ShaderCompilationException(string label, string diagnostics, ShaderLanguage language)
+        : base(language is ShaderLanguage.SpirV or ShaderLanguage.SpirVPassthrough ? "The SPIR-V shader" + (label == null ? string.Empty : " '" + label + "'") + " was refused:" + Environment.NewLine + diagnostics
+            : new ShaderCompilationException(label, diagnostics).Message)
     {
         Label = label;
         Diagnostics = diagnostics;

@@ -300,7 +300,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <summary>Creates a new shader that just draws the specified color.</summary>
 	/// <param name="color">The color to paint.</param>
 	/// <param name="colorspace">The colorspace to use.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateColor (GfxColorF color, GfxColorSpace colorspace)
 	{
@@ -354,7 +354,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="tmx">The tiling mode to use when sampling the bitmap in the x-direction.</param>
 	/// <param name="tmy">The tiling mode to use when sampling the bitmap in the y-direction.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> when <paramref name="localMatrix" /> cannot be inverted. The shader of a bitmap without pixels is empty.</returns>
 	/// <remarks><format type="text/markdown"><![CDATA[
 	/// ## Remarks
 	///
@@ -378,7 +378,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />.</returns>
 	/// <remarks />
 	public static GfxShader CreateImage (GfxImage src) =>
-		src?.ToShader () ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader ();
 
 	/// <summary>Creates a new shader that draws an image with specified tile modes.</summary>
 	/// <param name="src">The source image to use for the shader.</param>
@@ -387,17 +387,17 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />.</returns>
 	/// <remarks />
 	public static GfxShader CreateImage (GfxImage src, GfxShaderTileMode tmx, GfxShaderTileMode tmy) =>
-		src?.ToShader (tmx, tmy) ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader (tmx, tmy);
 
 	/// <summary>Creates a new shader that draws an image with specified tile modes and sampling options.</summary>
 	/// <param name="src">The source image to use for the shader.</param>
 	/// <param name="tmx">The tile mode in the X direction.</param>
 	/// <param name="tmy">The tile mode in the Y direction.</param>
 	/// <param name="sampling">The sampling options to use when sampling the image.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> when a value of a cubic resampler in <paramref name="sampling" /> is not from 0 to 1.</returns>
 	/// <remarks />
 	public static GfxShader CreateImage (GfxImage src, GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxSamplingOptions sampling) =>
-		src?.ToShader (tmx, tmy, sampling) ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader (tmx, tmy, sampling);
 
 	/// <summary>Creates a new shader that draws an image with specified tile modes and transformation matrix.</summary>
 	/// <param name="src">The source image to use for the shader.</param>
@@ -407,7 +407,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />.</returns>
 	/// <remarks />
 	public static GfxShader CreateImage (GfxImage src, GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxMatrix localMatrix) =>
-		src?.ToShader (tmx, tmy, localMatrix) ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader (tmx, tmy, localMatrix);
 
 	/// <summary>Creates a new shader that draws an image with specified tile modes, sampling options, and transformation matrix.</summary>
 	/// <param name="src">The source image to use for the shader.</param>
@@ -415,10 +415,10 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="tmy">The tile mode in the Y direction.</param>
 	/// <param name="sampling">The sampling options to use when sampling the image.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> when a value of a cubic resampler in <paramref name="sampling" /> is not from 0 to 1.</returns>
 	/// <remarks />
 	public static GfxShader CreateImage (GfxImage src, GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxSamplingOptions sampling, GfxMatrix localMatrix) =>
-		src?.ToShader (tmx, tmy, sampling, localMatrix) ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader (tmx, tmy, sampling, localMatrix);
 
 	// CreatePicture
 
@@ -427,7 +427,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />.</returns>
 	/// <remarks />
 	public static GfxShader CreatePicture (GfxPicture src) =>
-		src?.ToShader () ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader ();
 
 	/// <summary>Creates a new shader that will draw with the specified picture.</summary>
 	/// <param name="src">The picture to use inside the shader.</param>
@@ -436,7 +436,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
 	/// <remarks />
 	public static GfxShader CreatePicture (GfxPicture src, GfxShaderTileMode tmx, GfxShaderTileMode tmy) =>
-		src?.ToShader (tmx, tmy) ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader (tmx, tmy);
 
 	/// <summary>Creates a new shader that will draw with the specified picture and filter mode.</summary>
 	/// <param name="src">The picture to use inside the shader.</param>
@@ -446,7 +446,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />.</returns>
 	/// <remarks />
 	public static GfxShader CreatePicture (GfxPicture src, GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxFilterMode filterMode) =>
-		src?.ToShader (tmx, tmy, filterMode) ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader (tmx, tmy, filterMode);
 
 	/// <summary>Creates a new shader that will draw with the specified picture.</summary>
 	/// <param name="src">The picture to use inside the shader.</param>
@@ -461,7 +461,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// the local matrix and does not imply scaling (only translation and cropping).
 	/// ]]></format></remarks>
 	public static GfxShader CreatePicture (GfxPicture src, GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxRect tile) =>
-		src?.ToShader (tmx, tmy, tile) ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader (tmx, tmy, tile);
 
 	/// <summary>Creates a new shader that will draw with the specified picture, filter mode, and tile rectangle.</summary>
 	/// <param name="src">The picture to use inside the shader.</param>
@@ -472,7 +472,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />.</returns>
 	/// <remarks />
 	public static GfxShader CreatePicture (GfxPicture src, GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxFilterMode filterMode, GfxRect tile) =>
-		src?.ToShader (tmx, tmy, filterMode, tile) ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader (tmx, tmy, filterMode, tile);
 
 	/// <summary>Creates a new shader that will draw with the specified picture.</summary>
 	/// <param name="src">The picture to use inside the shader.</param>
@@ -480,7 +480,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="tmy">The tiling mode to use when sampling the picture in the y-direction.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
 	/// <param name="tile">The tile rectangle in picture coordinates.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> when <paramref name="localMatrix" /> cannot be inverted. The shader of a picture or a tile without a size is empty.</returns>
 	/// <remarks><format type="text/markdown"><![CDATA[
 	/// ## Remarks
 	///
@@ -488,7 +488,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// the local matrix and does not imply scaling (only translation and cropping).
 	/// ]]></format></remarks>
 	public static GfxShader CreatePicture (GfxPicture src, GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxMatrix localMatrix, GfxRect tile) =>
-		src?.ToShader (tmx, tmy, localMatrix, tile) ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader (tmx, tmy, localMatrix, tile);
 
 	/// <summary>Creates a new shader that will draw with the specified picture, filter mode, transformation matrix, and tile rectangle.</summary>
 	/// <param name="src">The picture to use inside the shader.</param>
@@ -497,10 +497,10 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="filterMode">The filter mode to use when sampling the picture.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
 	/// <param name="tile">The tile rectangle in picture coordinates.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> when <paramref name="localMatrix" /> cannot be inverted. The shader of a picture or a tile without a size is empty.</returns>
 	/// <remarks />
 	public static GfxShader CreatePicture (GfxPicture src, GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxFilterMode filterMode, GfxMatrix localMatrix, GfxRect tile) =>
-		src?.ToShader (tmx, tmy, filterMode, localMatrix, tile) ?? throw new ArgumentNullException (nameof (src));
+		(src ?? throw new ArgumentNullException (nameof (src))).ToShader (tmx, tmy, filterMode, localMatrix, tile);
 
 	// CreateLinearGradient
 
@@ -509,7 +509,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="end">The end point for the gradient.</param>
 	/// <param name="colors">The array colors to be distributed between the two points.</param>
 	/// <param name="mode">The tiling mode.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateLinearGradient (GfxPoint start, GfxPoint end, GfxColor[] colors, GfxShaderTileMode mode) =>
 		CreateLinearGradient (start, end, colors, null, mode);
@@ -520,7 +520,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colors">The array colors to be distributed between the two points.</param>
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="mode">The tiling mode.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateLinearGradient (GfxPoint start, GfxPoint end, GfxColor[] colors, float[] colorPos, GfxShaderTileMode mode)
 	{
@@ -543,7 +543,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="mode">The tiling mode.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateLinearGradient (GfxPoint start, GfxPoint end, GfxColor[] colors, float[] colorPos, GfxShaderTileMode mode, GfxMatrix localMatrix)
 	{
@@ -565,7 +565,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colors">The array of colors to be distributed between the two points.</param>
 	/// <param name="colorspace">The color space for the gradient colors.</param>
 	/// <param name="mode">The tiling mode.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateLinearGradient (GfxPoint start, GfxPoint end, GfxColorF[] colors, GfxColorSpace colorspace, GfxShaderTileMode mode) =>
 		CreateLinearGradient (start, end, colors, colorspace, null, mode);
@@ -577,7 +577,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colorspace">The color space for the gradient colors.</param>
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="mode">The tiling mode.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateLinearGradient (GfxPoint start, GfxPoint end, GfxColorF[] colors, GfxColorSpace colorspace, float[] colorPos, GfxShaderTileMode mode)
 	{
@@ -603,7 +603,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="mode">The tiling mode.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateLinearGradient (GfxPoint start, GfxPoint end, GfxColorF[] colors, GfxColorSpace colorspace, float[] colorPos, GfxShaderTileMode mode, GfxMatrix localMatrix)
 	{
@@ -628,7 +628,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="radius">The positive radius of the circle for this gradient.</param>
 	/// <param name="colors">The array colors to be distributed between the center and edge of the circle.</param>
 	/// <param name="mode">The tiling mode.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateRadialGradient (GfxPoint center, float radius, GfxColor[] colors, GfxShaderTileMode mode) =>
 		CreateRadialGradient (center, radius, colors, null, mode);
@@ -639,7 +639,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colors">The array colors to be distributed between the center and edge of the circle.</param>
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="mode">The tiling mode.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateRadialGradient (GfxPoint center, float radius, GfxColor[] colors, float[] colorPos, GfxShaderTileMode mode)
 	{
@@ -661,7 +661,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="mode">The tiling mode.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateRadialGradient (GfxPoint center, float radius, GfxColor[] colors, float[] colorPos, GfxShaderTileMode mode, GfxMatrix localMatrix)
 	{
@@ -682,7 +682,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colors">The array of colors to be distributed between the center and edge of the circle.</param>
 	/// <param name="colorspace">The color space for the gradient colors.</param>
 	/// <param name="mode">The tiling mode.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateRadialGradient (GfxPoint center, float radius, GfxColorF[] colors, GfxColorSpace colorspace, GfxShaderTileMode mode) =>
 		CreateRadialGradient (center, radius, colors, colorspace, null, mode);
@@ -694,7 +694,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colorspace">The color space for the gradient colors.</param>
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="mode">The tiling mode.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateRadialGradient (GfxPoint center, float radius, GfxColorF[] colors, GfxColorSpace colorspace, float[] colorPos, GfxShaderTileMode mode)
 	{
@@ -719,7 +719,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="mode">The tiling mode.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateRadialGradient (GfxPoint center, float radius, GfxColorF[] colors, GfxColorSpace colorspace, float[] colorPos, GfxShaderTileMode mode, GfxMatrix localMatrix)
 	{
@@ -741,7 +741,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <summary>Creates a shader that generates a sweep gradient given a center.</summary>
 	/// <param name="center">The coordinates of the center of the sweep.</param>
 	/// <param name="colors">The array colors to be distributed around the center.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColor[] colors) =>
 		CreateSweepGradient (center, colors, null, GfxShaderTileMode.Clamp, 0, 360);
@@ -750,7 +750,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="center">The coordinates of the center of the sweep.</param>
 	/// <param name="colors">The array colors to be distributed around the center.</param>
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColor[] colors, float[] colorPos) =>
 		CreateSweepGradient (center, colors, colorPos, GfxShaderTileMode.Clamp, 0, 360);
@@ -760,7 +760,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colors">The array colors to be distributed around the center.</param>
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColor[] colors, float[] colorPos, GfxMatrix localMatrix) =>
 		CreateSweepGradient (center, colors, colorPos, GfxShaderTileMode.Clamp, 0, 360, localMatrix);
@@ -771,7 +771,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="tileMode">The tiling mode.</param>
 	/// <param name="startAngle">The start of the angular range.</param>
 	/// <param name="endAngle">The end of the angular range.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColor[] colors, GfxShaderTileMode tileMode, float startAngle, float endAngle) =>
 		CreateSweepGradient (center, colors, null, tileMode, startAngle, endAngle);
@@ -783,7 +783,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="tileMode">The tiling mode.</param>
 	/// <param name="startAngle">The start of the angular range.</param>
 	/// <param name="endAngle">The end of the angular range.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColor[] colors, float[] colorPos, GfxShaderTileMode tileMode, float startAngle, float endAngle)
 	{
@@ -806,7 +806,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="startAngle">The start of the angular range.</param>
 	/// <param name="endAngle">The end of the angular range.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColor[] colors, float[] colorPos, GfxShaderTileMode tileMode, float startAngle, float endAngle, GfxMatrix localMatrix)
 	{
@@ -825,7 +825,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="center">The coordinates of the center of the sweep.</param>
 	/// <param name="colors">The array of colors to be distributed around the center.</param>
 	/// <param name="colorspace">The color space for the gradient colors.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColorF[] colors, GfxColorSpace colorspace) =>
 		CreateSweepGradient (center, colors, colorspace, null, GfxShaderTileMode.Clamp, 0, 360);
@@ -835,7 +835,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colors">The array of colors to be distributed around the center.</param>
 	/// <param name="colorspace">The color space for the gradient colors.</param>
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColorF[] colors, GfxColorSpace colorspace, float[] colorPos) =>
 		CreateSweepGradient (center, colors, colorspace, colorPos, GfxShaderTileMode.Clamp, 0, 360);
@@ -846,7 +846,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colorspace">The color space for the gradient colors.</param>
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColorF[] colors, GfxColorSpace colorspace, float[] colorPos, GfxMatrix localMatrix) =>
 		CreateSweepGradient (center, colors, colorspace, colorPos, GfxShaderTileMode.Clamp, 0, 360, localMatrix);
@@ -858,7 +858,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="tileMode">The tiling mode.</param>
 	/// <param name="startAngle">The start of the angular range.</param>
 	/// <param name="endAngle">The end of the angular range.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColorF[] colors, GfxColorSpace colorspace, GfxShaderTileMode tileMode, float startAngle, float endAngle) =>
 		CreateSweepGradient (center, colors, colorspace, null, tileMode, startAngle, endAngle);
@@ -871,7 +871,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="tileMode">The tiling mode.</param>
 	/// <param name="startAngle">The start of the angular range.</param>
 	/// <param name="endAngle">The end of the angular range.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColorF[] colors, GfxColorSpace colorspace, float[] colorPos, GfxShaderTileMode tileMode, float startAngle, float endAngle)
 	{
@@ -897,7 +897,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="startAngle">The start of the angular range.</param>
 	/// <param name="endAngle">The end of the angular range.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateSweepGradient (GfxPoint center, GfxColorF[] colors, GfxColorSpace colorspace, float[] colorPos, GfxShaderTileMode tileMode, float startAngle, float endAngle, GfxMatrix localMatrix)
 	{
@@ -960,7 +960,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="mode">The tiling mode.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateTwoPointConicalGradient (GfxPoint start, float startRadius, GfxPoint end, float endRadius, GfxColor[] colors, float[] colorPos, GfxShaderTileMode mode, GfxMatrix localMatrix)
 	{
@@ -983,7 +983,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colors">The array of colors to be distributed between the two points.</param>
 	/// <param name="colorspace">The color space for the gradient colors.</param>
 	/// <param name="mode">The tiling mode.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateTwoPointConicalGradient (GfxPoint start, float startRadius, GfxPoint end, float endRadius, GfxColorF[] colors, GfxColorSpace colorspace, GfxShaderTileMode mode) =>
 		CreateTwoPointConicalGradient (start, startRadius, end, endRadius, colors, colorspace, null, mode);
@@ -997,7 +997,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colorspace">The color space for the gradient colors.</param>
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="mode">The tiling mode.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateTwoPointConicalGradient (GfxPoint start, float startRadius, GfxPoint end, float endRadius, GfxColorF[] colors, GfxColorSpace colorspace, float[] colorPos, GfxShaderTileMode mode)
 	{
@@ -1024,7 +1024,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="colorPos">The positions (in the range of 0..1) of each corresponding color, or <see langword="null" /> to evenly distribute the colors.</param>
 	/// <param name="mode">The tiling mode.</param>
 	/// <param name="localMatrix">The matrix to apply before applying the shader.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreateTwoPointConicalGradient (GfxPoint start, float startRadius, GfxPoint end, float endRadius, GfxColorF[] colors, GfxColorSpace colorspace, float[] colorPos, GfxShaderTileMode mode, GfxMatrix localMatrix)
 	{
@@ -1048,7 +1048,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="baseFrequencyY">The frequency in the y-direction in the range of 0..1.</param>
 	/// <param name="numOctaves">The number of octaves, usually fairly small.</param>
 	/// <param name="seed">The randomization seed.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreatePerlinNoiseFractalNoise (float baseFrequencyX, float baseFrequencyY, int numOctaves, float seed) =>
 		GetObject (SkiaApi.sk_shader_new_perlin_noise_fractal_noise (baseFrequencyX, baseFrequencyY, numOctaves, seed, null));
@@ -1059,7 +1059,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="numOctaves">The number of octaves, usually fairly small.</param>
 	/// <param name="seed">The randomization seed.</param>
 	/// <param name="tileSize">The tile size used to modify the frequencies so that the noise will be tileable for the given size.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreatePerlinNoiseFractalNoise (float baseFrequencyX, float baseFrequencyY, int numOctaves, float seed, GfxPointI tileSize) =>
 		CreatePerlinNoiseFractalNoise (baseFrequencyX, baseFrequencyY, numOctaves, seed, (GfxSizeI)tileSize);
@@ -1070,7 +1070,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="numOctaves">The number of octaves, usually a value between 1 and 10.</param>
 	/// <param name="seed">The seed value used to initialize the random number generator.</param>
 	/// <param name="tileSize">The tile size used to modify the frequencies for tiling.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreatePerlinNoiseFractalNoise (float baseFrequencyX, float baseFrequencyY, int numOctaves, float seed, GfxSizeI tileSize) =>
 		GetObject (SkiaApi.sk_shader_new_perlin_noise_fractal_noise (baseFrequencyX, baseFrequencyY, numOctaves, seed, &tileSize));
@@ -1082,7 +1082,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="baseFrequencyY">The frequency in the y-direction in the range of 0..1.</param>
 	/// <param name="numOctaves">The number of octaves, usually fairly small.</param>
 	/// <param name="seed">The randomization seed.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreatePerlinNoiseTurbulence (float baseFrequencyX, float baseFrequencyY, int numOctaves, float seed) =>
 		GetObject (SkiaApi.sk_shader_new_perlin_noise_turbulence (baseFrequencyX, baseFrequencyY, numOctaves, seed, null));
@@ -1093,7 +1093,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="numOctaves">The number of octaves, usually fairly small.</param>
 	/// <param name="seed">The randomization seed.</param>
 	/// <param name="tileSize">The tile size used to modify the frequencies so that the noise will be tileable for the given size.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or an empty shader on error. Never returns <see langword="null" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreatePerlinNoiseTurbulence (float baseFrequencyX, float baseFrequencyY, int numOctaves, float seed, GfxPointI tileSize) =>
 		CreatePerlinNoiseTurbulence (baseFrequencyX, baseFrequencyY, numOctaves, seed, (GfxSizeI)tileSize);
@@ -1104,7 +1104,7 @@ public unsafe class GfxShader : GfxObject, IGfxReferenceCounted
 	/// <param name="numOctaves">The number of octaves, usually a value between 1 and 10.</param>
 	/// <param name="seed">The seed value used to initialize the random number generator.</param>
 	/// <param name="tileSize">The tile size used to modify the frequencies for tiling.</param>
-	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />.</returns>
+	/// <returns>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxShader" />, or <see langword="null" /> on error.</returns>
 	/// <remarks />
 	public static GfxShader CreatePerlinNoiseTurbulence (float baseFrequencyX, float baseFrequencyY, int numOctaves, float seed, GfxSizeI tileSize) =>
 		GetObject (SkiaApi.sk_shader_new_perlin_noise_turbulence (baseFrequencyX, baseFrequencyY, numOctaves, seed, &tileSize));

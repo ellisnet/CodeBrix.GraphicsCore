@@ -29,7 +29,7 @@ public unsafe class GfxVertices : GfxObject, IGfxNonVirtualReferenceCounted, IGf
 	/// <param name="vmode">How to interpret the array of vertices.</param>
 	/// <param name="positions">The array of vertices for the mesh.</param>
 	/// <param name="colors">The color for each vertex, to be interpolated across the triangle. May be <see langword="null" />.</param>
-	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxVertices" /> instance.</returns>
+	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxVertices" /> instance, or <see langword="null" /> when there are no positions.</returns>
 	/// <remarks />
 	public static GfxVertices CreateCopy (GfxVertexMode vmode, GfxPoint[] positions, GfxColor[] colors)
 	{
@@ -41,7 +41,7 @@ public unsafe class GfxVertices : GfxObject, IGfxNonVirtualReferenceCounted, IGf
 	/// <param name="positions">The array of vertices for the mesh.</param>
 	/// <param name="texs">The coordinates in texture space (not UV space) for each vertex. May be <see langword="null" />.</param>
 	/// <param name="colors">The color for each vertex, to be interpolated across the triangle. May be <see langword="null" />.</param>
-	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxVertices" /> instance.</returns>
+	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxVertices" /> instance, or <see langword="null" /> when there are no positions.</returns>
 	/// <remarks />
 	public static GfxVertices CreateCopy (GfxVertexMode vmode, GfxPoint[] positions, GfxPoint[] texs, GfxColor[] colors)
 	{
@@ -54,7 +54,7 @@ public unsafe class GfxVertices : GfxObject, IGfxNonVirtualReferenceCounted, IGf
 	/// <param name="texs">The coordinates in texture space (not UV space) for each vertex. May be <see langword="null" />.</param>
 	/// <param name="colors">The color for each vertex, to be interpolated across the triangle. May be <see langword="null" />.</param>
 	/// <param name="indices">The array of indices to reference into the vertex (texture coordinates, colors) array.</param>
-	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxVertices" /> instance.</returns>
+	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxVertices" /> instance, or <see langword="null" /> when there are no positions.</returns>
 	/// <remarks />
 	public static GfxVertices CreateCopy (GfxVertexMode vmode, GfxPoint[] positions, GfxPoint[] texs, GfxColor[] colors, UInt16[] indices)
 	{

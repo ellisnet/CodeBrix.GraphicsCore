@@ -12,7 +12,7 @@ namespace CodeBrix.GraphicsCore.Android.Tests.Scenes;
 /// <summary>Lottie animations at several times, their resources, and the areas that change.</summary>
 internal static class AnimationScenes
 {
-    private const string LogoFile = "images/LottieLogo1.json";
+    private const string SunriseFile = "images/Sunrise.json";
 
     // Four seconds: a gradient rectangle that turns inside a mask, a circle whose outline is trimmed, both under a matte.
     private const string Shapes = """
@@ -40,9 +40,9 @@ internal static class AnimationScenes
         """;
 
     [Scene]
-    private static byte[] the_logo_at_several_times()
+    private static byte[] the_sunrise_at_several_times()
     {
-        using Animation animation = Animation.Create(Scene.Content(LogoFile));
+        using Animation animation = Animation.Create(Scene.Content(SunriseFile));
         using MemoryStream all = new MemoryStream();
         foreach (double part in new[] { 0, 0.1, 0.27, 0.5, 0.73, 1 })
         {
@@ -131,7 +131,7 @@ internal static class AnimationScenes
     private static byte[] what_an_animation_says()
     {
         StringBuilder text = new StringBuilder();
-        foreach (string json in new[] { File.ReadAllText(Scene.Content(LogoFile)), Shapes, Resources, Shapes.Replace("\"fr\":25", "\"fr\":29.97").Replace("\"op\":100,\"w\"", "\"op\":77.3,\"w\"") })
+        foreach (string json in new[] { File.ReadAllText(Scene.Content(SunriseFile)), Shapes, Resources, Shapes.Replace("\"fr\":25", "\"fr\":29.97").Replace("\"op\":100,\"w\"", "\"op\":77.3,\"w\"") })
         {
             using Animation animation = Animation.Parse(json);
             text.AppendLine(CultureInfo.InvariantCulture, $"{animation.Duration.Ticks} {animation.Fps:R} {animation.InPoint:R} {animation.OutPoint:R} {animation.Version} {animation.Size}");
@@ -172,7 +172,7 @@ internal static class AnimationScenes
         text.AppendLine(controller.Bounds.ToString());
         controller.Reset();
         text.AppendLine(controller.Bounds.ToString());
-        foreach (string json in new[] { File.ReadAllText(Scene.Content(LogoFile)), Shapes })
+        foreach (string json in new[] { File.ReadAllText(Scene.Content(SunriseFile)), Shapes })
         {
             using Animation animation = Animation.Parse(json);
             for (int step = 0; step <= 10; step++)

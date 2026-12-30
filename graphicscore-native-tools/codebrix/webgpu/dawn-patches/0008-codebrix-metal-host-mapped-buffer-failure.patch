@@ -1,0 +1,25 @@
+CodeBrix: no dispose callback for a buffer over the application's memory that could not be made (Metal only).
+
+Why: BufferHostMappedPointer has a dispose callback, which says that the memory is no longer in use. When the buffer
+could not be made, the callback came on Metal and did not come on Vulkan and Direct3D 12 (vulkan/BufferVk.cpp and
+d3d12/BufferD3D12.cpp store it only after the last step that can fail), nor for a descriptor that does not pass the
+validation, on any backend. The application could not tell whether its memory was still its own.
+What: one rule. The callback comes exactly once for a buffer that was made, and never for one that was not: then the memory
+still belongs to the application, which hears of the failure through the device's errors. "Never" and not "always", because
+that is what every other failure already does: an application that frees its memory after such a failure would otherwise
+free it twice.
+Only Dawn's Metal backend compiles this file, so it changes nothing in the Linux and Windows libraries.
+Apply from the Dawn root (skia/third_party/externals/dawn in the build scratch copy): patch -p1 < this file.
+
+--- a/src/dawn/native/metal/BufferMTL.mm
++++ b/src/dawn/native/metal/BufferMTL.mm
+@@ -176,7 +176,8 @@
+                          options:MTLResourceCPUCacheModeDefaultCache
+                      deallocator:dispose]);
+     if (mMtlBuffer == nil) {
+-        dispose(hostMappedDesc->pointer, GetSize());
++        // CodeBrix: the dispose callback is only for a buffer that was made, as on the other
++        // backends and as for a descriptor that does not pass the validation.
+         return DAWN_UNRECOVERABLE_ERROR("Buffer allocation failed");
+     }
+ 

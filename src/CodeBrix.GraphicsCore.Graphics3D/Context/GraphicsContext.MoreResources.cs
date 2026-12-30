@@ -7,7 +7,7 @@ using Buffer = CodeBrix.GraphicsCore.WebGpu.Native.Buffer;
 
 namespace CodeBrix.GraphicsCore.Graphics3D;
 
-/// <summary>Mapped and indirect buffers, SPIR-V / trusted shaders and pipeline layouts of <see cref="GraphicsContext" />.</summary>
+/// <summary>Mapped and indirect buffers, trusted shaders and pipeline layouts of <see cref="GraphicsContext" />.</summary>
 public sealed unsafe partial class GraphicsContext
 {
     /// <summary>
@@ -100,13 +100,14 @@ public sealed unsafe partial class GraphicsContext
     public GpuBuffer CreateIndirectBuffer(ulong size, string label = null) => CreateBuffer(size, BufferUsage.Indirect | BufferUsage.Storage, label);
 
     /// <summary>
-    /// Creates a shader module from SPIR-V words, validated and translated by the engine like WGSL
-    /// (<see cref="ShaderLanguage.SpirV" />).
+    /// Refuses SPIR-V: always throws <see cref="ShaderCompilationException" />, because some modules would end the process in
+    /// the engine's shader compiler. Translate the shader to WGSL with <c>ShaderTranslator.Translate</c> of the package
+    /// CodeBrix.GraphicsCore.Shader.ApacheLicenseForever, and give the WGSL to <see cref="CreateShader(string, string)" />.
     /// </summary>
-    /// <param name="spirv">The SPIR-V words (starting with the magic number 0x07230203).</param>
+    /// <param name="spirv">The SPIR-V words. Nothing reads them.</param>
     /// <param name="label">A label, or null.</param>
-    /// <returns>The shader.</returns>
-    /// <exception cref="ShaderCompilationException">The module is invalid; the exception carries the diagnostics.</exception>
+    /// <returns>Never.</returns>
+    /// <exception cref="ShaderCompilationException">Always; its diagnostics say what to do.</exception>
     public GpuShader CreateShaderFromSpirV(ReadOnlySpan<uint> spirv, string label = null)
     {
         ThrowIfDisposed();
@@ -122,15 +123,13 @@ public sealed unsafe partial class GraphicsContext
     }
 
     /// <summary>
-    /// Creates a shader module through the engine's SPIR-V passthrough entry point. The current engine (Dawn) has no
-    /// driver passthrough: the module is validated and translated exactly as by <see cref="CreateShaderFromSpirV" />
-    /// (its <see cref="GpuShader.Language" /> is <see cref="ShaderLanguage.SpirVPassthrough" />), so an invalid module
-    /// throws.
+    /// Refuses SPIR-V exactly as <see cref="CreateShaderFromSpirV" /> does: always throws
+    /// <see cref="ShaderCompilationException" />.
     /// </summary>
-    /// <param name="spirv">The SPIR-V words.</param>
+    /// <param name="spirv">The SPIR-V words. Nothing reads them.</param>
     /// <param name="label">A label, or null.</param>
-    /// <returns>The shader.</returns>
-    /// <exception cref="ShaderCompilationException">The engine refused the module.</exception>
+    /// <returns>Never.</returns>
+    /// <exception cref="ShaderCompilationException">Always; its diagnostics say what to do.</exception>
     public GpuShader CreateShaderFromSpirVPassthrough(ReadOnlySpan<uint> spirv, string label = null)
     {
         ThrowIfDisposed();
@@ -236,7 +235,7 @@ public sealed unsafe partial class GraphicsContext
         if (diagnostics != null || module.IsNull)
         {
             if (!module.IsNull) WebGpu.Native.WebGpu.ShaderModuleRelease(module);
-            throw new ShaderCompilationException(label, diagnostics ?? "The engine returned no shader module.");
+            throw new ShaderCompilationException(label, diagnostics ?? "The engine returned no shader module.", language);
         }
 
         return new GpuShader(this, module, source, label) { Language = language };

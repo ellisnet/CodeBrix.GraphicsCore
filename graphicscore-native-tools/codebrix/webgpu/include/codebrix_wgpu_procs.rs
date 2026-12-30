@@ -2598,7 +2598,7 @@ pub struct WGPUCodebrixDeviceHandoff {
     pub apiVersion: u32,
     /// The backend the device runs on (WGPUBackendType_Undefined without a device).
     pub backend: WGPUBackendType,
-    /// Bit WGPU_CODEBRIX_DEVICE_HANDOFF_FLAG_UNCAPTURED_ERROR_HANDLER: the device has an uncaptured-error handler. Without it any uncaptured validation error ENDS THE PROCESS - keep risky work inside error scopes.
+    /// Bit WGPU_CODEBRIX_DEVICE_HANDOFF_FLAG_UNCAPTURED_ERROR_HANDLER: the device has an uncaptured-error handler. Without it uncaptured validation errors are only logged - keep risky work inside error scopes.
     pub flags: u32,
     /// Zero.
     pub reserved: u32,

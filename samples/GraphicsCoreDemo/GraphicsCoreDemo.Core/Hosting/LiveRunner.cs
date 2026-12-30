@@ -126,7 +126,8 @@ internal static unsafe class LiveRunner
                 }
 
                 if (!running) break;
-                if (surface.Width == 0 || surface.Height == 0)
+                // Nobody sees a minimised window, and acquiring a frame for it can wait for a second.
+                if (surface.Width == 0 || surface.Height == 0 || (SDL_GetWindowFlags(window) & SDL_WindowFlags.SDL_WINDOW_MINIMIZED) != 0)
                 {
                     SDL_Delay(16);
                     continue;

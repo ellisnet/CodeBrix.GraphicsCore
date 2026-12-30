@@ -128,8 +128,8 @@ internal sealed unsafe partial class AndroidSkiaApi
 
 	internal override void sk_canvas_draw_atlas (IntPtr ccanvas, IntPtr atlas, GfxRotationScaleMatrix* xform, GfxRect* tex, uint* colors, int count, GfxBlendMode mode, GfxSamplingOptions* sampling, GfxRect* cullRect, IntPtr paint)
 	{
-		S.SKRect[] sprites = Array<S.SKRect> (tex, count);
-		S.SKRotationScaleMatrix[] transforms = Array<S.SKRotationScaleMatrix> (xform, count);
+		S.SKRect[] sprites = Items<S.SKRect> (tex, count);
+		S.SKRotationScaleMatrix[] transforms = Items<S.SKRotationScaleMatrix> (xform, count);
 		S.SKColor[] tints = Array<S.SKColor> (colors, count);
 		if (cullRect == null)
 			Canvas (ccanvas, atlas, paint).DrawAtlas (Image (atlas), sprites, transforms, tints, (S.SKBlendMode)mode, *(S.SKSamplingOptions*)sampling, Paint (paint));
@@ -202,7 +202,7 @@ internal sealed unsafe partial class AndroidSkiaApi
 		Canvas (ccanvas, cpaint).DrawPoint (x, y, Paint (cpaint));
 
 	internal override void sk_canvas_draw_points (IntPtr ccanvas, GfxPointMode pointMode, IntPtr count, GfxPoint* points, IntPtr cpaint) =>
-		Canvas (ccanvas, cpaint).DrawPoints ((S.SKPointMode)pointMode, Array<S.SKPoint> (points, Size (count)), Paint (cpaint));
+		Canvas (ccanvas, cpaint).DrawPoints ((S.SKPointMode)pointMode, Items<S.SKPoint> (points, Size (count)), Paint (cpaint));
 
 	internal override void sk_canvas_draw_rect (IntPtr ccanvas, GfxRect* crect, IntPtr cpaint) =>
 		Canvas (ccanvas, cpaint).DrawRect (*(S.SKRect*)crect, Paint (cpaint));
@@ -232,8 +232,8 @@ internal sealed unsafe partial class AndroidSkiaApi
 	{
 		int cells = (lattice->fXCount + 1) * (lattice->fYCount + 1);
 		S.SKLattice copy = new S.SKLattice {
-			XDivs = Array<int> (lattice->fXDivs, lattice->fXCount),
-			YDivs = Array<int> (lattice->fYDivs, lattice->fYCount),
+			XDivs = Items<int> (lattice->fXDivs, lattice->fXCount),
+			YDivs = Items<int> (lattice->fYDivs, lattice->fYCount),
 			RectTypes = Array<S.SKLatticeRectType> (lattice->fRectTypes, cells),
 			Bounds = lattice->fBounds == null ? null : *(S.SKRectI*)lattice->fBounds,
 			Colors = Array<S.SKColor> (lattice->fColors, cells),

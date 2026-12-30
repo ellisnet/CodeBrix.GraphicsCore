@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -155,6 +156,23 @@ public unsafe class AndroidWebGpuTests : IClassFixture<GpuFixture>
         message.Should().Contain("0x0005000F");
     }
 
+    // On the desktop our own layer translates this struct for the engine. Here nobody does, and it must not end the process.
+    [Fact]
+    public void a_surface_on_a_WinUI_panel_is_null()
+    {
+        //Arrange
+        RequireGpu();
+        SurfaceSourceSwapChainPanel panel = new SurfaceSourceSwapChainPanel { PanelNative = (void*)16 };
+        panel.Chain.SType = SurfaceSourceSwapChainPanel.StructType;
+        SurfaceDescriptor descriptor = new SurfaceDescriptor { NextInChain = &panel.Chain };
+
+        //Act
+        Surface surface = Gpu.InstanceCreateSurface(gpu.Instance, &descriptor);
+
+        //Assert
+        surface.IsNull.Should().BeTrue();
+    }
+
     [Fact]
     public void every_listed_feature_can_be_requested_and_is_then_there()
     {
@@ -275,31 +293,19 @@ public unsafe class AndroidWebGpuTests : IClassFixture<GpuFixture>
         error.Should().Be(ErrorType.NoError);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void spirv_with_options_compiles_wherever_the_options_are_in_the_chain(bool optionsFirst)
+    [Fact]
+    public void a_capture_without_a_debugger_does_not_start()
     {
         //Arrange
         RequireGpu();
-        Gpu.DevicePushErrorScope(gpu.Device, ErrorFilter.Validation);
+        Assert.SkipWhen(OperatingSystem.IsLinux() && File.ReadLines("/proc/self/maps").Any(line => line.Contains("renderdoc", StringComparison.OrdinalIgnoreCase)), "RenderDoc is there.");
 
         //Act
-        fixed (uint* words = WgslSources.EmptyComputeSpirV)
-        {
-            ShaderSourceSPIRV source = new ShaderSourceSPIRV { CodeSize = (uint)WgslSources.EmptyComputeSpirV.Length, Code = words };
-            source.Chain.SType = ShaderSourceSPIRV.StructType;
-            ShaderModuleSPIRVOptionsDescriptor options = new ShaderModuleSPIRVOptionsDescriptor { AllowNonUniformDerivatives = 1 };
-            options.Chain.SType = ShaderModuleSPIRVOptionsDescriptor.StructType;
-            if (optionsFirst) options.Chain.Next = &source.Chain;
-            else source.Chain.Next = &options.Chain;
-            ShaderModuleDescriptor descriptor = new ShaderModuleDescriptor { NextInChain = optionsFirst ? &options.Chain : &source.Chain };
-            ComputePipeline pipeline = gpu.CreateComputePipeline(Gpu.DeviceCreateShaderModule(gpu.Device, &descriptor), PipelineLayout.Null);
-            Gpu.ComputePipelineRelease(pipeline);
-        }
+        uint started = Gpu.DeviceStartGraphicsDebuggerCapture(gpu.Device);
+        Gpu.DeviceStopGraphicsDebuggerCapture(gpu.Device);
 
         //Assert
-        gpu.PopErrorScope().Type.Should().Be(ErrorType.NoError);
+        started.Should().Be(0u);
     }
 
     [Fact]

@@ -314,7 +314,7 @@ internal sealed unsafe partial class DesktopSkiaApi
 		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_path_parse_svg_string")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
 		[return: MarshalAs (UnmanagedType.I1)]
-		internal static partial bool sk_path_parse_svg_string (sk_path_t cpath, [MarshalAs (UnmanagedType.LPStr)] String str);
+		internal static partial bool sk_path_parse_svg_string (sk_path_t cpath, [MarshalAs (UnmanagedType.LPUTF8Str)] String str);
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_path_rawiter_conic_weight")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]

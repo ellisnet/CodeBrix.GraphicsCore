@@ -25,14 +25,22 @@ internal sealed unsafe partial class AndroidSkiaApi
 		private readonly void* context = context;
 		private bool ended;
 
-		protected override IntPtr OnRead (IntPtr buffer, IntPtr size) =>
-			ended ? IntPtr.Zero : streamProcs.fRead (IntPtr.Zero, context, (void*)buffer, size);
+		// The last read gave nothing, and the stream was not moved since. Two loops of Skia read until a stream is at its end
+		// and do not look at how much they got. The desktop library is patched (patches/codebrix/0015).
+		private bool readNothing;
+
+		protected override IntPtr OnRead (IntPtr buffer, IntPtr size)
+		{
+			IntPtr count = ended ? IntPtr.Zero : streamProcs.fRead (IntPtr.Zero, context, (void*)buffer, size);
+			readNothing = count == 0 && size != 0;
+			return count;
+		}
 
 		protected override IntPtr OnPeek (IntPtr buffer, IntPtr size) =>
 			ended ? IntPtr.Zero : streamProcs.fPeek (IntPtr.Zero, context, (void*)buffer, size);
 
 		protected override bool OnIsAtEnd () =>
-			ended || streamProcs.fIsAtEnd (IntPtr.Zero, context) != 0;
+			ended || readNothing || streamProcs.fIsAtEnd (IntPtr.Zero, context) != 0;
 
 		protected override bool OnHasPosition () =>
 			!ended && streamProcs.fHasPosition (IntPtr.Zero, context) != 0;
@@ -41,7 +49,7 @@ internal sealed unsafe partial class AndroidSkiaApi
 			!ended && streamProcs.fHasLength (IntPtr.Zero, context) != 0;
 
 		protected override bool OnRewind () =>
-			!ended && streamProcs.fRewind (IntPtr.Zero, context) != 0;
+			!ended && Moved (streamProcs.fRewind (IntPtr.Zero, context) != 0);
 
 		protected override IntPtr OnGetPosition () =>
 			ended ? IntPtr.Zero : streamProcs.fGetPosition (IntPtr.Zero, context);
@@ -50,10 +58,16 @@ internal sealed unsafe partial class AndroidSkiaApi
 			ended ? IntPtr.Zero : streamProcs.fGetLength (IntPtr.Zero, context);
 
 		protected override bool OnSeek (IntPtr position) =>
-			!ended && streamProcs.fSeek (IntPtr.Zero, context, position) != 0;
+			!ended && Moved (streamProcs.fSeek (IntPtr.Zero, context, position) != 0);
 
 		protected override bool OnMove (int offset) =>
-			!ended && streamProcs.fMove (IntPtr.Zero, context, offset) != 0;
+			!ended && Moved (streamProcs.fMove (IntPtr.Zero, context, offset) != 0);
+
+		private bool Moved (bool moved)
+		{
+			readNothing &= !moved;
+			return moved;
+		}
 
 		// Only the base class's OnDuplicate and OnFork call this, and both are overridden.
 		protected override IntPtr OnCreateNew () =>

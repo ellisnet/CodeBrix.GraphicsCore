@@ -1464,7 +1464,7 @@ public unsafe class GfxFont : GfxObject
 	/// <param name="textAlign">The text alignment relative to the path.</param>
 	/// <param name="origin">The starting position for the text.</param>
 	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPath" /> representing the text outline along the path.</returns>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public GfxPath GetTextPathOnPath (string text, GfxPath path, GfxTextAlign textAlign = GfxTextAlign.Left, GfxPoint origin = default) =>
 		GetTextPathOnPath (text.AsSpan (), path, textAlign, origin);
 
@@ -1474,7 +1474,7 @@ public unsafe class GfxFont : GfxObject
 	/// <param name="textAlign">The text alignment relative to the path.</param>
 	/// <param name="origin">The starting position for the text.</param>
 	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPath" /> representing the text outline along the path.</returns>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public GfxPath GetTextPathOnPath (ReadOnlySpan<char> text, GfxPath path, GfxTextAlign textAlign = GfxTextAlign.Left, GfxPoint origin = default)
 	{
 		fixed (void* t = text) {
@@ -1489,7 +1489,7 @@ public unsafe class GfxFont : GfxObject
 	/// <param name="textAlign">The text alignment relative to the path.</param>
 	/// <param name="origin">The starting position for the text.</param>
 	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPath" /> representing the text outline along the path.</returns>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public GfxPath GetTextPathOnPath (ReadOnlySpan<byte> text, GfxTextEncoding encoding, GfxPath path, GfxTextAlign textAlign = GfxTextAlign.Left, GfxPoint origin = default)
 	{
 		fixed (void* t = text) {
@@ -1505,7 +1505,7 @@ public unsafe class GfxFont : GfxObject
 	/// <param name="textAlign">The text alignment relative to the path.</param>
 	/// <param name="origin">The starting position for the text.</param>
 	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPath" /> representing the text outline along the path.</returns>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public GfxPath GetTextPathOnPath (IntPtr text, int length, GfxTextEncoding encoding, GfxPath path, GfxTextAlign textAlign = GfxTextAlign.Left, GfxPoint origin = default) =>
 		GetTextPathOnPath ((void*)text, length, encoding, path, textAlign, origin);
 
@@ -1532,7 +1532,7 @@ public unsafe class GfxFont : GfxObject
 	/// <param name="textAlign">The text alignment relative to the path.</param>
 	/// <param name="origin">The starting position for the text.</param>
 	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPath" /> representing the text outline along the path.</returns>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public GfxPath GetTextPathOnPath (ReadOnlySpan<ushort> glyphs, GfxPath path, GfxTextAlign textAlign = GfxTextAlign.Left, GfxPoint origin = default)
 	{
 		if (path == null)
@@ -1557,7 +1557,7 @@ public unsafe class GfxFont : GfxObject
 	/// <param name="path">The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPath" /> along which to lay out the text.</param>
 	/// <param name="textAlign">The text alignment relative to the path.</param>
 	/// <returns>The <see cref="T:CodeBrix.GraphicsCore.Skia.GfxPath" /> representing the text outline along the path.</returns>
-	/// <remarks />
+	/// <remarks>The text follows the first contour of the path only. A path with several contours needs a call for each.</remarks>
 	public GfxPath GetTextPathOnPath (ReadOnlySpan<ushort> glyphs, ReadOnlySpan<float> glyphWidths, ReadOnlySpan<GfxPoint> glyphPositions, GfxPath path, GfxTextAlign textAlign = GfxTextAlign.Left)
 	{
 		if (glyphs.Length != glyphWidths.Length)

@@ -44,7 +44,7 @@ SOURCES (vendored under skia/; the exact list is vendor-pins.txt, applied by rev
     brotli         db24a98aed38a16de78cc05ca15cdd8dc2a0d92d  github.com/google/brotli
                    (vendored with mono's pins; not compiled - FreeType is built without WOFF2)
   Not vendored, not built: Skia's dng_sdk and piex (RAW/DNG decoding: skia_use_dng_sdk=false,
-  skia_use_piex=false - unlike SkiaSharp's Linux build), ICU, Ganesh's GL/Vulkan/D3D/Metal
+  skia_use_piex=false), ICU, Ganesh's GL/Vulkan/D3D/Metal
   interfaces, Dawn's OpenGL/GLES backends (and its Direct3D/Metal backends on Linux, Vulkan/Metal on
   Windows, Vulkan/Direct3D on macOS), DXC, SwiftShader, glslang, the egl/opengl registries.
 
@@ -61,10 +61,11 @@ BUILD MACHINE (linux/pins.env; the image is built once, the only networked step)
 --------------------------------------------------------------------------------
   base image   quay.io/pypa/manylinux_2_28_x86_64:2026.07.19-1
                @sha256:a61875a2f84cab7df8de222ff12cabc08ff86eb4ad402ac90ba7bdaed9600cca
-               (AlmaLinux 8, glibc 2.28; the same digest CodeBrix.Sdl3 uses)
-  dnf          clang, lld, llvm (AppStream llvm-toolset module; the version the image received
-               is recorded in BUILD-INFO.txt - clang 22.1.8 for the committed binaries, with the
-               image's gcc-toolset-15 libstdc++ linked statically), fontconfig-devel,
+               (AlmaLinux 8, glibc 2.28; this is x64's - linux/pins.env has the images and the gn
+               builds of arm64 and riscv64 beside it)
+  dnf          clang, lld, llvm (from the image's AppStream; the version the image received is
+               recorded in BUILD-INFO.txt; the image's gcc-toolset libstdc++ is linked
+               statically), fontconfig-devel,
                libX11-devel, libxcb-devel, wayland-devel, libxkbcommon-devel, libdrm-devel, file,
                xz, patch, pkgconf-pkg-config, binutils
   pip          cmake 4.4.3, ninja 1.13.2 (the image's CPython 3.13, which is also the build's python3)
@@ -101,8 +102,8 @@ BUILD RECIPE REFERENCE
   arguments and extra defines (SKIA_C_DLL, HAVE_SYSCALL_GETRANDOM, XML_DEV_URANDOM,
   SK_AVOID_SLOW_RASTER_PIPELINE_BLURS, SK_ENABLE_LEGACY_SHADERCONTEXT,
   SK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING) are taken from it; differences: Ganesh off, Graphite on
-  Dawn instead of Vulkan, clang + libstdc++ (static) instead of libc++, no -mretpoline, no
-  dng_sdk/piex, exports renamed codebrix_*, a version script listing every export by name.
+  Dawn instead of Vulkan, clang + libstdc++ (static) instead of libc++, exports renamed
+  codebrix_*, a version script listing every export by name.
 
 COEXISTENCE GATE
 ----------------

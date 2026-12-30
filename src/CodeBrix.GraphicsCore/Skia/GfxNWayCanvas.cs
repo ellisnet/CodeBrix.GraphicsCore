@@ -7,9 +7,13 @@ namespace CodeBrix.GraphicsCore.Skia; //was previously: SkiaSharp;
 /// <remarks />
 public class GfxNWayCanvas : GfxNoDrawCanvas
 {
-	// The native canvas has only the addresses of the canvases it draws to, so they must not be collected before this
-	// one. In the order and as often as they were added, like the native list. SkiaSharp does not keep them.
-	private readonly List<GfxCanvas> targets = new List<GfxCanvas> ();
+	// The native canvas has only the addresses of the canvases it draws to. So they must not be collected before this one,
+	// and when one ends it has to be taken out first. SkiaSharp does neither. In the order and as often as they were added.
+	private readonly List<Target> targets = new List<Target> ();
+
+	// The canvas object can be disposed while its native canvas lives on in a surface, a document or a picture recorder. So
+	// what is kept, and asked to say when it ends, is Lifetime.
+	private readonly record struct Target (GfxCanvas Canvas, IntPtr Handle, GfxObject Lifetime);
 
 	internal GfxNWayCanvas (IntPtr handle, bool owns)
 		: base (handle, owns)
@@ -28,14 +32,26 @@ public class GfxNWayCanvas : GfxNoDrawCanvas
 
 	/// <summary>Adds a canvas to forward drawing commands to.</summary>
 	/// <param name="canvas">The canvas to add.</param>
-	/// <remarks>This canvas keeps the added one, and with it its surface, from being collected. Remove it before you dispose it or its surface.</remarks>
+	/// <remarks>This canvas keeps the added one, and with it its surface, from being collected. When the added canvas ends, because it or its surface, document or picture recorder is disposed, it is removed, and drawing goes on to the others.</remarks>
+	/// <exception cref="ArgumentException"><paramref name="canvas" /> is this canvas, or draws to this canvas.</exception>
 	public void AddCanvas (GfxCanvas canvas)
 	{
 		if (canvas == null)
 			throw new ArgumentNullException (nameof (canvas));
+		if (DrawsTo (canvas, this))
+			throw new ArgumentException ("A canvas cannot draw to itself, also not through another canvas.", nameof (canvas));
 
-		SkiaApi.sk_nway_canvas_add_canvas (Handle, canvas.Handle);
+		var self = NativeHandle.Live (Handle, nameof (GfxNWayCanvas));
+		var target = canvas.Handle;
+
+		// A disposed canvas gets nothing drawn, here as elsewhere.
+		if (target == IntPtr.Zero)
+			return;
+		if (targets.Count == 0)
+			RemoveStandIn ();
+		SkiaApi.sk_nway_canvas_add_canvas (self, target);
 		KeepTarget (canvas);
+		GC.KeepAlive (canvas);
 		GC.KeepAlive (this);
 	}
 
@@ -47,8 +63,14 @@ public class GfxNWayCanvas : GfxNoDrawCanvas
 		if (canvas == null)
 			throw new ArgumentNullException (nameof (canvas));
 
-		SkiaApi.sk_nway_canvas_remove_canvas (Handle, canvas.Handle);
-		targets.Remove (canvas);
+		// The same native canvas can have another object by now, and the object can be disposed while the native canvas is not.
+		var self = NativeHandle.Live (Handle, nameof (GfxNWayCanvas));
+		var target = canvas.Handle;
+		var index = targets.FindIndex (known => known.Canvas == canvas || known.Handle == target);
+		if (index < 0)
+			return;
+		SkiaApi.sk_nway_canvas_remove_canvas (self, targets[index].Handle);
+		Forget (index);
 		GC.KeepAlive (canvas);
 		GC.KeepAlive (this);
 	}
@@ -58,10 +80,60 @@ public class GfxNWayCanvas : GfxNoDrawCanvas
 	public void RemoveAll ()
 	{
 		SkiaApi.sk_nway_canvas_remove_all (Handle);
-		targets.Clear ();
+		ForgetAll ();
+		AddStandIn ();
 		GC.KeepAlive (this);
 	}
 
-	private protected void KeepTarget (GfxCanvas canvas) =>
-		targets.Add (canvas);
+	private protected void KeepTarget (GfxCanvas canvas)
+	{
+		var lifetime = canvas.NativeLifetime;
+		targets.Add (new Target (canvas, canvas.Handle, lifetime));
+		lifetime.JoinNWayCanvas (this);
+	}
+
+	// Called right before the native canvases of the object are deleted.
+	internal void RemoveTargetsOf (GfxObject lifetime)
+	{
+		for (var index = targets.Count - 1; index >= 0; index--) {
+			if (targets[index].Lifetime != lifetime)
+				continue;
+			SkiaApi.sk_nway_canvas_remove_canvas (Handle, targets[index].Handle);
+			Forget (index);
+		}
+		GC.KeepAlive (this);
+	}
+
+	internal override void ForgetTargets () =>
+		ForgetAll ();
+
+	// A canvas whose native code draws to the first of its canvases without looking whether there is one gets another one
+	// while it has none.
+	private protected virtual void AddStandIn ()
+	{
+	}
+
+	private protected virtual void RemoveStandIn ()
+	{
+	}
+
+	private void Forget (int index)
+	{
+		var lifetime = targets[index].Lifetime;
+		targets.RemoveAt (index);
+		if (!targets.Exists (other => other.Lifetime == lifetime))
+			lifetime.LeaveNWayCanvas (this);
+		if (targets.Count == 0)
+			AddStandIn ();
+	}
+
+	private void ForgetAll ()
+	{
+		foreach (var target in targets)
+			target.Lifetime.LeaveNWayCanvas (this);
+		targets.Clear ();
+	}
+
+	private static bool DrawsTo (GfxCanvas canvas, GfxNWayCanvas searched) =>
+		canvas == searched || canvas is GfxNWayCanvas several && several.targets.Exists (target => DrawsTo (target.Canvas, searched));
 }

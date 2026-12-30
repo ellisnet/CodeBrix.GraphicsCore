@@ -438,7 +438,8 @@ public readonly struct ComputePipeline : IEquatable<ComputePipeline>
 
 /// <summary>
 /// <para>
-/// TODO
+/// A connection to an <see cref="Adapter" />, with the features and limits that were asked for. Everything else on the GPU is
+/// created with it and belongs to it.
 /// </para>
 /// <para>
 /// Releasing the last ref to a <c>WGPUDevice</c> also calls <see cref="WebGpu.DeviceDestroy" />.

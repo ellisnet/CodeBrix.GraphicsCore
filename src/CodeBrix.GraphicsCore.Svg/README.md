@@ -7,7 +7,7 @@ CodeBrix.GraphicsCore.Svg supports applications and assemblies that target Micro
 Microsoft .NET version 10.0 is a Long-Term Supported (LTS) version of .NET, and was released on Nov 11, 2025; and will be actively supported by Microsoft until Nov 14, 2028.
 Please update your C#/.NET code and projects to the latest LTS version of Microsoft .NET.
 
-It is the CodeBrix.SkiaSvg library moved from SkiaSharp onto CodeBrix.GraphicsCore: the same members, in the `CodeBrix.GraphicsCore.Svg` namespaces, with the `SK` types renamed (`SKSvg` -> `GfxSvg`; `AGENT-README.txt` has the rules).
+It has the API of the CodeBrix.SkiaSvg library: the same members, in the `CodeBrix.GraphicsCore.Svg` namespaces, with the `SK` types renamed (`SKSvg` -> `GfxSvg`; `AGENT-README.txt` has the rules).
 
 ## Installation
 
@@ -49,6 +49,7 @@ No SkiaSharp or HarfBuzzSharp package is involved, and an application can use th
 * Native composition layer decomposition for optimized animation
 * Pointer/mouse interaction dispatching
 * Custom typeface/font provider support
+* A setting that keeps documents from fetching what they link to (`GfxSvgSettings.EnableExternalResources`), for SVGs from people the application does not know
 * Text shaping via HarfBuzz
 * Wireframe debug rendering
 * Many more...

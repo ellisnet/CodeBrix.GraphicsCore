@@ -43,6 +43,10 @@ public class GfxManagedStream : GfxAbstractManagedStream
 	private bool isAsEnd;
 	private bool disposeStream;
 
+	// What the codec found when it looked at the first bytes, see IsEnough. Null for a format that does not matter there.
+	private bool wasRead;
+	private GfxEncodedImageFormat? format;
+
 	// Lazily-created snapshot for duplicate/fork. Stored in native memory
 	// via GfxData (ref-counted), so multiple duplicates share one native
 	// byte buffer with no additional managed byte-buffer allocations per duplicate.
@@ -130,7 +134,29 @@ public class GfxManagedStream : GfxAbstractManagedStream
 
 		// NOTE: some skips still requires a read as some streams cannot seek
 		using var managedBuffer = Utils.RentArray<byte> ((int)size);
-		var len = stream.Read (managedBuffer.Array, 0, managedBuffer.Length);
+
+		// A .NET stream, such as a network stream, may give less than it is asked for although more is to come. Skia takes
+		// that for the end: a PNG picture would be decoded in part.
+		//was previously: one Read;
+		var len = 0;
+		while (len < managedBuffer.Length && (buffer == IntPtr.Zero || !IsEnough (managedBuffer.Span.Slice (0, len), managedBuffer.Length))) {
+			int read;
+			try {
+				read = stream.Read (managedBuffer.Array, len, managedBuffer.Length - len);
+			} catch (Exception exception) when (len > 0) {
+				// What came before the failure is still given. The next read fails.
+				CallbackFailures.Report (this, GetType ().Name + "." + nameof (OnRead), exception);
+				break;
+			}
+			if (read == 0) {
+				isAsEnd = true;
+				break;
+			}
+			len += read;
+			if (!wasRead && managedBuffer.Length <= GfxCodec.MinBufferedBytesNeeded)
+				format = GetFormat (managedBuffer.Span.Slice (0, len));
+		}
+		wasRead = true;
 
 		if (buffer != IntPtr.Zero) {
 			// read
@@ -139,11 +165,26 @@ public class GfxManagedStream : GfxAbstractManagedStream
 			src.CopyTo (dst);
 		}
 
-		if (!stream.CanSeek && (int)size > 0 && len <= (int)size)
-			isAsEnd = true;
-
 		return (IntPtr)len;
 	}
+
+	// Whether a reader is content with less than it asked for, so that it does not wait for bytes that never come: a
+	// connection can stay open after the picture. The JPEG and GIF decoders always ask for a buffer full, whatever is left of
+	// the picture, and go on with a part of it. Every other reader asks for what it needs. A short read can be another look at
+	// the first bytes; it gets as many as GetFormat needs.
+	private bool IsEnough (ReadOnlySpan<byte> bytes, int size) =>
+		format switch {
+			GfxEncodedImageFormat.Jpeg => bytes.Length >= (size > GfxCodec.MinBufferedBytesNeeded ? 1 : 4),
+			// Without seeking, the GIF decoder can go back only in what it has in its buffer, so it needs a full one. The end of
+			// the picture is enough: an empty block and the trailer.
+			GfxEncodedImageFormat.Gif => stream.CanSeek ? bytes.Length >= (size > GfxCodec.MinBufferedBytesNeeded ? 1 : 4) : bytes.EndsWith ("\0;"u8) || bytes.SequenceEqual (";"u8),
+			_ => false,
+		};
+
+	private static GfxEncodedImageFormat? GetFormat (ReadOnlySpan<byte> start) =>
+		start.StartsWith ((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? GfxEncodedImageFormat.Jpeg
+		: start.StartsWith ("GIF8"u8) ? GfxEncodedImageFormat.Gif
+		: null;
 
 	/// <summary>Implemented by derived <see cref="T:CodeBrix.GraphicsCore.Skia.GfxAbstractManagedStream" /> types to copy the specified number of bytes into the specified buffer.</summary>
 	/// <param name="buffer">The buffer to read into.</param>
@@ -302,9 +343,11 @@ public class GfxManagedStream : GfxAbstractManagedStream
 	/// <remarks>After the stream has been duplicated, the new stream must set its position to the same as this stream.</remarks>
 	protected internal override IntPtr OnFork ()
 	{
+		// The position comes first: when the stream does not tell it, there is no duplicate yet that nobody would delete.
+		var position = stream.CanSeek ? stream.Position : 0;
 		var duplicate = OnDuplicate ();
 		if (duplicate != IntPtr.Zero)
-			SkiaApi.sk_stream_seek (duplicate, (IntPtr)stream.Position);
+			SkiaApi.sk_stream_seek (duplicate, (IntPtr)position);
 		return duplicate;
 	}
 }

@@ -223,6 +223,7 @@ public class GfxSingletonInitTests : GfxTest
 	[Fact]
 	public void issue3817_sk_font_manager_default_does_not_throw_from_cold_start()
 	{
+		AndroidLayer.Skip("the second copy of the main library that the test loads looks for the desktop library.");
 		//Arrange
 		SkipOnPlatform(IsBrowser || IsAndroid || IsIOS || IsMacCatalyst, "AssemblyDependencyResolver is not supported on this platform (browser WASM, Android, iOS, Mac Catalyst); cold-start ALC isolation is a desktop-only technique.");
 

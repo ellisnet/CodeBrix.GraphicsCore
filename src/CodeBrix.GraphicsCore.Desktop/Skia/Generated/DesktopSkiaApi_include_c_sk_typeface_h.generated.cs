@@ -197,7 +197,7 @@ internal sealed unsafe partial class DesktopSkiaApi
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_fontmgr_match_family_style_character")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-		internal static partial sk_typeface_t sk_fontmgr_match_family_style_character (sk_fontmgr_t param0, IntPtr familyName, sk_fontstyle_t style, [MarshalAs (UnmanagedType.LPArray, ArraySubType = UnmanagedType.LPStr)] String[] bcp47, Int32 bcp47Count, Int32 character);
+		internal static partial sk_typeface_t sk_fontmgr_match_family_style_character (sk_fontmgr_t param0, IntPtr familyName, sk_fontstyle_t style, [MarshalAs (UnmanagedType.LPArray, ArraySubType = UnmanagedType.LPUTF8Str)] String[] bcp47, Int32 bcp47Count, Int32 character);
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_fontmgr_unref")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]

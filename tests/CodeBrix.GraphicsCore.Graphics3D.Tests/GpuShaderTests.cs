@@ -68,48 +68,29 @@ public class GpuShaderTests : IClassFixture<GraphicsGpuFixture>
         gpu.Context.LiveResourceCount.Should().Be(live);
     }
 
-    [Fact]
-    public void SpirV_module_is_validated_and_usable_in_a_pipeline()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SpirV_is_refused_with_what_to_do_instead(bool passthrough)
     {
         //Arrange
         gpu.RequireDevice();
+        int live = gpu.Context.LiveResourceCount;
 
         //Act
-        using GpuShader shader = gpu.Context.CreateShaderFromSpirV(TestShaders.EmptyComputeSpirV, "spirv");
-        using GpuComputePipeline pipeline = gpu.Context.CreateComputePipeline(shader).Build();
+        Action act = () =>
+        {
+            if (passthrough) gpu.Context.CreateShaderFromSpirVPassthrough(TestShaders.EmptyComputeSpirV, "spirv");
+            else gpu.Context.CreateShaderFromSpirV(TestShaders.EmptyComputeSpirV, "spirv");
+        };
 
         //Assert
-        shader.Language.Should().Be(ShaderLanguage.SpirV);
-        shader.Source.Should().BeNull();
-        pipeline.Handle.IsNull.Should().BeFalse();
-    }
-
-    [Fact]
-    public void Invalid_SpirV_throws_with_diagnostics()
-    {
-        //Arrange
-        gpu.RequireDevice();
-
-        //Act
-        Action act = () => gpu.Context.CreateShaderFromSpirV(new uint[] { 0x07230203, 1, 2 }, "broken");
-
-        //Assert
-        act.Should().Throw<ShaderCompilationException>().Which.Label.Should().Be("broken");
-    }
-
-    [Fact]
-    public void SpirV_passthrough_validates_like_SpirV()
-    {
-        //Arrange
-        gpu.RequireDevice();
-
-        //Act
-        using GpuShader shader = gpu.Context.CreateShaderFromSpirVPassthrough(TestShaders.EmptyComputeSpirV, "passthrough");
-        Action broken = () => gpu.Context.CreateShaderFromSpirVPassthrough(new uint[] { 0x07230203, 1, 2 }, "broken");
-
-        //Assert
-        shader.Language.Should().Be(ShaderLanguage.SpirVPassthrough);
-        broken.Should().Throw<ShaderCompilationException>();
+        ShaderCompilationException exception = act.Should().Throw<ShaderCompilationException>().Which;
+        exception.Label.Should().Be("spirv");
+        exception.Message.Should().StartWith("The SPIR-V shader 'spirv' was refused:");
+        exception.Diagnostics.Should().Contain("This library does not accept SPIR-V").And.Contain("ShaderTranslator.Translate");
+        gpu.Context.LiveResourceCount.Should().Be(live);
+        gpu.Context.TakeErrors().Should().BeEmpty();
     }
 
     [Fact]

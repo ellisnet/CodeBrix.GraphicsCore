@@ -14,7 +14,7 @@ internal unsafe partial class HarfBuzzApi
 
 	// extern hb_bool_t hb_face_builder_add_table(hb_face_t* face, hb_tag_t tag, hb_blob_t* blob)
 	internal static bool hb_face_builder_add_table (hb_face_t face, UInt32 tag, hb_blob_t blob) =>
-		Backend.hb_face_builder_add_table (face, tag, blob);
+		Backend.hb_face_builder_add_table (NativeHandle.Live (face, "Face"), tag, NativeHandle.Live (blob, "Blob"));
 
 	// extern hb_face_t* hb_face_builder_create()
 	internal static hb_face_t hb_face_builder_create () =>
@@ -22,23 +22,23 @@ internal unsafe partial class HarfBuzzApi
 
 	// extern void hb_face_builder_sort_tables(hb_face_t* face, const hb_tag_t* tags)
 	internal static void hb_face_builder_sort_tables (hb_face_t face, UInt32* tags) =>
-		Backend.hb_face_builder_sort_tables (face, tags);
+		Backend.hb_face_builder_sort_tables (NativeHandle.Live (face, "Face"), tags);
 
 	// extern void hb_face_collect_nominal_glyph_mapping(hb_face_t* face, hb_map_t* mapping, hb_set_t* unicodes)
 	internal static void hb_face_collect_nominal_glyph_mapping (hb_face_t face, hb_map_t mapping, hb_set_t unicodes) =>
-		Backend.hb_face_collect_nominal_glyph_mapping (face, mapping, unicodes);
+		Backend.hb_face_collect_nominal_glyph_mapping (NativeHandle.Live (face, "Face"), NativeHandle.Live (mapping, "Map"), NativeHandle.Live (unicodes, "Set"));
 
 	// extern void hb_face_collect_unicodes(hb_face_t* face, hb_set_t* out)
 	internal static void hb_face_collect_unicodes (hb_face_t face, hb_set_t @out) =>
-		Backend.hb_face_collect_unicodes (face, @out);
+		Backend.hb_face_collect_unicodes (NativeHandle.Live (face, "Face"), NativeHandle.Live (@out, "Set"));
 
 	// extern void hb_face_collect_variation_selectors(hb_face_t* face, hb_set_t* out)
 	internal static void hb_face_collect_variation_selectors (hb_face_t face, hb_set_t @out) =>
-		Backend.hb_face_collect_variation_selectors (face, @out);
+		Backend.hb_face_collect_variation_selectors (NativeHandle.Live (face, "Face"), NativeHandle.Live (@out, "Set"));
 
 	// extern void hb_face_collect_variation_unicodes(hb_face_t* face, hb_codepoint_t variation_selector, hb_set_t* out)
 	internal static void hb_face_collect_variation_unicodes (hb_face_t face, UInt32 variation_selector, hb_set_t @out) =>
-		Backend.hb_face_collect_variation_unicodes (face, variation_selector, @out);
+		Backend.hb_face_collect_variation_unicodes (NativeHandle.Live (face, "Face"), variation_selector, NativeHandle.Live (@out, "Set"));
 
 	// extern unsigned int hb_face_count(hb_blob_t* blob)
 	internal static UInt32 hb_face_count (hb_blob_t blob) =>
@@ -62,11 +62,11 @@ internal unsafe partial class HarfBuzzApi
 
 	// extern hb_face_t* hb_face_create_or_fail(hb_blob_t* blob, unsigned int index)
 	internal static hb_face_t hb_face_create_or_fail (hb_blob_t blob, UInt32 index) =>
-		Backend.hb_face_create_or_fail (blob, index);
+		Backend.hb_face_create_or_fail (NativeHandle.Live (blob, "Blob"), index);
 
 	// extern hb_face_t* hb_face_create_or_fail_using(hb_blob_t* blob, unsigned int index, const char* loader_name)
 	internal static hb_face_t hb_face_create_or_fail_using (hb_blob_t blob, UInt32 index, void* loader_name) =>
-		Backend.hb_face_create_or_fail_using (blob, index, loader_name);
+		Backend.hb_face_create_or_fail_using (NativeHandle.Live (blob, "Blob"), index, loader_name);
 
 	// extern void hb_face_destroy(hb_face_t* face)
 	internal static void hb_face_destroy (hb_face_t face) =>
@@ -78,23 +78,23 @@ internal unsafe partial class HarfBuzzApi
 
 	// extern unsigned int hb_face_get_glyph_count(const hb_face_t* face)
 	internal static UInt32 hb_face_get_glyph_count (hb_face_t face) =>
-		Backend.hb_face_get_glyph_count (face);
+		Backend.hb_face_get_glyph_count (NativeHandle.Live (face, "Face"));
 
 	// extern unsigned int hb_face_get_index(const hb_face_t* face)
 	internal static UInt32 hb_face_get_index (hb_face_t face) =>
-		Backend.hb_face_get_index (face);
+		Backend.hb_face_get_index (NativeHandle.Live (face, "Face"));
 
 	// extern unsigned int hb_face_get_table_tags(const hb_face_t* face, unsigned int start_offset, unsigned int* table_count, hb_tag_t* table_tags)
 	internal static UInt32 hb_face_get_table_tags (hb_face_t face, UInt32 start_offset, UInt32* table_count, UInt32* table_tags) =>
-		Backend.hb_face_get_table_tags (face, start_offset, table_count, table_tags);
+		Backend.hb_face_get_table_tags (NativeHandle.Live (face, "Face"), start_offset, table_count, table_tags);
 
 	// extern unsigned int hb_face_get_upem(const hb_face_t* face)
 	internal static UInt32 hb_face_get_upem (hb_face_t face) =>
-		Backend.hb_face_get_upem (face);
+		Backend.hb_face_get_upem (NativeHandle.Live (face, "Face"));
 
 	// extern hb_bool_t hb_face_is_immutable(hb_face_t* face)
 	internal static bool hb_face_is_immutable (hb_face_t face) =>
-		Backend.hb_face_is_immutable (face);
+		Backend.hb_face_is_immutable (NativeHandle.Live (face, "Face"));
 
 	// extern const char** hb_face_list_loaders()
 	internal static void** hb_face_list_loaders () =>
@@ -102,7 +102,7 @@ internal unsafe partial class HarfBuzzApi
 
 	// extern void hb_face_make_immutable(hb_face_t* face)
 	internal static void hb_face_make_immutable (hb_face_t face) =>
-		Backend.hb_face_make_immutable (face);
+		Backend.hb_face_make_immutable (NativeHandle.Live (face, "Face"));
 
 	// extern hb_face_t* hb_face_reference(hb_face_t* face)
 	internal static hb_face_t hb_face_reference (hb_face_t face) =>
@@ -110,23 +110,23 @@ internal unsafe partial class HarfBuzzApi
 
 	// extern hb_blob_t* hb_face_reference_blob(hb_face_t* face)
 	internal static hb_blob_t hb_face_reference_blob (hb_face_t face) =>
-		Backend.hb_face_reference_blob (face);
+		Backend.hb_face_reference_blob (NativeHandle.Live (face, "Face"));
 
 	// extern hb_blob_t* hb_face_reference_table(const hb_face_t* face, hb_tag_t tag)
 	internal static hb_blob_t hb_face_reference_table (hb_face_t face, UInt32 tag) =>
-		Backend.hb_face_reference_table (face, tag);
+		Backend.hb_face_reference_table (NativeHandle.Live (face, "Face"), tag);
 
 	// extern void hb_face_set_glyph_count(hb_face_t* face, unsigned int glyph_count)
 	internal static void hb_face_set_glyph_count (hb_face_t face, UInt32 glyph_count) =>
-		Backend.hb_face_set_glyph_count (face, glyph_count);
+		Backend.hb_face_set_glyph_count (NativeHandle.Live (face, "Face"), glyph_count);
 
 	// extern void hb_face_set_index(hb_face_t* face, unsigned int index)
 	internal static void hb_face_set_index (hb_face_t face, UInt32 index) =>
-		Backend.hb_face_set_index (face, index);
+		Backend.hb_face_set_index (NativeHandle.Live (face, "Face"), index);
 
 	// extern void hb_face_set_upem(hb_face_t* face, unsigned int upem)
 	internal static void hb_face_set_upem (hb_face_t face, UInt32 upem) =>
-		Backend.hb_face_set_upem (face, upem);
+		Backend.hb_face_set_upem (NativeHandle.Live (face, "Face"), upem);
 
 	#endregion
 

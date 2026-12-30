@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CodeBrix.GraphicsCore.Svg.Model;
+using CodeBrix.GraphicsCore.Svg.Model.Services;
 using CodeBrix.GraphicsCore.Svg.ShimSkia;
 using CodeBrix.SvgParse;
 
@@ -281,7 +282,7 @@ public partial class GfxSvg
             return true;
         }
 
-        if (SvgSceneCompiler.TryCompile(document, sourceBounds, AssetLoader, IgnoreAttributes, out var compiledSceneDocument) &&
+        if (SvgSceneCompiler.TryCompileInLoad(document, sourceBounds, SvgService.GetRootCompilationViewport(document, GetStandaloneViewport(), sourceBounds), AssetLoader, IgnoreAttributes, out var compiledSceneDocument) &&
             compiledSceneDocument is not null)
         {
             sceneDocument = compiledSceneDocument;

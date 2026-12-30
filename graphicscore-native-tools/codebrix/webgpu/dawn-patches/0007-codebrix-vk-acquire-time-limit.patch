@@ -1,0 +1,62 @@
+CodeBrix: SurfaceGetCurrentTexture answers after one second when the window system gives no image back (Vulkan only).
+
+Why: Dawn called vkAcquireNextImageKHR with an endless timeout. A window system that holds a window's images back (the
+window is hidden, minimised or covered, or the display is off) then blocked the calling thread, usually the one that
+runs the application's window, for as long as that lasted.
+What: the call waits one second at most, and VK_TIMEOUT gives the status Timeout without a texture. That is what
+wgpu-native does (wgpu-core waits FRAME_TIMEOUT_MS = 1000 and reports SurfaceStatus::Timeout). The swapchain is not made
+again: nothing is wrong with it, and the next call waits for one of its images once more. The semaphore and the fence of
+the call are deleted without having been used. The frontend keeps no texture (SwapChainBase::mCurrentTextureInfo), so a
+Present after it is a validation error, and the next SurfaceGetCurrentTexture asks for an image again.
+VK_NOT_READY stays as it was, like VK_ERROR_OUT_OF_DATE_KHR: a driver may return it only for a timeout of zero, so it
+still means a driver that breaks the rule, for which Dawn makes the swapchain again. wgpu-native does the same.
+The other backends do not need it. Metal: [CAMetalLayer nextDrawable] gives up after a second by itself, and Dawn reports
+Timeout. Direct3D 12: the wait there is for the GPU to finish the application's own earlier frame, not for the window system.
+Apply from the Dawn root (skia/third_party/externals/dawn in the build scratch copy): patch -p1 < this file.
+
+--- a/src/dawn/native/vulkan/SwapChainVk.cpp
++++ b/src/dawn/native/vulkan/SwapChainVk.cpp
+@@ -501,6 +501,10 @@
+     return GetCurrentTextureInternal();
+ }
+ 
++// CodeBrix: how long one acquire waits for the window system to give an image back. One second, as
++// wgpu-core waits (FRAME_TIMEOUT_MS in its present.rs) and as a CAMetalLayer waits for a drawable.
++static constexpr uint64_t kAcquireTimeoutNanoseconds = 1'000'000'000;
++
+ ResultOrError<SwapChainTextureInfo> SwapChain::GetCurrentTextureInternal(bool isReentrant) {
+     Device* device = ToBackend(GetDevice());
+ 
+@@ -519,7 +523,7 @@
+     DAWN_TRY_ASSIGN(acquireFence, CreateFence(device));
+ 
+     VkResult result = VkResult::WrapUnsafe(device->fn.AcquireNextImageKHR(
+-        device->GetVkDevice(), mSwapChain, std::numeric_limits<uint64_t>::max(),
++        device->GetVkDevice(), mSwapChain, kAcquireTimeoutNanoseconds,
+         acquireSemaphore.Get(), acquireFence.Get(), &mLastImageIndex));
+ 
+     switch (result) {
+@@ -530,12 +534,20 @@
+         case VK_SUBOPTIMAL_KHR:
+             swapChainTextureInfo.status = wgpu::SurfaceGetCurrentTextureStatus::SuccessSuboptimal;
+             break;
+-        // The infinite timeout above makes VK_TIMEOUT and VK_NOT_READY spec-illegal here, but
+-        // some Android drivers (Adreno, Mali) return them anyway when the compositor has stopped
++        // CodeBrix: the window system holds every image back (a window that is hidden, minimised
++        // or covered, a display that is off). Nothing is wrong with the swapchain, so it is kept:
++        // there is no texture this time, and the next call waits again. No image was acquired, so
++        // the semaphore and the fence will never be signalled; nothing waits on them, and they are
++        // deleted when they go out of scope.
++        case VK_TIMEOUT:
++            swapChainTextureInfo.status = wgpu::SurfaceGetCurrentTextureStatus::Timeout;
++            return swapChainTextureInfo;
++
++        // The timeout above, which is not zero, makes VK_NOT_READY spec-illegal here, but some
++        // Android drivers (Adreno, Mali) return it anyway when the compositor has stopped
+         // releasing swapchain buffers (backgrounding, screen-off, system UI transitions). A
+         // recreated swapchain gets a fresh set of buffers, so treat this like OUT_OF_DATE instead
+         // of letting it escalate to device loss.
+-        case VK_TIMEOUT:
+         case VK_NOT_READY:
+         case VK_ERROR_OUT_OF_DATE_KHR: {
+             swapChainTextureInfo.status = wgpu::SurfaceGetCurrentTextureStatus::Outdated;

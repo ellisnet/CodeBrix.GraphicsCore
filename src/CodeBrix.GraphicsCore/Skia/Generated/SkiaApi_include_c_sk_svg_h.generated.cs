@@ -12,7 +12,7 @@ internal unsafe partial class SkiaApi
 
 	// sk_canvas_t* sk_svgcanvas_create_with_stream(const sk_rect_t* bounds, sk_wstream_t* stream)
 	internal static sk_canvas_t sk_svgcanvas_create_with_stream (GfxRect* bounds, sk_wstream_t stream) =>
-		Backend.sk_svgcanvas_create_with_stream (bounds, stream);
+		Backend.sk_svgcanvas_create_with_stream (bounds, NativeHandle.Live (stream, "GfxWStream"));
 
 	#endregion
 

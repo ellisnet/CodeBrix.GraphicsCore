@@ -280,6 +280,7 @@ else
 fi
 rm -rf "$HDR_ROOT"
 
+if grep -q '^TINT_BUILD_SPV_READER:[A-Z]*=OFF$' "$BUILD/cmake_dawn/CMakeCache.txt" 2>/dev/null; then gate ok "Dawn configured without the SPIR-V reader (cmake_dawn/CMakeCache.txt)"; else gate FAIL "Dawn's CMakeCache.txt does not have TINT_BUILD_SPV_READER=OFF (patches/codebrix/0016)"; fi
 if readelf -d "$OUT/$SKIA_LIB_NAME" | grep -q 'libvulkan'; then gate FAIL "libCodeBrixSkia links libvulkan"; else gate ok "libCodeBrixSkia does not link libvulkan (Dawn loads it at run time)"; fi
 if readelf -d "$OUT/$SKIA_LIB_NAME" | grep -q 'SYMBOLIC'; then gate ok "libCodeBrixSkia is linked -Bsymbolic"; else gate FAIL "libCodeBrixSkia lacks DT_SYMBOLIC / -Bsymbolic"; fi
 

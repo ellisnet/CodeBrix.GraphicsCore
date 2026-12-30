@@ -72,7 +72,7 @@ binding call:
     (`GpuQuerySet`, `GpuTimer`), indirect and multi-draws, render bundles
     (`RenderBundleBuilder`, `GpuRenderBundle`), buffer mapping, texture
     copies, clears and uploads, immediates (push constants), debug groups,
-    SPIR-V / trusted shaders, explicit pipeline layouts, finished
+    trusted shaders, explicit pipeline layouts, finished
     command buffers submitted together, task-returning waits, wrappers for
     every raw handle type, native-handle interop (Vulkan, Direct3D 12, Metal) and engine diagnostics (see ADVANCED API REFERENCE).
 
@@ -142,8 +142,8 @@ KEY NAMESPACES / USINGS
   FontMetrics, ShapedGlyph and TextMetrics; CodeBrix.Imaging.Fonts has types
   of the same names. Importing both namespaces makes those names ambiguous:
   alias the one you mean (`using Font = CodeBrix.GraphicsCore.Graphics3D.Text.Font;`).
-  The text types are in their own namespace so that code importing
-  CodeBrix.GraphicsCore.Graphics3D and CodeBrix.Imaging.Fonts together stays as it was.
+  The text types are in their own namespace so that importing
+  CodeBrix.GraphicsCore.Graphics3D and CodeBrix.Imaging.Fonts together gives no such clash.
 
 
 CORE API REFERENCE
@@ -203,6 +203,10 @@ GraphicsContext : IDisposable, IWebGpuDeviceSource   (not thread-safe; one threa
     CreateSampler(SamplerDescription = LinearClamp)
     CreateShader(string wgsl, label)                  throws ShaderCompilationException
     TryCreateShader(wgsl, label, out GpuShader, out string diagnostics)
+        On Windows, textureSample, textureSampleBias and textureSampleCompare in
+        a loop whose number of passes is not fixed can read the first mip level
+        only (a texture drawn much smaller looks rougher there); use
+        textureSampleLevel or textureSampleGrad to have it the same everywhere
     CreateBindGroupLayout([label,] params BindingLayoutEntry[])
     CreateBindGroup(layout, [label,] params BindingEntry[])
     CreateRenderPipeline(GpuShader) -> RenderPipelineBuilder
@@ -220,7 +224,8 @@ GraphicsContext : IDisposable, IWebGpuDeviceSource   (not thread-safe; one threa
 
 GraphicsContextOptions
   Backend (GraphicsBackend: Default, Vulkan, Direct3D12, Metal, OpenGL;
-           the Linux x64 natives carry Vulkan only)
+           each platform's natives carry one: Vulkan on Linux, Direct3D 12
+           on Windows, Metal on macOS)
   PowerPreference (default HighPerformance)
   RenderPath (WebGpuRenderPath; default GpuAuto)   GPU or software adapter
   CompatibleWindow (NativeWindowSource: ask for an adapter that can present to
@@ -760,7 +765,7 @@ ModelRenderer : GraphicsResource
                            draws only the blended parts.
     EndBlended(laterPass)  the same into a LATER pass of the same frame on
                            the same target (loading colour and depth)
-    End()                  both halves, in that order (what End always did)
+    End()                  both halves, in that order
   THE DRAWING ORDER of a scene with a sky: opaque, then the skybox, then
   blended - with End() before the skybox, a blended part with only sky
   behind it is covered by the sky (it writes no depth):
@@ -769,8 +774,8 @@ ModelRenderer : GraphicsResource
       models.EndOpaque();
       sky.Draw(pass, camera, lighting);
       models.EndBlended();
-  TWO OPTIONS - set both to true to draw as the WebPlatform renderer does;
-  the defaults (false) keep this renderer's established picture:
+  TWO OPTIONS for better looking transparent parts, at some cost; both are
+  false by default:
     SortBlendedByCurrentPose   blended parts sorted by where each is NOW (its
                            centre moved by the instance's current morph
                            weights and, for a skinned part, by the average of
@@ -930,9 +935,8 @@ Blending: per animated property (node translation, rotation, scale, morph
   one clip fading in from 0 blends from the rest pose, a cross-fade keeps the
   weights summing to 1, and a higher layer overrides only the properties its
   clips animate. Properties no playing clip animates keep their values.
-Cost (Release, this repo's timing test, CPU only): one archer clip update
-  ~0.15-0.3 us per instance at 50-500 instances (sampling 7 channels and
-  writing the pose); always cross-fading ~1 us per instance; node matrices +
+Cost: an update samples the channels of every playing clip and writes the pose,
+  per instance, so a cross-fade costs more than one clip; node matrices +
   joint palettes are computed lazily by the renderer.
 
 Local lights (point lights and spotlights; model renderer)
@@ -977,7 +981,7 @@ SpotLight: Direction (need not be unit length), InnerAngle, OuterAngle,
 
 Shadows (model renderer)
 ------------------------
-  OFF by default: a lighting that asks for none draws exactly as before
+  OFF by default: a lighting that asks for none costs nothing
   (shader variants without shadow code, no shadow map made, no extra pass).
   THE SUN'S SHADOW (the KEY light: LightDirection / LightColor /
   LightIntensity; the AdditionalLights never cast):
@@ -1056,8 +1060,7 @@ Shadows (model renderer)
 Frustum culling (model renderer)
 --------------------------------
   models.FrustumCulling = true   OFF by default (every visible instance is
-        drawn, as this renderer always did); turn it on to match the
-        WebPlatform renderer, where it is on. On, an instance whose model's
+        drawn). On, an instance whose model's
         CULLING BOUNDS, placed by its World, lie entirely outside the
         camera's view (behind it, beyond FarPlane, off to a side) is left
         out at the pair's first finishing call: its pose is not copied and
@@ -1162,8 +1165,8 @@ Picking, labels and framing
         distance in front of the camera along its view (negative behind;
         sort or scale labels by it); InView = in front, between the near
         and far planes and inside the target. There is NO occlusion test:
-        a label of a thing behind a wall still shows. WorldToScreen (a
-        Vector3) is unchanged.
+        a label of a thing behind a wall still shows. WorldToScreen gives
+        a Vector3 instead (x, y and the depth).
   camera.ScreenToRay(x, y, width, height) -> Ray through a pixel (the
         pointer position in the target's pixels): from the camera's
         position (perspective), or parallel rays from the plane through it
@@ -1248,7 +1251,7 @@ y down.
         the farthest distance plus the box's radius. For a model under a
         world matrix pass the box of its corners placed by World; for an
         animated model use CullingBoundsMin/Max.
-  The plain OrbitCamera is unchanged and still fine on its own.
+  The plain OrbitCamera can also be used on its own.
 
 Environments, sky and tone mapping (image-based lighting)
 ---------------------------------------------------------
@@ -1341,7 +1344,7 @@ ToneMapper : GraphicsResource   (the HDR path's last pass)
         With a viewport set on the pass (pass.SetViewport) the viewport only
         limits where it is drawn - unless MapSourceOntoViewport is true:
         then the WHOLE source is mapped onto that rectangle, so an inset is
-        tone mapped in place (the WebPlatform renderer's behaviour).
+        tone mapped in place.
   static Map(Vector3 linear, ToneMapOperator, exposure = 1) -> Vector3 0..1
         (the same curve on the CPU; encode to sRGB yourself for bytes)
   Source: a filterable float texture (RGBA16Float - e.g. the Color of a
@@ -1356,9 +1359,8 @@ When to use which path:
     TextureFormat.RGBA16Float) or your own texture), then ToneMapper.Apply
     into the final target, then draw 2D overlays. Use it with HDRIs (bright
     windows, a sun), strong lights or emissive surfaces.
-Build cost (this repo's timing test, Intel UHD iGPU, Vulkan): cube 512 or
-  1024 with defaults ~30 ms; procedural sky 256 ~23 ms; BRDF LUT ~45 ms once
-  per context (incl. pipeline creation); decoding a 1k .hdr ~5-10 ms.
+Build cost: an environment and a procedural sky take GPU work when they are
+  made, the BRDF LUT once per context, and a panorama is decoded on the CPU.
   Per-frame model cost is the same with or without an environment (the
   frame bind group is cached per environment; rotation is a uniform).
 
@@ -1400,7 +1402,7 @@ Effects: bloom, glows and particles
 All three are made from the context (CreateBloomRenderer, CreateGlowLayer,
 CreateParticleSystem), are IDisposable, key their pipelines by the target's
 formats and sample count (they work at 1 and 4 samples), and are opt-in: a
-scene that never uses them draws exactly as before.
+scene that never uses them does no work for them.
 BLOOM (the HDR path only): bright things get a soft, wide halo.
   using BloomRenderer bloom = gpu.CreateBloomRenderer();
   bloom.Settings = new BloomSettings { Threshold = 1.2f, Intensity = 1f };
@@ -1538,8 +1540,8 @@ Water: wave fields, open-water waves and the water surface
 Three parts, used together or alone: a simulated WAVE FIELD (rings that
 spread, bounce and fade - rain, a pointer, a wake), OPEN-WATER WAVES (a swell
 that is an exact function of time), and a WATER SURFACE that draws either or
-both in a 3D scene. All opt-in: a scene that never uses them draws exactly as
-before.
+both in a 3D scene. All opt-in: a scene that never uses them does no work for
+them.
 THE WAVE FIELD (simulated on the GPU, a picture any shader can read):
   using WaveField field = gpu.CreateWaveField(new WaveFieldOptions
       { Columns = 256, Rows = 256, Size = new Vector2(10f, 10f) });
@@ -1712,7 +1714,6 @@ Depth32Float depth (the HDR target), then, in this order:
   Displace = false }, a few millimetres above the lake, drawn after the lake
   in pass B: the two compute the same open-wave heights at the same vertices,
   and the seam does not show.
-  The shaders are the WebPlatform graphics crate's water shaders, verbatim.
 
 Presentation
 ------------
@@ -1763,7 +1764,12 @@ WindowSurface : GraphicsResource
         RGBA8Unorm, else the first supported; present mode falls back to Fifo
   Resize(w, h)   0 x 0 unconfigures (minimised); TryAcquire then skips
   TryAcquire(out RenderTargetView) -> Ready / Skipped (out of date or lost:
-        reconfigured for you; timeout; minimised)
+        reconfigured for you; timeout; minimised). Skipped: draw nothing, do
+        not call Present, try again at the next frame. While the window system
+        holds the window's images back (hidden, minimised or covered window,
+        display off) the call takes up to a second on Linux and macOS before it
+        says Skipped, and the surface stays as it is: do not acquire frames for
+        a hidden window, or not on the thread that runs it
   Present()
   SampleCount, SetSampleCount(1 or 4) (default 1; not while a frame is
         acquired), MultisampledColor, ReleaseUnusedBuffers(): see
@@ -1907,8 +1913,7 @@ THE GLYPH ATLAS: STRINGS AS QUADS
       at alpha 0 - for SpriteBatch's default AlphaBlend and a tint) /
       Rgba8Premultiplied (coverage in all four; BlendPreset.PremultipliedAlpha)
       / Alpha8 (one byte, an R8 texture for a shader of your own); bytes per
-      texel: format.BytesPerPixel() (AtlasPixelFormats);
-      format.BytesPerPixel()
+      texel: format.BytesPerPixel() (AtlasPixelFormats)
   TextQuads quads = atlas.LayoutText(font, "Score: 1200", 24f, options = null)
       every line shaped, every glyph with ink rasterised and packed the FIRST
       time it is asked for, then taken from the atlas
@@ -2045,8 +2050,7 @@ default instance is used), hyphenation and justified text, vertical text, and
 any system font or fallback font. Shaping is CodeBrix.Imaging's (no Indic,
 Khmer or Myanmar shaping engines). Direction: a line whose first strong
 character is right-to-left is laid out right to left; within a line,
-CodeBrix.Imaging's layout orders runs of the other direction (the
-WebPlatform crate does not reorder them).
+CodeBrix.Imaging's layout orders runs of the other direction.
 
 Errors
 ------
@@ -2131,10 +2135,10 @@ through CodeBrix.GraphicsCore.WebGpu.Native.Interop.FastMemory (Copy(void*, void
 CopyRows(source, sourceStride, destination, destinationStride, rowBytes,
 rowCount)), which calls the C runtime's memcpy (resolved once) and falls back to Buffer.MemoryCopy when none is found.
 Copies under 128 bytes and overlapping ranges use the managed copy.
-  Why: on some mobile GPUs (Adreno 640 measured) the host-visible read-back
+  Why: on some mobile GPUs the host-visible read-back
   memory reads like uncached memory, and the .NET copies (Span.CopyTo,
-  Buffer.MemoryCopy, Unsafe.CopyBlock, NativeMemory.Copy) run about 15 times
-  slower from it than memcpy. Desktop GPUs show no difference.
+  Buffer.MemoryCopy, Unsafe.CopyBlock, NativeMemory.Copy) run many times
+  slower from it than memcpy.
   Your own code that copies out of GetMappedRange / GetMappedSpan should use
   ReadMapped<T> or FastMemory.Copy rather than a span copy or a loop.
 
@@ -2297,13 +2301,17 @@ stack; no per-call allocation.
 
 More shaders
 ------------
-  CreateShaderFromSpirV(ReadOnlySpan<uint>, label)    validated and translated
-  CreateShaderFromSpirVPassthrough(words, label)      the engine's passthrough
-        entry point; this engine has no driver passthrough and validates and
-        translates the module like CreateShaderFromSpirV
+  CreateShaderFromSpirV(ReadOnlySpan<uint>, label), and
+  CreateShaderFromSpirVPassthrough(words, label)      REFUSED: both always throw
+        ShaderCompilationException. Translate the module to WGSL with the
+        package CodeBrix.GraphicsCore.Shader.ApacheLicenseForever and call
+        CreateShader(ShaderTranslator.Translate(words).Wgsl); check Success
+        first. The guide of CodeBrix.GraphicsCore, SHADERS IN SPIR-V, has the
+        reason, the steps and the limits
   CreateShaderTrusted(wgsl, ShaderRuntimeChecks, label)  choose runtime checks
         (this engine keeps its robustness checks per device)
-GpuShader.Language (ShaderLanguage: Wgsl, SpirV, SpirVPassthrough, Unknown),
+GpuShader.Language (ShaderLanguage: Wgsl, or Unknown for a wrapped module; no
+  shader has SpirV or SpirVPassthrough),
   IsWrapped
 
 Wrapping raw handles
@@ -2624,8 +2632,8 @@ LIMITS
   * The library cannot check native window handles; handles that do not
     belong together fail in the native layer. It checks sizes, formats and
     present modes against the surface's capabilities first.
-  * Uncaptured errors never end the process on this engine: on a device this
-    library created they arrive through UncapturedError / TakeErrors; object
+  * Errors that the engine reports never end the process, caught or not: on a
+    device this library created the uncaptured ones arrive through UncapturedError / TakeErrors; object
     creation through this library always runs inside an error scope.
   * A frame on a shared texture target (BeginFrame(IWebGpuTextureTarget)) or
     on any borrowed encoder is submitted by the encoder's owner, so only the
@@ -2744,8 +2752,8 @@ LIMITS
     copied or read back (HeadlessRenderTarget.ReadDepth throws at 4 samples);
     a multisampled frame on a shared texture target replaces its pixels.
   * Environments: OpenEXR is not read (convert to Radiance .hdr); panorama
-    values above 65504 are clamped (RGBA16Float); building one takes tens
-    of milliseconds of GPU work (build at load time, not per frame); the
+    values above 65504 are clamped (RGBA16Float); building one takes
+    GPU work (build at load time, not per frame); the
     environment is static (no per-frame capture of the scene, no
     reflection probes or parallax correction). The ToneMapper samples its
     source with a filtering sampler, so RGBA32Float sources (not filterable
@@ -2979,7 +2987,7 @@ WORKING EXAMPLES ON GITHUB
     Buffer mapping                GpuBufferTests.cs
     Texture regions, native
       images                      GpuTextureTests.cs
-    SPIR-V, trusted WGSL          GpuShaderTests.cs
+    Refused SPIR-V, trusted WGSL  GpuShaderTests.cs
     Wrapping handles, native
       device info                 GraphicsContextTests.cs
     Regions, layouts, structs     TextureRegionTests.cs
@@ -3095,7 +3103,7 @@ QUICK REFERENCE CARD
           BeginPoseEdit to pose); with a sky: EndOpaque / sky.Draw /
           EndBlended; instance.Tint / Alpha / EmissiveStrength /
           SetNodeVisible; renderer.SortBlendedByCurrentPose and
-          TwoPassDoubleSided = true to draw as the WebPlatform renderer;
+          TwoPassDoubleSided = true for better transparent parts;
           renderer.FrustumCulling = true (+ instance.NeverCull) culls as it
   Lights: lighting.LocalLights.Add(new PointLight(pos, color, i, range)) /
           new SpotLight(pos, dir, color, i, range, inner, outer)

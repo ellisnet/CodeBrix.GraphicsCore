@@ -1190,7 +1190,7 @@ public unsafe class GfxBitmap : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="tmx">The tile mode for x axis.</param>
 	/// <param name="tmy">The tile mode for y axis.</param>
 	/// <param name="sampling">The sampling options for resizing.</param>
-	/// <returns>The shader.</returns>
+	/// <returns>The shader, or <see langword="null" /> when a value of a cubic resampler in <paramref name="sampling" /> is not from 0 to 1.</returns>
 	/// <remarks />
 	public GfxShader ToShader (GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxSamplingOptions sampling) =>
 		ToShader (tmx, tmy, sampling, null);
@@ -1199,7 +1199,7 @@ public unsafe class GfxBitmap : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="tmx">The tile mode for x axis.</param>
 	/// <param name="tmy">The tile mode for y axis.</param>
 	/// <param name="localMatrix">The local matrix to apply to the shader.</param>
-	/// <returns>The shader.</returns>
+	/// <returns>The shader, or <see langword="null" /> when <paramref name="localMatrix" /> cannot be inverted.</returns>
 	/// <remarks />
 	public GfxShader ToShader (GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxMatrix localMatrix) =>
 		ToShader (tmx, tmy, GfxSamplingOptions.Default, &localMatrix);
@@ -1209,7 +1209,7 @@ public unsafe class GfxBitmap : GfxObject, IGfxSkipObjectRegistration
 	/// <param name="tmy">The tile mode for y axis.</param>
 	/// <param name="sampling">The sampling options for resizing.</param>
 	/// <param name="localMatrix">The local matrix to apply to the shader.</param>
-	/// <returns>The shader.</returns>
+	/// <returns>The shader, or <see langword="null" /> when <paramref name="localMatrix" /> cannot be inverted or a value of a cubic resampler in <paramref name="sampling" /> is not from 0 to 1.</returns>
 	/// <remarks />
 	public GfxShader ToShader (GfxShaderTileMode tmx, GfxShaderTileMode tmy, GfxSamplingOptions sampling, GfxMatrix localMatrix) =>
 		ToShader (tmx, tmy, sampling, &localMatrix);

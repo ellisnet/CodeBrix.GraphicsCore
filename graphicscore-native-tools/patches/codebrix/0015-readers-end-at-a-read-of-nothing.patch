@@ -1,0 +1,29 @@
+CodeBrix: two loops that read a stream to its end also end when a read gives nothing.
+
+Why: the reader of a WebP picture that announces Exif data and SkStreamPriv::CopyStreamToData went on
+until the stream said it was at its end, and did not look at how much they got. A stream that fails,
+or that is shorter than its length, was read for ever. SkStream::isAtEnd() may answer late, but not
+later than after the first unsuccessful read; the managed streams keep to that. This is a second
+safety for every other stream.
+
+--- a/src/codec/SkWebpCodec.cpp
++++ b/src/codec/SkWebpCodec.cpp
+@@ -146,7 +146,7 @@
+                 do {
+                   bytes_read = stream->read(buffer, kBufferSize);
+                   tempStream.write(buffer, bytes_read);
+-                } while (!stream->isAtEnd());
++                } while (bytes_read > 0 && !stream->isAtEnd());  // CodeBrix: bytes_read > 0
+                 return {false, tempStream.detachAsData()};
+             }
+         } else {
+--- a/src/core/SkStream.cpp
++++ b/src/core/SkStream.cpp
+@@ -980,6 +980,7 @@
+     char buffer[kBufferSize];
+     do {
+         size_t bytesRead = stream->read(buffer, kBufferSize);
++        if (bytesRead == 0) break;  // CodeBrix
+         tempStream.write(buffer, bytesRead);
+     } while (!stream->isAtEnd());
+     return tempStream.detachAsData();

@@ -65,19 +65,19 @@ internal sealed unsafe partial class DesktopResourcesApi
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_skresources_resource_provider_load")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-		internal static partial sk_data_t skresources_resource_provider_load (skresources_resource_provider_t instance, [MarshalAs (UnmanagedType.LPStr)] String path, [MarshalAs (UnmanagedType.LPStr)] String name);
+		internal static partial sk_data_t skresources_resource_provider_load (skresources_resource_provider_t instance, [MarshalAs (UnmanagedType.LPUTF8Str)] String path, [MarshalAs (UnmanagedType.LPUTF8Str)] String name);
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_skresources_resource_provider_load_audio_asset")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-		internal static partial skresources_external_track_asset_t skresources_resource_provider_load_audio_asset (skresources_resource_provider_t instance, [MarshalAs (UnmanagedType.LPStr)] String path, [MarshalAs (UnmanagedType.LPStr)] String name, [MarshalAs (UnmanagedType.LPStr)] String id);
+		internal static partial skresources_external_track_asset_t skresources_resource_provider_load_audio_asset (skresources_resource_provider_t instance, [MarshalAs (UnmanagedType.LPUTF8Str)] String path, [MarshalAs (UnmanagedType.LPUTF8Str)] String name, [MarshalAs (UnmanagedType.LPUTF8Str)] String id);
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_skresources_resource_provider_load_image_asset")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-		internal static partial skresources_image_asset_t skresources_resource_provider_load_image_asset (skresources_resource_provider_t instance, [MarshalAs (UnmanagedType.LPStr)] String path, [MarshalAs (UnmanagedType.LPStr)] String name, [MarshalAs (UnmanagedType.LPStr)] String id);
+		internal static partial skresources_image_asset_t skresources_resource_provider_load_image_asset (skresources_resource_provider_t instance, [MarshalAs (UnmanagedType.LPUTF8Str)] String path, [MarshalAs (UnmanagedType.LPUTF8Str)] String name, [MarshalAs (UnmanagedType.LPUTF8Str)] String id);
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_skresources_resource_provider_load_typeface")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-		internal static partial sk_typeface_t skresources_resource_provider_load_typeface (skresources_resource_provider_t instance, [MarshalAs (UnmanagedType.LPStr)] String name, [MarshalAs (UnmanagedType.LPStr)] String url);
+		internal static partial sk_typeface_t skresources_resource_provider_load_typeface (skresources_resource_provider_t instance, [MarshalAs (UnmanagedType.LPUTF8Str)] String name, [MarshalAs (UnmanagedType.LPUTF8Str)] String url);
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_skresources_resource_provider_ref")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]

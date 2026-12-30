@@ -21,6 +21,12 @@ def strip_banner(text):
         i += 1
     return '\n'.join(lines[i:])
 
+# What the generator's text says of its own engine and is not true of this one (port_generated.py corrects the C#).
+def correct_docs(text):
+    old = 'Without it any uncaptured validation error ENDS THE PROCESS - keep risky work inside error scopes.'
+    assert text.count(old) == 1, 'the text about uncaptured errors has changed'
+    return text.replace(old, 'Without it uncaptured validation errors are only logged - keep risky work inside error scopes.')
+
 # procs header
 h = strip_banner(open(os.path.join(gen, 'src/CodeBrix.WebGpu.Native/include/codebrix_wgpu_procs.h'), encoding='utf-8').read())
 h = h.replace('#include "webgpu.h"', '#include <webgpu/webgpu.h>')
@@ -30,6 +36,7 @@ h = h.replace('codebrix_wgpu itself (no load-order dependency).', 'CodeBrixSkia 
 h = h.replace(' * the constants below before using anything. See NATIVE MODULES in the package\'s AGENT-README.txt.',
               ' * the constants below before using anything. The two wgpu.h multi-draw entries point at\n'
               ' * wgpuCodebrixRenderPassEncoderMultiDrawIndirect / wgpuCodebrixRenderPassEncoderMultiDrawIndexedIndirect.')
+h = correct_docs(h)
 open(os.path.join(lane, 'include/codebrix_wgpu_procs.h'), 'w', encoding='utf-8', newline='\n').write(h)
 
 # procs Rust file (the same ABI for Rust native modules, crate-free)
@@ -57,6 +64,7 @@ for old_doc, new_doc in [
     r = r.replace(old_doc, new_doc)
 if 'codebrix_wgpu"' in r:
     raise SystemExit('unconverted library name in codebrix_wgpu_procs.rs')
+r = correct_docs(r)
 open(os.path.join(lane, 'include/codebrix_wgpu_procs.rs'), 'w', encoding='utf-8', newline='\n').write(r)
 
 # proc status table

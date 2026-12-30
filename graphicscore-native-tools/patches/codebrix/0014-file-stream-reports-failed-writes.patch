@@ -1,0 +1,147 @@
+CodeBrix: a file that cannot be written completely is reported.
+
+Why: SkFILEWStream ignored what fflush and fclose return, and documents and recorded pictures ignore
+what write() returns. So a document or picture written to a file on a full disk looked saved. The
+stream now remembers a write, flush or close that failed, and the new C function
+sk_filewstream_finish writes what is still buffered, closes the file when asked to, and says
+whether all of it was written since it was last asked. GfxDocument.Close, GfxPicture.Serialize and the
+disposal of a GfxFileWStream ask it. sk_fflush and sk_fclose return whether they succeeded.
+Also: after a failed write the stream has no file any more, and bytesWritten() - which a PDF
+document asks for its cross-reference table - passed the null file to ftell, which ends the process.
+
+--- a/include/core/SkStream.h
++++ b/include/core/SkStream.h
+@@ -455,8 +455,15 @@
+     void fsync();
+     size_t bytesWritten() const override;
+ 
++    /** CodeBrix: Writes to the file what is still buffered, and closes the file when asked to.
++        @return false when a write, a flush or the closing failed since the last call of this method
++    */
++    bool finish(bool close);
++
+ private:
+     FILE* fFILE;
++    size_t fBytesBeforeFailure = 0;
++    bool fFailed = false;
+ 
+     using INHERITED = SkWStream;
+ };
+--- a/src/core/SkStream.cpp
++++ b/src/core/SkStream.cpp
+@@ -436,17 +436,35 @@
+ }
+ 
+ size_t SkFILEWStream::bytesWritten() const {
+-    return sk_ftell(fFILE);
++    // CodeBrix: write() drops the file when it fails.
++    return fFILE ? sk_ftell(fFILE) : fBytesBeforeFailure;
++}
++
++bool SkFILEWStream::finish(bool close) {
++    this->flush();
++    if (close && fFILE) {
++        fBytesBeforeFailure = sk_ftell(fFILE);
++        if (!sk_fclose(fFILE)) {
++            fFailed = true;
++        }
++        fFILE = nullptr;
++    }
++    const bool complete = !fFailed;
++    fFailed = false;
++    return complete;
+ }
+ 
+ bool SkFILEWStream::write(const void* buffer, size_t size)
+ {
+     if (fFILE == nullptr) {
++        fFailed = true;
+         return false;
+     }
+ 
+     if (sk_fwrite(buffer, size, fFILE) != size)
+     {
++        fFailed = true;
++        fBytesBeforeFailure = sk_ftell(fFILE);
+         SkDEBUGCODE(SkDebugf("SkFILEWStream failed writing %zu bytes\n", size);)
+         sk_fclose(fFILE);
+         fFILE = nullptr;
+@@ -457,8 +475,8 @@
+ 
+ void SkFILEWStream::flush()
+ {
+-    if (fFILE) {
+-        sk_fflush(fFILE);
++    if (fFILE && !sk_fflush(fFILE)) {
++        fFailed = true;
+     }
+ }
+ 
+--- a/src/core/SkOSFile.h
++++ b/src/core/SkOSFile.h
+@@ -22,13 +22,13 @@
+ };
+ 
+ FILE* sk_fopen(const char path[], SkFILE_Flags);
+-void    sk_fclose(FILE*);
++bool    sk_fclose(FILE*);   // CodeBrix: false when the file could not be written completely
+ 
+ size_t  sk_fgetsize(FILE*);
+ 
+ size_t  sk_fwrite(const void* buffer, size_t byteCount, FILE*);
+ 
+-void    sk_fflush(FILE*);
++bool    sk_fflush(FILE*);   // CodeBrix: the same
+ void    sk_fsync(FILE*);
+ 
+ size_t  sk_ftell(FILE*);
+--- a/src/ports/SkOSFile_stdio.cpp
++++ b/src/ports/SkOSFile_stdio.cpp
+@@ -119,9 +119,9 @@
+     return fwrite(buffer, 1, byteCount, f);
+ }
+ 
+-void sk_fflush(FILE* f) {
++bool sk_fflush(FILE* f) {
+     SkASSERT(f);
+-    fflush(f);
++    return fflush(f) == 0;
+ }
+ 
+ size_t sk_ftell(FILE* f) {
+@@ -132,10 +132,8 @@
+     return curr;
+ }
+ 
+-void sk_fclose(FILE* f) {
+-    if (f) {
+-        fclose(f);
+-    }
++bool sk_fclose(FILE* f) {
++    return !f || fclose(f) == 0;
+ }
+ 
+ bool sk_isdir(const char *path) {
+--- a/include/c/sk_stream.h
++++ b/include/c/sk_stream.h
+@@ -62,6 +62,7 @@
+ SK_C_API sk_wstream_filestream_t* sk_filewstream_new(const char* path);
+ SK_C_API void sk_filewstream_destroy(sk_wstream_filestream_t* cstream);
+ SK_C_API bool sk_filewstream_is_valid(sk_wstream_filestream_t* cstream);
++SK_C_API bool sk_filewstream_finish(sk_wstream_filestream_t* cstream, bool close);
+ 
+ SK_C_API sk_wstream_dynamicmemorystream_t* sk_dynamicmemorywstream_new(void);
+ SK_C_API sk_stream_asset_t* sk_dynamicmemorywstream_detach_as_stream(sk_wstream_dynamicmemorystream_t* cstream);
+--- a/src/c/sk_stream.cpp
++++ b/src/c/sk_stream.cpp
+@@ -168,6 +168,10 @@
+     return ToFileWStream(new SkFILEWStream(path));
+ }
+ 
++bool sk_filewstream_finish(sk_wstream_filestream_t* cstream, bool close) {
++    return AsFileWStream(cstream)->finish(close);
++}
++
+ bool sk_filewstream_is_valid(sk_wstream_filestream_t* cstream) {
+     return AsFileWStream(cstream)->isValid();
+ }

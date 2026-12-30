@@ -13,13 +13,13 @@ public class AnimationTests : GfxTest
 	public static TheoryData<string> DefaultLottieFiles =>
 		new TheoryData<string>
 		{
-			"LottieLogo1.json",
-			"LottieLogo1_bom.json",
+			"Sunrise.json",
+			"Sunrise_bom.json",
 		};
 
 	[Theory]
-	[InlineData("LottieLogo1.json", 0)]
-	[InlineData("LottieLogo1_bom.json", 3)]
+	[InlineData("Sunrise.json", 0)]
+	[InlineData("Sunrise_bom.json", 3)]
 	public void ensure_lottie_has_correct_preamble(string filename, int preamble)
 	{
 		//Arrange
@@ -219,7 +219,7 @@ public class AnimationTests : GfxTest
 	}
 
 	private Animation BuildDefaultAnimation() =>
-		BuildAnimation("LottieLogo1.json");
+		BuildAnimation("Sunrise.json");
 
 	private Animation BuildAnimation(string filename)
 	{

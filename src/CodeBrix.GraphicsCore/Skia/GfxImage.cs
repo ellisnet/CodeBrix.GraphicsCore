@@ -68,7 +68,8 @@ public unsafe class GfxImage : GfxObject, IGfxReferenceCounted
 		if (pixels == null)
 			throw new ArgumentNullException (nameof (pixels));
 		using (var data = GfxData.Create (pixels)) {
-			return FromPixels (info, data, rowBytes);
+			// null when the stream is too short or fails
+			return data == null ? null : FromPixels (info, data, rowBytes);
 		}
 	}
 
@@ -91,7 +92,8 @@ public unsafe class GfxImage : GfxObject, IGfxReferenceCounted
 		if (pixels == null)
 			throw new ArgumentNullException (nameof (pixels));
 		using (var data = GfxData.Create (pixels)) {
-			return FromPixels (info, data, rowBytes);
+			// null when the stream is too short or fails
+			return data == null ? null : FromPixels (info, data, rowBytes);
 		}
 	}
 
@@ -683,7 +685,7 @@ public unsafe class GfxImage : GfxObject, IGfxReferenceCounted
 	/// <param name="tileX">The tile mode for the x-axis.</param>
 	/// <param name="tileY">The tile mode for the y-axis.</param>
 	/// <param name="sampling">The sampling options to use.</param>
-	/// <returns>Returns a new shader that will draw the current image.</returns>
+	/// <returns>Returns a new shader that will draw the current image, or <see langword="null" /> when a value of a cubic resampler in <paramref name="sampling" /> is not from 0 to 1.</returns>
 	/// <remarks />
 	public GfxShader ToShader (GfxShaderTileMode tileX, GfxShaderTileMode tileY, GfxSamplingOptions sampling) =>
 		ToShader (tileX, tileY, sampling, null);
@@ -693,7 +695,7 @@ public unsafe class GfxImage : GfxObject, IGfxReferenceCounted
 	/// <param name="tileY">The tile mode for the y-axis.</param>
 	/// <param name="sampling">The sampling options to use.</param>
 	/// <param name="localMatrix">The local matrix to use with the shader.</param>
-	/// <returns>Returns a new shader that will draw the current image.</returns>
+	/// <returns>Returns a new shader that will draw the current image, or <see langword="null" /> when a value of a cubic resampler in <paramref name="sampling" /> is not from 0 to 1.</returns>
 	/// <remarks />
 	public GfxShader ToShader (GfxShaderTileMode tileX, GfxShaderTileMode tileY, GfxSamplingOptions sampling, GfxMatrix localMatrix) =>
 		ToShader (tileX, tileY, sampling, &localMatrix);
@@ -734,7 +736,7 @@ public unsafe class GfxImage : GfxObject, IGfxReferenceCounted
 	/// <param name="tileX">The tile mode for the x-axis.</param>
 	/// <param name="tileY">The tile mode for the y-axis.</param>
 	/// <param name="sampling">The sampling options to use.</param>
-	/// <returns>Returns a new raw shader.</returns>
+	/// <returns>Returns a new raw shader, or <see langword="null" /> when <paramref name="sampling" /> has a cubic resampler.</returns>
 	/// <remarks />
 	public GfxShader ToRawShader (GfxShaderTileMode tileX, GfxShaderTileMode tileY, GfxSamplingOptions sampling) =>
 		ToRawShader (tileX, tileY, sampling, null);
@@ -744,7 +746,7 @@ public unsafe class GfxImage : GfxObject, IGfxReferenceCounted
 	/// <param name="tileY">The tile mode for the y-axis.</param>
 	/// <param name="sampling">The sampling options to use.</param>
 	/// <param name="localMatrix">The local matrix to use with the shader.</param>
-	/// <returns>Returns a new raw shader.</returns>
+	/// <returns>Returns a new raw shader, or <see langword="null" /> when <paramref name="sampling" /> has a cubic resampler.</returns>
 	/// <remarks />
 	public GfxShader ToRawShader (GfxShaderTileMode tileX, GfxShaderTileMode tileY, GfxSamplingOptions sampling, GfxMatrix localMatrix) =>
 		ToRawShader (tileX, tileY, sampling, &localMatrix);

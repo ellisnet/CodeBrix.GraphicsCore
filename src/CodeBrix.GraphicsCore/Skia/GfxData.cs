@@ -229,7 +229,16 @@ public unsafe class GfxData : GfxObject, IGfxNonVirtualReferenceCounted
 		if (stream == null)
 			throw new ArgumentNullException (nameof (stream));
 
-		return Create (stream, stream.Length);
+		if (stream.HasLength)
+			return Create (stream, stream.Length);
+
+		// How much there is shows only when it is read.
+		using var memory = new GfxDynamicMemoryWStream ();
+		using var buffer = Utils.RentArray<byte> (CopyBufferSize);
+		int read;
+		while ((read = stream.Read ((byte[])buffer, buffer.Length)) > 0)
+			memory.Write ((byte[])buffer, read);
+		return memory.DetachAsData ();
 	}
 
 	/// <summary>Returns a new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxData" /> instance with a copy of the data from the stream.</summary>

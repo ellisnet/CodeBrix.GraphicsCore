@@ -11,7 +11,7 @@ internal unsafe partial class HarfBuzzApi
 
 	// extern void hb_ot_font_set_funcs(hb_font_t* font)
 	internal static void hb_ot_font_set_funcs (hb_font_t font) =>
-		Backend.hb_ot_font_set_funcs (font);
+		Backend.hb_ot_font_set_funcs (NativeHandle.Live (font, "Font"));
 
 	#endregion
 

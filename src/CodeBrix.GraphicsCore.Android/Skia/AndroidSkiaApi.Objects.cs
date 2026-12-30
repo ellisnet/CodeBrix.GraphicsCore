@@ -165,4 +165,9 @@ internal sealed unsafe partial class AndroidSkiaApi
 	private static T[] Array<T> (void* items, int count)
 		where T : unmanaged
 		=> items == null ? null : new ReadOnlySpan<T> (items, count).ToArray ();
+
+	/// <summary>The same for items SkiaSharp must have. An empty array of the application arrives as null: the native functions do nothing then, or make nothing, but SkiaSharp throws.</summary>
+	private static T[] Items<T> (void* items, int count)
+		where T : unmanaged
+		=> Array<T> (items, count) ?? [];
 }

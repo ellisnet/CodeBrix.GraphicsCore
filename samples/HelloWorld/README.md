@@ -32,17 +32,17 @@ SDL only reports the handles (read with CodeBrix.Sdl3's `SDLNativeWindowHandles`
 The sample prints how long each start-up step took. Every time is measured from the moment the process started, so .NET's own start-up is included. The process start time comes from the kernel, so the times are accurate to about 10 ms.
 
 ```
-    26 ms  Main entered (.NET runtime start-up)
-    53 ms  font loaded (Roboto)
-    64 ms  SDL video initialised (x11)
-    78 ms  window created
-   137 ms  WebGPU instance, adapter and device (Gpu: Intel(R) UHD Graphics (ADL-S GT1))
-   140 ms  WebGPU window surface configured (BGRA8Unorm, 800x450)
-   143 ms  Graphite context and recorder
-   171 ms  first frame presented
+   ... ms  Main entered (.NET runtime start-up)
+   ... ms  font loaded (Roboto)
+   ... ms  SDL video initialised (x11)
+   ... ms  window created
+   ... ms  WebGPU instance, adapter and device (Gpu: <the adapter's name>)
+   ... ms  WebGPU window surface configured (BGRA8Unorm, 800x450)
+   ... ms  Graphite context and recorder
+   ... ms  first frame presented
 ```
 
-(An example run of a Release build. The numbers depend on the machine and its GPU driver. The font is loaded first, so its step also includes loading Skia's native library. The third line names the SDL video driver the program runs on.)
+(The lines of a run on Linux, with the times left out: they depend on the machine and its GPU driver. The font is loaded first, so its step also includes loading Skia's native library. The third line names the SDL video driver the program runs on.)
 
 ## Running it
 

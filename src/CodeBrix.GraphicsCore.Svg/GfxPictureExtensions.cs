@@ -9,7 +9,23 @@ namespace CodeBrix.GraphicsCore.Svg; //Was previously: namespace Svg.Skia;
 /// <summary>Provides extension methods for <see cref="CodeBrix.GraphicsCore.Skia.GfxPicture"/> rendering and export.</summary>
 public static class GfxPictureExtensions
 {
-    /// <summary>Draws the picture onto the specified canvas with a background color and scale.</summary>
+    /// <summary>
+    /// The size of a picture that is drawn with the scale. A picture that does not begin at (0,0), which is one of a
+    /// document without a size and a viewBox, gets whole pixels, so that its last row and column are not lost.
+    /// </summary>
+    internal static (float Width, float Height) GetSize(CodeBrix.GraphicsCore.Skia.GfxRect cullRect, float scaleX, float scaleY)
+    {
+        var width = cullRect.Width * scaleX;
+        var height = cullRect.Height * scaleY;
+        return cullRect.Left == 0f && cullRect.Top == 0f
+            ? (width, height)
+            : (RoundUp(width), RoundUp(height));
+    }
+
+    // Not for a difference that is only the rounding of the multiplication.
+    private static float RoundUp(float value) => System.MathF.Ceiling(value - 0.001f);
+
+    /// <summary>Draws the picture onto the specified canvas with a background color and scale. The left top corner of its <see cref="CodeBrix.GraphicsCore.Skia.GfxPicture.CullRect"/> comes to (0,0) of the canvas.</summary>
     /// <param name="skPicture">The picture to draw.</param>
     /// <param name="background">The background color.</param>
     /// <param name="scaleX">The horizontal scale factor.</param>
@@ -20,6 +36,12 @@ public static class GfxPictureExtensions
         skCanvas.Clear(background);
         skCanvas.Save();
         skCanvas.Scale(scaleX, scaleY);
+        var cullRect = skPicture.CullRect;
+        if (cullRect.Left != 0f || cullRect.Top != 0f)
+        {
+            //was previously: not moved, so what was left of or above (0,0) was cut off, and the rest stood too far right or down
+            skCanvas.Translate(-cullRect.Left, -cullRect.Top);
+        }
         skCanvas.DrawPicture(skPicture);
         skCanvas.Restore();
     }
@@ -35,8 +57,7 @@ public static class GfxPictureExtensions
     /// <returns>The bitmap, or <c>null</c> if dimensions are invalid.</returns>
     public static CodeBrix.GraphicsCore.Skia.GfxBitmap ToBitmap(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY, CodeBrix.GraphicsCore.Skia.GfxColorType skColorType, CodeBrix.GraphicsCore.Skia.GfxAlphaType skAlphaType, CodeBrix.GraphicsCore.Skia.GfxColorSpace skColorSpace)
     {
-        var width = skPicture.CullRect.Width * scaleX;
-        var height = skPicture.CullRect.Height * scaleY;
+        var (width, height) = GetSize(skPicture.CullRect, scaleX, scaleY);
         if (!(width > 0) || !(height > 0))
         {
             return null;
@@ -83,18 +104,37 @@ public static class GfxPictureExtensions
     /// <param name="background">The background color.</param>
     /// <param name="scaleX">The horizontal scale factor.</param>
     /// <param name="scaleY">The vertical scale factor.</param>
-    /// <returns><c>true</c> if the SVG was written successfully; otherwise, <c>false</c>.</returns>
+    /// <returns><c>true</c> if the SVG was written successfully; otherwise (also when the file could not be opened), <c>false</c>.</returns>
+    /// <exception cref="IOException">The file could not be written completely, for example on a full disk.</exception>
     public static bool ToSvg(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, string path, CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
     {
-        var width = skPicture.CullRect.Width * scaleX;
-        var height = skPicture.CullRect.Height * scaleY;
+        var (width, height) = GetSize(skPicture.CullRect, scaleX, scaleY);
         if (width <= 0 || height <= 0)
         {
             return false;
         }
-        using var skFileWStream = new CodeBrix.GraphicsCore.Skia.GfxFileWStream(path);
-        using var skCanvas = CodeBrix.GraphicsCore.Skia.GfxSvgCanvas.Create(CodeBrix.GraphicsCore.Skia.GfxRect.Create(0, 0, width, height), skFileWStream);
-        Draw(skPicture, background, scaleX, scaleY, skCanvas);
+        // Written in memory first, so that no half file is left and the return value says what happened.
+        //was previously: written straight into an SKFileWStream on the path, which keeps its failures to itself, so true came back when nothing was written
+        using var memory = new MemoryStream();
+        if (!ToSvg(skPicture, memory, background, scaleX, scaleY))
+        {
+            return false;
+        }
+
+        FileStream file;
+        try
+        {
+            file = File.Create(path);
+        }
+        catch (System.Exception exception) when (exception is IOException or System.UnauthorizedAccessException)
+        {
+            return false;
+        }
+
+        using (file)
+        {
+            memory.WriteTo(file);
+        }
         return true;
     }
 
@@ -105,16 +145,22 @@ public static class GfxPictureExtensions
     /// <param name="scaleX">The horizontal scale factor.</param>
     /// <param name="scaleY">The vertical scale factor.</param>
     /// <returns><c>true</c> if the SVG was written successfully; otherwise, <c>false</c>.</returns>
+    /// <exception cref="System.Exception">The exception of the stream when it cannot take the document, for example an <see cref="IOException" />.</exception>
     public static bool ToSvg(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, Stream stream, CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
     {
-        var width = skPicture.CullRect.Width * scaleX;
-        var height = skPicture.CullRect.Height * scaleY;
+        var (width, height) = GetSize(skPicture.CullRect, scaleX, scaleY);
         if (width <= 0 || height <= 0)
         {
             return false;
         }
-        using var skCanvas = CodeBrix.GraphicsCore.Skia.GfxSvgCanvas.Create(CodeBrix.GraphicsCore.Skia.GfxRect.Create(0, 0, width, height), stream);
-        Draw(skPicture, background, scaleX, scaleY, skCanvas);
+        // The canvas writes its last part when it is disposed, where an exception of the stream cannot come through.
+        //was previously: the canvas wrote straight into the stream, and true came back when the stream did not take it
+        using var memory = new MemoryStream();
+        using (var skCanvas = CodeBrix.GraphicsCore.Skia.GfxSvgCanvas.Create(CodeBrix.GraphicsCore.Skia.GfxRect.Create(0, 0, width, height), memory))
+        {
+            Draw(skPicture, background, scaleX, scaleY, skCanvas);
+        }
+        memory.WriteTo(stream);
         return true;
     }
 
@@ -124,16 +170,20 @@ public static class GfxPictureExtensions
     /// <param name="background">The background color.</param>
     /// <param name="scaleX">The horizontal scale factor.</param>
     /// <param name="scaleY">The vertical scale factor.</param>
-    /// <returns><c>true</c> if the PDF was written successfully; otherwise, <c>false</c>.</returns>
+    /// <returns><c>true</c> if the PDF was written successfully; otherwise (also when the file could not be opened), <c>false</c>.</returns>
+    /// <exception cref="IOException">The file could not be written completely, for example on a full disk.</exception>
     public static bool ToPdf(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, string path, CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
     {
-        var width = skPicture.CullRect.Width * scaleX;
-        var height = skPicture.CullRect.Height * scaleY;
+        var (width, height) = GetSize(skPicture.CullRect, scaleX, scaleY);
         if (width <= 0 || height <= 0)
         {
             return false;
         }
         using var skFileWStream = new CodeBrix.GraphicsCore.Skia.GfxFileWStream(path);
+        if (!skFileWStream.IsValid)
+        {
+            return false;
+        }
         using var skDocument = CodeBrix.GraphicsCore.Skia.GfxDocument.CreatePdf(skFileWStream, CodeBrix.GraphicsCore.Skia.GfxDocument.DefaultRasterDpi);
         using var skCanvas = skDocument.BeginPage(width, height);
         Draw(skPicture, background, scaleX, scaleY, skCanvas);
@@ -148,10 +198,10 @@ public static class GfxPictureExtensions
     /// <param name="scaleX">The horizontal scale factor.</param>
     /// <param name="scaleY">The vertical scale factor.</param>
     /// <returns><c>true</c> if the PDF was written successfully; otherwise, <c>false</c>.</returns>
+    /// <exception cref="System.Exception">The exception of the stream when it cannot take the document, for example an <see cref="IOException" />.</exception>
     public static bool ToPdf(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, Stream stream, CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
     {
-        var width = skPicture.CullRect.Width * scaleX;
-        var height = skPicture.CullRect.Height * scaleY;
+        var (width, height) = GetSize(skPicture.CullRect, scaleX, scaleY);
         if (width <= 0 || height <= 0)
         {
             return false;
@@ -172,8 +222,7 @@ public static class GfxPictureExtensions
     /// <returns><c>true</c> if the XPS was written successfully; otherwise (also where Skia has no XPS backend - every platform but Windows), <c>false</c>.</returns>
     public static bool ToXps(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, string path, CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
     {
-        var width = skPicture.CullRect.Width * scaleX;
-        var height = skPicture.CullRect.Height * scaleY;
+        var (width, height) = GetSize(skPicture.CullRect, scaleX, scaleY);
         if (width <= 0 || height <= 0)
         {
             return false;
@@ -196,10 +245,10 @@ public static class GfxPictureExtensions
     /// <param name="scaleX">The horizontal scale factor.</param>
     /// <param name="scaleY">The vertical scale factor.</param>
     /// <returns><c>true</c> if the XPS was written successfully; otherwise (also where Skia has no XPS backend - every platform but Windows), <c>false</c>.</returns>
+    /// <exception cref="System.Exception">The exception of the stream when it cannot take the document, for example an <see cref="IOException" />.</exception>
     public static bool ToXps(this CodeBrix.GraphicsCore.Skia.GfxPicture skPicture, Stream stream, CodeBrix.GraphicsCore.Skia.GfxColor background, float scaleX, float scaleY)
     {
-        var width = skPicture.CullRect.Width * scaleX;
-        var height = skPicture.CullRect.Height * scaleY;
+        var (width, height) = GetSize(skPicture.CullRect, scaleX, scaleY);
         if (width <= 0 || height <= 0)
         {
             return false;

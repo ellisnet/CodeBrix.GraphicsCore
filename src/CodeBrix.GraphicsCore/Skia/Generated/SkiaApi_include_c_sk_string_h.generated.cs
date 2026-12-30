@@ -15,11 +15,11 @@ internal unsafe partial class SkiaApi
 
 	// const char* sk_string_get_c_str(const sk_string_t*)
 	internal static void* sk_string_get_c_str (sk_string_t param0) =>
-		Backend.sk_string_get_c_str (param0);
+		Backend.sk_string_get_c_str (NativeHandle.Live (param0, "GfxString"));
 
 	// size_t sk_string_get_size(const sk_string_t*)
 	internal static IntPtr sk_string_get_size (sk_string_t param0) =>
-		Backend.sk_string_get_size (param0);
+		Backend.sk_string_get_size (NativeHandle.Live (param0, "GfxString"));
 
 	// sk_string_t* sk_string_new_empty()
 	internal static sk_string_t sk_string_new_empty () =>

@@ -698,7 +698,7 @@ public unsafe class Buffer : NativeObject
 				break;
 
 			currentPosition += serialized;
-			builder.Append (Marshal.PtrToStringAnsi ((IntPtr)pinned.Pointer, (int)consumed));
+			builder.Append (Marshal.PtrToStringUTF8 ((IntPtr)pinned.Pointer, (int)consumed));
 		}
 
 		GC.KeepAlive (font);

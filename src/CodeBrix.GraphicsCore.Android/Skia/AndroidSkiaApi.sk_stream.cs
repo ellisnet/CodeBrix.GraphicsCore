@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 using CodeBrix.GraphicsCore.Skia;
 using S = SkiaSharp;
@@ -136,13 +137,135 @@ internal sealed unsafe partial class AndroidSkiaApi
 		((S.SKFileStream)Stream (cstream)).IsValid;
 
 	internal override IntPtr sk_filewstream_new (void* path) =>
-		HandleTable.Own (new S.SKFileWStream (Marshal.PtrToStringUTF8 ((IntPtr)path)));
+		HandleTable.Own (new FileWStream (Marshal.PtrToStringUTF8 ((IntPtr)path)));
+
+	internal override bool sk_filewstream_finish (IntPtr cstream, bool close) =>
+		((FileWStream)WStream (cstream)).Finish (close);
+
+	/// <summary>
+	/// A file that is written by .NET. SkiaSharp's own SKFileWStream does not say whether the file is complete, and when a
+	/// PDF document goes on after a write that failed, for example on a full disk, it ends the process.
+	/// </summary>
+	private sealed class FileWStream : S.SKAbstractManagedWStream
+	{
+		private readonly string path;
+
+		// Not the FileStream's own buffer: that keeps bytes it could not write and fails with them again and again.
+		private readonly byte[] buffer = new byte[16384];
+		private int buffered;
+
+		private FileStream file;
+		private bool failed;
+		private long written;
+		private long complete;
+
+		public FileWStream (string path)
+		{
+			this.path = path;
+			try {
+				file = new FileStream (path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0);
+			} catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) {
+				// The stream has no file, which IsValid tells.
+			}
+		}
+
+		/// <summary>Whether there is a file. Not after a write that failed.</summary>
+		public bool IsValid => file != null;
+
+		/// <summary>Writes what is still in the buffer, and closes the file when asked to.</summary>
+		/// <returns>False when a write, a flush or the closing failed since the last call.</returns>
+		public bool Finish (bool close)
+		{
+			OnFlush ();
+			bool whole = IsWhole ();
+			if (close) Close ();
+			whole &= !failed;
+			failed = false;
+			return whole;
+		}
+
+		protected override bool OnWrite (IntPtr data, IntPtr size)
+		{
+			ReadOnlySpan<byte> bytes = new ReadOnlySpan<byte> ((void*)data, Size (size));
+			if (file == null) {
+				failed = true;
+				return false;
+			}
+			if (bytes.Length > buffer.Length - buffered && !(WriteBuffer () && (bytes.Length <= buffer.Length || TryWrite (bytes)))) {
+				Close ();
+				return false;
+			}
+			if (bytes.Length <= buffer.Length) {
+				bytes.CopyTo (buffer.AsSpan (buffered));
+				buffered += bytes.Length;
+			}
+			written += bytes.Length;
+			return true;
+		}
+
+		protected override void OnFlush () =>
+			WriteBuffer ();
+
+		protected override IntPtr OnBytesWritten () => (IntPtr)written;
+
+		protected override void Dispose (bool disposing)
+		{
+			base.Dispose (disposing);
+			Close ();
+		}
+
+		private void Close ()
+		{
+			if (file == null) return;
+			WriteBuffer ();
+			file.Dispose ();
+			file = null;
+		}
+
+		private bool WriteBuffer ()
+		{
+			int count = buffered;
+			buffered = 0;
+			return count == 0 || TryWrite (buffer.AsSpan (0, count));
+		}
+
+		// Skia calls the methods above, and an exception must not run into its code: Finish tells.
+		private bool TryWrite (ReadOnlySpan<byte> bytes)
+		{
+			try {
+				file.Write (bytes);
+				return true;
+			} catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+				failed = true;
+				return false;
+			}
+		}
+
+		// Whether the file is as long as what was written to it.
+		private bool IsWhole ()
+		{
+			// Asked before, and nothing was written since: what became of the file is the application's business.
+			if (file == null || written == complete)
+				return true;
+			complete = written;
+			// Devices and pipes have no length to compare.
+			if (path.StartsWith ("/dev/", StringComparison.Ordinal) || path.StartsWith ("/proc/", StringComparison.Ordinal))
+				return true;
+			try {
+				FileInfo info = new FileInfo (path);
+				info = (FileInfo)info.ResolveLinkTarget (true) ?? info;
+				return !info.Exists || info.Length >= written;
+			} catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+				return true; // it cannot be told
+			}
+		}
+	}
 
 	internal override void sk_filewstream_destroy (IntPtr cstream) =>
 		HandleTable.Release (cstream);
 
 	internal override bool sk_filewstream_is_valid (IntPtr cstream) =>
-		((S.SKFileWStream)WStream (cstream)).IsValid;
+		((FileWStream)WStream (cstream)).IsValid;
 
 	internal override IntPtr sk_memorystream_new () =>
 		HandleTable.Own (new S.SKMemoryStream ());

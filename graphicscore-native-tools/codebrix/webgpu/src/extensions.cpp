@@ -332,18 +332,12 @@ WGPU_EXPORT WGPUShaderModule wgpuDeviceCreateShaderModuleSpirV(WGPUDevice device
     if (descriptor == nullptr) {
         return nullptr;
     }
-    WGPUShaderSourceSPIRV source = WGPU_SHADER_SOURCE_SPIRV_INIT;
-    source.codeSize = descriptor->sourceSize;
-    source.code = descriptor->source;
-    WGPUShaderModuleDescriptor module = WGPU_SHADER_MODULE_DESCRIPTOR_INIT;
-    module.nextInChain = &source.chain;
-    module.label = descriptor->label;
-    return Procs().deviceCreateShaderModule(device, &module);
+    return RefuseSpirV(device, descriptor->label);
 }
 
 WGPU_EXPORT WGPUShaderModule wgpuDeviceCreateShaderModuleTrusted(WGPUDevice device, WGPUShaderModuleDescriptor const* descriptor, WGPUShaderRuntimeChecks) {
     // Dawn keeps its robustness checks per device; the module is created with them.
-    return Procs().deviceCreateShaderModule(device, descriptor);
+    return CreateShaderModule(device, descriptor);
 }
 
 WGPU_EXPORT void wgpuSetLogCallback(WGPULogCallback callback, void* userdata) {

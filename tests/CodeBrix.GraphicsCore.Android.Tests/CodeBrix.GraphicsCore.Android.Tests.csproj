@@ -8,6 +8,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- For AndroidLayer.Skip in the main library's tests. -->
+    <DefineConstants>$(DefineConstants);ANDROID_LAYER</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,21 +18,22 @@
 
   <!-- The main library's helpers for tests with a GPU device, and its tests of what both engines have to do alike. WebGpu/NativeLibraryPresence.cs here takes the place of theirs. -->
   <ItemGroup>
-    <Compile Include="..\CodeBrix.GraphicsCore.Tests\WebGpu\BufferMapTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuFixture.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuSession.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\RepositoryFiles.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\SubgroupTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WgslSources.cs" LinkBase="MainTests" />
+    <Compile Include="..\CodeBrix.GraphicsCore.Tests\WebGpu\BufferMapTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuFixture.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuSession.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\RepositoryFiles.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\SpirVRefusalTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\SubgroupTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\SurfaceTimeLimitTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WaylandCompositor.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WgslSources.cs" LinkBase="MainTests" />
+    <Compile Include="..\CodeBrix.GraphicsCore.Tests\AndroidLayer.cs;..\CodeBrix.GraphicsCore.Tests\NonAsciiTextTests.cs;..\CodeBrix.GraphicsCore.Tests\RunAloneCollection.cs" LinkBase="MainTests" />
+    <Compile Include="..\CodeBrix.GraphicsCore.Tests\Skia\GfxRawRunLifetimeTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxCanvasEndTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxCallbackFailureTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxFailedFileTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxHandleDictionaryTestHelpers.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxManagedStreamFailureTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxNothingToMakeTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxTest.cs;..\CodeBrix.GraphicsCore.Tests\Skia\Infrastructure\**\*.cs" LinkBase="MainTests" />
   </ItemGroup>
 
   <!--
     With -p:WithMainTests=true: the main library's own tests as well (tests/CodeBrix.GraphicsCore.Tests), and those of
-    CodeBrix.GraphicsCore.Graphics3D, on the Android library. Not on by default: some of them expect
-    what only the desktop library has (MAINTAINER-README.txt, THE ANDROID LIBRARY, says which).
+    CodeBrix.GraphicsCore.Graphics3D, on the Android library. Not on by default, because it takes a few minutes. Tests of
+    what only the desktop library has skip themselves with AndroidLayer.Skip.
   -->
   <ItemGroup Condition="'$(WithMainTests)' == 'true'">
-    <Compile Include="..\CodeBrix.GraphicsCore.Tests\RunAloneCollection.cs" LinkBase="MainTests" />
     <Compile Include="..\CodeBrix.GraphicsCore.Tests\HarfBuzz\**\*.cs;..\CodeBrix.GraphicsCore.Tests\Skottie\**\*.cs" LinkBase="MainTests" />
     <!-- Not the tests of the desktop library itself. -->
-    <Compile Include="..\CodeBrix.GraphicsCore.Tests\Skia\**\*.cs" Exclude="..\CodeBrix.GraphicsCore.Tests\Skia\ApiTests.cs" LinkBase="MainTests" />
+    <Compile Include="..\CodeBrix.GraphicsCore.Tests\Skia\**\*.cs" Exclude="..\CodeBrix.GraphicsCore.Tests\Skia\ApiTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxRawRunLifetimeTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxCanvasEndTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxCallbackFailureTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxFailedFileTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxHandleDictionaryTestHelpers.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxManagedStreamFailureTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxNothingToMakeTests.cs;..\CodeBrix.GraphicsCore.Tests\Skia\GfxTest.cs;..\CodeBrix.GraphicsCore.Tests\Skia\Infrastructure\**\*.cs" LinkBase="MainTests" />
     <!-- Not the tests of the desktop library's loader and function table, nor those for macOS that need the runtime's marshalling. -->
-    <Compile Include="..\CodeBrix.GraphicsCore.Tests\WebGpu\**\*.cs" Exclude="..\CodeBrix.GraphicsCore.Tests\WebGpu\BufferMapTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\CodebrixProcTableTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuFixture.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuSession.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\MetalNativeHandlesTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\NativeLibraryPresence.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\RepositoryFiles.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\SubgroupTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WgpuLibraryTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WgslSources.cs" LinkBase="MainTests" />
+    <Compile Include="..\CodeBrix.GraphicsCore.Tests\WebGpu\**\*.cs" Exclude="..\CodeBrix.GraphicsCore.Tests\WebGpu\BufferMapTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\CodebrixProcTableTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuFixture.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\GpuSession.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\MetalNativeHandlesTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\NativeLibraryPresence.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\RepositoryFiles.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\SpirVRefusalTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\SubgroupTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\SurfaceTimeLimitTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WaylandCompositor.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WgpuLibraryTests.cs;..\CodeBrix.GraphicsCore.Tests\WebGpu\WgslSources.cs" LinkBase="MainTests" />
     <Compile Include="..\CodeBrix.GraphicsCore.Graphics3D.Tests\**\*.cs" Exclude="..\CodeBrix.GraphicsCore.Graphics3D.Tests\bin\**;..\CodeBrix.GraphicsCore.Graphics3D.Tests\obj\**" LinkBase="Graphics3DTests" />
     <None Include="..\CodeBrix.GraphicsCore.Graphics3D.Tests\Assets\**\*" LinkBase="Assets" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\CodeBrix.GraphicsCore.Graphics3D\CodeBrix.GraphicsCore.Graphics3D.csproj" />

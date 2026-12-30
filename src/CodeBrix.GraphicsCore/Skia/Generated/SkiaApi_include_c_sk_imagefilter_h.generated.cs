@@ -24,7 +24,7 @@ internal unsafe partial class SkiaApi
 
 	// sk_imagefilter_t* sk_imagefilter_new_blender(sk_blender_t* blender, const sk_imagefilter_t* background, const sk_imagefilter_t* foreground, const sk_rect_t* cropRect)
 	internal static sk_imagefilter_t sk_imagefilter_new_blender (sk_blender_t blender, sk_imagefilter_t background, sk_imagefilter_t foreground, GfxRect* cropRect) =>
-		Backend.sk_imagefilter_new_blender (blender, background, foreground, cropRect);
+		Backend.sk_imagefilter_new_blender (NativeHandle.Live (blender, "GfxBlender"), background, foreground, cropRect);
 
 	// sk_imagefilter_t* sk_imagefilter_new_blur(float sigmaX, float sigmaY, sk_shader_tilemode_t tileMode, const sk_imagefilter_t* input, const sk_rect_t* cropRect)
 	internal static sk_imagefilter_t sk_imagefilter_new_blur (Single sigmaX, Single sigmaY, GfxShaderTileMode tileMode, sk_imagefilter_t input, GfxRect* cropRect) =>

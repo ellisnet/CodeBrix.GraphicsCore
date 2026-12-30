@@ -59,6 +59,16 @@ public class SceneTests : IClassFixture<SceneTests.DesktopScenes>
         ["PaintScenes.shaders"] = 10,
     };
 
+    // How often a scene is drawn before a difference counts: a difference must repeat.
+    //
+    // About once in several hundred drawings, SkiaSharp's Skia on Vulkan sets one or two pixels at the edge of a letter wrong
+    // on an Intel GPU, sometimes black instead of white. It does so without any code of this library between Skia and the
+    // driver. The desktop library on the same GPU does not, nor does SkiaSharp's Skia on Mesa's software renderer.
+    //
+    // A fault of this library draws the wrong picture every time, so it still fails here. A tolerance would be the wrong
+    // answer: those pixels are off by as much as a pixel can be, so it would also let real faults of that size pass, always.
+    private const int Drawings = 3;
+
     [Fact]
     public void the_pictures_drawn_by_the_GPU_are_the_same_as_with_the_desktop_library()
     {
@@ -74,11 +84,8 @@ public class SceneTests : IClassFixture<SceneTests.DesktopScenes>
             byte[] expected = desktop.ReadGpuPictures(scene.Name);
             if (expected == null) continue;
             compared.Add(scene.Name);
-            byte[] actual = scene.DrawOnTheGpu();
-            string difference = Describe(expected, actual, scene.Name + ".gpu");
-            if (difference == null || (Accepted.TryGetValue(scene.Name, out (int Pixels, int By) accepted) && IsWithin(expected, actual, accepted))) continue;
-            if (OperatingSystem.IsWindows() && IsRoundingOfDirect3D12(expected, actual, scene.Name)) continue;
-            different.Add(scene.Name + ": " + difference);
+            string difference = DifferenceThatRepeats(expected, scene);
+            if (difference != null) different.Add(scene.Name + ": " + difference);
         }
 
         //Assert
@@ -86,6 +93,25 @@ public class SceneTests : IClassFixture<SceneTests.DesktopScenes>
         compared.Should().Contain("MeshScenes.meshes_with_every_kind_of_input");
         different.Should().BeEmpty();
     }
+
+    // Null when one of the drawings is the desktop's picture. Each has a WebGPU device, a Skia context and a texture of its own.
+    // A drawing that differs is written beside the desktop's, and a warning names it, which the log of a run that passes has too.
+    private string DifferenceThatRepeats(byte[] expected, Scene scene)
+    {
+        for (int drawing = 1; ; drawing++)
+        {
+            byte[] actual = scene.DrawOnTheGpu();
+            string difference = Describe(expected, actual, scene.Name + (drawing == 1 ? ".gpu" : ".gpu.redraw" + (drawing - 1)));
+            if (difference == null || (Accepted.TryGetValue(scene.Name, out (int Pixels, int By) accepted) && IsWithin(expected, actual, accepted))) return null;
+            if (OperatingSystem.IsWindows() && IsRoundingOfDirect3D12(expected, actual, scene.Name)) return null;
+            if (drawing == Drawings) return difference;
+            TestContext.Current.AddWarning($"{scene.Name}: drawing {drawing} of {Drawings} by the GPU differs, so it is drawn again. {difference}{DifferentPixels(expected, actual)}");
+        }
+    }
+
+    // The first of them, counted from 0 through the rows of the scene's pictures.
+    private static string DifferentPixels(byte[] expected, byte[] actual)
+        => expected.Length != actual.Length ? "" : "; pixels " + string.Join(", ", PixelDifferences(expected, actual).Select((by, pixel) => (by, pixel)).Where(entry => entry.by != 0).Take(10).Select(entry => entry.pixel));
 
     private static bool IsWithin(byte[] expected, byte[] actual, (int Pixels, int By) accepted)
     {

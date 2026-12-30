@@ -13,15 +13,15 @@ internal unsafe partial class SkiaApi
 
 	// void sk_document_abort(sk_document_t* document)
 	internal static void sk_document_abort (sk_document_t document) =>
-		Backend.sk_document_abort (document);
+		Backend.sk_document_abort (NativeHandle.Live (document, "GfxDocument"));
 
 	// sk_canvas_t* sk_document_begin_page(sk_document_t* document, float width, float height, const sk_rect_t* content)
 	internal static sk_canvas_t sk_document_begin_page (sk_document_t document, Single width, Single height, GfxRect* content) =>
-		Backend.sk_document_begin_page (document, width, height, content);
+		Backend.sk_document_begin_page (NativeHandle.Live (document, "GfxDocument"), width, height, content);
 
 	// void sk_document_close(sk_document_t* document)
 	internal static void sk_document_close (sk_document_t document) =>
-		Backend.sk_document_close (document);
+		Backend.sk_document_close (NativeHandle.Live (document, "GfxDocument"));
 
 	// sk_document_t* sk_document_create_pdf_from_stream(sk_wstream_t* stream)
 	internal static sk_document_t sk_document_create_pdf_from_stream (sk_wstream_t stream) =>
@@ -41,7 +41,7 @@ internal unsafe partial class SkiaApi
 
 	// void sk_document_end_page(sk_document_t* document)
 	internal static void sk_document_end_page (sk_document_t document) =>
-		Backend.sk_document_end_page (document);
+		Backend.sk_document_end_page (NativeHandle.Live (document, "GfxDocument"));
 
 	// void sk_document_unref(sk_document_t* document)
 	internal static void sk_document_unref (sk_document_t document) =>

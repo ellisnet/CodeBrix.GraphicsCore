@@ -12,15 +12,15 @@ internal unsafe partial class SkiaApi
 
 	// const uint8_t* sk_data_get_bytes(const sk_data_t*)
 	internal static Byte* sk_data_get_bytes (sk_data_t param0) =>
-		Backend.sk_data_get_bytes (param0);
+		Backend.sk_data_get_bytes (NativeHandle.Live (param0, "GfxData"));
 
 	// const void* sk_data_get_data(const sk_data_t*)
 	internal static void* sk_data_get_data (sk_data_t param0) =>
-		Backend.sk_data_get_data (param0);
+		Backend.sk_data_get_data (NativeHandle.Live (param0, "GfxData"));
 
 	// size_t sk_data_get_size(const sk_data_t*)
 	internal static IntPtr sk_data_get_size (sk_data_t param0) =>
-		Backend.sk_data_get_size (param0);
+		Backend.sk_data_get_size (NativeHandle.Live (param0, "GfxData"));
 
 	// sk_data_t* sk_data_new_empty()
 	internal static sk_data_t sk_data_new_empty () =>
@@ -32,11 +32,11 @@ internal unsafe partial class SkiaApi
 
 	// sk_data_t* sk_data_new_from_stream(sk_stream_t* stream, size_t length)
 	internal static sk_data_t sk_data_new_from_stream (sk_stream_t stream, IntPtr length) =>
-		Backend.sk_data_new_from_stream (stream, length);
+		Backend.sk_data_new_from_stream (NativeHandle.Live (stream, "GfxStream"), length);
 
 	// sk_data_t* sk_data_new_subset(const sk_data_t* src, size_t offset, size_t length)
 	internal static sk_data_t sk_data_new_subset (sk_data_t src, IntPtr offset, IntPtr length) =>
-		Backend.sk_data_new_subset (src, offset, length);
+		Backend.sk_data_new_subset (NativeHandle.Live (src, "GfxData"), offset, length);
 
 	// sk_data_t* sk_data_new_uninitialized(size_t size)
 	internal static sk_data_t sk_data_new_uninitialized (IntPtr size) =>

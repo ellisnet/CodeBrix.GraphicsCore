@@ -79,7 +79,7 @@ public class NativeObject : IDisposable
 		if (intPtr != IntPtr.Zero) {
 			var ptr = Marshal.ReadIntPtr (intPtr);
 			while (ptr != IntPtr.Zero) {
-				var element = Marshal.PtrToStringAnsi (ptr);
+				var element = Marshal.PtrToStringUTF8 (ptr);
 				yield return element;
 				intPtr = new IntPtr (intPtr.ToInt64 () + IntPtr.Size);
 				ptr = Marshal.ReadIntPtr (intPtr);

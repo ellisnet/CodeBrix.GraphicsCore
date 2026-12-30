@@ -25,7 +25,7 @@ internal unsafe partial class ResourcesApi
 
 	// skresources_resource_provider_t* skresources_file_resource_provider_make(sk_string_t* base_dir, bool predecode)
 	internal static skresources_resource_provider_t skresources_file_resource_provider_make (sk_string_t base_dir, bool predecode) =>
-		Backend.skresources_file_resource_provider_make (base_dir, predecode);
+		Backend.skresources_file_resource_provider_make (NativeHandle.Live (base_dir, "GfxString"), predecode);
 
 	// void skresources_resource_provider_delete(skresources_resource_provider_t* instance)
 	internal static void skresources_resource_provider_delete (skresources_resource_provider_t instance) =>
@@ -33,19 +33,19 @@ internal unsafe partial class ResourcesApi
 
 	// sk_data_t* skresources_resource_provider_load(skresources_resource_provider_t* instance, const char* path, const char* name)
 	internal static sk_data_t skresources_resource_provider_load (skresources_resource_provider_t instance, String path, String name) =>
-		Backend.skresources_resource_provider_load (instance, path, name);
+		Backend.skresources_resource_provider_load (NativeHandle.Live (instance, "ResourceProvider"), path, name);
 
 	// skresources_external_track_asset_t* skresources_resource_provider_load_audio_asset(skresources_resource_provider_t* instance, const char* path, const char* name, const char* id)
 	internal static skresources_external_track_asset_t skresources_resource_provider_load_audio_asset (skresources_resource_provider_t instance, String path, String name, String id) =>
-		Backend.skresources_resource_provider_load_audio_asset (instance, path, name, id);
+		Backend.skresources_resource_provider_load_audio_asset (NativeHandle.Live (instance, "ResourceProvider"), path, name, id);
 
 	// skresources_image_asset_t* skresources_resource_provider_load_image_asset(skresources_resource_provider_t* instance, const char* path, const char* name, const char* id)
 	internal static skresources_image_asset_t skresources_resource_provider_load_image_asset (skresources_resource_provider_t instance, String path, String name, String id) =>
-		Backend.skresources_resource_provider_load_image_asset (instance, path, name, id);
+		Backend.skresources_resource_provider_load_image_asset (NativeHandle.Live (instance, "ResourceProvider"), path, name, id);
 
 	// sk_typeface_t* skresources_resource_provider_load_typeface(skresources_resource_provider_t* instance, const char* name, const char* url)
 	internal static sk_typeface_t skresources_resource_provider_load_typeface (skresources_resource_provider_t instance, String name, String url) =>
-		Backend.skresources_resource_provider_load_typeface (instance, name, url);
+		Backend.skresources_resource_provider_load_typeface (NativeHandle.Live (instance, "ResourceProvider"), name, url);
 
 	// void skresources_resource_provider_ref(skresources_resource_provider_t* instance)
 	internal static void skresources_resource_provider_ref (skresources_resource_provider_t instance) =>

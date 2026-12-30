@@ -19,7 +19,8 @@ managed assembly:
     CodeBrix.GraphicsCore.Skia.SceneGraph and .Resources) - Lottie
     animations.
   * WEBGPU (CodeBrix.GraphicsCore.WebGpu.Native) - a thin, unmarshalled
-    binding of the WebGPU C API plus extensions (polling, submission
+    binding of the WebGPU C API, with shaders in WGSL (for SPIR-V see SHADERS
+    IN SPIR-V below), plus extensions (polling, submission
     indices, logging, native-handle interop - Vulkan on Linux, Direct3D 12
     on Windows, Metal on macOS - fault listeners, sharing contracts).
   * One GPU device for all of it: Graphite, your WebGPU code and the
@@ -114,6 +115,10 @@ Requirements at run time:
            Windows, is the software adapter.
 CPU (raster) drawing needs no GPU at all on any platform.
 
+Publishing a self-contained application as a single file gives the SDK's
+warning NETSDK1236 about the licence texts that lie beside the native
+libraries. The application works; the warning can be ignored.
+
 Code that uses the WebGPU binding (pointers everywhere) needs
 
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -193,12 +198,6 @@ SWITCHING FROM SKIASHARP
   and every Ganesh GPU API (see CORE API REFERENCE, "What is not in the
   drawing API").
 
-  Code written for an earlier version of this package, which still had
-  SkiaSharp's type names: step 2 only, and these three:
-       DawnFeatures                  -> WebGpuExtendedFeatures
-       DawnHostMappedPointerLimits   -> HostMappedPointerLimits
-       DawnShaderModuleSPIRVOptionsDescriptor -> ShaderModuleSPIRVOptionsDescriptor
-
 SWITCHING FROM CODEBRIX.WEBGPU
   CodeBrix.WebGpu.Native          -> CodeBrix.GraphicsCore.WebGpu.Native
   CodeBrix.WebGpu.Graphics        -> CodeBrix.GraphicsCore.Graphics3D
@@ -206,7 +205,8 @@ SWITCHING FROM CODEBRIX.WEBGPU
   Packages: CodeBrix.WebGpu.Native.MitLicenseForever ->
   CodeBrix.GraphicsCore.ApacheLicenseForever + the platform package.
   CodeBrix.WebGpu.Skia (Ganesh sharing) has no counterpart: use Graphite on
-  the same device (COMPLETE EXAMPLES 3, 5 and 6). The dropped WebGPU API is
+  the same device (COMPLETE EXAMPLES 3, 5 and 6). Shaders in SPIR-V are
+  refused here: SHADERS IN SPIR-V says what to do. The dropped WebGPU API is
   listed under CORE API REFERENCE, "WebGPU: what is not here".
 
 
@@ -300,6 +300,12 @@ member ships with the assembly. Entry points:
     Windows, CoreText on macOS), GfxFont
     GfxDocument.CreatePdf, GfxSvgCanvas.Create(GfxRect bounds, Stream)
     GfxColorSpace, GfxColorType, GfxAlphaType, GfxSamplingOptions
+    GfxRuntimeEffect on a GPU surface on Windows: a shader that samples a
+        picture inside a loop that can end early gets the picture without its
+        smaller versions (mip levels), so a picture drawn much smaller there
+        looks rougher than on the other platforms
+    Text along a path (DrawTextOnPath, GetTextPathOnPath, CreatePathPositioned)
+        follows the first contour of the path only; call it for each contour
     GfxSkiaVersion.Native / NativeMinimum     (the renderer milestone of
                                                the loaded / required natives)
 
@@ -408,22 +414,66 @@ is enough:
     PeekPixels() of a bitmap, surface or image  keeps that object; so does a
                                                 surface, image or bitmap made
                                                 from that pixmap
-    GfxTextBlobBuilder's run buffers            keep the builder (not the
-                                                GfxRawRunBuffer forms, which
-                                                are structs)
+    GfxTextBlobBuilder's run buffers            keep the builder
     a GPU surface                               keeps its GfxGpuRecorder, and
                                                 that its GfxGpuContext
+A GfxRawRunBuffer is a struct and keeps nothing. Instead, a builder that has
+handed one out keeps itself until Build() or Dispose(). So always do one of the
+two: a builder you drop before that is never freed. After Build() the memory of
+every run belongs to the finished blob: do not write into a run any more.
 This is about forgotten objects only. Dispose() frees at once, whoever still
 holds a dependent object: a canvas of a disposed surface is disposed with it
-(its Handle is zero). Do not call it any more: only a few members check for
-that and throw; most of them pass the null handle on, which ends the process.
-The same goes for other disposed Gfx* objects. Take a canvas out of a
-GfxNWayCanvas before you dispose its surface.
+(its Handle is zero). A member of a disposed object that needs the native object
+throws an ObjectDisposedException. As an argument a disposed object throws too,
+or counts as none where a call can do without one: a disposed image or picture
+draws nothing, a paint with a disposed shader has no shader. Do not depend on
+that.
+A canvas also ends without being disposed itself, and then:
+    in a GfxNWayCanvas or a             it is taken out; drawing goes on to the
+    GfxOverdrawCanvas                   others, or to nothing when none is left
+    its surface is disposed, or the     using it throws an
+    GfxGpuRecorder of its GPU surface;  ObjectDisposedException. A GPU surface
+    the page of an XPS document ended   without its recorder can still be read
+                                        with the context, but Snapshot() throws
+    EndRecording() of a picture         what is drawn to it is thrown away until
+    recorder; EndPage() of a PDF        the next BeginRecording() or BeginPage()
+EndRecording() without BeginRecording() gives an empty picture.
+The raw WebGPU functions check no handle: a null or released one is an error of
+the engine, or ends the process.
 Pixels at an address of your own (IntPtr) stay yours: nothing keeps them. A
 release delegate you pass runs when the surface, image or bitmap is gone.
+That of a GfxData a typeface was made from runs when the typeface is gone too;
+on macOS the system can keep the font longer. So free or change such memory in
+the delegate, never right after Dispose().
 Always dispose a GfxDocument and an SVG canvas: that writes the end of the
 file. One you forget is finished only if you still hold the GfxWStream you
 passed; otherwise it stays incomplete.
+
+A .NET Stream of yours that throws while native code uses it (it was disposed,
+a disk or network error) counts as a failed read or write. The exception does
+not reach you, except where this says so; it goes to System.Diagnostics Trace,
+once for each stream.
+Decoding then gives what it gives for a file that ends there: null, or a
+picture with the lower part missing and GfxCodecResult.IncompleteInput from
+GetPixels. A stream that gives nothing more ends there too, whatever its Length
+says. Encode returns false.
+GfxDocument.Close() and GfxPicture.Serialize(stream) throw the first exception
+of the stream, also one from an earlier page. They throw an IOException when a
+file (a path, or a GfxFileWStream) could not be written completely, for example
+on a full disk, and when a stream class of yours returned false from OnWrite.
+Dispose() does not throw, it writes the failure to the trace, so call Close()
+first when you have to know. GfxSvgCanvas has no Close(): write to a
+MemoryStream first.
+The methods of a GfxManagedStream or GfxManagedWStream that you call yourself
+answer the same way: Read gives 0, Write false. Where managed code reads the
+stream itself (GfxTypeface.FromStream, GfxData.Create of a stream that cannot
+seek) you get the exception.
+
+The same holds for all code of yours that native code calls: the methods of a
+GfxDrawable or GfxTraceMemoryDump, release delegates, glyph path and read-back
+callbacks, HarfBuzz delegates. An exception goes to the trace, and the native
+code goes on as if you had answered nothing: a drawable keeps what it drew before,
+its bounds are empty, a font has no such table or glyph.
 
 TEXT SHAPING: namespace CodeBrix.GraphicsCore.HarfBuzz
 -------------------------------------------------------
@@ -496,9 +546,8 @@ WHAT IS NOT IN THE DRAWING API (and what to use instead)
     against SkiaSharp is unaffected. Members marked obsolete as a WARNING are
     included and still warn (CS0618): switch to the overload the message
     names (usually the GfxSamplingOptions or GfxTextAlign one).
-  * RAW / DNG camera images are not decoded (GfxCodec returns null) - the
-    same as current SkiaSharp, which dropped RAW decoding;
-    GfxEncodedImageFormat.Dng stays for compatibility only.
+  * RAW / DNG camera images are not decoded (GfxCodec returns null), as in
+    SkiaSharp; GfxEncodedImageFormat.Dng is there for compatibility only.
   * GfxDocument.CreateXps works on Windows only; it returns null elsewhere.
     PDF works everywhere.
 
@@ -737,8 +786,10 @@ error scope catches arrive there with an ErrorType and a message. Without a
 callback they are logged: at LogLevel.Error to the callback given to
 WebGpu.SetLogCallback, or, when there is none or its level is lower, to
 System.Diagnostics.Trace. Error scopes
-(DevicePushErrorScope / DevicePopErrorScope) work as in C. A WebGPU error
-never ends the process. DevicePoll waiting on a submission index the device
+(DevicePushErrorScope / DevicePopErrorScope) work as in C. An error that the
+engine reports in one of these ways never ends the process, handled or not. A
+null or released handle and a wrong pointer are not reported: they end it, as in
+C. DevicePoll waiting on a submission index the device
 never returned returns 0 and reports a Validation error to the device; use
 WebGpu.PollDevice for a structured result.
 
@@ -820,8 +871,8 @@ THE CODEBRIX EXTRAS
         // Runs AFTER the device's own callbacks. Raised on the thread that
         // found the fault: keep handlers short, never call WebGpu functions
         // on that device or dispose a listener inside them. Works on every
-        // device created through this library (AdapterRequestDevice /
-        // AdapterCreateDevice).
+        // device created through this library (AdapterRequestDevice; in
+        // native code wgpuAdapterCreateDevice too).
 
   Logging:
     WebGpu.SetLogCallback(delegate* unmanaged[Cdecl]<LogLevel, StringView, void*, void>, void* userdata)
@@ -937,9 +988,14 @@ WEBGPU ON THIS IMPLEMENTATION (behaviour to know)
   * QueueGetTimestampPeriod returns 1 (timestamps are in nanoseconds).
   * DeviceDestroy reports device loss (DeviceLostReason.Destroyed); later
     work on the device does nothing.
-  * WGSL and SPIR-V shader modules (ShaderSourceWGSL, ShaderSourceSPIRV,
-    DeviceCreateShaderModuleSpirV) are accepted; DeviceCreateShaderModule
-    Trusted keeps all checks on.
+  * On Windows, textureSample, textureSampleBias and textureSampleCompare in a
+    loop whose number of passes is not fixed can read the first mip level only:
+    the Direct3D compiler cannot do more there. A texture with mip levels that
+    is drawn much smaller looks rougher then than on the other platforms. With
+    textureSampleLevel or textureSampleGrad it is the same everywhere.
+  * Shader modules are made from WGSL (ShaderSourceWGSL). SPIR-V
+    (ShaderSourceSPIRV, DeviceCreateShaderModuleSpirV) is refused: see SHADERS
+    IN SPIR-V. DeviceCreateShaderModuleTrusted keeps all checks on.
   * InstanceExtras.Backends chooses the adapter's backend; its validation
     flags switch the engine's backend validation.
   * RenderPassEncoderMultiDrawIndirect / MultiDrawIndexedIndirect have the
@@ -949,10 +1005,11 @@ WEBGPU ON THIS IMPLEMENTATION (behaviour to know)
     SurfaceSourceWaylandSurface (Wayland). The first format a surface offers
     can be an sRGB one: pick BGRA8Unorm / RGBA8Unorm when Graphite draws into
     it.
+  * SurfaceGetCurrentTexture can answer Timeout, without a texture, after
+    waiting for a second: skip that frame. See WINDOW SURFACES.
   * A surface on a WinUI SwapChainPanel (Windows): chain
-    SurfaceDescriptorFromWindowsWinUISwapChainPanel { SwapChainPanel } (a COM
-    pointer to the panel). SurfaceSourceSwapChainPanel does not work on this
-    engine.
+    SurfaceDescriptorFromWindowsWinUISwapChainPanel { SwapChainPanel } or
+    SurfaceSourceSwapChainPanel { PanelNative }. See WINDOW SURFACES.
 
 EXTENDED FEATURES (outside the WebGPU standard)
   Structs to chain and feature values of the desktop engine (Dawn: Linux,
@@ -964,16 +1021,21 @@ EXTENDED FEATURES (outside the WebGPU standard)
     BufferHostMappedPointer { Pointer, DisposeCallback, Userdata }
         in BufferDescriptor: a buffer over your own memory; needs
         WebGpuExtendedFeatures.HostMappedPointer; pointer and size aligned to
-        HostMappedPointerAlignment
+        HostMappedPointerAlignment. DisposeCallback comes once, when the engine
+        no longer uses the memory. When the buffer cannot be made it never
+        comes (the device reports an error): the memory is still yours
     HostMappedPointerLimits { HostMappedPointerAlignment }
         in Limits, for AdapterGetLimits / DeviceGetLimits
     ShaderModuleSPIRVOptionsDescriptor { AllowNonUniformDerivatives }
-        in ShaderModuleDescriptor, beside the SPIR-V source
+        no effect: SPIR-V is refused (SHADERS IN SPIR-V)
     SurfaceDescriptorFromWindowsWinUISwapChainPanel { SwapChainPanel }
-        in SurfaceDescriptor
+        in SurfaceDescriptor (WINDOW SURFACES)
 
 WEBGPU: WHAT IS NOT HERE
 ------------------------
+  SPIR-V shaders are refused: see SHADERS IN SPIR-V. The border color of a
+  sampler (SamplerDescriptorExtras) is accepted and ignored; the only sign is a
+  warning to the log callback.
   Not available on this implementation, at the C# and the native level:
   GLSL shader source (ShaderSourceGLSL, ShaderDefine); pipeline-statistics
   queries; GenerateReport and its report structs; adopting a native device
@@ -981,7 +1043,7 @@ WEBGPU: WHAT IS NOT HERE
   polygon mode line/point and conservative rasterisation
   (PrimitiveStateExtras); ShaderF64; ray queries; binding arrays;
   cooperative matrices; CommandEncoderClearTexture; pipeline caches
-  (CodebrixPipelineCache and its functions). Instead: WGSL or SPIR-V shaders;
+  (CodebrixPipelineCache and its functions). Instead: WGSL shaders;
   timestamp queries for timing; create the device here and share it out with
   CodebrixDeviceGetVulkanInfo; clear with a render pass (LoadOp.Clear) or
   QueueWriteTexture.
@@ -1004,11 +1066,208 @@ CodeBrix.WebGpu.Native's native library) is not supported in the same
 process.
 
 
+SHADERS IN SPIR-V: TRANSLATE THEM TO WGSL
+=========================================
+1. THIS LIBRARY TAKES WGSL. IT REFUSES SPIR-V, on every platform and by every
+   way in: a ShaderSourceSPIRV in the chain of a ShaderModuleDescriptor
+   (DeviceCreateShaderModule, DeviceCreateShaderModuleTrusted),
+   DeviceCreateShaderModuleSpirV, and Graphics3D's CreateShaderFromSpirV and
+   CreateShaderFromSpirVPassthrough. It is refused like a shader that does not
+   compile: you get a module, the module is in error, and the device reports a
+   validation error (to an error scope, or to the uncaptured-error callback;
+   Graphics3D throws a ShaderCompilationException) with this text:
+
+     This library does not accept SPIR-V: its shader compiler cannot handle
+     every SPIR-V module, and one that it cannot handle would end the process.
+     Translate the shader to WGSL with ShaderTranslator.Translate of the
+     package CodeBrix.GraphicsCore.Shader.ApacheLicenseForever, and pass the
+     WGSL (ShaderSourceWGSL).
+
+   InstanceFeatureName.ShaderSourceSPIRV is never offered; an instance that
+   asks for it is created without it.
+
+2. WHY. The shader compiler of the WebGPU implementation does not answer some
+   SPIR-V modules with an error, valid modules among them: it ends the
+   process, and nothing can catch that. The translator is made so that a
+   module it cannot handle comes back as a result you can look at.
+
+3. WHAT TO DO.
+   a. Add the package to the application:
+          dotnet add package CodeBrix.GraphicsCore.Shader.ApacheLicenseForever
+      It has its own native library for each desktop platform and needs no GPU.
+   b. Translate the module: ShaderTranslator.Translate(words).
+   c. Check Success. Translate does not throw for a bad module.
+   d. Pass Wgsl to DeviceCreateShaderModule.
+
+    using System;
+    using System.IO;
+    using System.Runtime.InteropServices;
+    using CodeBrix.GraphicsCore.Shader;
+    using CodeBrix.GraphicsCore.WebGpu.Native;
+
+    static unsafe class SpirVShaders
+    {
+        // The WGSL of a SPIR-V file. Do this once: when the application is built, or when it loads the shader.
+        public static string ToWgsl(string path)
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            if (bytes.Length % 4 != 0) throw new InvalidDataException(path + " is no SPIR-V: it consists of 4-byte words.");
+            ShaderTranslationResult result = ShaderTranslator.Translate(MemoryMarshal.Cast<byte, uint>(bytes));
+            if (!result.Success) throw new InvalidDataException(path + ": " + result.Status + ": " + result.Message);
+            return result.Wgsl;
+        }
+
+        // A shader module from WGSL. The caller releases it with ShaderModuleRelease.
+        public static ShaderModule CreateModule(Device device, string wgsl)
+        {
+            using WgpuUtf8String code = new WgpuUtf8String(wgsl);
+            ShaderSourceWGSL source = new ShaderSourceWGSL { Code = code.View };
+            source.Chain.SType = ShaderSourceWGSL.StructType;
+            ShaderModuleDescriptor descriptor = new ShaderModuleDescriptor { NextInChain = &source.Chain };
+            return WebGpu.DeviceCreateShaderModule(device, &descriptor);
+        }
+    }
+
+   In use, on a device of yours:
+
+    string wgsl = SpirVShaders.ToWgsl("shader.spv");
+    ShaderModule module = SpirVShaders.CreateModule(device, wgsl);
+
+   With Graphics3D: gpu.CreateShader(SpirVShaders.ToWgsl("shader.spv")).
+   Groups, bindings, locations and the names of the entry points stay as they
+   were; other names may change.
+   Set the options (the second argument, a ShaderTranslationOptions) for what
+   your shaders and your device are: AdjustCoordinateSpace for shaders written
+   for Vulkan's clip space, where Y points the other way, and Features for the
+   optional features the device was created with.
+
+4. WHEN. Once per shader: while you build the application (then ship the WGSL,
+   and the application does not need the translator), or when it loads the
+   shader. Keep the WGSL: the same module and options always give the same
+   text. Do not translate in every frame.
+
+5. LIMITS. Some modules come back as Unsupported because the WGSL would not
+   mean the same; Message says what would be lost. AllowLosses = true
+   translates them all the same and lists each loss in Warnings: use it only
+   when you know that the difference does not matter for that shader. A few
+   cases are translated wrongly WITHOUT A WORD. They are listed in the guide
+   of that package, section LOSSES, under "NOT FOUND, and translated wrongly
+   without a word". Read that list before you translate shaders you did not
+   write, and compare the picture.
+
+6. WHEN THE TRANSLATOR REFUSES A MODULE, read Status and Message, then change
+   the shader, not the options. The usual reasons, from that guide's COMMON
+   PITFALLS TO AVOID: a combined image-sampler (GLSL's sampler2D) ends as
+   InvalidInput - compile the shader with a separate texture and sampler; push
+   constants end as ValidationFailed - use a uniform buffer; a point size
+   written in the vertex shader (gl_PointSize) ends as Unsupported - remove
+   it. When you have the source, writing the shader in WGSL is the surest way.
+   The bytes of a .spv file have to be in this machine's order.
+
+
+WINDOW SURFACES: WHAT TO EXPECT
+===============================
+GETTING THE NEXT TEXTURE
+------------------------
+WebGpu.SurfaceGetCurrentTexture waits until the window system has a buffer for
+the window. A window system may hold the buffers back for as long as nobody can
+see the window: it is hidden, minimised or covered, or the display is off. It
+depends on the window system whether it does; many go on giving buffers.
+
+  Linux (Vulkan)       the call gives up after ONE SECOND: Status is Timeout and
+                       Texture is null
+  macOS (Metal)        the same, after about a second; that limit is Metal's own
+  Windows (Direct3D)   never Timeout: the call waits only for the GPU to finish
+                       an earlier frame of yours
+
+Timeout means: NO FRAME THIS TIME. Nothing is wrong.
+  DO      draw nothing, do not call SurfacePresent, leave the surface as it is,
+          and try again at the next frame.
+  DO NOT  configure or create the surface again, treat it as an error or as a
+          lost device, or call again at once in a loop that does nothing else.
+
+What it costs: each attempt can hold the calling thread for the whole second.
+On the thread that runs the window, the application then reacts to nothing
+during that time. So do not ask for frames while the window is hidden or
+minimised (the toolkit says when), or draw on another thread.
+
+Every status:
+
+    // Returns the texture to draw into, or null when there is no frame this time. Release it after SurfacePresent.
+    static unsafe Texture NextTexture(Surface surface, SurfaceConfiguration* configuration)
+    {
+        SurfaceTexture frame = default;
+        WebGpu.SurfaceGetCurrentTexture(surface, &frame);
+        switch (frame.Status)
+        {
+            case SurfaceGetCurrentTextureStatus.SuccessOptimal:
+            case SurfaceGetCurrentTextureStatus.SuccessSuboptimal:  // good; configure when it suits you
+                return frame.Texture;
+            case SurfaceGetCurrentTextureStatus.Timeout:            // no buffer: try at the next frame
+                return Texture.Null;
+            case SurfaceGetCurrentTextureStatus.Outdated:           // the window changed: set its size, configure
+                WebGpu.SurfaceConfigure(surface, configuration);
+                return Texture.Null;
+            case SurfaceGetCurrentTextureStatus.Lost:               // configure; if that does not help, create a
+                WebGpu.SurfaceConfigure(surface, configuration);    // new surface from the window
+                return Texture.Null;
+            default:                                                // Error: not configured, for example; the
+                return Texture.Null;                                // device's error says what is wrong
+        }
+    }
+
+Graphics3D does this for you: WindowSurface.TryAcquire answers Skipped for a
+Timeout and leaves the surface alone. It waits in the same way.
+
+A SURFACE ON A SWAPCHAINPANEL (WinUI, Windows only)
+---------------------------------------------------
+For the panel of the Windows App SDK (Microsoft.UI.Xaml.Controls.
+SwapChainPanel), not for the one of UWP (Windows.UI.Xaml).
+
+Two structs do it, and they mean the same:
+    SurfaceDescriptorFromWindowsWinUISwapChainPanel { SwapChainPanel }
+        the engine's own; use this one in new code
+    SurfaceSourceSwapChainPanel { PanelNative }
+        the one of the wgpu-native API, for code that has it already
+
+  * THE POINTER is a COM interface pointer of the panel: its IUnknown, its
+    ISwapChainPanelNative or any other. The engine asks it for
+    ISwapChainPanelNative (of microsoft.ui.xaml.media.dxinterop.h) itself.
+  * WHO KEEPS THE PANEL. The surface takes a reference of its own and gives it
+    back when it is released. You still release the pointer you got.
+  * THE THREAD. SurfaceConfigure calls the panel (SetSwapChain) on the thread
+    you call it on. WinUI objects belong to the thread of their window:
+    configure the surface there.
+  * NOT PROVIDED: no control, no XAML code, no help with sizes or scaling. The
+    application owns the panel and tells the surface its size in PIXELS, at the
+    start and after each change of the panel's size or scale (the panel's size
+    times CompositionScaleX / CompositionScaleY). Nothing scales the picture
+    back for the display's scale: that is the application's to arrange.
+  * A NULL POINTER is refused: InstanceCreateSurface returns a surface in error
+    and the log callback gets "SwapChainPanel is nullptr.". A COM object that is
+    no such panel is accepted there and refused by SurfaceConfigure: the device
+    reports an error, and may be lost by it. A pointer that is no COM object
+    ends the process, like any wrong pointer.
+  * ON OTHER PLATFORMS InstanceCreateSurface returns a surface in error, and
+    the log callback gets "Unsupported sType".
+
+    // panel: a Microsoft.UI.Xaml.Controls.SwapChainPanel; on the thread of its window
+    IntPtr pointer = ((WinRT.IWinRTObject)panel).NativeObject.ThisPtr;      // borrowed from the panel
+    SurfaceDescriptorFromWindowsWinUISwapChainPanel source = new SurfaceDescriptorFromWindowsWinUISwapChainPanel { SwapChainPanel = (void*)pointer };
+    source.Chain.SType = SurfaceDescriptorFromWindowsWinUISwapChainPanel.StructType;
+    SurfaceDescriptor descriptor = new SurfaceDescriptor { NextInChain = &source.Chain };
+    Surface surface = WebGpu.InstanceCreateSurface(instance, &descriptor);
+    SurfaceConfiguration configuration = new SurfaceConfiguration
+    {
+        Device = device, Format = TextureFormat.BGRA8Unorm, Usage = TextureUsage.RenderAttachment,
+        Width = (uint)(panel.ActualWidth * panel.CompositionScaleX), Height = (uint)(panel.ActualHeight * panel.CompositionScaleY),
+        PresentMode = PresentMode.Fifo, AlphaMode = CompositeAlphaMode.Auto,
+    };
+    WebGpu.SurfaceConfigure(surface, &configuration);
+
+
 COMPLETE EXAMPLES
 =================
-Every example below was compiled with 0 warnings and run against the Linux x64
-natives.
-
 1. CPU drawing, text, PNG out
 -----------------------------
     using System.IO;
@@ -1481,6 +1740,9 @@ COMMON PITFALLS TO AVOID
     textures, the recorder and the context before releasing the WebGPU
     device (C# `using` declarations dispose in reverse order - declare the
     device first).
+  * CURVES EXACTLY 1 WIDE, DRAWN BY THE GPU WITH ONE SAMPLE. In a context made
+    with GfxGpuContextOptions.InternalMultisampleCount = 1 such a curve has
+    gaps. Draw it 1.01 wide, or leave the option alone (the default is 4).
   * NAME CLASHES: Buffer (System, HarfBuzz, WebGPU), Font / Face (HarfBuzz),
     WebGpu (namespace vs class inside CodeBrix.GraphicsCore.*). Alias them.
   * OBSOLETE WARNINGS after switching: the SkiaSharp members that warn
@@ -1488,6 +1750,17 @@ COMMON PITFALLS TO AVOID
     GfxTextAlign, ...) warn here too - use the overload the message names.
   * NOT CALLING CodeBrixWebGpuNative.EnsureLoaded. Imports work without it,
     but only EnsureLoaded checks the contract version and struct layouts.
+  * PASSING SPIR-V. DeviceCreateShaderModule and DeviceCreateShaderModuleSpirV
+    refuse it with a validation error. Translate it once to WGSL with
+    CodeBrix.GraphicsCore.Shader: SHADERS IN SPIR-V.
+  * TREATING Timeout AS A FAILURE. SurfaceGetCurrentTexture gives this status,
+    and no texture, when the window system holds the window's buffers back.
+    Skip the frame: no drawing, no SurfacePresent, no new surface. The call may
+    have waited for a second, so do not draw a hidden window on the thread that
+    runs it: WINDOW SURFACES.
+  * A SWAPCHAINPANEL FROM THE WRONG FRAMEWORK OR THREAD. It has to be the panel
+    of the Windows App SDK, and SurfaceConfigure has to run on the thread of its
+    window. The application sets the size in pixels: WINDOW SURFACES.
   * No uncaptured-error callback on a device you request: errors that no
     scope catches are then only logged (see ERRORS). Always set
     DeviceDescriptor.UncapturedErrorCallbackInfo.Callback.
@@ -1512,7 +1785,7 @@ WHAT THIS PACKAGE DOES NOT DO
   * No views or UI controls (no SkiaSharp.Views counterpart) and no window
     or event loop of its own - CodeBrix.Sdl3 (it comes with the platform
     packages) opens windows.
-  * No RAW / DNG image decoding (nor in current SkiaSharp); no XPS documents
+  * No RAW / DNG image decoding (nor in SkiaSharp); no XPS documents
     outside Windows.
   * Native libraries only for the platforms listed under INSTALLATION:
     GetPlatformPackageId returns null for a runtime identifier without a
@@ -1527,6 +1800,13 @@ WHAT THIS PACKAGE DOES NOT DO
     null) - only CreateWebGpu.
   * The WebGPU features listed under "WebGPU: what is not here" (GLSL,
     pipeline statistics, device adoption, pipeline caches, ...).
+  * No SPIR-V shaders: translate them to WGSL (SHADERS IN SPIR-V).
+  * No waiting without end for a window that nobody sees: on Linux and macOS
+    SurfaceGetCurrentTexture gives up after a second with the status Timeout
+    (WINDOW SURFACES).
+  * No WinUI control and no XAML integration. A surface can be made on a
+    SwapChainPanel of the application; its size and scaling are the
+    application's (WINDOW SURFACES).
   * No object model over WebGPU (no IDisposable wrappers, no renderers) -
     that is CodeBrix.GraphicsCore.Graphics3D.
   * No coexistence with a second WebGPU implementation exporting the same
@@ -1596,6 +1876,12 @@ QUICK REFERENCE CARD
                   SurfaceSourceWindowsHWND { Hinstance, Hwnd } or
                   SurfaceSourceMetalLayer { Layer } chained on
                   SurfaceDescriptor -> WebGpu.InstanceCreateSurface
+                  WinUI: SurfaceDescriptorFromWindowsWinUISwapChainPanel
+  Next texture    WebGpu.SurfaceGetCurrentTexture(surface, &frame); Success* ->
+                  draw, present, release; Timeout -> skip this frame, change
+                  nothing; Outdated / Lost -> SurfaceConfigure
+  Shaders         WGSL. SPIR-V: ShaderTranslator.Translate(words).Wgsl from
+                  CodeBrix.GraphicsCore.Shader.ApacheLicenseForever first
   SDL handles     SDL_GetWindowProperties(window) + SDL_PROP_WINDOW_X11_* /
                   SDL_PROP_WINDOW_WAYLAND_* / SDL_PROP_WINDOW_WIN32_*
                   properties; macOS: SDL_WINDOW_METAL + SDL_Metal_CreateView

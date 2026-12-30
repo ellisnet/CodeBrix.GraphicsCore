@@ -41,9 +41,9 @@ QUICK START (Linux x86_64 host; podman or docker; nothing else)
   linux/build.sh adopt x64  copy the result + licence files into
                             src/CodeBrix.GraphicsCore.LinuxX64/runtimes/linux-x64/native/
                             (adopt arm64 / riscv64 / all likewise)
-The first x64 build takes a few minutes on a many-core machine (Dawn/Tint dominate; the emulated
-arm64 and riscv64 builds take much longer); later builds are incremental because build-scratch/
-is kept. See linux/README.txt for options and details.
+The first build is the long one (Dawn/Tint dominate; the emulated arm64 and riscv64 builds take
+much longer than x64's); later builds are incremental because build-scratch/ is kept.
+See linux/README.txt for options and details.
 
 QUICK START (macOS: one Apple Silicon Mac builds both RIDs)
 -------------------------------------------------------------
@@ -69,7 +69,8 @@ LAYOUT
   skia/                vendored sources: mono/skia (the SkiaSharp Skia) + three Google chrome/m159
                        fixes, with Dawn and every dependency under skia/third_party/externals/<name>.
                        Made by revendor.sh from vendor-pins.txt. NEVER edited by hand and never
-                       modified by the build: it must stay exactly what revendor.sh produces.
+                       modified by the build: it must stay exactly what revendor.sh produces, without
+                       the files of REMOVED-UPSTREAM-FILES.txt.
   vendor-pins.txt      every vendored tree and its exact commit (read by revendor.sh)
   revendor.sh          the only script that uses the network for SOURCES: re-creates skia/
   patches/skia/        the three Google m159 fixes, applied by revendor.sh (part of skia/)
@@ -83,8 +84,8 @@ LAYOUT
                                                 export_lists.py (the export files of macOS and
                                                 Windows: exported-symbols lists, -alias_list, .def)
                          interim/               used only when codebrix/webgpu/ is absent
-                         webgpu/                the WebGPU layer (C++ on Dawn; its own README/gni)
-  linux/               the container build: Containerfile.x86_64, pins.env, build.sh,
+                         webgpu/                the WebGPU layer (C++ on Dawn; webgpu_layer.gni)
+  linux/               the container build: Containerfile.<arch>, pins.env, build.sh,
                        container-build.sh, coexistence-check.c (the coexistence gate's program on
                        every platform), README.txt
   macos/               the macOS build: pins.txt, build-common.sh, build-osx-arm64.sh,
@@ -96,7 +97,10 @@ LAYOUT
                        --platform macos|windows composes those platforms' files at adopt time)
   build-scratch/       git-ignored working folder (scratch tree, ninja output, results)
   UPSTREAM.txt         where every pin comes from
-  BUILD-PROVENANCE.txt the record of the build that produced the committed binaries
+  REMOVED-UPSTREAM-FILES.txt
+                       the CI and AI-agent files deleted from skia/ after revendor.sh made it
+  BUILD-PROVENANCE.txt the record of the builds that produced the committed Linux binaries (macOS and
+                       Windows: .provenance.txt beside the binaries in each platform project)
 
 HOW THE BUILD WORKS
 -------------------
@@ -118,16 +122,17 @@ HOW THE BUILD WORKS
      build to them.
   4. The libraries are stripped and gated (exported names == expected lists; every function the
      C# in src/CodeBrix.GraphicsCore.Desktop imports is exported; NEEDED only glibc + libfontconfig;
-     glibc floor 2.28; no C++ runtime versions; no libvulkan link; -Bsymbolic; coexistence with
-     SkiaSharp's natives in one process). macOS and Windows have the same export, C# import and
+     glibc floor 2.28 (riscv64: 2.39); no C++ runtime versions; no libvulkan link;
+     -Bsymbolic; coexistence with SkiaSharp's natives in one process). macOS and Windows have the same export, C# import and
      coexistence gates, plus their own: macOS - thin arch, system-only dependencies, minimum
      macOS 11.0 (also in every Dawn object), valid signature; Windows - PE machine type, system-only
      imports (no Visual C++ runtime, no DXC), Dawn configured D3D12-only with the static runtime.
 
 UPDATING
 --------
-  New Skia/Dawn/dependency pin: edit vendor-pins.txt, run revendor.sh (network), rebuild; every
-  patch in patches/codebrix/ must still apply (the build stops if one does not); update
+  New Skia/Dawn/dependency pin: edit vendor-pins.txt, run revendor.sh (network), delete the
+  files of REMOVED-UPSTREAM-FILES.txt again (revendor.sh brings them back), rebuild; every patch in
+  patches/codebrix/ must still apply (the build stops if one does not); update
   UPSTREAM.txt, licenses/components.tsv (+ compose-licenses.sh), BUILD-PROVENANCE.txt and the
   repository's THIRD-PARTY-NOTICES.txt.
   New build-machine tool versions: edit linux/pins.env, then FORCE_IMAGE_REBUILD=1 linux/build.sh.

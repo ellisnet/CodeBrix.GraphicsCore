@@ -268,12 +268,6 @@ internal sealed unsafe partial class AndroidWebGpu
     internal override Sampler DeviceCreateSampler(Device device, SamplerDescriptor* descriptor) =>
         Unsafe.BitCast<Engine.Sampler, Sampler>(Engine.WebGpu.DeviceCreateSampler(Unsafe.BitCast<Device, Engine.Device>(device), (Engine.SamplerDescriptor*)descriptor));
 
-    internal override ShaderModule DeviceCreateShaderModule(Device device, ShaderModuleDescriptor* descriptor) =>
-        Unsafe.BitCast<Engine.ShaderModule, ShaderModule>(Engine.WebGpu.DeviceCreateShaderModule(Unsafe.BitCast<Device, Engine.Device>(device), (Engine.ShaderModuleDescriptor*)descriptor));
-
-    internal override ShaderModule DeviceCreateShaderModuleTrusted(Device device, ShaderModuleDescriptor* descriptor, ShaderRuntimeChecks runtimeChecks) =>
-        Unsafe.BitCast<Engine.ShaderModule, ShaderModule>(Engine.WebGpu.DeviceCreateShaderModuleTrusted(Unsafe.BitCast<Device, Engine.Device>(device), (Engine.ShaderModuleDescriptor*)descriptor, (Engine.ShaderRuntimeChecks)runtimeChecks));
-
     internal override Texture DeviceCreateTexture(Device device, TextureDescriptor* descriptor) =>
         Unsafe.BitCast<Engine.Texture, Texture>(shared.DeviceCreateTexture(Unsafe.BitCast<Device, Engine.Device>(device), (Engine.TextureDescriptor*)descriptor));
 
@@ -304,23 +298,11 @@ internal sealed unsafe partial class AndroidWebGpu
     internal override void DeviceSetLabel(Device device, StringView label) =>
         Engine.WebGpu.DeviceSetLabel(Unsafe.BitCast<Device, Engine.Device>(device), Unsafe.BitCast<StringView, Engine.StringView>(label));
 
-    internal override uint DeviceStartGraphicsDebuggerCapture(Device device) =>
-        Engine.WebGpu.DeviceStartGraphicsDebuggerCapture(Unsafe.BitCast<Device, Engine.Device>(device));
-
-    internal override void DeviceStopGraphicsDebuggerCapture(Device device) =>
-        Engine.WebGpu.DeviceStopGraphicsDebuggerCapture(Unsafe.BitCast<Device, Engine.Device>(device));
-
-    internal override void GetInstanceFeatures(SupportedInstanceFeatures* features) =>
-        Engine.WebGpu.GetInstanceFeatures((Engine.SupportedInstanceFeatures*)features);
-
     internal override Status GetInstanceLimits(InstanceLimits* limits) =>
         (Status)Engine.WebGpu.GetInstanceLimits((Engine.InstanceLimits*)limits);
 
     internal override uint GetVersion() =>
         Engine.WebGpu.GetVersion();
-
-    internal override uint HasInstanceFeature(InstanceFeatureName feature) =>
-        Engine.WebGpu.HasInstanceFeature((Engine.InstanceFeatureName)feature);
 
     internal override void InstanceAddRef(Instance instance) =>
         Engine.WebGpu.InstanceAddRef(Unsafe.BitCast<Instance, Engine.Instance>(instance));

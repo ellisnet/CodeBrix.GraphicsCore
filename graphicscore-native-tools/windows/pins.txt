@@ -8,15 +8,7 @@
 # from ..\linux\pins.env. The SOURCE pins are ..\vendor-pins.txt (the vendored tree in ..\skia\).
 # ==============================================================================================
 
-# --- THE COMPILER ------------------------------------------------------------------------------
-# clang-cl = LLVM's clang-cl + lld-link (with the Visual Studio Build Tools' headers/libraries and
-# the Windows SDK) for Skia, Dawn and HarfBuzz - SkiaSharp's own Windows choice.
-# msvc     = Visual Studio's cl.exe + link.exe + lib.exe instead. LLVM stays a prerequisite either way
-#            (llvm-nm lists the HarfBuzz archive). NOTE: codebrix/webgpu/src (the WebGPU layer) and
-#            codebrix/webgpu/dawn-patches use GCC/clang __attribute__((weak / visibility)), which
-#            cl.exe does not accept - switching to msvc needs those spelled for MSVC first.
-WINDOWS_COMPILER=clang-cl
-
+# --- LLVM ---------------------------------------------------------------------------------------
 # LLVM's install folder (clang-cl.exe, lld-link.exe, llvm-nm.exe); the LLVM_DIR environment
 # variable overrides it.
 LLVM_DIR_DEFAULT=C:\Program Files\LLVM
@@ -30,7 +22,7 @@ BUILD_ROOT_DEFAULT=C:\cbgc
 # emulated, on ARM64 Windows), from Chrome Infrastructure Package Deployment (CIPD) - what
 # mono/skia's bin/fetch-gn downloads. The build never downloads it: build-common.ps1 prints these
 # steps when gn.exe is missing. The sha256 is CIPD's own instance digest of the zip (the package
-# file /dl/ serves), read from CIPD's ResolveVersion metadata API on 2026-12-20 - no binary was
+# file /dl/ serves), read from CIPD's ResolveVersion metadata API - no binary was
 # downloaded to obtain it. The same API gives linux/pins.env's GN_ZIP_SHA256 for linux-amd64,
 # which is how the method was checked.
 GN_CIPD_URL_WINDOWS_AMD64=https://chrome-infra-packages.appspot.com/dl/gn/gn/windows-amd64/+/git_revision:dc390672c2b73f5bd3f72fff33a00bb12f88c1d6

@@ -105,8 +105,8 @@ public unsafe class GfxColorFilter : GfxObject, IGfxReferenceCounted
 
 	/// <summary>Creates a new color filter that transforms a color by a 4x5 (row-major) matrix.</summary>
 	/// <param name="matrix">An array of <see cref="F:CodeBrix.GraphicsCore.Skia.GfxColorFilter.ColorMatrixSize" /> elements.</param>
-	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColorFilter" />.</returns>
-	/// <remarks>The matrix is in row-major order and the translation column is specified in unnormalized, 0...255, space.</remarks>
+	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColorFilter" />, or <see langword="null" /> when a value of the matrix is not finite.</returns>
+	/// <remarks>The matrix is in row-major order. The fifth column is added to the channels, which go from 0 to 1: 0.5 adds half of the full value.</remarks>
 	public static GfxColorFilter CreateColorMatrix(float[] matrix)
 	{
 		if (matrix == null)
@@ -116,8 +116,8 @@ public unsafe class GfxColorFilter : GfxObject, IGfxReferenceCounted
 
 	/// <summary>Creates a new color filter that transforms a color by a 4x5 (row-major) matrix.</summary>
 	/// <param name="matrix">A span of <see cref="F:CodeBrix.GraphicsCore.Skia.GfxColorFilter.ColorMatrixSize" /> elements representing the 4x5 color matrix.</param>
-	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColorFilter" />.</returns>
-	/// <remarks />
+	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColorFilter" />, or <see langword="null" /> when a value of the matrix is not finite.</returns>
+	/// <remarks>The matrix is in row-major order. The fifth column is added to the channels, which go from 0 to 1: 0.5 adds half of the full value.</remarks>
 	public static GfxColorFilter CreateColorMatrix(ReadOnlySpan<float> matrix)
 	{
 		if (matrix.Length != 20)
@@ -129,7 +129,7 @@ public unsafe class GfxColorFilter : GfxObject, IGfxReferenceCounted
 
 	/// <summary>Creates a new color filter that transforms a color by a 4x5 (row-major) matrix in HSLA color space.</summary>
 	/// <param name="matrix">A span of <see cref="F:CodeBrix.GraphicsCore.Skia.GfxColorFilter.ColorMatrixSize" /> elements representing the 4x5 HSLA color matrix.</param>
-	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColorFilter" />.</returns>
+	/// <returns>Returns the new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxColorFilter" />, or <see langword="null" /> when a value of the matrix is not finite.</returns>
 	/// <remarks />
 	public static GfxColorFilter CreateHslaColorMatrix(ReadOnlySpan<float> matrix)
 	{

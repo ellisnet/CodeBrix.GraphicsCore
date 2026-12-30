@@ -1,0 +1,24 @@
+CodeBrix: do not read a constant that macOS 11 does not have (macOS only).
+
+Why: Dawn is written for macOS 12; this library is built for macOS 11. When Dawn looks for the PCI ids of a Metal device it
+passes kIOMainPortDefault, a variable that IOKit has only from macOS 12 on. The library loads without it (a weak import),
+but reading it on macOS 11 reads through a null pointer. The compiler says so (-Wunguarded-availability-new), and it is
+the only such place: the library's other weak imports are inside availability checks.
+What: MACH_PORT_NULL instead. IOKit documents it as "use the default", and it is the value the constant has.
+Only Dawn's Metal backend compiles this file, so it changes nothing in the Linux and Windows libraries.
+Apply from the Dawn root (skia/third_party/externals/dawn in the build scratch copy): patch -p1 < this file.
+
+--- a/src/dawn/native/metal/PhysicalDeviceMTL.mm
++++ b/src/dawn/native/metal/PhysicalDeviceMTL.mm
+@@ -137,8 +137,10 @@
+ 
+     // IOServiceGetMatchingService will consume the reference on the matching dictionary,
+     // so we don't need to release the dictionary.
++    // CodeBrix: MACH_PORT_NULL means the default port, which is what kIOMainPortDefault holds; that
++    // constant is there only from macOS 12 on, and reading it on macOS 11 ends the process.
+     IORef<io_registry_entry_t> acceleratorEntry =
+-        AcquireIORef(IOServiceGetMatchingService(kIOMainPortDefault, matchingDict.Detach()));
++        AcquireIORef(IOServiceGetMatchingService(MACH_PORT_NULL, matchingDict.Detach()));
+ 
+     if (acceleratorEntry == IO_OBJECT_NULL) {
+         return DAWN_UNRECOVERABLE_ERROR("Failed to get the IO registry entry for the accelerator");

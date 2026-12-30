@@ -11,7 +11,7 @@ internal unsafe partial class SkiaApi
 
 	// void sk_graphics_dump_memory_statistics(sk_tracememorydump_t* dump)
 	internal static void sk_graphics_dump_memory_statistics (sk_tracememorydump_t dump) =>
-		Backend.sk_graphics_dump_memory_statistics (dump);
+		Backend.sk_graphics_dump_memory_statistics (NativeHandle.Live (dump, "GfxTraceMemoryDump"));
 
 	// int sk_graphics_get_font_cache_count_limit()
 	internal static Int32 sk_graphics_get_font_cache_count_limit () =>

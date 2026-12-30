@@ -431,7 +431,7 @@ internal sealed unsafe partial class DesktopHarfBuzzApi
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_font_get_glyph_from_name")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
 		[return: MarshalAs (UnmanagedType.I1)]
-		internal static partial bool hb_font_get_glyph_from_name (hb_font_t font, [MarshalAs (UnmanagedType.LPStr)] String name, Int32 len, UInt32* glyph);
+		internal static partial bool hb_font_get_glyph_from_name (hb_font_t font, [MarshalAs (UnmanagedType.LPUTF8Str)] String name, Int32 len, UInt32* glyph);
 
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_font_get_glyph_h_advance")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
@@ -553,7 +553,7 @@ internal sealed unsafe partial class DesktopHarfBuzzApi
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_font_glyph_from_string")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
 		[return: MarshalAs (UnmanagedType.I1)]
-		internal static partial bool hb_font_glyph_from_string (hb_font_t font, [MarshalAs (UnmanagedType.LPStr)] String s, Int32 len, UInt32* glyph);
+		internal static partial bool hb_font_glyph_from_string (hb_font_t font, [MarshalAs (UnmanagedType.LPUTF8Str)] String s, Int32 len, UInt32* glyph);
 
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_font_glyph_to_string")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]

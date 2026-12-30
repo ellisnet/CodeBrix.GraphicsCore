@@ -98,6 +98,22 @@ public unsafe class GfxSurface : GfxObject, IGfxReferenceCounted
 		return surface;
 	}
 
+	// Only the recorder can draw a Graphite surface, and Skia uses it without looking whether it is still there. What the
+	// surface has already can be read with the context all the same.
+	private void RequireRecorder ()
+	{
+		if (recorder != null && recorder.IsDisposed)
+			throw new ObjectDisposedException (nameof (GfxGpuRecorder), "The recorder of this surface is disposed. Nothing can be drawn on the surface any more.");
+	}
+
+	// The recorder is about to be deleted.
+	internal void EndCanvas ()
+	{
+		LeaveNWayCanvases ();
+		canvas?.DisposeInternal ();
+		canvas = null;
+	}
+
 	// The object for the surface of a canvas; takes over one reference. When it has to be a new one, because the first
 	// was collected, the new object must know the recorder as well, or its finalizer would delete a Graphite surface.
 	internal static GfxSurface GetObjectOfCanvas (IntPtr handle) =>
@@ -388,6 +404,7 @@ public unsafe class GfxSurface : GfxObject, IGfxReferenceCounted
 			// Re-fetch if not yet cached, or if the cached wrapper was disposed out from
 			// under us (e.g. a caller explicitly disposed the surface-owned canvas).
 			if (canvas == null || canvas.Handle == IntPtr.Zero) {
+				RequireRecorder ();
 				canvas = OwnedBy (GfxCanvas.GetObject (SkiaApi.sk_surface_get_canvas (Handle), false, unrefExisting: false), this);
 			}
 			GC.KeepAlive (this);
@@ -411,6 +428,7 @@ public unsafe class GfxSurface : GfxObject, IGfxReferenceCounted
 	/// <remarks>You can use this method to take an <see cref="T:CodeBrix.GraphicsCore.Skia.GfxImage" /> snapshot of the current state of the surface.</remarks>
 	public GfxImage Snapshot ()
 	{
+		RequireRecorder ();
 		var result = GfxImage.GetObject (SkiaApi.sk_surface_new_image_snapshot (Handle));
 		GC.KeepAlive (this);
 		return result;
@@ -422,6 +440,7 @@ public unsafe class GfxSurface : GfxObject, IGfxReferenceCounted
 	/// <remarks />
 	public GfxImage Snapshot (GfxRectI bounds)
 	{
+		RequireRecorder ();
 		var result = GfxImage.GetObject (SkiaApi.sk_surface_new_image_snapshot_with_crop (Handle, &bounds));
 		GC.KeepAlive (this);
 		return result;

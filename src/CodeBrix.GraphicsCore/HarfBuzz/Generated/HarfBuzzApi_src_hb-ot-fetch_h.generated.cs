@@ -11,11 +11,11 @@ internal unsafe partial class HarfBuzzApi
 
 	// extern uint32_t hb_ot_fetch_bits(hb_face_t* face, hb_ot_bits_tag_t tag)
 	internal static UInt32 hb_ot_fetch_bits (hb_face_t face, OpenTypeBitsTag tag) =>
-		Backend.hb_ot_fetch_bits (face, tag);
+		Backend.hb_ot_fetch_bits (NativeHandle.Live (face, "Face"), tag);
 
 	// extern int32_t hb_ot_fetch_number(hb_face_t* face, hb_ot_number_tag_t tag)
 	internal static Int32 hb_ot_fetch_number (hb_face_t face, OpenTypeNumberTag tag) =>
-		Backend.hb_ot_fetch_number (face, tag);
+		Backend.hb_ot_fetch_number (NativeHandle.Live (face, "Face"), tag);
 
 	#endregion
 

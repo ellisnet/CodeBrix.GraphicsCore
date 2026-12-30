@@ -15,6 +15,8 @@
     <RootNamespace>CodeBrix.GraphicsCore.Android</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The package has no Android resources and no public type. The SDK would write an empty public class Resource. -->
+    <AndroidGenerateResourceDesigner>false</AndroidGenerateResourceDesigner>
   </PropertyGroup>
 
   <!--

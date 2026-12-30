@@ -225,61 +225,6 @@ public unsafe class WebGpuTests : IClassFixture<GpuFixture>
     }
 
     [Fact]
-    public void DeviceCreateShaderModule_accepts_spirv_through_the_chained_source()
-    {
-        //Arrange
-        RequireGpu();
-        ShaderModule module;
-
-        //Act
-        fixed (uint* words = WgslSources.EmptyComputeSpirV)
-        {
-            ShaderSourceSPIRV spirv = new ShaderSourceSPIRV { CodeSize = (uint)WgslSources.EmptyComputeSpirV.Length, Code = words };
-            spirv.Chain.SType = ShaderSourceSPIRV.StructType;
-            ShaderModuleDescriptor descriptor = new ShaderModuleDescriptor { NextInChain = &spirv.Chain };
-            module = WebGpu.DeviceCreateShaderModule(gpu.Device, &descriptor);
-        }
-
-        WebGpu.DevicePoll(gpu.Device, 1, null);
-
-        //Assert
-        module.IsNull.Should().BeFalse();
-        gpu.UncapturedErrors.Should().BeEmpty();
-        WebGpu.ShaderModuleRelease(module);
-    }
-
-    [Fact]
-    public void DeviceCreateShaderModuleSpirV_compiles_the_spirv_without_errors()
-    {
-        //Arrange
-        RequireGpu();
-        while (gpu.UncapturedErrors.TryDequeue(out _))
-        {
-        }
-
-        ShaderModule module;
-
-        //Act
-        fixed (uint* words = WgslSources.EmptyComputeSpirV)
-        {
-            ShaderModuleDescriptorSpirV descriptor = new ShaderModuleDescriptorSpirV
-            {
-                Label = WgpuString.Empty,
-                SourceSize = (uint)WgslSources.EmptyComputeSpirV.Length,
-                Source = words,
-            };
-            module = WebGpu.DeviceCreateShaderModuleSpirV(gpu.Device, &descriptor);
-        }
-
-        WebGpu.DevicePoll(gpu.Device, 1, null);
-
-        //Assert
-        module.IsNull.Should().BeFalse();
-        gpu.UncapturedErrors.Should().BeEmpty();
-        WebGpu.ShaderModuleRelease(module);
-    }
-
-    [Fact]
     public void uncaptured_validation_errors_reach_the_device_callback()
     {
         //Arrange

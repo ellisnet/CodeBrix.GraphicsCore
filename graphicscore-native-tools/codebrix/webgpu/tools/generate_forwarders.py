@@ -21,6 +21,9 @@ OUT = os.path.normpath(os.path.join(HERE, '..', 'generated'))
 WRAPPED = {
     'wgpuCreateInstance',
     'wgpuGetProcAddress',
+    'wgpuGetInstanceFeatures',
+    'wgpuHasInstanceFeature',
+    'wgpuInstanceCreateSurface',
     'wgpuInstanceRequestAdapter',
     'wgpuAdapterGetFeatures',
     'wgpuAdapterHasFeature',
@@ -31,6 +34,7 @@ WRAPPED = {
     'wgpuDeviceHasFeature',
     'wgpuDeviceGetLimits',
     'wgpuDeviceCreateSampler',
+    'wgpuDeviceCreateShaderModule',
     'wgpuSupportedFeaturesFreeMembers',
     'wgpuSurfaceConfigure',
 }

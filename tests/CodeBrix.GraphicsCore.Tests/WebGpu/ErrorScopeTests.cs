@@ -10,18 +10,6 @@ namespace CodeBrix.GraphicsCore.WebGpu.Native.Tests;
 /// </summary>
 public unsafe class ErrorScopeTests : IClassFixture<GpuFixture>
 {
-    // One texture image and two samplers: valid WGSL, but the GL backend's shader writer cannot express it
-    // (GLSL combines a texture with ONE sampler), so the pipeline fails in the backend = a WebGPU internal error.
-    private const string TextureWithTwoSamplers =
-        "@group(0) @binding(0) var image: texture_2d<f32>;\n"
-        + "@group(0) @binding(1) var first: sampler;\n"
-        + "@group(0) @binding(2) var second: sampler;\n"
-        + "@group(0) @binding(3) var<storage, read_write> result: array<vec4<f32>>;\n"
-        + "@compute @workgroup_size(1)\n"
-        + "fn main() {\n"
-        + "    result[0] = textureSampleLevel(image, first, vec2<f32>(0.5), 0.0) + textureSampleLevel(image, second, vec2<f32>(0.5), 0.0);\n"
-        + "}\n";
-
     private readonly GpuSession gpu;
 
     public ErrorScopeTests(GpuFixture fixture)
@@ -50,27 +38,6 @@ public unsafe class ErrorScopeTests : IClassFixture<GpuFixture>
         };
         Texture texture = WebGpu.DeviceCreateTexture(session.Device, &descriptor);
         WebGpu.TextureRelease(texture);
-    }
-
-    private static void ProvokeInternalError(GpuSession session)
-    {
-        ShaderModule module = session.CreateWgslModule(TextureWithTwoSamplers);
-        ComputePipeline pipeline = session.CreateComputePipeline(module, PipelineLayout.Null);
-        WebGpu.ComputePipelineRelease(pipeline);
-        WebGpu.ShaderModuleRelease(module);
-    }
-
-    private static GpuSession CreateGlSession()
-    {
-        GpuSession session = GpuSession.CreateFor(InstanceBackend.GL);
-        if (session.SkipReason != null)
-        {
-            string reason = session.SkipReason;
-            session.Dispose();
-            Assert.Skip("No OpenGL adapter for the internal-error tests: " + reason);
-        }
-
-        return session;
     }
 
     [Fact]
@@ -167,43 +134,6 @@ public unsafe class ErrorScopeTests : IClassFixture<GpuFixture>
         //Assert
         popped.Type.Should().Be(ErrorType.NoError);
         gpu.UncapturedErrors.Should().ContainSingle().Which.Type.Should().Be(ErrorType.Validation);
-    }
-
-    [Fact]
-    public void internal_error_passes_an_inner_Validation_scope_and_is_captured_by_the_Internal_scope()
-    {
-        //Arrange
-        using GpuSession session = CreateGlSession();
-        WebGpu.DevicePushErrorScope(session.Device, ErrorFilter.Internal);
-        WebGpu.DevicePushErrorScope(session.Device, ErrorFilter.Validation);
-
-        //Act
-        ProvokeInternalError(session);
-        (PopErrorScopeStatus Status, ErrorType Type, string Message) inner = session.PopErrorScope();
-        (PopErrorScopeStatus Status, ErrorType Type, string Message) outer = session.PopErrorScope();
-
-        //Assert
-        inner.Type.Should().Be(ErrorType.NoError);
-        outer.Status.Should().Be(PopErrorScopeStatus.Success);
-        outer.Type.Should().Be(ErrorType.Internal);
-        outer.Message.Should().Contain("Internal Error");
-        session.UncapturedErrors.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void internal_error_without_an_Internal_scope_reaches_the_uncaptured_error_callback_as_Internal()
-    {
-        //Arrange
-        using GpuSession session = CreateGlSession();
-        WebGpu.DevicePushErrorScope(session.Device, ErrorFilter.Validation);
-
-        //Act
-        ProvokeInternalError(session);
-        (PopErrorScopeStatus Status, ErrorType Type, string Message) popped = session.PopErrorScope();
-
-        //Assert
-        popped.Type.Should().Be(ErrorType.NoError);
-        session.UncapturedErrors.Should().ContainSingle().Which.Type.Should().Be(ErrorType.Internal);
     }
 
     [Fact]

@@ -1162,8 +1162,8 @@ public enum InstanceFeatureName : uint
     TimedWaitAny = 0x00000001,
 
     /// <summary>
-    /// Enable passing SPIR-V shaders to <see cref="WebGpu.DeviceCreateShaderModule" />,
-    /// via <see cref="ShaderSourceSPIRV" />.
+    /// SPIR-V shaders in <see cref="WebGpu.DeviceCreateShaderModule" />. Never offered: this library refuses them
+    /// (<see cref="ShaderSourceSPIRV" />). An instance that asks for it is created without it.
     /// </summary>
     ShaderSourceSPIRV = 0x00000002,
 
@@ -2504,7 +2504,9 @@ public enum SurfaceGetCurrentTextureStatus : uint
     SuccessSuboptimal = 0x00000002,
 
     /// <summary>
-    /// Some operation timed out while trying to acquire the frame.
+    /// The window system gave no image back within the time limit, for example because the window is hidden, minimised or
+    /// covered. There is no texture. Nothing is wrong with the surface: draw and present nothing, and try again at the next
+    /// frame.
     /// </summary>
     Timeout = 0x00000003,
 

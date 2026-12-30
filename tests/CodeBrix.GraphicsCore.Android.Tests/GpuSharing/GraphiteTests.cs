@@ -152,6 +152,54 @@ public unsafe class GraphiteTests
         Gpu.TextureRelease(webGpu);
     }
 
+    // Skia calls the first two functions without looking whether it got them; an exception in native code ends the process.
+    [Theory]
+    [InlineData("vkEnumerateInstanceVersion")]
+    [InlineData("vkGetPhysicalDeviceProperties")]
+    [InlineData("vkCreateFence")]
+    [InlineData("vkDestroyDevice")]
+    public void a_Vulkan_lookup_that_fails_does_not_end_the_process(string function)
+    {
+        //Arrange
+        using SharedGpu gpu = new SharedGpu(withContext: false);
+        using GfxGpuVkBackendContext throwing = VulkanContext(gpu, name => name == function ? throw new InvalidOperationException("no " + name) : null);
+        using GfxGpuVkBackendContext missing = VulkanContext(gpu, name => name == function ? IntPtr.Zero : null);
+        using GfxGpuVkBackendContext complete = VulkanContext(gpu, _ => null);
+
+        //Act
+        Action create = () => GfxGpuContext.CreateVulkan(throwing);
+        GfxGpuContext without = GfxGpuContext.CreateVulkan(missing);
+        GfxGpuContext context = GfxGpuContext.CreateVulkan(complete);
+
+        //Assert
+        create.Should().ThrowExactly<InvalidOperationException>().WithMessage("no " + function);
+        without.Should().BeNull();
+        context.Should().NotBeNull();
+        context.Dispose();
+    }
+
+    // The device of the WebGPU engine, which nothing else uses meanwhile. The answer of a lookup is null for the real function.
+    private static GfxGpuVkBackendContext VulkanContext(SharedGpu gpu, Func<string, IntPtr?> lookup)
+    {
+        CodebrixVulkanDeviceInfo info = default;
+        Gpu.CodebrixDeviceGetVulkanInfo(gpu.Device.Device, &info).Should().Be(Status.Success);
+        delegate* unmanaged<IntPtr, byte*, IntPtr> getInstanceProc = (delegate* unmanaged<IntPtr, byte*, IntPtr>)info.GetInstanceProcAddr;
+        IntPtr vulkan = (IntPtr)info.Instance;
+        return new GfxGpuVkBackendContext
+        {
+            VkInstance = vulkan, VkPhysicalDevice = (IntPtr)info.PhysicalDevice, VkDevice = (IntPtr)info.Device, VkQueue = (IntPtr)info.Queue,
+            GraphicsQueueIndex = info.QueueFamilyIndex, MaxApiVersion = info.InstanceApiVersion,
+            GetProcedureAddress = (name, instance, device) =>
+            {
+                if (lookup(name) is IntPtr answer) return answer;
+                IntPtr text = Marshal.StringToCoTaskMemUTF8(name);
+                IntPtr address = getInstanceProc(device != IntPtr.Zero ? vulkan : instance, (byte*)text);
+                Marshal.FreeCoTaskMem(text);
+                return address;
+            },
+        };
+    }
+
     [Fact]
     public void the_image_cache_gives_the_same_image_to_Skia_many_times()
     {

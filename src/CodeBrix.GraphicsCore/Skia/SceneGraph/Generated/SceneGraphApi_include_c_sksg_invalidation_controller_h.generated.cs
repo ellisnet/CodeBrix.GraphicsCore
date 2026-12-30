@@ -24,11 +24,11 @@ internal unsafe partial class SceneGraphApi
 
 	// void sksg_invalidation_controller_get_bounds(sksg_invalidation_controller_t* instance, sk_rect_t* bounds)
 	internal static void sksg_invalidation_controller_get_bounds (sksg_invalidation_controller_t instance, GfxRect* bounds) =>
-		Backend.sksg_invalidation_controller_get_bounds (instance, bounds);
+		Backend.sksg_invalidation_controller_get_bounds (NativeHandle.Live (instance, "InvalidationController"), bounds);
 
 	// void sksg_invalidation_controller_inval(sksg_invalidation_controller_t* instance, sk_rect_t* rect, sk_matrix_t* matrix)
 	internal static void sksg_invalidation_controller_inval (sksg_invalidation_controller_t instance, GfxRect* rect, GfxMatrix* matrix) =>
-		Backend.sksg_invalidation_controller_inval (instance, rect, matrix);
+		Backend.sksg_invalidation_controller_inval (NativeHandle.Live (instance, "InvalidationController"), rect, matrix);
 
 	// sksg_invalidation_controller_t* sksg_invalidation_controller_new()
 	internal static sksg_invalidation_controller_t sksg_invalidation_controller_new () =>
@@ -36,7 +36,7 @@ internal unsafe partial class SceneGraphApi
 
 	// void sksg_invalidation_controller_reset(sksg_invalidation_controller_t* instance)
 	internal static void sksg_invalidation_controller_reset (sksg_invalidation_controller_t instance) =>
-		Backend.sksg_invalidation_controller_reset (instance);
+		Backend.sksg_invalidation_controller_reset (NativeHandle.Live (instance, "InvalidationController"));
 
 	#endregion
 

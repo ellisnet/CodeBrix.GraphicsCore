@@ -10,9 +10,6 @@ namespace CodeBrix.GraphicsCore.Svg; //Was previously: namespace Svg.Skia;
 
 internal sealed class SvgSceneFilterSource : ISvgSceneFilterSource
 {
-    private const DrawAttributes FilterSourceInput =
-        DrawAttributes.Filter;
-
     private readonly SvgSceneDocument _sceneDocument;
     private readonly SvgSceneNode _node;
 
@@ -28,10 +25,10 @@ internal sealed class SvgSceneFilterSource : ISvgSceneFilterSource
             _sceneDocument,
             _node,
             clip,
-            FilterSourceInput,
+            DrawAttributes.None, //was previously: DrawAttributes.Filter
             until: null,
             enableRootTransform: false,
-            ignoreRootOpacity: true);
+            isSourceGraphic: true); //was previously: ignoreRootOpacity: true
     }
 
     public GfxPicture BackgroundImage(GfxRect? clip)
@@ -106,7 +103,7 @@ internal sealed class SvgSceneFilterSource : ISvgSceneFilterSource
 
     private GfxPicture RenderPaintPicture(GfxPaint paint, GfxRect? clip)
     {
-        if (paint is null || _node.HitTestPath is null)
+        if (paint is null)
         {
             return null;
         }
@@ -119,7 +116,16 @@ internal sealed class SvgSceneFilterSource : ISvgSceneFilterSource
 
         var recorder = new GfxPictureRecorder();
         var canvas = recorder.BeginRecording(cullRect);
-        canvas.DrawPath(_node.HitTestPath, paint.DeepClone());
+
+        // The FillPaint and StrokePaint images are the paint alone, without the shape (SVG 1.1, 15.7.2:
+        // "conceptually infinite extent").
+        //was previously: canvas.DrawPath(_node.HitTestPath, paint.DeepClone())
+        var regionPaint = paint.DeepClone();
+        regionPaint.Style = GfxPaintStyle.Fill;
+        regionPaint.PathEffect = null;
+        var region = new GfxPath();
+        region.AddRect(cullRect);
+        canvas.DrawPath(region, regionPaint);
         return recorder.EndRecording();
     }
 }

@@ -4,7 +4,7 @@ This file covers these packages: CodeBrix.GraphicsCore (the managed
 graphics stack: 2D drawing, text shaping, vector animation and a WebGPU API),
 CodeBrix.GraphicsCore.Graphics3D (a 2D and 3D graphics layer over that WebGPU
 API), CodeBrix.GraphicsCore.Svg (SVG loading and rendering on that 2D API)
-and seven platform packages carrying the native libraries and the assembly
+and the desktop platform packages with the native libraries and the assembly
 that calls them, CodeBrix.GraphicsCore.Desktop.dll -
 CodeBrix.GraphicsCore.LinuxX64, .LinuxArm64, .LinuxRiscv64, .MacOSArm64,
 .MacOSX64, .WindowsX64 and .WindowsArm64. (Another package of this repository
@@ -19,12 +19,14 @@ all of them are covered below.
      vendored sources below by graphicscore-native-tools/linux/build.sh (Linux)
      and the scripts in graphicscore-native-tools/macos/ and windows/.
      libCodeBrixSkia compiles in Skia (with the C API of mono/skia, the Skia
-     fork SkiaSharp uses), Dawn and Tint, Abseil, SPIRV-Tools, SPIRV-Headers,
-     libpng, zlib, libjpeg-turbo, libwebp, Expat, Wuffs and the RenderDoc
-     in-application API header, plus this repository's own WebGPU layer - and
-     on Linux also Vulkan-Headers, Vulkan-Utility-Libraries and FreeType;
-     libcodebrix_harfbuzz compiles in HarfBuzz and one Skia configuration
-     header. On Linux both link the GCC C++ runtime statically (GPL-3.0 with
+     fork SkiaSharp uses), Dawn and Tint, Abseil, libpng, zlib,
+     libjpeg-turbo, libwebp, Expat, Wuffs and the RenderDoc in-application API
+     header, plus this repository's own WebGPU layer - and on Linux also
+     SPIRV-Tools, SPIRV-Headers, Vulkan-Headers, Vulkan-Utility-Libraries and
+     FreeType. A macOS or Windows library built without patches/codebrix/0016
+     contains SPIRV-Tools and SPIRV-Headers as well; the .provenance.txt beside
+     it lists its patches. libcodebrix_harfbuzz compiles in HarfBuzz and one
+     Skia configuration header. On Linux both link the GCC C++ runtime statically (GPL-3.0 with
      the GCC Runtime Library Exception, which asks for no notice); on Windows
      the Microsoft C/C++ runtime is linked statically; on macOS the system's
      C++ library is used. Beside each library is its composed licence file -
@@ -107,7 +109,8 @@ all of them are covered below.
      this repository they reference xunit.v3, xunit.runner.visualstudio,
      Microsoft.NET.Test.Sdk and SilverAssertions.ApacheLicenseForever as NuGet
      packages (the Svg tests also CodeBrix.Imaging.ApacheLicenseForever,
-     Apache License 2.0), and include these assets:
+     Apache License 2.0; the tests of a library whose package has notices of its
+     own also what that library uses), and include these assets:
        tests/CodeBrix.GraphicsCore.Tests/Content/fonts/ (from SkiaSharp's
        tests; each font carries its licence in its name table):
          - SIL Open Font License 1.1: content-font.ttf (SIL Lateef),
@@ -117,9 +120,9 @@ all of them are covered below.
            (a renamed copy of the same Roboto font);
          - Apache License 2.0: test_glyphs-COLRv1.ttf (googlefonts/
            color-fonts).
-       tests/CodeBrix.GraphicsCore.Tests/Content/images/LottieLogo1.json and
-       LottieLogo1_bom.json (from SkiaSharp's tests): the Lottie logo sample
-       animation by Airbnb (the Lottie project's logo, airbnb/lottie-android).
+       tests/CodeBrix.GraphicsCore.Tests/Content/images/Sunrise.json and
+       Sunrise_bom.json: an animation made for these tests, under this
+       repository's own licence (no third-party content).
        tests/CodeBrix.GraphicsCore.Graphics3D.Tests/Assets/ - each folder
        carries its licence file:
          - fonts-open-sans/, fonts-roboto/: Open Sans and Roboto, SIL Open

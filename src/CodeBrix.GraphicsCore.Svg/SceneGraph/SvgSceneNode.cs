@@ -9,6 +9,7 @@ namespace CodeBrix.GraphicsCore.Svg; //Was previously: namespace Svg.Skia;
 public sealed class SvgSceneNode
 {
     private readonly List<SvgSceneNode> _children = new();
+    private GfxRect? _referenceBounds;
 
     internal SvgSceneNode(
         SvgSceneNodeKind kind,
@@ -98,6 +99,17 @@ public sealed class SvgSceneNode
 
     /// <summary>Gets the bounds of the geometry in local coordinates.</summary>
     public GfxRect GeometryBounds { get; internal set; }
+
+    /// <summary>
+    /// The bounding box that clip paths, masks and filters of this node refer to. It differs from
+    /// <see cref="GeometryBounds" /> for an svg element, whose geometry bounds include its viewport, and for a mask, which
+    /// takes the box of the element it masks.
+    /// </summary>
+    internal GfxRect ReferenceBounds
+    {
+        get => _referenceBounds ?? GeometryBounds;
+        set => _referenceBounds = value;
+    }
 
     /// <summary>Gets the bounds after applying the transform.</summary>
     public GfxRect TransformedBounds { get; internal set; }
@@ -208,6 +220,7 @@ public sealed class SvgSceneNode
         LocalModel = replacement.LocalModel;
         HitTestPath = replacement.HitTestPath?.DeepClone();
         GeometryBounds = replacement.GeometryBounds;
+        _referenceBounds = replacement._referenceBounds;
         TransformedBounds = replacement.TransformedBounds;
         Transform = replacement.Transform;
         TotalTransform = replacement.TotalTransform;

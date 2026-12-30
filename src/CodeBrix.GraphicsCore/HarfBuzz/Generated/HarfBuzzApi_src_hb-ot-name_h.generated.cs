@@ -11,19 +11,19 @@ internal unsafe partial class HarfBuzzApi
 
 	// extern unsigned int hb_ot_name_get_utf16(hb_face_t* face, hb_ot_name_id_t name_id, hb_language_t language, unsigned int* text_size, uint16_t* text)
 	internal static UInt32 hb_ot_name_get_utf16 (hb_face_t face, OpenTypeNameId name_id, IntPtr language, UInt32* text_size, UInt16* text) =>
-		Backend.hb_ot_name_get_utf16 (face, name_id, language, text_size, text);
+		Backend.hb_ot_name_get_utf16 (NativeHandle.Live (face, "Face"), name_id, language, text_size, text);
 
 	// extern unsigned int hb_ot_name_get_utf32(hb_face_t* face, hb_ot_name_id_t name_id, hb_language_t language, unsigned int* text_size, uint32_t* text)
 	internal static UInt32 hb_ot_name_get_utf32 (hb_face_t face, OpenTypeNameId name_id, IntPtr language, UInt32* text_size, UInt32* text) =>
-		Backend.hb_ot_name_get_utf32 (face, name_id, language, text_size, text);
+		Backend.hb_ot_name_get_utf32 (NativeHandle.Live (face, "Face"), name_id, language, text_size, text);
 
 	// extern unsigned int hb_ot_name_get_utf8(hb_face_t* face, hb_ot_name_id_t name_id, hb_language_t language, unsigned int* text_size, char* text)
 	internal static UInt32 hb_ot_name_get_utf8 (hb_face_t face, OpenTypeNameId name_id, IntPtr language, UInt32* text_size, void* text) =>
-		Backend.hb_ot_name_get_utf8 (face, name_id, language, text_size, text);
+		Backend.hb_ot_name_get_utf8 (NativeHandle.Live (face, "Face"), name_id, language, text_size, text);
 
 	// extern const hb_ot_name_entry_t* hb_ot_name_list_names(hb_face_t* face, unsigned int* num_entries)
 	internal static OpenTypeNameEntry* hb_ot_name_list_names (hb_face_t face, UInt32* num_entries) =>
-		Backend.hb_ot_name_list_names (face, num_entries);
+		Backend.hb_ot_name_list_names (NativeHandle.Live (face, "Face"), num_entries);
 
 	#endregion
 

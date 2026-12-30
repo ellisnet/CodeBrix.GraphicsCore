@@ -63,7 +63,7 @@ internal sealed unsafe partial class DesktopHarfBuzzApi
 
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_blob_create_from_file")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
-		internal static partial hb_blob_t hb_blob_create_from_file ([MarshalAs (UnmanagedType.LPStr)] String file_name);
+		internal static partial hb_blob_t hb_blob_create_from_file ([MarshalAs (UnmanagedType.LPUTF8Str)] String file_name);
 
 		[LibraryImport (HARFBUZZ, EntryPoint = "codebrix_hb_blob_create_from_file_or_fail")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]

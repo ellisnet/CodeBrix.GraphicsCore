@@ -291,15 +291,6 @@ internal sealed unsafe partial class DesktopWebGpu
     internal override Sampler DeviceCreateSampler(Device device, SamplerDescriptor* descriptor) =>
         Native.DeviceCreateSampler(device, descriptor);
 
-    internal override ShaderModule DeviceCreateShaderModule(Device device, ShaderModuleDescriptor* descriptor) =>
-        Native.DeviceCreateShaderModule(device, descriptor);
-
-    internal override ShaderModule DeviceCreateShaderModuleSpirV(Device device, ShaderModuleDescriptorSpirV* descriptor) =>
-        Native.DeviceCreateShaderModuleSpirV(device, descriptor);
-
-    internal override ShaderModule DeviceCreateShaderModuleTrusted(Device device, ShaderModuleDescriptor* descriptor, ShaderRuntimeChecks runtimeChecks) =>
-        Native.DeviceCreateShaderModuleTrusted(device, descriptor, runtimeChecks);
-
     internal override Texture DeviceCreateTexture(Device device, TextureDescriptor* descriptor) =>
         Native.DeviceCreateTexture(device, descriptor);
 
@@ -357,9 +348,6 @@ internal sealed unsafe partial class DesktopWebGpu
     internal override void ExternalTextureSetLabel(ExternalTexture externalTexture, StringView label) =>
         Native.ExternalTextureSetLabel(externalTexture, label);
 
-    internal override void GetInstanceFeatures(SupportedInstanceFeatures* features) =>
-        Native.GetInstanceFeatures(features);
-
     internal override Status GetInstanceLimits(InstanceLimits* limits) =>
         Native.GetInstanceLimits(limits);
 
@@ -368,9 +356,6 @@ internal sealed unsafe partial class DesktopWebGpu
 
     internal override uint GetVersion() =>
         Native.GetVersion();
-
-    internal override uint HasInstanceFeature(InstanceFeatureName feature) =>
-        Native.HasInstanceFeature(feature);
 
     internal override void InstanceAddRef(Instance instance) =>
         Native.InstanceAddRef(instance);
