@@ -1,0 +1,74 @@
+CodeBrix: a folder whose name is not ASCII is found (Windows).
+
+Why: Skia's paths are UTF-8. sk_fopen() turns them into UTF-16 on Windows, but sk_isdir() gave them to
+stat(), which reads them in the code page of the system. So skresources::FileResourceProvider::Make()
+found no folder with such a name and returned null, and an animation there got none of its images and
+fonts. The conversion of sk_fopen() is now a function that both use.
+
+--- a/src/ports/SkOSFile_stdio.cpp
++++ b/src/ports/SkOSFile_stdio.cpp
+@@ -33,29 +33,38 @@
+     return true;
+ }
+ 
+-static FILE* fopen_win(const char* utf8path, const char* perm) {
+-    if (is_ascii(utf8path)) {
+-        return fopen(utf8path, perm);
+-    }
+-
++// CodeBrix: out of fopen_win, for sk_isdir. False for malformed UTF-8.
++static bool path_to_utf16(const char* utf8path, std::vector<uint16_t>* path) {
+     const char* ptr = utf8path;
+     const char* end = utf8path + strlen(utf8path);
+     size_t n = 0;
+     while (ptr < end) {
+         SkUnichar u = SkUTF::NextUTF8(&ptr, end);
+         if (u < 0) {
+-            return nullptr;  // malformed UTF-8
++            return false;  // malformed UTF-8
+         }
+         n += SkUTF::ToUTF16(u);
+     }
+-    std::vector<uint16_t> wchars(n + 1);
+-    uint16_t* out = wchars.data();
++    path->resize(n + 1);
++    uint16_t* out = path->data();
+     ptr = utf8path;
+     while (ptr < end) {
+         out += SkUTF::ToUTF16(SkUTF::NextUTF8(&ptr, end), out);
+     }
+-    SkASSERT(out == &wchars[n]);
++    SkASSERT(out == &(*path)[n]);
+     *out = 0; // final null
++    return true;
++}
++
++static FILE* fopen_win(const char* utf8path, const char* perm) {
++    if (is_ascii(utf8path)) {
++        return fopen(utf8path, perm);
++    }
++
++    std::vector<uint16_t> wchars;
++    if (!path_to_utf16(utf8path, &wchars)) {
++        return nullptr;
++    }
+     wchar_t wperms[4] = {(wchar_t)perm[0], (wchar_t)perm[1], (wchar_t)perm[2], (wchar_t)perm[3]};
+     return _wfopen((wchar_t*)wchars.data(), wperms);
+ }
+@@ -137,6 +146,16 @@
+ }
+ 
+ bool sk_isdir(const char *path) {
++#ifdef _WIN32
++    // CodeBrix: stat() takes the path in the code page of the system.
++    if (!is_ascii(path)) {
++        std::vector<uint16_t> wchars;
++        struct _stat64 wstatus = {};
++        return path_to_utf16(path, &wchars) &&
++               _wstat64((const wchar_t*)wchars.data(), &wstatus) == 0 &&
++               SkToBool(wstatus.st_mode & _S_IFDIR);
++    }
++#endif
+     struct stat status = {};
+     if (stat(path, &status) == 0) {
+         return SkToBool(status.st_mode & S_IFDIR);

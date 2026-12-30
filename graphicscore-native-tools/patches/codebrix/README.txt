@@ -100,3 +100,18 @@ built. Each has a header that says what it changes and why.
       third_party/dawn/build_dawn.py. Dawn is built without Tint's SPIR-V reader on every platform:
       some SPIR-V modules end the process in it, the WebGPU layer refuses SPIR-V, and Skia gives
       Dawn WGSL. Applies after 0010.
+
+  0017-windows-font-stream-without-a-copy.patch
+      src/ports/SkTypeface_win_dw.cpp - Windows only. A font from a stream that cannot be copied
+      gives no typeface; before, DirectWrite was given a stream that was not there, which ended
+      the process.
+
+  0018-windows-folder-names-in-utf-8.patch
+      src/ports/SkOSFile_stdio.cpp - Windows only (inside `#ifdef _WIN32`). sk_isdir() finds a
+      folder whose name is not ASCII, which skresources::FileResourceProvider needs. Applies after
+      0014.
+
+  0019-windows-files-are-not-inherited.patch
+      src/ports/SkOSFile_stdio.cpp - Windows only (inside `#ifdef _WIN32`). A process that the
+      application starts does not inherit the files that Skia has open; it kept them locked until it
+      ended. Applies after 0018.

@@ -265,9 +265,9 @@ desktop platforms.
    Fix:     none planned. KEEP THE PATH CLOSED: do not open it again before
             every case above comes back as a compile error, tested against the
             Dawn pin of that time, in Dawn's compiler as well as its reader.
-            Our layer's part and patch 0016 are in the adopted Linux libraries;
-            macOS and Windows get them with their next build. Until then only
-            the managed code refuses there.
+            Our layer's part and patch 0016 are in the adopted Linux and Windows
+            libraries; macOS gets them with its next build. Until then only the
+            managed code refuses there.
    Rebuild: libCodeBrixSkia, all desktop platforms. When it is adopted
             everywhere, take the number out of this list and keep the text: the
             reason why the path stays closed is recorded nowhere else.
@@ -290,8 +290,8 @@ desktop platforms.
             the same patch: SkManagedDrawable::onGetBounds() in
             src/xamarin/SkManagedDrawable.cpp returns a rectangle that it does
             not set itself; start with an empty one.
-            The patch exists (patches/codebrix/0013). The adopted Linux libraries
-            have it; macOS and Windows get it with their next build.
+            The patch exists (patches/codebrix/0013). The adopted Linux and
+            Windows libraries have it; macOS gets it with its next build.
    Rebuild: libCodeBrixSkia, all desktop platforms.
 
 3. A FILE THAT CANNOT BE WRITTEN GIVES NO SIGN
@@ -314,7 +314,7 @@ desktop platforms.
             new function of the C interface closes the file and says whether all
             of it was written. Close and Serialize ask it.
             The patch exists (patches/codebrix/0014, sk_filewstream_finish). The
-            adopted Linux libraries have it; macOS and Windows get it with their
+            adopted Linux and Windows libraries have it; macOS gets it with its
             next build.
    Rebuild: libCodeBrixSkia, all desktop platforms.
 
@@ -340,7 +340,7 @@ Smaller ones, by the same rule:
   - SurfaceSourceSwapChainPanel (WinUI) is not translated for Dawn, which knows
     SurfaceDescriptorFromWindowsWinUISwapChainPanel. Our layer translates it now
     (SwapChainPanelTranslation in wrappers.cpp, the same code on every platform).
-    The adopted Linux libraries have it; macOS and Windows get it with their next
+    The adopted Linux and Windows libraries have it; macOS gets it with its next
     build, and only Windows has such a panel.
   - A buffer over the application's memory that cannot be made: on Metal the
     dispose callback came all the same, elsewhere not. The patch exists
@@ -352,8 +352,8 @@ Smaller ones, by the same rule:
     src/core/SkStream.cpp. They stop only when the stream says it is at its end.
     The managed stream says so after such a read, which is where the fault
     was; ending both loops at a read of 0 is a second safety for other streams.
-    The patch exists (patches/codebrix/0015). The adopted Linux libraries have it;
-    macOS and Windows get it with their next build.
+    The patch exists (patches/codebrix/0015). The adopted Linux and Windows
+    libraries have it; macOS gets it with its next build.
   - Icons and cursors: SkIcoCodec::MakeFromStream in src/codec/SkIcoCodec.cpp
     copies the stream with the length it claims and uses the copy without asking
     whether there is one, which ends the process when fewer bytes come.
@@ -361,7 +361,7 @@ Smaller ones, by the same rule:
     its own (IsIcon there). Fix, when the libraries are rebuilt for something
     else: return kIncompleteInput when there is no copy.
 
-WHEN THE macOS AND WINDOWS LIBRARIES ARE BUILT AND ADOPTED, delete from this list:
+WHEN THE macOS LIBRARIES ARE BUILT AND ADOPTED AS WELL, delete from this list:
 the entries 2, 3 and 4 and the four smaller ones above the one on icons, which
 stays. Of entry 1 only the number goes: its text stays, as the rule that keeps the
 way for SPIR-V closed. Take out the sentence on patch 0016 in
@@ -715,7 +715,10 @@ An operation is an override with the native function's name:
     for a drawable without a snapshot), 0014 = FileWStream in
     AndroidSkiaApi.sk_stream.cs, 0015 = readNothing in
     AndroidSkiaApi.sk_managedstream.cs, 0016 = the refusal of SPIR-V in
-    AndroidWebGpu. The test of the patch has to run on this layer too.
+    AndroidWebGpu. The test of the patch has to run on this layer too. 0017 to
+    0019 change only Windows and need none: AndroidLayer.SkipOnWindows skips their
+    tests, and others about what the engines do only on Windows, when this layer's
+    tests run there.
   - An empty array of the application arrives as a null pointer. Where SkiaSharp
     throws for null and the native function does nothing, or makes nothing, use
     Items instead of Array (AndroidSkiaApi.Objects.cs).

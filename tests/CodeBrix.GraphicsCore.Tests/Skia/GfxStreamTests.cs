@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using CodeBrix.GraphicsCore.Skia;
 using SilverAssertions;
@@ -289,5 +290,42 @@ public class GfxStreamTests : GfxTest
 		result.ToArray().Should().Equal(bytes);
 
 		result.Dispose();
+	}
+
+	// The process inherits handles, because its output is redirected. On other systems an open file can be deleted.
+	[Theory]
+	[InlineData("plain")]
+	[InlineData("Šamaš-é")]
+	public void file_is_not_open_in_a_process_that_was_started_meanwhile(string name)
+	{
+		//Arrange
+		Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows keeps a file that another process has open.");
+		AndroidLayer.SkipOnWindows("the library of SkiaSharp lets a process that is started inherit its files.");
+		var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + name);
+		Process process;
+
+		//Act
+		using (var stream = new GfxFileWStream(path))
+		{
+			stream.Write8(1);
+			process = Process.Start(new ProcessStartInfo("ping", "-n 60 127.0.0.1") { RedirectStandardOutput = true, UseShellExecute = false });
+		}
+
+		//Assert
+		using (process)
+		{
+			try
+			{
+				process.HasExited.Should().BeFalse();
+				File.ReadAllBytes(path).Should().Equal(1);
+				using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+			}
+			finally
+			{
+				process.Kill();
+				process.WaitForExit();
+				File.Delete(path);
+			}
+		}
 	}
 }

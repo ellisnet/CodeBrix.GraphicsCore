@@ -30,6 +30,7 @@ public sealed class NonAsciiTextTests : IDisposable
     [Fact]
     public void a_font_file_can_have_any_name()
     {
+        AndroidLayer.SkipOnWindows("SkiaSharp and HarfBuzzSharp give this text to native code in the code page of the system there.");
         //Arrange
         string path = Path.Combine(folder, Name + ".ttf");
         File.Copy(FontFile, path);
@@ -62,6 +63,7 @@ public sealed class NonAsciiTextTests : IDisposable
     [Fact]
     public void a_resource_file_can_have_any_name()
     {
+        AndroidLayer.SkipOnWindows("the library of SkiaSharp looks for a folder in the code page of the system there.");
         //Arrange
         File.WriteAllText(Path.Combine(folder, Name), Lottie);
         using FileResourceProvider provider = new FileResourceProvider(folder);
@@ -78,6 +80,7 @@ public sealed class NonAsciiTextTests : IDisposable
     [Fact]
     public void text_is_written_as_utf8()
     {
+        AndroidLayer.SkipOnWindows("SkiaSharp and HarfBuzzSharp give this text to native code in the code page of the system there.");
         //Arrange
         using GfxDynamicMemoryWStream stream = new GfxDynamicMemoryWStream();
 
@@ -155,6 +158,7 @@ public sealed class NonAsciiTextTests : IDisposable
     [Fact]
     public void serialized_glyphs_have_the_names_of_the_delegate()
     {
+        AndroidLayer.SkipOnWindows("SkiaSharp and HarfBuzzSharp give this text to native code in the code page of the system there.");
         //Arrange
         using Blob blob = Blob.FromFile(FontFile);
         using Face face = new Face(blob, 0);

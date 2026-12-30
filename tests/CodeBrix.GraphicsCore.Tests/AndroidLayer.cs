@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using Xunit;
 
@@ -13,4 +14,13 @@ internal static class AndroidLayer
     /// <param name="reason">What is different on Android.</param>
     [Conditional("ANDROID_LAYER")]
     public static void Skip(string reason) => Assert.Skip("On the Android library: " + reason);
+
+    /// <summary>
+    /// Skips the rest of a test on the Android library when it runs on Windows. The library only ever runs on Android, and
+    /// the engines it calls do something on Windows that they do not do there. In the other test projects the call is not
+    /// compiled.
+    /// </summary>
+    /// <param name="reason">What the engines do on Windows.</param>
+    [Conditional("ANDROID_LAYER")]
+    public static void SkipOnWindows(string reason) => Assert.SkipWhen(OperatingSystem.IsWindows(), "On the Android library, on Windows: " + reason);
 }

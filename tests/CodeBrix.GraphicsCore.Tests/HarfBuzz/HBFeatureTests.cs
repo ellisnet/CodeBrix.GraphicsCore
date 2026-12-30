@@ -46,7 +46,7 @@ public class HBFeatureTests : HBTests
 
 		//Assert
 		// The managed stackalloc path must produce byte-for-byte the same string as the
-		// original AllocHGlobal/PtrToStringAnsi/FreeHGlobal implementation.
+		// original AllocHGlobal/FreeHGlobal implementation.
 		feature.ToString().Should().Be(OriginalToString(feature));
 	}
 
@@ -108,7 +108,8 @@ public class HBFeatureTests : HBTests
 		var f = &feature;
 		var buffer = Marshal.AllocHGlobal(MaxFeatureStringSize);
 		HarfBuzzApi.hb_feature_to_string(f, (void*)buffer, MaxFeatureStringSize);
-		var str = Marshal.PtrToStringAnsi(buffer);
+		// Not PtrToStringAnsi, as in the original: that is the code page of the system on Windows, and HarfBuzz gives UTF-8.
+		var str = Marshal.PtrToStringUTF8(buffer);
 		Marshal.FreeHGlobal(buffer);
 		return str;
 	}

@@ -1,0 +1,26 @@
+CodeBrix: a font from a stream that cannot be copied gives no typeface (Windows).
+
+Why: DirectWrite reads a font through a copy of its stream, and StreamFontFileLoader did not look at
+whether there was one. SkStreamAsset::duplicate() returns null when a stream cannot be copied - with
+the managed streams when the .NET stream or the class of the application throws - and asking the
+missing copy for its length ended the process. The loader now fails, and DirectWrite with it, so
+making the typeface returns null as it does with FreeType.
+
+--- a/src/ports/SkTypeface_win_dw.cpp
++++ b/src/ports/SkTypeface_win_dw.cpp
+@@ -968,8 +968,14 @@
+     UINT32 fontFileReferenceKeySize,
+     IDWriteFontFileStream** fontFileStream)
+ {
++    // CodeBrix: a stream that cannot be copied gives no typeface.
++    std::unique_ptr<SkStreamAsset> copy = fStream->duplicate();
++    if (!copy) {
++        *fontFileStream = nullptr;
++        return E_FAIL;
++    }
+     SkTScopedComPtr<SkDWriteFontFileStreamWrapper> stream;
+-    HR(SkDWriteFontFileStreamWrapper::Create(fStream->duplicate().release(), &stream));
++    HR(SkDWriteFontFileStreamWrapper::Create(copy.release(), &stream));
+     *fontFileStream = stream.release();
+     return S_OK;
+ }

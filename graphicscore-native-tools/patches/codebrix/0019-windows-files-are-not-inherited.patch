@@ -1,0 +1,38 @@
+CodeBrix: a process that is started does not get the files that are open (Windows).
+
+Why: a file that the C runtime opens is inherited by default. A process that the application starts
+while a document, a picture or a font file is open got the file as well, when it inherits handles as it
+does with redirected output, and kept it open until it ended. Until then the file could not be deleted,
+moved or opened for writing, although the application had closed it. .NET opens its own files so that
+they are not inherited.
+
+--- a/src/ports/SkOSFile_stdio.cpp
++++ b/src/ports/SkOSFile_stdio.cpp
+@@ -56,16 +56,25 @@
+     return true;
+ }
+ 
++// CodeBrix: "N" keeps the file from the processes that are started while it is open.
+ static FILE* fopen_win(const char* utf8path, const char* perm) {
+     if (is_ascii(utf8path)) {
+-        return fopen(utf8path, perm);
++        char perms[6] = {};
++        snprintf(perms, sizeof(perms), "%sN", perm);
++        return fopen(utf8path, perms);
+     }
+ 
+     std::vector<uint16_t> wchars;
+     if (!path_to_utf16(utf8path, &wchars)) {
+         return nullptr;
+     }
+-    wchar_t wperms[4] = {(wchar_t)perm[0], (wchar_t)perm[1], (wchar_t)perm[2], (wchar_t)perm[3]};
++    wchar_t wperms[6] = {};
++    size_t mode = 0;
++    while (perm[mode] && mode < 4) {
++        wperms[mode] = (wchar_t)perm[mode];
++        ++mode;
++    }
++    wperms[mode] = L'N';
+     return _wfopen((wchar_t*)wchars.data(), wperms);
+ }
+ #endif

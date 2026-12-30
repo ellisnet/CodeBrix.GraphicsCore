@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using CodeBrix.GraphicsCore.Android.Tests.Scenes;
+using CodeBrix.GraphicsCore.Tests;
 using CodeBrix.GraphicsCore.WebGpu.Native;
 using CodeBrix.GraphicsCore.WebGpu.Native.Tests;
 using SilverAssertions;
@@ -160,6 +161,7 @@ public unsafe class AndroidWebGpuTests : IClassFixture<GpuFixture>
     [Fact]
     public void a_surface_on_a_WinUI_panel_is_null()
     {
+        AndroidLayer.SkipOnWindows("wgpu knows such panels there, and calls the one it is given.");
         //Arrange
         RequireGpu();
         SurfaceSourceSwapChainPanel panel = new SurfaceSourceSwapChainPanel { PanelNative = (void*)16 };
