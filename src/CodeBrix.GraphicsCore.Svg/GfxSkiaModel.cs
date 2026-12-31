@@ -40,7 +40,10 @@ public partial class GfxSkiaModel
     public GfxSkiaModel(GfxSvgSettings settings)
     {
         Settings = settings;
+        RegisteredFonts = new RegisteredFonts(settings);
     }
+
+    internal RegisteredFonts RegisteredFonts { get; }
 
     /// <summary>Converts a shim <see cref="GfxPoint"/> to a Skia point.</summary>
     /// <param name="point">The shim point.</param>
@@ -310,22 +313,24 @@ public partial class GfxSkiaModel
     private void EnsureTypefaceProviderCaches()
     {
         var providers = Settings.TypefaceProviders;
-        var hash = ComputeTypefaceProviderHash(providers);
+        var hash = ComputeTypefaceProviderHash(Settings);
         if (!ReferenceEquals(providers, _providerStateList) || hash != _providerStateHash)
         {
             _providerStateList = providers;
             _providerStateHash = hash;
             _typefaceCache.Clear();
             _resolvedTypefaceCache.Clear();
+            RegisteredFonts.Clear();
             ClearPositionedTextCache();
         }
     }
 
-    private static int ComputeTypefaceProviderHash(IList<ITypefaceProvider> providers)
+    internal static int ComputeTypefaceProviderHash(GfxSvgSettings settings)
     {
         unchecked
         {
-            var hash = 17;
+            var providers = settings.TypefaceProviders;
+            var hash = settings.EnableSystemFonts ? 18 : 17;
             if (providers is null)
             {
                 return hash;
@@ -345,6 +350,7 @@ public partial class GfxSkiaModel
                 if (provider is CustomTypefaceProvider custom)
                 {
                     hash = (hash * 397) ^ (custom.Typeface?.Handle.GetHashCode() ?? 0);
+                    hash = (hash * 397) ^ (custom.FamilyName?.GetHashCode() ?? 0);
                 }
                 else if (provider is FontManagerTypefaceProvider fontManagerProvider)
                 {
@@ -475,7 +481,8 @@ public partial class GfxSkiaModel
         var fontWidth = ToGfxFontStyleWidth(typeface?.FontWidth ?? GfxFontStyleWidth.Normal);
         var fontStyle = ToGfxFontStyleSlant(typeface?.FontSlant ?? GfxFontStyleSlant.Upright);
         var style = new CodeBrix.GraphicsCore.Skia.GfxFontStyle(fontWeight, fontWidth, fontStyle);
-        var cacheKey = new TypefaceKey(fontFamily, fontWeight, fontWidth, fontStyle);
+        var exactWeight = (CodeBrix.GraphicsCore.Skia.GfxFontStyleWeight)(typeface?.FontWeight ?? GfxFontStyleWeight.Normal);
+        var cacheKey = new TypefaceKey(fontFamily, exactWeight, fontWidth, fontStyle);
 
         EnsureTypefaceProviderCaches();
 
@@ -489,9 +496,26 @@ public partial class GfxSkiaModel
             _typefaceCache.TryRemove(cacheKey, out _);
         }
 
+        var hasRegisteredFonts = RegisteredFonts.Any;
+        if (RegisteredFonts.AreTheOnlyFonts)
+        {
+            //was previously: a registered font counted only in exactly the style asked for, and the system had the rest
+            var registered = RegisteredFonts.Find(fontFamily, exactWeight, fontWidth, fontStyle);
+            _typefaceCache.TryAdd(cacheKey, registered);
+            TrimTypefaceCachesIfNeeded();
+            return registered;
+        }
+
         const bool browserCompatibleFontFallback = true;
         foreach (var candidate in EnumerateFontFamilyCandidates(fontFamily, browserCompatibleFontFallback))
         {
+            if (hasRegisteredFonts && RegisteredFonts.FindInFamily(candidate, exactWeight, fontWidth, fontStyle) is { } registered)
+            {
+                _typefaceCache.TryAdd(cacheKey, registered);
+                TrimTypefaceCachesIfNeeded();
+                return registered;
+            }
+
             if (Settings.TypefaceProviders is { } && Settings.TypefaceProviders.Count > 0)
             {
                 foreach (var typefaceProvider in Settings.TypefaceProviders)
@@ -1419,6 +1443,13 @@ public partial class GfxSkiaModel
         }
 
         var desiredWeight = (int)ToGfxFontStyleWeight(sourcePaint.Typeface.FontWeight);
+        if (RegisteredFonts.Any && (desiredWeight < 600 || targetFont.Typeface.FontWeight >= 600))
+        {
+            // The closest registered face can be a little lighter than asked for. As in browsers, only bold text is made
+            // bold, and only of a face that is not.
+            return;
+        }
+
         if (targetFont.Typeface.FontWeight < desiredWeight)
         {
             targetFont.Embolden = true;

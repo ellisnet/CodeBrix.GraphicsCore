@@ -1,0 +1,21 @@
+CodeBrix: a font from a stream that cannot be copied gives no typeface (macOS).
+
+Why: CoreText gets a font as a copy of its stream, and SkTypeface_Mac::MakeFromStream did not look at
+whether there was one. SkStreamAsset::duplicate() returns null when a stream cannot be copied - with
+the managed streams when the .NET stream or the class of the application throws - and asking the
+missing copy for its length ended the process. There is no data then, for which MakeFromStream already
+returns null, as it does with FreeType. What 0017 does for DirectWrite.
+
+--- a/src/ports/SkTypeface_mac_ct.cpp
++++ b/src/ports/SkTypeface_mac_ct.cpp
+@@ -1227,6 +1227,10 @@
+ }
+ 
+ static sk_sp<SkData> skdata_from_skstreamasset(std::unique_ptr<SkStreamAsset> stream) {
++    // CodeBrix: a stream that cannot be copied gives no typeface.
++    if (!stream) {
++        return nullptr;
++    }
+     size_t size = stream->getLength();
+     if (const void* base = stream->getMemoryBase()) {
+         return SkData::MakeWithProc(base, size,

@@ -23,4 +23,12 @@ internal static class AndroidLayer
     /// <param name="reason">What the engines do on Windows.</param>
     [Conditional("ANDROID_LAYER")]
     public static void SkipOnWindows(string reason) => Assert.SkipWhen(OperatingSystem.IsWindows(), "On the Android library, on Windows: " + reason);
+
+    /// <summary>
+    /// Skips the rest of a test on the Android library when it runs on macOS, where the engines it calls do something that
+    /// they do not do on Android. In the other test projects the call is not compiled.
+    /// </summary>
+    /// <param name="reason">What is different on macOS.</param>
+    [Conditional("ANDROID_LAYER")]
+    public static void SkipOnMacOS(string reason) => Assert.SkipWhen(OperatingSystem.IsMacOS(), "On the Android library, on macOS: " + reason);
 }

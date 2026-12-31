@@ -49,6 +49,7 @@ No SkiaSharp or HarfBuzzSharp package is involved, and an application can use th
 * Native composition layer decomposition for optimized animation
 * Pointer/mouse interaction dispatching
 * Custom typeface/font provider support
+* The same fonts on every machine: an application that registers fonts gets only these, and none of the system unless it asks for them (`GfxSvgSettings.EnableSystemFonts`)
 * A setting that keeps documents from fetching what they link to (`GfxSvgSettings.EnableExternalResources`), for SVGs from people the application does not know
 * Text shaping via HarfBuzz
 * Wireframe debug rendering

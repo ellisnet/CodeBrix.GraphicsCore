@@ -122,10 +122,11 @@ public class SvgStyleSheetTests : SvgUnitTest
         using var animated = Draw($"""<g font-size="40"><text y="60" font-family="Noto Sans" font-size="5">Text<set attributeName="font-size" to="{word}"/></text></g>""");
         using var number = Draw(expected);
 
-        //Assert
-        Difference(attribute, number).Should().BeLessThanOrEqualTo(3);
-        Difference(style, number).Should().BeLessThanOrEqualTo(3);
-        Difference(animated, number).Should().BeLessThanOrEqualTo(3);
+        //Assert: the size of a word can differ from the number in the last digit, and CoreText draws the edges of the letters differently then
+        var limit = OperatingSystem.IsMacOS() ? 16 : 3;
+        Difference(attribute, number).Should().BeLessThanOrEqualTo(limit);
+        Difference(style, number).Should().BeLessThanOrEqualTo(limit);
+        Difference(animated, number).Should().BeLessThanOrEqualTo(limit);
         Array.Exists(number.Pixels, pixel => pixel != GfxColors.White).Should().BeTrue();
     }
 

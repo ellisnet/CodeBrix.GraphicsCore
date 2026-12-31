@@ -227,7 +227,8 @@ codebrix_patch_names=\"$patch_names\""
     ninja -C "$build" -j "$jobs" ${NINJA_FLAGS:-} codebrix:codebrix 2>&1 | tee "$ninja_log"
     echo "  ninja finished in $(( SECONDS - ninja_started ))s"
     local unguarded
-    unguarded="$(grep -c 'Wunguarded-availability' "$ninja_log" || true)"
+    # the bracket: a warning ends in [-Wunguarded-availability-new]; Dawn's cmake command line names the flag too
+    unguarded="$(grep -c '\[-Wunguarded-availability' "$ninja_log" || true)"
     echo
 
     # --- collect: stripped + ad-hoc signed (shipped), unstripped twins (crash triage only) --------

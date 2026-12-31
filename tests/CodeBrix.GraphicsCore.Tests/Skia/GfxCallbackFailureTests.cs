@@ -267,6 +267,7 @@ public sealed class GfxCallbackFailureTests : GfxTest, IDisposable
 	public void image_provider_that_throws_leaves_the_image_out()
 	{
 		//Arrange
+		AndroidLayer.SkipOnMacOS("the WebGPU device runs on Metal, and the library makes a GfxGpuContext only on Vulkan.");
 		NativeLibraryPresence.RequireNative();
 		var created = WebGpuDevice.TryCreate(new WebGpuDeviceOptions { Label = nameof(GfxCallbackFailureTests) }, out var gpu, out var reason);
 		Assert.SkipUnless(created, "This machine has no usable adapter: " + reason);
@@ -298,6 +299,7 @@ public sealed class GfxCallbackFailureTests : GfxTest, IDisposable
 	public unsafe void release_delegate_of_a_texture_that_throws_is_called_once()
 	{
 		//Arrange
+		AndroidLayer.SkipOnMacOS("the WebGPU device runs on Metal, and the library makes a GfxGpuContext only on Vulkan.");
 		NativeLibraryPresence.RequireNative();
 		var created = WebGpuDevice.TryCreate(new WebGpuDeviceOptions { Label = nameof(GfxCallbackFailureTests) }, out var gpu, out var reason);
 		Assert.SkipUnless(created, "This machine has no usable adapter: " + reason);

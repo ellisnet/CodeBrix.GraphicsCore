@@ -918,10 +918,14 @@ CONFIGURATION: GfxSvgSettings
     bool EnableExternalResources { get; set; }      // default true; see WHAT A
                                                     //   DOCUMENT FETCHES WHILE
                                                     //   IT IS LOADED
+    bool EnableSystemFonts { get; set; }            // default false; see WHICH
+                                                    //   FONT TEXT GETS
 
 Default typeface provider chain, in order:
     1. FontManagerTypefaceProvider()   // system fonts via GfxFontManager
     2. DefaultTypefaceProvider()       // Skia default typeface
+Both ask the system. They count only while no other provider is in the list, or
+when EnableSystemFonts is true.
 
 Example:
     var svg = new GfxSvg();
@@ -929,6 +933,39 @@ Example:
         new CustomTypefaceProvider("/opt/fonts/Brand-Regular.ttf"));
     svg.Settings.EnableSvgFonts = true;
     svg.Load("fonts.svg");
+
+
+WHICH FONT TEXT GETS
+--------------------
+AS SOON AS THE APPLICATION REGISTERS A FONT, NO SYSTEM FONT IS USED. Registered
+is every provider in TypefaceProviders except FontManagerTypefaceProvider and
+DefaultTypefaceProvider; those two can stay in the list. Documents then get the
+same fonts on every machine, also on one without any fonts:
+
+  1. The families of font-family, in order. Of the first one that is registered,
+     the face with the closest style is taken, by the rules of CSS: first the
+     width, then the slant, then the weight. "Noto Sans" as oblique is drawn in a
+     registered Noto Sans Italic, and as condensed in Noto Sans Regular.
+  2. No family is registered: the first registered font in the list, in its
+     closest style. The generic names (serif, sans-serif, monospace, cursive,
+     fantasy) are names like others: to give them a font, register one under
+     that name (CustomTypefaceProvider.FamilyName = "serif").
+  3. A character that this font does not have: the first registered font that
+     has it, otherwise the sign of the font for a missing character (a box).
+
+  - Bold text (600 and more) in a face that is not bold is made bold. A missing
+    italic is not made: the upright face is used as it is.
+  - A family or a character that is not there is reported once for each GfxSvg by
+    System.Diagnostics.Trace.TraceWarning. A closest style is not reported.
+  - "First" is the order of the list. Insert(0, ...) puts the font inserted LAST
+    in front.
+
+    svg.Settings.EnableSystemFonts = true;   // before Load: what the registered
+                                             //   fonts do not have is looked
+                                             //   for in the system
+
+When no font is registered, the fonts of the system are used, whatever the
+setting says, and the result depends on the machine.
 
 
 TYPEFACE PROVIDERS
@@ -966,11 +1003,18 @@ CustomTypefaceProvider : ITypefaceProvider, IDisposable
         CodeBrix.GraphicsCore.Skia.GfxTypeface Typeface { get; set; }
         string FamilyName { get; set; }   // initialized from the loaded face
         void Dispose()
-    It answers FromFamilyName only when one of the comma-separated requested
-    family names equals FamilyName EXACTLY (after trimming quotes) AND the
-    requested weight, width and slant all match the loaded face. Register one
-    provider per face you want available, or override FamilyName to make a
-    face answer to the name the SVG asks for.
+    Its method FromFamilyName answers only when one of the comma-separated
+    requested family names equals FamilyName EXACTLY (after trimming quotes) AND
+    the requested weight, width and slant all match the loaded face. Drawing is
+    not that strict: it takes the closest registered face (WHICH FONT TEXT GETS)
+    and compares names without regard to case. Register one provider per face you
+    want available, or override FamilyName to make a face answer to the name the
+    SVG asks for.
+
+A provider class of your own is asked for each family in the style of the text
+and then in the normal style, and for "Default", "sans-serif" and "serif" when no
+family is found. Text is left out, with a warning, when it never has an answer
+and no other font is registered.
 
 
 TEXT SHAPING AND ASSET LOADING SEAM
@@ -1612,12 +1656,13 @@ PERFORMANCE TIPS
 9.  For batch export, load the SVG once and call Save() or the export
     extension methods several times.
 
-10. Insert custom ITypefaceProviders at index 0 for highest priority; the
-    chain is consulted in order and the first non-null answer wins.
+10. Insert custom ITypefaceProviders at index 0 for highest priority. The first
+    font in the list is also the one for families that are not registered, so
+    insert your ordinary text font last (see WHICH FONT TEXT GETS).
 
 11. For headless, container or CI environments with no system fonts,
     register the fonts explicitly with CustomTypefaceProvider instead of
-    relying on FontManagerTypefaceProvider.
+    relying on FontManagerTypefaceProvider. No system font is used then.
 
 12. Turn off SVG features you do not need with IgnoreAttributes (for
     example DrawAttributes.Filter | DrawAttributes.Mask) when rendering
@@ -1684,12 +1729,13 @@ COMMON PITFALLS TO AVOID
     Wheel and Click.
 
 12. DO NOT call `new CustomTypefaceProvider()` - there is no parameterless
-    constructor, and one instance serves exactly one face, matching only on
-    an exact family name plus exact weight/width/slant. Register one
+    constructor, and one instance serves exactly one face. Register one
     provider per face (or set FamilyName to the name the SVG asks for).
 
 13. DO NOT assume system fonts exist in Docker/CI images. Register fonts
-    with CustomTypefaceProvider.
+    with CustomTypefaceProvider. And do not register only a brand font when the
+    documents also need fonts of the system, for example for emoji: register a
+    font for these as well, or set EnableSystemFonts = true.
 
 14. DO NOT forget that ReLoad(parameters) has no default argument - pass
     null explicitly.
@@ -1832,8 +1878,9 @@ pixel, differ from browsers and between platforms. Beside that:
   - Arabic letters that are drawn one by one (on a path, rotated, spread by
     textLength) keep the form they have in the word; those of other joining
     scripts, such as Syriac and N'Ko, have their isolated form there
-  - a font family that is not there is replaced by the font of the system;
-    the result depends on the machine. Register the fonts of your documents.
+  - a font family that is not there is replaced by the first registered font.
+    Only when no font is registered is it one of the system, and the result
+    depends on the machine. Register the fonts of your documents.
 
 
 ================================================================================
@@ -1970,6 +2017,9 @@ Feature-to-test-file map:
   Typeface resolution and fake-bold adjustment:
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/Issue405Tests.cs
 
+  Which font text gets (registered fonts, EnableSystemFonts):
+    https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/RegisteredFontsTests.cs
+
   Rendering-conformance suite (resvg):
     https://github.com/ellisnet/CodeBrix.GraphicsCore/blob/main/tests/CodeBrix.GraphicsCore.Svg.Tests/resvgTests.cs
 
@@ -2085,6 +2135,7 @@ Custom fonts:       svg.Settings.TypefaceProviders.Insert(0, provider)
 SVG fonts:          svg.Settings.EnableSvgFonts = true
 Text references:    svg.Settings.EnableTextReferences = true
 Fetch nothing:      svg.Settings.EnableExternalResources = false
+System fonts too:   svg.Settings.EnableSystemFonts = true
 Viewport:           svg.Settings.StandaloneViewport = rect
 
 --- Cleanup ---

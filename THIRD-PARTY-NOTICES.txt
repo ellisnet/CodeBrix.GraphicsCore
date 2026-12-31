@@ -23,9 +23,7 @@ all of them are covered below.
      libjpeg-turbo, libwebp, Expat, Wuffs and the RenderDoc in-application API
      header, plus this repository's own WebGPU layer - and on Linux also
      SPIRV-Tools, SPIRV-Headers, Vulkan-Headers, Vulkan-Utility-Libraries and
-     FreeType. A macOS or Windows library built without patches/codebrix/0016
-     contains SPIRV-Tools and SPIRV-Headers as well; the .provenance.txt beside
-     it lists its patches. libcodebrix_harfbuzz compiles in HarfBuzz and one
+     FreeType. libcodebrix_harfbuzz compiles in HarfBuzz and one
      Skia configuration header. On Linux both link the GCC C++ runtime statically (GPL-3.0 with
      the GCC Runtime Library Exception, which asks for no notice); on Windows
      the Microsoft C/C++ runtime is linked statically; on macOS the system's

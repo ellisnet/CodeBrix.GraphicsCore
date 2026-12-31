@@ -337,6 +337,7 @@ public sealed class GfxCanvasEndTests : GfxTest, IDisposable
 	public void a_GPU_surface_is_not_drawn_without_its_recorder_but_can_be_read()
 	{
 		//Arrange
+		AndroidLayer.SkipOnMacOS("the WebGPU device runs on Metal, and the library makes a GfxGpuContext only on Vulkan.");
 		NativeLibraryPresence.RequireNative();
 		var created = WebGpuDevice.TryCreate(new WebGpuDeviceOptions(), out var gpu, out var reason);
 		Assert.SkipUnless(created, "This machine has no usable adapter: " + reason);

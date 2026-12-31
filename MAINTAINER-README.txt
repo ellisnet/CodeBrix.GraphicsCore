@@ -223,10 +223,9 @@ each fix needs all desktop platforms rebuilt and adopted, and should not miss
 the next one. Delete an entry when its fix is in the adopted binaries of all
 desktop platforms.
 
-    1  Some SPIR-V shaders end the process (path closed)       Dawn, our layer
-    2  A drawable without a snapshot ends the process          Skia
-    3  A file that cannot be written gives no sign             Skia
-    4  On macOS 11, looking for a GPU ends the process         Dawn
+Nothing waits for a rebuild now, apart from the small one on icons below. The
+path to the SPIR-V fault is closed in the adopted libraries of all desktop
+platforms; its text stays as the rule that keeps it closed.
 
   "Our layer" is graphicscore-native-tools/codebrix/webgpu/src/: edit it
   directly. A Dawn fix is a new patch in codebrix/webgpu/dawn-patches/ (never
@@ -234,7 +233,7 @@ desktop platforms.
   A Skia fix is a new patch in graphicscore-native-tools/patches/codebrix/, on
   the same terms. The Skia paths below are under graphicscore-native-tools/skia/.
 
-1. SOME SPIR-V SHADERS END THE PROCESS, VALID ONES INCLUDED
+SOME SPIR-V SHADERS END THE PROCESS, VALID ONES INCLUDED (PATH CLOSED)
    Where:   Dawn's shader compiler (Tint) and its SPIR-V reader. On an internal
             error it never returns: ~InternalCompilerError() in
             src/tint/utils/ice/ice.cc reports the error and then traps. Seen with
@@ -265,107 +264,17 @@ desktop platforms.
    Fix:     none planned. KEEP THE PATH CLOSED: do not open it again before
             every case above comes back as a compile error, tested against the
             Dawn pin of that time, in Dawn's compiler as well as its reader.
-            Our layer's part and patch 0016 are in the adopted Linux and Windows
-            libraries; macOS gets them with its next build. Until then only the
-            managed code refuses there.
-   Rebuild: libCodeBrixSkia, all desktop platforms. When it is adopted
-            everywhere, take the number out of this list and keep the text: the
-            reason why the path stays closed is recorded nowhere else.
-
-2. A DRAWABLE WITHOUT A SNAPSHOT ENDS THE PROCESS
-   Where:   Draw::draw(const DrawDrawable&) in src/core/SkRecordDraw.cpp and
-            SkDrawableList::newDrawableSnapshot() in src/core/SkRecordCanvas.cpp.
-            When one drawable gives no snapshot, the second gives up the list for
-            all of them, and the first then reads through a null pointer.
-   Fault:   segmentation fault when a recorded picture is drawn. An application
-            gets there with a GfxDrawable whose OnSnapshot returns null: it draws
-            the drawable on the canvas of a GfxPictureRecorder, ends the
-            recording and draws the picture.
-   Now:     an exception in OnSnapshot is caught, and Skia gets an empty picture
-            (Skia/DelegateProxies.drawable.cs). A null that OnSnapshot returns is
-            passed on. Keep the managed part when the patch is in: the exception
-            must not reach native code in any case.
-   Fix:     draw nothing when there is no list, or put an empty picture into it
-            for the one that is missing, so that the others are still drawn. In
-            the same patch: SkManagedDrawable::onGetBounds() in
-            src/xamarin/SkManagedDrawable.cpp returns a rectangle that it does
-            not set itself; start with an empty one.
-            The patch exists (patches/codebrix/0013). The adopted Linux and
-            Windows libraries have it; macOS gets it with its next build.
-   Rebuild: libCodeBrixSkia, all desktop platforms.
-
-3. A FILE THAT CANNOT BE WRITTEN GIVES NO SIGN
-   Where:   SkFILEWStream in src/core/SkStream.cpp: flush() and the destructor
-            ignore what fflush and fclose return (src/ports/SkOSFile_stdio.cpp).
-            SkDocument::close() and SkPicture::serialize() ignore what write()
-            returns and return nothing.
-   Fault:   a document or picture that is written to a GfxFileWStream, or to a
-            path, looks saved when it is not, for example on a full disk:
-            the native code of Close and Serialize returns as usual. A small
-            file fails only when it is closed, so GfxFileWStream.IsValid does
-            not tell either.
-   Now:     Close and Serialize throw what Skia/WriteFailureWatch.cs has
-            remembered: the exception of a .NET stream, a write that a stream
-            class answered with false, and what the native file stream says. The
-            last one needs the function below: without it every GfxFileWStream
-            throws an EntryPointNotFoundException. Keep the managed part when the
-            patch is in.
-   Fix:     SkFILEWStream remembers a write, flush or close that failed, and a
-            new function of the C interface closes the file and says whether all
-            of it was written. Close and Serialize ask it.
-            The patch exists (patches/codebrix/0014, sk_filewstream_finish). The
-            adopted Linux and Windows libraries have it; macOS gets it with its
-            next build.
-   Rebuild: libCodeBrixSkia, all desktop platforms.
-
-4. ON MACOS 11, LOOKING FOR A GPU ENDS THE PROCESS
-   Where:   GetDeviceIORegistryPCIInfo() in Dawn's
-            src/dawn/native/metal/PhysicalDeviceMTL.mm.
-   Fault:   it reads kIOMainPortDefault, which IOKit has only from macOS 12 on. The
-            libraries import it weakly, so on macOS 11 it is a null pointer. The
-            one compiler warning that the macOS builds counted is this place.
-   Now:     nothing: every WebGPU adapter is looked at this way.
-   Fix:     MACH_PORT_NULL, which means the same port. The patch exists
-            (codebrix/webgpu/dawn-patches/0009) and changes only the macOS
-            libraries, which get it with their next build. That build must count 0
-            warnings (-Wunguarded-availability-new, in BUILD-INFO.txt).
-   Rebuild: libCodeBrixSkia, both macOS platforms.
+            Our layer's part and patch 0016 are in the adopted libraries of all
+            desktop platforms. Keep this text: the reason why the path stays
+            closed is recorded nowhere else.
 
 Smaller ones, by the same rule:
-  - Surface acquire has no time limit: Dawn calls vkAcquireNextImageKHR with
-    an endless timeout (vulkan/SwapChainVk.cpp), so SurfaceGetCurrentTexture
-    can block the calling thread. The patch exists (dawn-patches/0007: a second,
-    then the status Timeout). The adopted Linux libraries have it, and no other
-    platform uses Vulkan.
-  - SurfaceSourceSwapChainPanel (WinUI) is not translated for Dawn, which knows
-    SurfaceDescriptorFromWindowsWinUISwapChainPanel. Our layer translates it now
-    (SwapChainPanelTranslation in wrappers.cpp, the same code on every platform).
-    The adopted Linux and Windows libraries have it; macOS gets it with its next
-    build, and only Windows has such a panel.
-  - A buffer over the application's memory that cannot be made: on Metal the
-    dispose callback came all the same, elsewhere not. The patch exists
-    (dawn-patches/0008: it never comes then) and changes only the macOS
-    libraries, which get it with their next build.
-  - Two loops of Skia go on after a read that gives nothing:
-    get_header_from_stream in src/codec/SkWebpCodec.cpp (a WebP picture that
-    announces Exif data) and SkStreamPriv::CopyStreamToData in
-    src/core/SkStream.cpp. They stop only when the stream says it is at its end.
-    The managed stream says so after such a read, which is where the fault
-    was; ending both loops at a read of 0 is a second safety for other streams.
-    The patch exists (patches/codebrix/0015). The adopted Linux and Windows
-    libraries have it; macOS gets it with its next build.
   - Icons and cursors: SkIcoCodec::MakeFromStream in src/codec/SkIcoCodec.cpp
     copies the stream with the length it claims and uses the copy without asking
     whether there is one, which ends the process when fewer bytes come.
     There is no patch and none is needed: GfxCodec.Create gives Skia a copy of
     its own (IsIcon there). Fix, when the libraries are rebuilt for something
     else: return kIncompleteInput when there is no copy.
-
-WHEN THE macOS LIBRARIES ARE BUILT AND ADOPTED AS WELL, delete from this list:
-the entries 2, 3 and 4 and the four smaller ones above the one on icons, which
-stays. Of entry 1 only the number goes: its text stays, as the rule that keeps the
-way for SPIR-V closed. Take out the sentence on patch 0016 in
-THIRD-PARTY-NOTICES.txt, item 1, as well.
 
 
 NATIVE LIBRARIES
@@ -502,7 +411,7 @@ THE WEBGPU LAYER (graphicscore-native-tools/codebrix/webgpu/)
                          DawnTogglesDescriptor wins); implicit device
                          synchronisation on every device; fault-listener
                          trampolines; the Dawn log sink; the refusal of SPIR-V
-                         shaders (NATIVE FIX LIST 1: keep it); wgpu-native's
+                         shaders (NATIVE FIX LIST: keep it); wgpu-native's
                          struct for a WinUI panel turned into Dawn's
     src/extensions.cpp, capabilities.cpp
                          the kept wgpu.h extensions (wgpu-native semantics;
@@ -718,7 +627,9 @@ An operation is an override with the native function's name:
     AndroidWebGpu. The test of the patch has to run on this layer too. 0017 to
     0019 change only Windows and need none: AndroidLayer.SkipOnWindows skips their
     tests, and others about what the engines do only on Windows, when this layer's
-    tests run there.
+    tests run there. 0020 changes only macOS, where AndroidLayer.SkipOnMacOS does the
+    same; it also skips the tests that need a GfxGpuContext, which this layer makes
+    only on Vulkan.
   - An empty array of the application arrives as a null pointer. Where SkiaSharp
     throws for null and the native function does nothing, or makes nothing, use
     Items instead of Array (AndroidSkiaApi.Objects.cs).
@@ -953,16 +864,20 @@ The public API of a build against that of the last release with the old names
 
     tools/gfx-rename/compare-api/run-compare.sh <this repository> Release <folder for the report>
 
-It ends with "the APIs differ" and exit code 1, because of exactly two
-differences, both in CodeBrix.GraphicsCore.Svg and both intended:
+It ends with "the APIs differ" and exit code 1, because of exactly three
+differences, all in CodeBrix.GraphicsCore.Svg and all intended:
   - Extra: the property GfxSvgSettings.EnableExternalResources, the switch for
     what a document may fetch. The owner decided on it; CodeBrix.SkiaSvg has the
     same one on SKSvgSettings.
+  - Extra: the property GfxSvgSettings.EnableSystemFonts. The owner decided that
+    the fonts an application registers are the only ones, without falling back to
+    those of the system (TypefaceProviders/RegisteredFonts.cs); this is the switch
+    for applications that want both.
   - Changed declaration: GfxSkiaSvgAssetLoader also implements
     ISvgExternalResourceOptions, which carries that switch. The interface is
     internal, so nothing changes for a consumer.
 The script has no list of accepted differences, so read its report: Missing has
-to be 0, and Extra and Changed 1 each with the names above. Anything else is a
+to be 0, Extra 2 and Changed 1, with the names above. Anything else is a
 mistake, or needs the owner's decision and a line here.
 
 It also fails when CodeBrix.GraphicsCore.Desktop.dll or, when it was built,
@@ -1274,7 +1189,7 @@ API PARITY RULES (main assembly)
     data, not those that take a string. NonAsciiTextTests compares the bytes in
     the PDF file on both.
   * Departure from SkiaSharp for icons and cursors: GfxCodec.Create copies them
-    before Skia gets them (NATIVE FIX LIST, the last of the smaller ones).
+    before Skia gets them (NATIVE FIX LIST, icons and cursors).
   * Departure from SkiaSharp when Skia can make no shader: GfxShader.CreatePicture
     and CreateImage return null, as every other factory of a shader does.
     SkiaSharp's throw an ArgumentNullException for the picture or image that is

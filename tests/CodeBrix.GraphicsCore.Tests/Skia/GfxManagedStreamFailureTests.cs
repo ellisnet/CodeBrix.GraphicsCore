@@ -596,6 +596,7 @@ public sealed class GfxManagedStreamFailureTests : GfxTest
 	public void typeface_from_a_native_stream_that_throws_is_null()
 	{
 		AndroidLayer.SkipOnWindows("the library of SkiaSharp ends the process in DirectWrite there.");
+		AndroidLayer.SkipOnMacOS("the library of SkiaSharp ends the process there, for a stream that cannot be copied.");
 		//Arrange
 		var bytes = File.ReadAllBytes(Path.Combine(PathToFonts, "content-font.ttf"));
 

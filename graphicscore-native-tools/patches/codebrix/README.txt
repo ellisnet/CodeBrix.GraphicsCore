@@ -115,3 +115,8 @@ built. Each has a header that says what it changes and why.
       src/ports/SkOSFile_stdio.cpp - Windows only (inside `#ifdef _WIN32`). A process that the
       application starts does not inherit the files that Skia has open; it kept them locked until it
       ended. Applies after 0018.
+
+  0020-mac-font-stream-without-a-copy.patch
+      src/ports/SkTypeface_mac_ct.cpp - macOS only. A font from a stream that cannot be copied
+      gives no typeface; before, the missing copy was asked for its length, which ended the
+      process. What 0017 does on Windows.

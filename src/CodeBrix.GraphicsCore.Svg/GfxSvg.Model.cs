@@ -399,6 +399,7 @@ public partial class GfxSvg : IDisposable
         clone.Settings.EnableSvgFonts = Settings.EnableSvgFonts;
         clone.Settings.EnableTextReferences = Settings.EnableTextReferences;
         clone.Settings.EnableExternalResources = Settings.EnableExternalResources;
+        clone.Settings.EnableSystemFonts = Settings.EnableSystemFonts;
         clone.Settings.TypefaceProviders = Settings.TypefaceProviders is null
             ? null
             : new List<TypefaceProviders.ITypefaceProvider>(Settings.TypefaceProviders);
