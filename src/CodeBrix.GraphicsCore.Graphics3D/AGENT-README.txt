@@ -1770,6 +1770,10 @@ WindowSurface : GraphicsResource
         display off) the call takes up to a second on Linux and macOS before it
         says Skipped, and the surface stays as it is: do not acquire frames for
         a hidden window, or not on the thread that runs it
+  ON LINUX do not configure a window while another thread makes a
+        GraphicsContext or asks for an adapter: a fault in the system's Vulkan
+        loader can then end the process. Configure and Resize configure it, and
+        so does TryAcquire when the surface is out of date or lost
   Present()
   SampleCount, SetSampleCount(1 or 4) (default 1; not while a frame is
         acquired), MultisampledColor, ReleaseUnusedBuffers(): see

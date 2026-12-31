@@ -128,6 +128,26 @@ public class RegisteredFontsTests : SvgUnitTest
     }
 
     [Fact]
+    public void system_font_of_a_family_that_is_registered_is_the_registered_one()
+    {
+        //Arrange: the family that the system has for serif, which the document does not name
+        var systemFamily = new GfxSkiaModel(new GfxSvgSettings()).ToGfxTypeface(Regular("serif")).FamilyName;
+        Assert.SkipWhen(string.IsNullOrEmpty(systemFamily), "This system has no fonts.");
+        using var typeface = GfxTypeface.FromFile(GetFontsPath("NotoMono-Regular.ttf"));
+        var settings = new GfxSvgSettings { EnableSystemFonts = true };
+        settings.TypefaceProviders.Insert(0, new OwnProvider(systemFamily, typeface));
+        var model = new GfxSkiaModel(settings);
+
+        //Act
+        var span = new GfxSkiaSvgAssetLoader(model).FindTypefaces("Text", Paint("serif")).Should().ContainSingle().Which;
+
+        //Assert: the scene keeps only the name, so another face here is measured but not drawn
+        span.Typeface.FamilyName.Should().Be("Noto Mono");
+        model.ToGfxTypeface(Regular("serif")).Should().BeSameAs(typeface);
+        model.ToGfxTypeface(span.Typeface).Should().BeSameAs(typeface);
+    }
+
+    [Fact]
     public void fonts_of_the_system_are_used_when_none_is_registered()
     {
         //Arrange

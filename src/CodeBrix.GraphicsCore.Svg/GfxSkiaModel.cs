@@ -523,6 +523,7 @@ public partial class GfxSkiaModel
                     var providerTypeface = typefaceProvider.FromFamilyName(candidate, fontWeight, fontWidth, fontStyle);
                     if (providerTypeface is { } && providerTypeface.Handle != IntPtr.Zero)
                     {
+                        providerTypeface = RegisteredFonts.InsteadOf(providerTypeface, exactWeight, fontWidth, fontStyle);
                         _typefaceCache.TryAdd(cacheKey, providerTypeface);
                         TrimTypefaceCachesIfNeeded();
                         return providerTypeface;
@@ -533,6 +534,7 @@ public partial class GfxSkiaModel
             var resolved = ResolveTypeface(candidate, style);
             if (resolved is { } && resolved.Handle != IntPtr.Zero)
             {
+                resolved = RegisteredFonts.InsteadOf(resolved, exactWeight, fontWidth, fontStyle);
                 _typefaceCache.TryAdd(cacheKey, resolved);
                 TrimTypefaceCachesIfNeeded();
                 return resolved;
@@ -550,6 +552,7 @@ public partial class GfxSkiaModel
                         var providerTypeface = typefaceProvider.FromFamilyName(candidate, fontWeight, fontWidth, fontStyle);
                         if (providerTypeface is { } && providerTypeface.Handle != IntPtr.Zero)
                         {
+                            providerTypeface = RegisteredFonts.InsteadOf(providerTypeface, exactWeight, fontWidth, fontStyle);
                             _typefaceCache.TryAdd(cacheKey, providerTypeface);
                             TrimTypefaceCachesIfNeeded();
                             return providerTypeface;
@@ -560,6 +563,7 @@ public partial class GfxSkiaModel
                 var resolved = ResolveTypeface(candidate, style);
                 if (resolved is { } && resolved.Handle != IntPtr.Zero)
                 {
+                    resolved = RegisteredFonts.InsteadOf(resolved, exactWeight, fontWidth, fontStyle);
                     _typefaceCache.TryAdd(cacheKey, resolved);
                     TrimTypefaceCachesIfNeeded();
                     return resolved;
@@ -574,6 +578,7 @@ public partial class GfxSkiaModel
                 var providerTypeface = typefaceProvider.FromFamilyName(CodeBrix.GraphicsCore.Skia.GfxTypeface.Default.FamilyName, fontWeight, fontWidth, fontStyle);
                 if (providerTypeface is { } && providerTypeface.Handle != IntPtr.Zero)
                 {
+                    providerTypeface = RegisteredFonts.InsteadOf(providerTypeface, exactWeight, fontWidth, fontStyle);
                     _typefaceCache.TryAdd(cacheKey, providerTypeface);
                     TrimTypefaceCachesIfNeeded();
                     return providerTypeface;
@@ -587,7 +592,7 @@ public partial class GfxSkiaModel
             defaultTypeface = null;
         }
 
-        var fallback = defaultTypeface ?? CodeBrix.GraphicsCore.Skia.GfxTypeface.Default;
+        var fallback = RegisteredFonts.InsteadOf(defaultTypeface ?? CodeBrix.GraphicsCore.Skia.GfxTypeface.Default, exactWeight, fontWidth, fontStyle);
         _typefaceCache.TryAdd(cacheKey, fallback);
         TrimTypefaceCachesIfNeeded();
         return fallback;

@@ -507,9 +507,21 @@ public partial class GfxSkiaSvgAssetLoader : Model.ISvgAssetLoader, Model.ISvgTe
             typeface = null;
         }
 
+        typeface = InsteadOfSystemFont(typeface, weight, width, slant, codepoint);
         _matchCharacterCache.TryAdd(key, typeface);
         TrimCachesIfNeeded();
         return typeface;
+    }
+
+    private CodeBrix.GraphicsCore.Skia.GfxTypeface InsteadOfSystemFont(
+        CodeBrix.GraphicsCore.Skia.GfxTypeface typeface,
+        CodeBrix.GraphicsCore.Skia.GfxFontStyleWeight weight,
+        CodeBrix.GraphicsCore.Skia.GfxFontStyleWidth width,
+        CodeBrix.GraphicsCore.Skia.GfxFontStyleSlant slant,
+        int codepoint)
+    {
+        var registered = _skiaModel.RegisteredFonts.InsteadOf(typeface, weight, width, slant);
+        return ReferenceEquals(registered, typeface) || CanRenderAllCodepoints(registered, [codepoint]) ? registered : typeface;
     }
 
     // A registered font can have a weight between those of the enumeration.

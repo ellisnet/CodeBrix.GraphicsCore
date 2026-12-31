@@ -1040,8 +1040,10 @@ use "dotnet pack -o <folder>" only right after a build, to collect the packages
 in one folder.
 
 Publishing (lockstep, see PACKAGE-TO-PACKAGE REFERENCES):
-  1. Commit the natives of all seven platforms (each built from the same
-     source - every .provenance.txt lists the same patches).
+  1. Commit the natives of all seven platforms, each built from the same
+     source. Every .provenance.txt lists the same patches, except that a patch
+     which changes only the code of other platforms may be missing from it:
+     patches/codebrix/README.txt says which platform such a patch is for.
   2. Delete the old packages in src/*/bin/Release/ (each build adds new ones
      beside the earlier ones).
   3. dotnet build --configuration Release CodeBrix.GraphicsCore.slnx

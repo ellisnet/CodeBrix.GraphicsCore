@@ -95,6 +95,42 @@ internal sealed class RegisteredFonts
         return null;
     }
 
+    /// <summary>
+    /// The registered face to use instead of a font that the system chose for another name, such as a generic one, when
+    /// its family is registered; otherwise the font itself. The scene keeps only the name of the family, so text would be
+    /// measured with the one and drawn with the other.
+    /// </summary>
+    public GfxTypeface InsteadOf(GfxTypeface typeface, GfxFontStyleWeight weight, GfxFontStyleWidth width, GfxFontStyleSlant slant)
+    {
+        if (!IsUsable(typeface) || !Any || IsRegistered(typeface))
+        {
+            return typeface;
+        }
+
+        return FindInFamily(typeface.FamilyName, weight, width, slant) ?? typeface;
+    }
+
+    private bool IsRegistered(GfxTypeface typeface)
+    {
+        foreach (var provider in Providers())
+        {
+            if (provider is CustomTypefaceProvider custom && ReferenceEquals(custom.Typeface, typeface))
+            {
+                return true;
+            }
+        }
+
+        foreach (var answered in _answered)
+        {
+            if (ReferenceEquals(answered.Value, typeface))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>The font of the list of families that has the character, or <c>null</c>.</summary>
     public GfxTypeface FindInFamilies(string fontFamily, GfxFontStyleWeight weight, GfxFontStyleWidth width, GfxFontStyleSlant slant, int codepoint)
     {

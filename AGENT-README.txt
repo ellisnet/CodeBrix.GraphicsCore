@@ -1219,6 +1219,12 @@ Every status:
 Graphics3D does this for you: WindowSurface.TryAcquire answers Skipped for a
 Timeout and leaves the surface alone. It waits in the same way.
 
+CONFIGURING A WINDOW ON LINUX
+-----------------------------
+Do not configure a window's surface while another thread makes a GraphicsContext
+or asks for an adapter: a fault in the system's Vulkan loader can then end the
+process.
+
 A SURFACE ON A SWAPCHAINPANEL (WinUI, Windows only)
 ---------------------------------------------------
 For the panel of the Windows App SDK (Microsoft.UI.Xaml.Controls.
