@@ -452,7 +452,7 @@ public partial class GfxSkiaModel
         {
             var requested = CodeBrix.GraphicsCore.Skia.GfxTypeface.FromFamilyName(candidate, style.Weight, style.Width, style.Slant);
             if (requested is { } && requested.Handle != IntPtr.Zero &&
-                (IsGenericFontFamilyName(candidate) ||
+                ((IsGenericFontFamilyName(candidate) && !IsDefaultFontInsteadOfGenericFamily(requested)) ||
                   string.Equals(requested.FamilyName, candidate, StringComparison.OrdinalIgnoreCase)))
             {
                 resolved = requested;
@@ -596,6 +596,19 @@ public partial class GfxSkiaModel
         _typefaceCache.TryAdd(cacheKey, fallback);
         TrimTypefaceCachesIfNeeded();
         return fallback;
+    }
+
+    // The font manager of Windows does not know the generic names of CSS and answers with the font of the user
+    // interface, which is neither a serif nor a monospace font. The families that stand for the generic name are asked
+    // next (EnumerateFontFamilyCandidates), as GfxSkiaSvgAssetLoader.MatchCharacter asks them for the text itself, so
+    // that both give the same font. Only on Windows: the font managers of Linux and Android know the generic names,
+    // and what macOS draws stays as it is.
+    //was previously: the font of the user interface was taken for a generic name, so "serif" was Segoe UI here and
+    // Times New Roman for the letters, and a font registered for the one was not found for the other
+    private static bool IsDefaultFontInsteadOfGenericFamily(CodeBrix.GraphicsCore.Skia.GfxTypeface typeface)
+    {
+        return OperatingSystem.IsWindows() &&
+               string.Equals(typeface.FamilyName, CodeBrix.GraphicsCore.Skia.GfxTypeface.Default.FamilyName, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsGenericFontFamilyName(string candidate)
