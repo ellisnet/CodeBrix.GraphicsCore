@@ -1278,6 +1278,111 @@ NOTES
   Keep that result when fixing the two causes, and check that replacing
   FontManager or the list of providers still leads to a new search. The code
   is the same in CodeBrix.SkiaSvg and CodeBrix.GraphicsCore.Svg: fix both.
+- TO ADD IN A FUTURE VERSION - the function table for native modules on
+  Android. Android and the desktop are meant to offer the same, and this is a
+  gap: on the desktop, native code (Rust, C, C++) can draw with the
+  application's WebGPU device (root AGENT-README.txt, NATIVE MODULES). On
+  Android CodeBrixWebGpuNative.GetProcTable throws
+  PlatformNotSupportedException, and with it CodebrixDeviceHandoff.Fill / From.
+  It is C# work in src/CodeBrix.GraphicsCore.Android/ only: no native library
+  has to be rebuilt, and no public name is added.
+    Where: AndroidWebGpu.CreateProcTable. DesktopBackend.CreateProcTable is the
+           model for the header and the order of the entries.
+    1. The table has to be the MAIN library's: CodebrixProcTable.Symbols in
+       its order, its signature hash, and Constants.ApiVersion of the main
+       binding. Never hand out the table of CodeBrix.WebGpu.Native: it is
+       longer, has another order and numbers another contract.
+    2. A function whose override only casts can be the engine's own export,
+       found by name.
+    3. Every other function needs an entry point in C# (UnmanagedCallersOnly,
+       Cdecl) that calls the override: the functions of SHARED in
+       tools/native-layer/android_webgpu.py, which must never go past
+       DeviceSharing (two threads on the Vulkan queue at once hang the GPU),
+       and the overrides written by hand in WebGpu/AndroidWebGpu*.cs. Let the
+       script write these entry points and the choice between 2 and 3, so that a
+       function that moves to SHARED later cannot keep a direct entry.
+    4. No exception may leave such an entry point: it would end the process.
+       Report it through the log callback and return what the C function returns
+       on failure. That goes for the operations of NotOnAndroid too; no entry
+       may be null.
+    5. WebGpu.GetProcAddress gives addresses of the engine for the functions of
+       3 as well. Give the same entry points there.
+    Tests: turn the_function_table_for_native_modules_is_refused in
+           AndroidWebGpuTests around; call every kind of entry through the
+           table; submit through it while Skia draws on the same device, under
+           the validation layer (THE ANDROID LIBRARY); run a small native module
+           on a device. The tests of CodebrixProcTable and the hand-offs in
+           CodeBrix.GraphicsCore.Tests must pass with -p:WithMainTests=true,
+           without a skip for this.
+    Documents: src/CodeBrix.GraphicsCore.Android/AGENT-README.txt says in two
+           places that it is not supported (WHAT MUST NOT HAPPEN, and the list
+           of what is not supported). A module on Android uses the table only:
+           linking to the engine's library would go past DeviceSharing.
+    Then:  CodeBrix.Android can let native modules draw in its
+           WebGpuRenderView. Its MAINTAINER-README.txt, NOTES, says how.
+- IDEAS FOR A FUTURE VERSION - CodeBrix.GraphicsCore.Graphics3D. Found while
+  games with 3D scenes, effects and many lights were built on it. Nothing here
+  is a wrong picture: 1 to 3 are about speed and garbage, 4 and 5 are things
+  that are missing. It is all C# and WGSL: no native library has to be rebuilt.
+  Every new member is added beside the old ones, which keep working as today.
+    1. A sky that changes. GraphicsContext.CreateProceduralSky takes 6 to 9 ms
+       of CPU time on a laptop even with very small cubes, so a day that turns
+       into night costs a picture each time the sky is made again. Reason:
+       EnvironmentBaker.Build makes three cube textures, a uniform buffer, a
+       view for every face and level, and the bind groups, submits the frame
+       more than once and then drops all of it except the cubes.
+         Idea:  bake into an EnvironmentMap that exists already, for example
+                GraphicsContext.UpdateProceduralSky(map, sky). It keeps the
+                textures, views, groups and the buffer, and records everything
+                into one submit, or into the frame of the caller. Only for maps
+                with IsProcedural true and with the sizes they were made with.
+                Spreading the faces over several pictures would be a second
+                step.
+         Tests: an updated map has the same pixels as a new one with the same
+                options; an update of a map from a panorama is refused.
+    2. Garbage in each picture. ParticleSystem.Update allocates every time:
+       about 300 bytes for one emitter and 4 KB for 60. Reason: new lists in
+       Update, PlanStep and SpawnBatches and the array of counts.
+         Idea:  keep the lists and the array as fields and clear them. PlanStep
+                and SpawnBatches are static and tested alone: let them fill
+                lists that they are given.
+         Tests: GC.GetAllocatedBytesForCurrentThread does not grow over a
+                number of updates with one and with many emitters.
+    3. Many local lights. PbrModelRenderPath chooses up to 16 local lights for
+       the whole view, and the loop under LOCAL_LIGHTS in PbrBodyShader visits
+       all of them in every pixel, also where none of them reaches the object.
+         Idea:  choose per instance: compare the bounding sphere of the
+                instance with the range of each chosen light and put one bit
+                for each light into the instance flags (bit 0 is taken by
+                "receives shadows"). The loop then visits only the set bits. An
+                unlimited range (0) always sets its bit. Measure first: it pays
+                with many small lights in a large scene, and not with one big
+                ground that all of them reach.
+         Tests: the same pixels with and without the choice.
+    4. Lit particles and local lights. ParticleSystem.DrawLit uses the ambient
+       and the key light only, as its documentation says. So a fire or a torch
+       does not light its own smoke.
+         Idea:  add the chosen local lights, calculated once for each particle
+                in the vertex shader, and make it a choice that is off at
+                first, so that existing scenes look the same.
+    5. Models that are not in a folder. GraphicsContext.LoadModel(Stream) can
+       find the .bin and the pictures beside a .gltf or .glb only in a folder
+       on the disk. That leaves out models in an Android asset, in an archive
+       or in an embedded resource. ModelTextureCache has the same limit: it is
+       keyed by the full path and can only be filled by the loader.
+         Idea:  an overload with a function that opens a file by its name,
+                LoadModel(Stream stream, Func<string, Stream> openFile,
+                ModelLoadOptions options = null). Schema.ReadContext.Create
+                takes such a function already. The pictures have to be read
+                through it too, and the cache needs a key that is not a path
+                on the disk, for example a name given with the options.
+         Until then: read the files yourself, load a model that carries
+                everything in itself, and set shared pictures with
+                Model.SetMaterialTexture.
+         Tests: a model with a .bin and a picture beside it, loaded from
+                memory only, has the same pixels as from the folder; two models
+                with one picture share the texture; a missing file says its
+                name.
 
 
 ================================================================================
