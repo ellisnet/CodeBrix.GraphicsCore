@@ -11,6 +11,7 @@ using Xunit;
 namespace CodeBrix.GraphicsCore.Graphics3D.Tests;
 
 /// <summary>The decoding configuration the image paths share (no GPU needed).</summary>
+[Collection(nameof(RunAloneCollection))]
 public class ImageUploadTests
 {
     /// <summary>A format only this test registers, so the shared configuration's real formats are never touched.</summary>

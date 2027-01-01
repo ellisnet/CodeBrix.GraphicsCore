@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Threading;
+using CodeBrix.GraphicsCore.Tests;
 using SilverAssertions;
 using Xunit;
 
@@ -10,6 +11,7 @@ namespace CodeBrix.GraphicsCore.WebGpu.Native.Tests;
 /// A window system that gives no buffer back: the next texture of the surface is not waited for without end. The window
 /// system is <see cref="WaylandCompositor" />, and the adapter the software one.
 /// </summary>
+[Collection(nameof(RunAloneCollection))]
 public sealed unsafe class SurfaceTimeLimitTests
 {
     [Fact]

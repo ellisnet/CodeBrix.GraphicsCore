@@ -15,6 +15,10 @@ namespace CodeBrix.GraphicsCore.Graphics3D.Tests;
 /// garbage collection in between, never when the tests run alone - and such a test fails without a real allocation.
 /// Running alone makes that rare but not impossible on a busy machine, so these tests also measure through
 /// <see cref="ZeroAllocation" /> (several independent measurements, the smallest must be zero).</item>
+/// <item>Tests that make a swapchain for a window (<see cref="WindowSurfaceTests" />): some versions of the Vulkan loader on
+/// Linux end the process when one thread makes a swapchain while another one makes a graphics context.</item>
+/// <item>Tests that change the decoding configuration all images share (<see cref="ImageUploadTests" />): adding a format to
+/// it while another test looks one up by its file extension makes that other test fail.</item>
 /// </list>
 /// </summary>
 [CollectionDefinition(nameof(RunAloneCollection), DisableParallelization = true)]

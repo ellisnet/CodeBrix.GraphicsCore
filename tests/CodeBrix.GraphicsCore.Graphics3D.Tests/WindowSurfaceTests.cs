@@ -9,6 +9,7 @@ using Xunit;
 namespace CodeBrix.GraphicsCore.Graphics3D.Tests;
 
 /// <summary>A window whose images the window system holds back, on the software adapter.</summary>
+[Collection(nameof(RunAloneCollection))]
 public sealed class WindowSurfaceTests
 {
     [Fact]
