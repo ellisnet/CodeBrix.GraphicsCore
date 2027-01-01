@@ -223,11 +223,11 @@ each fix needs all desktop platforms rebuilt and adopted, and should not miss
 the next one. Delete an entry when its fix is in the adopted binaries of all
 desktop platforms.
 
-Waiting for the next rebuild: nothing new to write. The patches for the two
-entries below (the recorder's GPU memory, and the small one on icons) are in the
-tree, but not yet in the adopted libraries of every desktop platform. The
-path to the SPIR-V fault is closed in the adopted libraries of all desktop
-platforms; its text stays as the rule that keeps it closed.
+No fix waits to be written. The .provenance.txt beside each adopted library
+names the patches it was built with; one that lacks a patch of the tree gets it
+with its next rebuild. The path to the SPIR-V fault is closed in the adopted
+libraries of all desktop platforms; its text stays as the rule that keeps it
+closed.
 
   "Our layer" is graphicscore-native-tools/codebrix/webgpu/src/: edit it
   directly. A Dawn fix is a new patch in codebrix/webgpu/dawn-patches/ (never
@@ -270,51 +270,11 @@ SOME SPIR-V SHADERS END THE PROCESS, VALID ONES INCLUDED (PATH CLOSED)
             desktop platforms. Keep this text: the reason why the path stays
             closed is recorded nowhere else.
 
-THE GPU MEMORY A RECORDER KEEPS (PATCH 0021, NOT YET IN ALL ADOPTED LIBRARIES)
-   Where:   our C API, graphicscore-native-tools/skia/include/c/sk_graphite.h and
-            its implementation: the functions were missing. Not a fault in Skia.
-   Fault:   a Graphite recorder has a cache of GPU resources of its own, beside
-            the one of the context, with its own budget (Skia's default is
-            kDefaultRecorderBudget in include/gpu/graphite/Recorder.h). It could
-            not be emptied, so an application that lives long with one recorder
-            kept what it once cached, also when the system asked for memory.
-   Cause:   measured with charts of CodeBrix.Plotter.GraphicsCore. With
-            InternalMultisampleCount = 1 (CodeBrix.Android sets it on an Adreno
-            7xx) Skia draws a path that is too complicated for the GPU as a mask
-            on the CPU, and a mask that does not fit its atlas becomes a texture
-            in the recorder's cache (RasterPathAtlas::onAddShape, ProxyCache). It
-            is found again only with the same path object, and a chart makes new
-            ones each time. So the cache grows to its budget and stays there.
-            Small paths do not do that, nor large ones with several samples. A
-            fix in Skia for this alone would not pay: it cannot reach Android,
-            where the setting is used.
-   Fix:     patches/codebrix/0021 gives the C API the clean-up of a recorder and
-            its budgeted bytes; GfxGpuRecorder has FreeGpuResources,
-            PerformDeferredCleanup and CurrentBudgetedBytes. A library without
-            the patch does not have the exports: REBUILD all desktop platforms.
-   Android: the patch does not reach it: Skia there is SkiaSharp's library, used
-            through its public C# API only, which has no such function.
-            FreeGpuResources puts a new SkiaSharp recorder in the place of the
-            old one (GraphiteRecorder in GpuSharing/GraphiteObjects.cs); the
-            other two members are NotOnAndroid. Use SkiaSharp's own clean-up as
-            soon as it has one.
-   After:   CodeBrix.Android calls it where it cleans the context
-            (CanvasGpuDevice.CleanUp), and CodeBrix.Platform where its desktop
-            heads do.
-
-Smaller ones, by the same rule:
-  - Icons and cursors: SkIcoCodec::MakeFromStream in src/codec/SkIcoCodec.cpp
-    copies the stream with the length it claims and uses the copy without asking
-    whether there is one, which ends the process when fewer bytes come.
-    Fixed by patches/codebrix/0022, which returns kIncompleteInput then.
-    KEEP the copy that GfxCodec.Create makes (IsIcon there) also when every
-    library has the patch: Android uses SkiaSharp's library, which has the fault.
-
 
 NATIVE LIBRARIES
 ================
-Before rebuilding, read NATIVE FIX LIST above: known faults wait there for the
-next rebuild.
+Before rebuilding, read NATIVE FIX LIST above: a known fault that waits for the
+next rebuild is written there.
 
 Start with graphicscore-native-tools/README.txt (what is built, layout, how
 the build works, updating) and graphicscore-native-tools/linux/README.txt
@@ -784,6 +744,10 @@ of SHARED go through, and SharedGpuDevice keep these rules:
     (GraphiteHold). An operation that makes something of an object which may have
     GPU memory in it returns Holding (...); a test finds one that does not.
   - Surfaces are deleted on their recorder's thread: GfxGpuRecorder does that.
+  - The memory of a recorder: SkiaSharp cannot empty the cache of Skia's recorder,
+    so GfxGpuRecorder.FreeGpuResources puts a new SkiaSharp recorder in the place of
+    the old one (GraphiteRecorder in GraphiteObjects.cs), when no surface is alive.
+    Use SkiaSharp's own clean-up as soon as it has one.
   - Image providers: SkiaSharp ends the object a provider returns. An uploaded
     image can be given many times because it has a cache of SkiaSharp's own
     (GraphiteUpload).
@@ -1247,7 +1211,10 @@ API PARITY RULES (main assembly)
     data, not those that take a string. NonAsciiTextTests compares the bytes in
     the PDF file on both.
   * Departure from SkiaSharp for icons and cursors: GfxCodec.Create copies them
-    before Skia gets them (NATIVE FIX LIST, icons and cursors).
+    before Skia gets them, because Skia ended the process when fewer bytes came
+    than the stream claims. patches/codebrix/0022 corrects that in our libraries.
+    KEEP the copy (IsIcon there) all the same: Android uses SkiaSharp's library,
+    which has the fault.
   * Departure from SkiaSharp when Skia can make no shader: GfxShader.CreatePicture
     and CreateImage return null, as every other factory of a shader does.
     SkiaSharp's throw an ArgumentNullException for the picture or image that is
