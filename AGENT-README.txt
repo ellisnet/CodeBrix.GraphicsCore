@@ -812,6 +812,8 @@ THE CODEBRIX EXTRAS
         // GetInstanceProcAddr. EnabledInstanceExtensions /
         // EnabledDeviceExtensions are NOT reported (count 0, null).
         // Owned by the device; valid while it lives.
+    bool RunOnNativeQueue(Device, Action);
+        // not on a desktop: throws a PlatformNotSupportedException
     Status CodebrixTextureGetVulkanInfo(Texture, CodebrixVulkanTextureInfo*);
         // VkImage, VkFormat, sample count
   Direct3D 12 (the Windows natives; elsewhere Status.Error, proc status

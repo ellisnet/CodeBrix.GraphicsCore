@@ -122,6 +122,23 @@ internal sealed unsafe partial class SharedGpuDevice
         return index;
     }
 
+    /// <summary>
+    /// Runs code of the application that uses the Vulkan queue itself, while nothing else does: neither WebGPU nor Skia
+    /// submits or presents until it returns. It must not wait for the GPU, and not call the library.
+    /// </summary>
+    /// <param name="action">The code.</param>
+    /// <returns>False, without running it, when the device is lost.</returns>
+    internal bool RunOnQueue(Action action)
+    {
+        lock (SubmitLock)
+        {
+            if (IsLost) return false;
+            action();
+            submits++;
+            return true;
+        }
+    }
+
     // What has to run in front of the application's command buffers. The submit lock must be held.
     private CommandBuffer RecordHandBacks(out CommandEncoder encoder)
     {

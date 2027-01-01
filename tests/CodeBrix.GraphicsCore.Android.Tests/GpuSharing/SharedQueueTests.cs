@@ -179,6 +179,85 @@ public unsafe class SharedQueueTests
         gpu.ShouldBeDrained();
     }
 
+    [Fact]
+    public void nobody_submits_while_the_application_uses_the_native_queue()
+    {
+        //Arrange
+        using SharedGpu gpu = new SharedGpu();
+        Texture texture = gpu.Texture(64, 64);
+        using GfxSurface screen = gpu.Screen(64, 64);
+        screen.Canvas.Clear(GfxColors.Blue);
+        gpu.Insert();
+        using ManualResetEventSlim started = new ManualResetEventSlim();
+        int finished = 0;
+        Thread webGpu = new Thread(() =>
+        {
+            started.Set();
+            gpu.Clear(texture, 0, 1, 0);
+            Interlocked.Increment(ref finished);
+        });
+        Thread skia = new Thread(() =>
+        {
+            started.Wait();
+            gpu.Submit();
+            Interlocked.Increment(ref finished);
+        });
+        int during = -1;
+
+        //Act
+        bool ran = Gpu.RunOnNativeQueue(gpu.Device.Device, () =>
+        {
+            webGpu.Start();
+            skia.Start();
+            started.Wait();
+            Thread.Sleep(300);
+            during = Volatile.Read(ref finished);
+        });
+        webGpu.Join();
+        skia.Join();
+
+        //Assert
+        (ran, during, finished).Should().Be((true, 0, 2));
+        gpu.Read(texture, 64, 64)[100].Should().Be(Pixel(0, 255, 0));
+        gpu.Read(screen, 64, 64)[100].Should().Be(Pixel(0, 0, 255));
+        gpu.Errors.Should().BeEmpty();
+        Gpu.TextureRelease(texture);
+    }
+
+    [Fact]
+    public void an_exception_of_the_application_gives_the_native_queue_back()
+    {
+        //Arrange
+        using SharedGpu gpu = new SharedGpu();
+        Texture texture = gpu.Texture(64, 64);
+
+        //Act
+        Action act = () => Gpu.RunOnNativeQueue(gpu.Device.Device, () => throw new InvalidOperationException("mine"));
+        act.Should().Throw<InvalidOperationException>().WithMessage("mine");
+        Thread other = new Thread(() => gpu.Clear(texture, 1, 0, 0));
+        other.Start();
+
+        //Assert
+        other.Join(TimeSpan.FromSeconds(20)).Should().BeTrue();
+        gpu.Read(texture, 64, 64)[100].Should().Be(Pixel(255, 0, 0));
+        Gpu.TextureRelease(texture);
+    }
+
+    [Fact]
+    public void the_native_queue_of_a_destroyed_device_is_not_given_out()
+    {
+        //Arrange
+        using SharedGpu gpu = new SharedGpu(withContext: false);
+        Gpu.DeviceDestroy(gpu.Device.Device);
+        bool called = false;
+
+        //Act
+        bool ran = Gpu.RunOnNativeQueue(gpu.Device.Device, () => called = true);
+
+        //Assert
+        (ran, called).Should().Be((false, false));
+    }
+
     // Work for some milliseconds, in passes that are short each, so that the GPU stays free for others.
     private static void SampleOften(SharedGpu gpu, Texture texture)
     {

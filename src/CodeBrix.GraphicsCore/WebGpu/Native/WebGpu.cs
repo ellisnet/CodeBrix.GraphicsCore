@@ -35,6 +35,18 @@ public static unsafe partial class WebGpu
         return result;
     }
 
+    /// <summary>
+    /// Runs code that submits to the device's NATIVE queue by itself (on Android the <c>VkQueue</c> of
+    /// <see cref="CodebrixDeviceGetVulkanInfo" />), for example to wait for a semaphore of another renderer. Until it returns
+    /// nothing else uses the queue: WebGPU and the drawing library neither submit nor present. What was submitted before stays
+    /// before it, and what comes later after it.
+    /// </summary>
+    /// <param name="device">The device.</param>
+    /// <param name="action">The code. It must not wait for the GPU and must not call this library.</param>
+    /// <returns>False, without running it, when the device is lost.</returns>
+    /// <exception cref="PlatformNotSupportedException">Everywhere but on Android.</exception>
+    public static bool RunOnNativeQueue(Device device, Action action) => NativeBackend.Require(LibraryName).RunOnNativeQueue(device, action);
+
     /// <summary>The adapter's capabilities compared with the WebGPU baseline (<c>wgpuCodebrixAdapterGetDownlevelCapabilities</c>).</summary>
     /// <param name="adapter">The adapter.</param>
     /// <returns>The capabilities.</returns>

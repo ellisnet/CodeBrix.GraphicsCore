@@ -134,6 +134,12 @@ internal abstract unsafe class NativeBackend
     /// <exception cref="WgpuException">The library is missing or has another contract version.</exception>
     public abstract void EnsureWebGpuLoaded();
 
+    /// <summary>Runs code that uses the device's native queue by itself, for <see cref="WebGpu.Native.WebGpu.RunOnNativeQueue" />.</summary>
+    /// <param name="device">The device.</param>
+    /// <param name="action">The code.</param>
+    /// <returns>False, without running it, when the device is lost.</returns>
+    public virtual bool RunOnNativeQueue(Device device, Action action) => throw NotSupported(nameof(RunOnNativeQueue));
+
     /// <summary>Where the WebGPU library was loaded from, or null before it has been.</summary>
     public abstract string WebGpuLibraryPath { get; }
 

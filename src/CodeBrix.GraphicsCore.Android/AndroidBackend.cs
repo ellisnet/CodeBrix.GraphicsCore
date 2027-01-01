@@ -72,6 +72,10 @@ internal sealed unsafe class AndroidBackend : NativeBackend
     public override void EnsureWebGpuLoaded() => AndroidWebGpu.EnsureLoaded();
 
     /// <inheritdoc />
+    public override bool RunOnNativeQueue(Device device, Action action) =>
+        SharedGpuDevice.Find(new CodeBrix.WebGpu.Native.Device(device.Handle)) is { } shared ? shared.RunOnQueue(action) : base.RunOnNativeQueue(device, action);
+
+    /// <inheritdoc />
     public override CodebrixTextureFormatFeatureFlags RefusedFormatFeatures(TextureFormat format, Func<FeatureName, bool> hasFeature) =>
         AndroidWebGpu.RefusedFormatFeatures(format, hasFeature);
 

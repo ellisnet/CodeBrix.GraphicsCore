@@ -62,6 +62,21 @@ public unsafe class CodebrixExtrasTests : IClassFixture<GpuFixture>
     }
 
     [Fact]
+    public void RunOnNativeQueue_is_refused_on_the_desktop()
+    {
+        //Arrange
+        NativeLibraryPresence.RequireNative();
+        bool called = false;
+
+        //Act
+        Action act = () => WebGpu.RunOnNativeQueue(gpu.Device, () => called = true);
+
+        //Assert
+        act.Should().Throw<PlatformNotSupportedException>().WithMessage("*RunOnNativeQueue*");
+        called.Should().BeFalse();
+    }
+
+    [Fact]
     public void CodebrixDeviceGetBackend_reports_undefined_for_a_null_device()
     {
         //Arrange

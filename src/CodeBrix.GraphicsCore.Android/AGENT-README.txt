@@ -132,9 +132,30 @@ WHAT MUST NOT HAPPEN
     - Native code that gets the device calls WebGPU through the function table
       only (NATIVE MODULES below). It never links to the engine's library
       libcodebrix_wgpu.so, loads it or looks functions up in it.
-    - Do not submit to the VkQueue that CodebrixDeviceGetVulkanInfo reports, in
-      C# or in native code.
+    - Submit to the VkQueue that CodebrixDeviceGetVulkanInfo reports only
+      inside WebGpu.RunOnNativeQueue (FRAMES OF ANOTHER RENDERER below), in C#
+      or in native code.
   A library that brings its own WebGPU creates a device of its own.
+
+FRAMES OF ANOTHER RENDERER (one with a VkDevice of its own, such as a game engine)
+    bool WebGpu.RunOnNativeQueue(Device device, Action action);
+  Runs code that submits to the VkQueue by itself. Nothing else uses the queue
+  until it returns. It must not wait for the GPU (no fence, no vkQueueWaitIdle)
+  and must not call CodeBrix.GraphicsCore. It returns false, without running the
+  code, when the device is lost.
+  Once for each image: import the other renderer's hardware buffer on the
+  VkDevice, make a VkImage of it, and wrap that with
+  CodebrixDeviceCreateTextureFromVulkanImage (usage TextureBinding | CopySrc,
+  state ShaderResource), GfxGpuBackendTexture.CreateWebGpu and
+  GfxImage.FromTexture. Then for each frame:
+    1. RunOnNativeQueue: submit a wait for the other renderer's semaphore (a
+       sync file) and the barriers that take the image over from
+       VK_QUEUE_FAMILY_FOREIGN_EXT into SHADER_READ_ONLY_OPTIMAL.
+    2. Draw the GfxImage, insert the recording and submit the context.
+    3. RunOnNativeQueue: submit the barrier that gives the image back, from
+       SHADER_READ_ONLY_OPTIMAL, and a semaphore to export for the renderer.
+  The image, its memory and the semaphores are yours. Free them after the
+  GfxImage and the texture, when the GPU has finished with them.
 
 NATIVE MODULES (C, C++ or Rust code on the same device)
   They work as on the desktop: CodeBrixWebGpuNative.GetProcTable,
