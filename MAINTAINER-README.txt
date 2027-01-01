@@ -223,7 +223,8 @@ each fix needs all desktop platforms rebuilt and adopted, and should not miss
 the next one. Delete an entry when its fix is in the adopted binaries of all
 desktop platforms.
 
-Nothing waits for a rebuild now, apart from the small one on icons below. The
+Waiting for the next rebuild: the clean-up of a recorder's GPU memory, and the
+small one on icons below. The
 path to the SPIR-V fault is closed in the adopted libraries of all desktop
 platforms; its text stays as the rule that keeps it closed.
 
@@ -267,6 +268,47 @@ SOME SPIR-V SHADERS END THE PROCESS, VALID ONES INCLUDED (PATH CLOSED)
             Our layer's part and patch 0016 are in the adopted libraries of all
             desktop platforms. Keep this text: the reason why the path stays
             closed is recorded nowhere else.
+
+THE GPU MEMORY A RECORDER KEEPS CANNOT BE GIVEN BACK
+   Where:   our C API, graphicscore-native-tools/skia/include/c/sk_graphite.h and
+            its implementation: the functions are missing. Not a fault in Skia.
+   Fault:   a Graphite recorder has a cache of GPU resources of its own, beside
+            the one of the context, with its own budget (Skia's default is
+            kDefaultRecorderBudget in include/gpu/graphite/Recorder.h). Skia can
+            empty it: Recorder::freeGpuResources() and
+            Recorder::performDeferredCleanup(). GfxGpuContext offers both for the
+            context's cache; GfxGpuRecorder offers neither. So an application
+            that lives long with one recorder keeps what the recorder once cached
+            until the budget is full, also when the operating system asks for
+            memory.
+   Seen:    in CodeBrix.Android, which draws all canvases with one recorder. On a
+            Galaxy Tab S8 (Adreno 730, Vulkan) each visit to a page with a chart
+            (CodeBrix.Plotter.GraphicsCore) left about 4 MB of GPU memory: 227 MB
+            at the start, 473 MB after 60 visits, then no more than 550 MB (the
+            same after 100 and after 140 visits). Cleaning the context with
+            PerformDeferredCleanup, when Android asks for memory, gave nothing
+            back. Pages without a chart did not grow in this way.
+   Unknown: that the memory is in the recorder's cache is inferred from the
+            limit and from what the context's clean-up does not free, not measured.
+            Nor is it known which objects of a chart take it. Find that out first:
+            pictures or paths that are made anew for each chart, and can never be
+            found again in the cache, would be worth a fix of their own.
+   Now:     it is a limit, not a leak without end. CreateRecorder takes a budget
+            (recorderBudgetBytes), which lowers the limit without a rebuild. Too
+            small a budget makes Skia make the same resources again in every
+            frame, so measure before setting one.
+   Fix:     add sk_graphite_recorder_free_gpu_resources and
+            sk_graphite_recorder_perform_deferred_cleanup to the C API, then
+            FreeGpuResources() and PerformDeferredCleanup(TimeSpan) to
+            GfxGpuRecorder, in the words of GfxGpuContext and with the recorder's
+            thread rule. The native layer changes with it (THE PLATFORM LAYER: run
+            split), for the desktop platforms and for Android. Test: draw with
+            many different images, drop them, clean up, and the recorder's budgeted
+            bytes go down (Skia has currentBudgetedBytes() for a recorder too; add
+            it with the same change).
+   After:   CodeBrix.Android calls it where it cleans the context
+            (CanvasGpuDevice.CleanUp), and CodeBrix.Platform where its desktop
+            heads do.
 
 Smaller ones, by the same rule:
   - Icons and cursors: SkIcoCodec::MakeFromStream in src/codec/SkIcoCodec.cpp
