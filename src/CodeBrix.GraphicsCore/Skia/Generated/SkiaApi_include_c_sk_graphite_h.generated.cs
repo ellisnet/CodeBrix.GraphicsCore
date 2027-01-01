@@ -134,13 +134,25 @@ internal unsafe partial class SkiaApi
 	internal static void sk_graphite_recorder_delete_backend_texture (sk_graphite_recorder_t recorder, sk_graphite_backend_texture_t tex) =>
 		Backend.sk_graphite_recorder_delete_backend_texture (NativeHandle.Live (recorder, "GfxGpuRecorder"), NativeHandle.Live (tex, "GfxGpuBackendTexture"));
 
+	// void sk_graphite_recorder_free_gpu_resources(sk_graphite_recorder_t* recorder)
+	internal static void sk_graphite_recorder_free_gpu_resources (sk_graphite_recorder_t recorder) =>
+		Backend.sk_graphite_recorder_free_gpu_resources (NativeHandle.Live (recorder, "GfxGpuRecorder"));
+
 	// sk_graphite_backend_t sk_graphite_recorder_get_backend(const sk_graphite_recorder_t* recorder)
 	internal static GfxGpuBackend sk_graphite_recorder_get_backend (sk_graphite_recorder_t recorder) =>
 		Backend.sk_graphite_recorder_get_backend (NativeHandle.Live (recorder, "GfxGpuRecorder"));
 
+	// int64_t sk_graphite_recorder_get_current_budgeted_bytes(const sk_graphite_recorder_t* recorder)
+	internal static Int64 sk_graphite_recorder_get_current_budgeted_bytes (sk_graphite_recorder_t recorder) =>
+		Backend.sk_graphite_recorder_get_current_budgeted_bytes (NativeHandle.Live (recorder, "GfxGpuRecorder"));
+
 	// int32_t sk_graphite_recorder_get_max_texture_size(const sk_graphite_recorder_t* recorder)
 	internal static Int32 sk_graphite_recorder_get_max_texture_size (sk_graphite_recorder_t recorder) =>
 		Backend.sk_graphite_recorder_get_max_texture_size (NativeHandle.Live (recorder, "GfxGpuRecorder"));
+
+	// void sk_graphite_recorder_perform_deferred_cleanup(sk_graphite_recorder_t* recorder, int64_t milliseconds)
+	internal static void sk_graphite_recorder_perform_deferred_cleanup (sk_graphite_recorder_t recorder, Int64 milliseconds) =>
+		Backend.sk_graphite_recorder_perform_deferred_cleanup (NativeHandle.Live (recorder, "GfxGpuRecorder"), milliseconds);
 
 	// sk_graphite_recording_t* sk_graphite_recorder_snap(sk_graphite_recorder_t* recorder)
 	internal static sk_graphite_recording_t sk_graphite_recorder_snap (sk_graphite_recorder_t recorder) =>

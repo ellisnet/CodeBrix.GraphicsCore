@@ -1,3 +1,6 @@
+using CodeBrix.GraphicsCore.Graphics3D.Images;
+using CodeBrix.GraphicsCore.Graphics3D.Lighting;
+
 namespace CodeBrix.GraphicsCore.Graphics3D;
 
 /// <summary>
@@ -7,8 +10,9 @@ namespace CodeBrix.GraphicsCore.Graphics3D;
 /// <see cref="Radiance" /> (the environment itself, full mip chain), <see cref="Irradiance" /> (diffuse irradiance / PI)
 /// and <see cref="Prefiltered" /> (GGX-prefiltered specular radiance, roughness 0..1 over its mips). Use it through
 /// <see cref="SceneLighting.Environment" /> (model lighting) and <see cref="SkyboxRenderer" /> (background), or bind the
-/// cube views with <see cref="GraphicsContext.BrdfLut" /> in your own shaders. Immutable once built; dispose it when no
-/// renderer uses it any more.
+/// cube views with <see cref="GraphicsContext.BrdfLut" /> in your own shaders. Only a procedural sky
+/// can change once it is built (<see cref="GraphicsContext.UpdateProceduralSky(EnvironmentMap, ProceduralSkyOptions)" />).
+/// Dispose it when no renderer uses it any more.
 /// </summary>
 /// <remarks>
 /// Cube layout: layers +X, -X, +Y, -Y, +Z, -Z (WebGPU). A panorama maps with its horizontal centre towards -Z and its
@@ -21,7 +25,7 @@ public sealed class EnvironmentMap : GraphicsResource
     private readonly GpuTexture irradianceTexture;
     private readonly GpuTexture prefilteredTexture;
 
-    internal EnvironmentMap(GraphicsContext context, string label, GpuTexture radianceTexture, GpuTexture irradianceTexture, GpuTexture prefilteredTexture, bool isProcedural)
+    internal EnvironmentMap(GraphicsContext context, string label, GpuTexture radianceTexture, GpuTexture irradianceTexture, GpuTexture prefilteredTexture, bool isProcedural, EnvironmentBaker.Sizes bakeSizes)
         : base(context, label)
     {
         this.radianceTexture = radianceTexture;
@@ -31,6 +35,7 @@ public sealed class EnvironmentMap : GraphicsResource
         Irradiance = irradianceTexture.CreateCubeView(label == null ? null : label + " irradiance cube");
         Prefiltered = prefilteredTexture.CreateCubeView(label == null ? null : label + " prefiltered cube");
         IsProcedural = isProcedural;
+        BakeSizes = bakeSizes;
     }
 
     /// <summary>The environment (RGBA16Float cube view, full mip chain; the textures are 6-layer arrays).</summary>
@@ -57,6 +62,18 @@ public sealed class EnvironmentMap : GraphicsResource
     /// <summary>True for an environment made by <see cref="GraphicsContext.CreateProceduralSky" />.</summary>
     public bool IsProcedural { get; }
 
+    /// <summary>The sizes it was built with.</summary>
+    internal EnvironmentBaker.Sizes BakeSizes { get; }
+
+    /// <summary>What an update of the sky records, made at the first one, or null. Owned by the environment.</summary>
+    internal FullScreenPasses SkyPasses { get; set; }
+
+    /// <summary>The sky's uniforms, which an update writes (owned by <see cref="SkyPasses" />).</summary>
+    internal GpuBuffer SkyBuffer { get; set; }
+
+    /// <summary>The id of the frame of the last update, or -1.</summary>
+    internal long LastSkyFrame { get; set; } = -1;
+
     /// <summary>The six-layer array texture behind <see cref="Radiance" /> (tests and readback).</summary>
     internal GpuTexture RadianceArray => radianceTexture;
 
@@ -68,6 +85,7 @@ public sealed class EnvironmentMap : GraphicsResource
 
     private protected override void ReleaseNative()
     {
+        SkyPasses?.Dispose();
         Prefiltered.Dispose();
         Irradiance.Dispose();
         Radiance.Dispose();

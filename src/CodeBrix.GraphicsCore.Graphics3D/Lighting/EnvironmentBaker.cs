@@ -1,9 +1,9 @@
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using CodeBrix.GraphicsCore.Graphics3D.Images;
 using CodeBrix.GraphicsCore.WebGpu.Native;
 
 namespace CodeBrix.GraphicsCore.Graphics3D.Lighting;
@@ -22,7 +22,7 @@ namespace CodeBrix.GraphicsCore.Graphics3D.Lighting;
 /// The BRDF LUT (128 x 128 RG16Float: scale and bias of F0 by N.V and roughness) is rendered once per context.
 /// Owned by the context; GPU objects are created on first use.
 /// </summary>
-internal sealed unsafe class EnvironmentBaker
+internal sealed class EnvironmentBaker
 {
     /// <summary>The LUT's size.</summary>
     internal const int LutSize = 128;
@@ -97,17 +97,14 @@ internal sealed unsafe class EnvironmentBaker
 
         EnsureEquirect();
         float lod = MathF.Max(0f, MathF.Log2(image.Width / (4f * sizes.Cube)));
-        return Build(sizes, options.Label ?? "environment", false, (frame, radiance, uniforms, slot, views, groups) =>
+        return Build(sizes, options.Label ?? "environment", false, (passes, radiance, uniforms) =>
         {
-            GpuBindGroup group = context.CreateBindGroup(equirectLayout, "environment panorama", BindingEntry.ForBuffer(0, uniforms, 0, (ulong)Unsafe.SizeOf<BakeUniforms>()), BindingEntry.ForTexture(1, panorama), BindingEntry.ForSampler(2, panoramaSampler));
-            groups.Add(group);
+            GpuBindGroup group = passes.Own(context.CreateBindGroup(equirectLayout, "environment panorama", BindingEntry.ForBuffer(0, uniforms, 0, (ulong)Unsafe.SizeOf<BakeUniforms>()), BindingEntry.ForTexture(1, panorama), BindingEntry.ForSampler(2, panoramaSampler)));
             for (int face = 0; face < 6; face++)
             {
                 BakeUniforms data = new BakeUniforms { Face = (uint)face, Size = (uint)sizes.Cube, A = new Vector4(lod, 0, 0, 0) };
-                Draw(frame, equirectPipeline, group, uniforms, slot++, in data, radiance, 0, face, sizes.Cube, views);
+                Add(passes, equirectPipeline, group, uniforms, face, in data, radiance, 0, face);
             }
-
-            return slot;
         });
     }
 
@@ -119,21 +116,49 @@ internal sealed unsafe class EnvironmentBaker
     {
         Sizes sizes = Resolve(options, context.Limits.MaxTextureDimension2D);
         EnsureSky();
-        SkyUniforms skyData = PackSky(sky);
-        using GpuBuffer skyBuffer = context.CreateBuffer((ulong)Unsafe.SizeOf<SkyUniforms>(), BufferUsage.Uniform | BufferUsage.CopyDst, "procedural sky");
-        skyBuffer.WriteValue(in skyData);
-        return Build(sizes, options.Label ?? "procedural sky", true, (frame, radiance, uniforms, slot, views, groups) =>
-        {
-            GpuBindGroup group = context.CreateBindGroup(skyLayout, "procedural sky", BindingEntry.ForBuffer(0, uniforms, 0, (ulong)Unsafe.SizeOf<BakeUniforms>()), BindingEntry.ForBuffer(1, skyBuffer));
-            groups.Add(group);
-            for (int face = 0; face < 6; face++)
-            {
-                BakeUniforms data = new BakeUniforms { Face = (uint)face, Size = (uint)sizes.Cube };
-                Draw(frame, skyPipeline, group, uniforms, slot++, in data, radiance, 0, face, sizes.Cube, views);
-            }
+        using GpuBuffer skyBuffer = CreateSkyBuffer();
+        WriteSky(skyBuffer, sky);
+        return Build(sizes, options.Label ?? "procedural sky", true, (passes, radiance, uniforms) => AddSky(passes, radiance, uniforms, skyBuffer));
+    }
 
-            return slot;
-        });
+    /// <summary>
+    /// Records the analytic sky into the cubes of an environment that <see cref="FromSky" /> built. The passes are made at
+    /// the first call and kept by the environment.
+    /// </summary>
+    /// <param name="frame">The frame (outside any pass).</param>
+    /// <param name="environment">The environment.</param>
+    /// <param name="sky">The sky.</param>
+    /// <exception cref="InvalidOperationException">The environment was already updated in this frame.</exception>
+    public void UpdateSky(GraphicsFrame frame, EnvironmentMap environment, ProceduralSkyOptions sky)
+    {
+        if (environment.LastSkyFrame == frame.Id)
+        {
+            throw new InvalidOperationException("The sky of this environment was already updated in this frame: update it once per frame (its uniform block is written once per frame).");
+        }
+
+        if (environment.SkyPasses == null) PlanSky(environment);
+
+        // A frame that cannot take passes throws at the first one, before anything has changed.
+        environment.SkyPasses.Record(frame);
+        WriteSky(environment.SkyBuffer, sky);
+        environment.LastSkyFrame = frame.Id;
+    }
+
+    // A method of its own: in UpdateSky the compiler would make the object behind the lambda at every update.
+    private void PlanSky(EnvironmentMap environment)
+    {
+        EnsureSky();
+        GpuBuffer created = CreateSkyBuffer();
+        try
+        {
+            environment.SkyPasses = Plan(environment.BakeSizes, environment.Label, environment.RadianceArray, environment.IrradianceArray, environment.PrefilteredArray, (passes, radiance, uniforms) => AddSky(passes, radiance, uniforms, created));
+            environment.SkyPasses.Own(created);
+            environment.SkyBuffer = created;
+        }
+        finally
+        {
+            if (environment.SkyPasses == null) created.Dispose();
+        }
     }
 
     /// <summary>Packs the sky options into the shader's uniforms.</summary>
@@ -225,67 +250,27 @@ internal sealed unsafe class EnvironmentBaker
 
     private static int PowerOfTwo(int value) => (int)BitOperations.RoundUpToPowerOf2((uint)value);
 
-    private delegate int FillRadiance(GraphicsFrame frame, GpuTexture radiance, GpuBuffer uniforms, int slot, List<TextureView> views, List<GpuBindGroup> groups);
+    private delegate void FillRadiance(FullScreenPasses passes, GpuTexture radiance, GpuBuffer uniforms);
 
     private EnvironmentMap Build(Sizes sizes, string label, bool procedural, FillRadiance fill)
     {
-        EnsureFilters();
-        int slots = 6 + 6 + (6 * sizes.PrefilteredLevels);
         GpuTexture radiance = null;
         GpuTexture irradiance = null;
         GpuTexture prefiltered = null;
-        List<TextureView> views = new List<TextureView>();
-        List<GpuBindGroup> groups = new List<GpuBindGroup>();
-        GpuBuffer uniforms = null;
         try
         {
             TextureUsage usage = TextureUsage.TextureBinding | TextureUsage.RenderAttachment | TextureUsage.CopySrc;
             radiance = context.CreateTextureArray(sizes.Cube, sizes.Cube, 6, CubeFormat, usage, GpuTexture.FullMipChainLength(sizes.Cube, sizes.Cube), label + " radiance");
             irradiance = context.CreateTextureArray(sizes.Irradiance, sizes.Irradiance, 6, CubeFormat, usage, 1, label + " irradiance");
             prefiltered = context.CreateTextureArray(sizes.Prefiltered, sizes.Prefiltered, 6, CubeFormat, usage, sizes.PrefilteredLevels, label + " prefiltered");
-            uniforms = context.CreateBuffer((ulong)(slots * SlotSize), BufferUsage.Uniform | BufferUsage.CopyDst, label + " bake");
-
-            using (GraphicsFrame frame = context.BeginFrame())
+            using (FullScreenPasses passes = Plan(sizes, label, radiance, irradiance, prefiltered, fill))
             {
-                fill(frame, radiance, uniforms, 0, views, groups);
+                using GraphicsFrame frame = context.BeginFrame();
+                passes.Record(frame);
                 frame.Submit();
             }
 
-            context.GenerateMipmaps(radiance);
-
-            using (GraphicsFrame frame = context.BeginFrame())
-            {
-                int slot = 6;
-                int sourceLevel = BitOperations.Log2((uint)sizes.Cube) - BitOperations.Log2((uint)sizes.IrradianceSource);
-                TextureView arrayView = CreateView(radiance, TextureViewDimension.Dimension2DArray, 0, radiance.MipLevelCount, 0, 6, views);
-                GpuBindGroup irradianceGroup = context.CreateBindGroup(irradianceLayout, "environment irradiance", BindingEntry.ForBuffer(0, uniforms, 0, (ulong)Unsafe.SizeOf<BakeUniforms>()), BindingEntry.ForTextureView(1, arrayView));
-                groups.Add(irradianceGroup);
-                for (int face = 0; face < 6; face++)
-                {
-                    BakeUniforms data = new BakeUniforms { Face = (uint)face, Size = (uint)sizes.Irradiance, Count = (uint)sizes.IrradianceSource, Level = (uint)sourceLevel };
-                    Draw(frame, irradiancePipeline, irradianceGroup, uniforms, slot++, in data, irradiance, 0, face, sizes.Irradiance, views);
-                }
-
-                TextureView cubeView = CreateView(radiance, TextureViewDimension.Cube, 0, radiance.MipLevelCount, 0, 6, views);
-                GpuBindGroup prefilterGroup = context.CreateBindGroup(prefilterLayout, "environment prefilter", BindingEntry.ForBuffer(0, uniforms, 0, (ulong)Unsafe.SizeOf<BakeUniforms>()), BindingEntry.ForTextureView(1, cubeView), BindingEntry.ForSampler(2, context.LinearClampSampler));
-                groups.Add(prefilterGroup);
-                float lastLevel = radiance.MipLevelCount - 1;
-                float matchLevel = MathF.Log2(sizes.Cube / (float)sizes.Prefiltered);
-                for (int level = 0; level < sizes.PrefilteredLevels; level++)
-                {
-                    int size = Math.Max(1, sizes.Prefiltered >> level);
-                    float roughness = level / (float)(sizes.PrefilteredLevels - 1);
-                    for (int face = 0; face < 6; face++)
-                    {
-                        BakeUniforms data = new BakeUniforms { Face = (uint)face, Size = (uint)size, Count = (uint)sizes.Samples, Level = (uint)level, A = new Vector4(roughness, sizes.Cube, lastLevel, matchLevel) };
-                        Draw(frame, prefilterPipeline, prefilterGroup, uniforms, slot++, in data, prefiltered, level, face, size, views);
-                    }
-                }
-
-                frame.Submit();
-            }
-
-            EnvironmentMap environment = new EnvironmentMap(context, label, radiance, irradiance, prefiltered, procedural);
+            EnvironmentMap environment = new EnvironmentMap(context, label, radiance, irradiance, prefiltered, procedural, sizes);
             radiance = null;
             irradiance = null;
             prefiltered = null;
@@ -293,24 +278,81 @@ internal sealed unsafe class EnvironmentBaker
         }
         finally
         {
-            foreach (GpuBindGroup group in groups) group.Dispose();
-            foreach (TextureView view in views) WebGpu.Native.WebGpu.TextureViewRelease(view);
-            uniforms?.Dispose();
             radiance?.Dispose();
             irradiance?.Dispose();
             prefiltered?.Dispose();
         }
     }
 
-    private void Draw(GraphicsFrame frame, GpuRenderPipeline pipeline, GpuBindGroup group, GpuBuffer uniforms, int slot, in BakeUniforms data, GpuTexture target, int level, int face, int size, List<TextureView> views)
+    /// <summary>Every pass of a bake into the three textures: the radiance (<paramref name="fill" />: the first six slots of the uniforms), its mip chain, the irradiance and the prefiltered levels.</summary>
+    private FullScreenPasses Plan(Sizes sizes, string label, GpuTexture radiance, GpuTexture irradiance, GpuTexture prefiltered, FillRadiance fill)
     {
-        uniforms.WriteValue(in data, (ulong)(slot * SlotSize));
-        TextureView view = CreateView(target, TextureViewDimension.Dimension2D, level, 1, face, 1, views);
-        Span<uint> offset = stackalloc uint[1] { (uint)(slot * SlotSize) };
-        using RenderPass pass = frame.BeginRenderPass(new RenderTargetView(view, target.Format, size, size), Color4.Transparent, null);
-        pass.SetPipeline(pipeline);
-        pass.SetBindGroup(0, group, offset);
-        pass.Draw(3);
+        EnsureFilters();
+        FullScreenPasses passes = new FullScreenPasses(context, "An environment view");
+        try
+        {
+            int slots = 6 + 6 + (6 * sizes.PrefilteredLevels);
+            GpuBuffer uniforms = passes.Own(context.CreateBuffer((ulong)(slots * SlotSize), BufferUsage.Uniform | BufferUsage.CopyDst, label + " bake"));
+            fill(passes, radiance, uniforms);
+            context.Mipmaps.AddPasses(radiance, passes);
+
+            int slot = 6;
+            int sourceLevel = BitOperations.Log2((uint)sizes.Cube) - BitOperations.Log2((uint)sizes.IrradianceSource);
+            TextureView arrayView = passes.CreateView(radiance, TextureViewDimension.Dimension2DArray, 0, radiance.MipLevelCount, 0, 6);
+            GpuBindGroup irradianceGroup = passes.Own(context.CreateBindGroup(irradianceLayout, "environment irradiance", BindingEntry.ForBuffer(0, uniforms, 0, (ulong)Unsafe.SizeOf<BakeUniforms>()), BindingEntry.ForTextureView(1, arrayView)));
+            for (int face = 0; face < 6; face++)
+            {
+                BakeUniforms data = new BakeUniforms { Face = (uint)face, Size = (uint)sizes.Irradiance, Count = (uint)sizes.IrradianceSource, Level = (uint)sourceLevel };
+                Add(passes, irradiancePipeline, irradianceGroup, uniforms, slot++, in data, irradiance, 0, face);
+            }
+
+            TextureView cubeView = passes.CreateView(radiance, TextureViewDimension.Cube, 0, radiance.MipLevelCount, 0, 6);
+            GpuBindGroup prefilterGroup = passes.Own(context.CreateBindGroup(prefilterLayout, "environment prefilter", BindingEntry.ForBuffer(0, uniforms, 0, (ulong)Unsafe.SizeOf<BakeUniforms>()), BindingEntry.ForTextureView(1, cubeView), BindingEntry.ForSampler(2, context.LinearClampSampler)));
+            float lastLevel = radiance.MipLevelCount - 1;
+            float matchLevel = MathF.Log2(sizes.Cube / (float)sizes.Prefiltered);
+            for (int level = 0; level < sizes.PrefilteredLevels; level++)
+            {
+                int size = Math.Max(1, sizes.Prefiltered >> level);
+                float roughness = level / (float)(sizes.PrefilteredLevels - 1);
+                for (int face = 0; face < 6; face++)
+                {
+                    BakeUniforms data = new BakeUniforms { Face = (uint)face, Size = (uint)size, Count = (uint)sizes.Samples, Level = (uint)level, A = new Vector4(roughness, sizes.Cube, lastLevel, matchLevel) };
+                    Add(passes, prefilterPipeline, prefilterGroup, uniforms, slot++, in data, prefiltered, level, face);
+                }
+            }
+
+            return passes;
+        }
+        catch
+        {
+            passes.Dispose();
+            throw;
+        }
+    }
+
+    private GpuBuffer CreateSkyBuffer() => context.CreateBuffer((ulong)Unsafe.SizeOf<SkyUniforms>(), BufferUsage.Uniform | BufferUsage.CopyDst, "procedural sky");
+
+    private static void WriteSky(GpuBuffer buffer, ProceduralSkyOptions sky)
+    {
+        SkyUniforms data = PackSky(sky);
+        buffer.WriteValue(in data);
+    }
+
+    private void AddSky(FullScreenPasses passes, GpuTexture radiance, GpuBuffer uniforms, GpuBuffer skyBuffer)
+    {
+        GpuBindGroup group = passes.Own(context.CreateBindGroup(skyLayout, "procedural sky", BindingEntry.ForBuffer(0, uniforms, 0, (ulong)Unsafe.SizeOf<BakeUniforms>()), BindingEntry.ForBuffer(1, skyBuffer)));
+        for (int face = 0; face < 6; face++)
+        {
+            BakeUniforms data = new BakeUniforms { Face = (uint)face, Size = (uint)radiance.Width };
+            Add(passes, skyPipeline, group, uniforms, face, in data, radiance, 0, face);
+        }
+    }
+
+    private static void Add(FullScreenPasses passes, GpuRenderPipeline pipeline, GpuBindGroup group, GpuBuffer uniforms, int slot, in BakeUniforms data, GpuTexture target, int level, int face)
+    {
+        uint offset = (uint)(slot * SlotSize);
+        uniforms.WriteValue(in data, offset);
+        passes.Add(pipeline, group, offset, target, level, face);
     }
 
     private GpuTexture RenderLut()
@@ -390,31 +432,6 @@ internal sealed unsafe class EnvironmentBaker
     {
         GpuShader shader = context.CreateShader(wgsl, label);
         return context.CreateRenderPipeline(shader).WithLabel(label).WithColorTarget(CubeFormat).WithBindGroupLayouts(layout).Build();
-    }
-
-    private TextureView CreateView(GpuTexture texture, TextureViewDimension dimension, int baseLevel, int levels, int baseLayer, int layers, List<TextureView> views)
-    {
-        TextureViewDescriptor descriptor = new TextureViewDescriptor
-        {
-            Format = texture.Format,
-            Dimension = dimension,
-            BaseMipLevel = (uint)baseLevel,
-            MipLevelCount = (uint)levels,
-            BaseArrayLayer = (uint)baseLayer,
-            ArrayLayerCount = (uint)layers,
-            Aspect = TextureAspect.All,
-        };
-        context.BeginGuard();
-        TextureView view = WebGpu.Native.WebGpu.TextureCreateView(texture.Handle, &descriptor);
-        string error = context.EndGuard();
-        if (error != null || view.IsNull)
-        {
-            if (!view.IsNull) WebGpu.Native.WebGpu.TextureViewRelease(view);
-            throw new GraphicsException("An environment view could not be created: " + (error ?? "wgpuTextureCreateView returned null."));
-        }
-
-        views.Add(view);
-        return view;
     }
 }
 

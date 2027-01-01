@@ -138,7 +138,16 @@ public sealed unsafe partial class GraphicsFrame : IDisposable
     /// <param name="options">The settings.</param>
     /// <returns>The pass.</returns>
     /// <exception cref="InvalidOperationException">Another pass is open or the frame was submitted.</exception>
-    public RenderPass BeginRenderPass(RenderTargetView target, Color4? clearColor, float? clearDepth, in RenderPassOptions options)
+    public RenderPass BeginRenderPass(RenderTargetView target, Color4? clearColor, float? clearDepth, in RenderPassOptions options) => BeginRenderPass(target, clearColor, clearDepth, in options, null);
+
+    /// <summary>Begins a render pass with an object the caller keeps, so that many passes in every picture make no garbage.</summary>
+    /// <param name="target">The target.</param>
+    /// <param name="clearColor">The clear colour, or null to load.</param>
+    /// <param name="clearDepth">The depth clear value, or null to load.</param>
+    /// <param name="options">The settings.</param>
+    /// <param name="reused">The object (its last pass has ended), or null for a new one.</param>
+    /// <returns>The pass.</returns>
+    internal RenderPass BeginRenderPass(RenderTargetView target, Color4? clearColor, float? clearDepth, in RenderPassOptions options, RenderPass reused)
     {
         ThrowIfClosed();
         bool depthOnly = target.ColorView.IsNull;
@@ -204,7 +213,14 @@ public sealed unsafe partial class GraphicsFrame : IDisposable
             TimestampWrites = timestamps.IsEmpty ? null : &writes,
         };
         RenderPassEncoder encoder = WebGpu.Native.WebGpu.CommandEncoderBeginRenderPass(Encoder, &descriptor);
-        openRenderPass = new RenderPass(this, encoder, target);
+        if (reused == null)
+        {
+            openRenderPass = new RenderPass(this, encoder, target);
+            return openRenderPass;
+        }
+
+        reused.Restart(this, encoder, target);
+        openRenderPass = reused;
         return openRenderPass;
     }
 
@@ -223,7 +239,13 @@ public sealed unsafe partial class GraphicsFrame : IDisposable
     /// <param name="options">The settings.</param>
     /// <returns>The pass.</returns>
     /// <exception cref="InvalidOperationException">Another pass is open or the frame was submitted.</exception>
-    public ComputePass BeginComputePass(in ComputePassOptions options)
+    public ComputePass BeginComputePass(in ComputePassOptions options) => BeginComputePass(in options, null);
+
+    /// <summary>Begins a compute pass with an object the caller keeps, so that a pass of every picture makes no garbage.</summary>
+    /// <param name="options">The settings.</param>
+    /// <param name="reused">The object (its last pass has ended), or null for a new one.</param>
+    /// <returns>The pass.</returns>
+    internal ComputePass BeginComputePass(in ComputePassOptions options, ComputePass reused)
     {
         ThrowIfClosed();
         PassTimestamps timestamps = options.Timestamps;
@@ -238,7 +260,14 @@ public sealed unsafe partial class GraphicsFrame : IDisposable
         using NativeUtf8 label = new NativeUtf8(options.Label, scratch, NativeUtf8.StackBytes);
         ComputePassDescriptor descriptor = new ComputePassDescriptor { Label = label.View, TimestampWrites = timestamps.IsEmpty ? null : &writes };
         ComputePassEncoder encoder = WebGpu.Native.WebGpu.CommandEncoderBeginComputePass(Encoder, &descriptor);
-        openComputePass = new ComputePass(this, encoder);
+        if (reused == null)
+        {
+            openComputePass = new ComputePass(this, encoder);
+            return openComputePass;
+        }
+
+        reused.Restart(this, encoder);
+        openComputePass = reused;
         return openComputePass;
     }
 

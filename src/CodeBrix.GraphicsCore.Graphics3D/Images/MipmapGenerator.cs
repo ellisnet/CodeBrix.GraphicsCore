@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using CodeBrix.GraphicsCore.WebGpu.Native;
 
@@ -9,7 +8,7 @@ namespace CodeBrix.GraphicsCore.Graphics3D.Images;
 /// clamp sampler (a 2 x 2 box filter for even sizes). sRGB textures filter in linear light because sampling decodes
 /// and the attachment encodes. One pipeline per format, built lazily; owned by the context.
 /// </summary>
-internal sealed unsafe class MipmapGenerator
+internal sealed class MipmapGenerator
 {
     private const string Wgsl = @"
 @group(0) @binding(0) var source_texture: texture_2d<f32>;
@@ -51,66 +50,28 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4<f32> {
     /// <param name="texture">The texture.</param>
     public void Generate(GpuTexture texture)
     {
-        GpuRenderPipeline pipeline = Pipeline(texture.Format);
-        int layers = texture.DepthOrArrayLayers;
-        int levels = texture.MipLevelCount;
-        List<TextureView> views = new List<TextureView>((levels * layers) + 1);
-        List<GpuBindGroup> groups = new List<GpuBindGroup>(levels * layers);
-        try
-        {
-            using GraphicsFrame frame = context.BeginFrame();
-            for (int layer = 0; layer < layers; layer++)
-            {
-                TextureView source = CreateView(texture, 0, layer, views);
-                for (int level = 1; level < levels; level++)
-                {
-                    TextureView target = CreateView(texture, level, layer, views);
-                    GpuBindGroup group = context.CreateBindGroup(layout, "mipmap source", BindingEntry.ForTextureView(0, source), BindingEntry.ForSampler(1, context.LinearClampSampler));
-                    groups.Add(group);
-                    RenderTargetView view = new RenderTargetView(target, texture.Format, Math.Max(1, texture.Width >> level), Math.Max(1, texture.Height >> level));
-                    using (RenderPass pass = frame.BeginRenderPass(view, Color4.Transparent, null))
-                    {
-                        pass.SetPipeline(pipeline);
-                        pass.SetBindGroup(0, group);
-                        pass.Draw(3);
-                    }
-
-                    source = target;
-                }
-            }
-
-            frame.Submit();
-        }
-        finally
-        {
-            foreach (GpuBindGroup group in groups) group.Dispose();
-            foreach (TextureView view in views) WebGpu.Native.WebGpu.TextureViewRelease(view);
-        }
+        using FullScreenPasses passes = new FullScreenPasses(context, "A mip level view");
+        AddPasses(texture, passes);
+        using GraphicsFrame frame = context.BeginFrame();
+        passes.Record(frame);
+        frame.Submit();
     }
 
-    private TextureView CreateView(GpuTexture texture, int level, int layer, List<TextureView> views)
+    /// <summary>Adds the passes that fill mip levels 1..n of every layer of a texture from level 0.</summary>
+    /// <param name="texture">The texture.</param>
+    /// <param name="passes">Receives the passes.</param>
+    public void AddPasses(GpuTexture texture, FullScreenPasses passes)
     {
-        TextureViewDescriptor descriptor = new TextureViewDescriptor
+        GpuRenderPipeline pipeline = Pipeline(texture.Format);
+        for (int layer = 0; layer < texture.DepthOrArrayLayers; layer++)
         {
-            Format = texture.Format,
-            Dimension = TextureViewDimension.Dimension2D,
-            BaseMipLevel = (uint)level,
-            MipLevelCount = 1,
-            BaseArrayLayer = (uint)layer,
-            ArrayLayerCount = 1,
-            Aspect = TextureAspect.All,
-        };
-        context.BeginGuard();
-        TextureView view = WebGpu.Native.WebGpu.TextureCreateView(texture.Handle, &descriptor);
-        string error = context.EndGuard();
-        if (error != null || view.IsNull)
-        {
-            if (!view.IsNull) WebGpu.Native.WebGpu.TextureViewRelease(view);
-            throw new GraphicsException("A mip level view could not be created: " + (error ?? "wgpuTextureCreateView returned null."));
+            TextureView source = passes.CreateView(texture, TextureViewDimension.Dimension2D, 0, 1, layer, 1);
+            for (int level = 1; level < texture.MipLevelCount; level++)
+            {
+                GpuBindGroup group = passes.Own(context.CreateBindGroup(layout, "mipmap source", BindingEntry.ForTextureView(0, source), BindingEntry.ForSampler(1, context.LinearClampSampler)));
+                source = passes.Add(pipeline, group, null, texture, level, layer);
+            }
         }
-
-        views.Add(view);
-        return view;
     }
 
     private GpuRenderPipeline Pipeline(TextureFormat format)

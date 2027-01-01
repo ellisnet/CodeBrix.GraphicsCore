@@ -186,15 +186,22 @@ public class ParticleMathTests
         ParticleMath.SpawnCount(0.25, 30f, 0f, 7, 100).Should().Be((0u, 0.25, 7u));
     }
 
+    private static List<SpawnRange> Split(uint[] counts, uint capacity)
+    {
+        List<SpawnRange> ranges = new List<SpawnRange> { new SpawnRange(99, 99, 99) };
+        ParticleMath.SplitSpawns(counts, capacity, ranges);
+        return ranges;
+    }
+
     [Fact]
     public void SplitSpawns_splits_a_steps_spawns_across_the_emitters_by_a_prefix_sum()
     {
         //Act / Assert
-        ParticleMath.SplitSpawns(new uint[] { 3, 0, 2, 0, 0, 5 }, 100).Should().Equal(new SpawnRange(0, 0, 3), new SpawnRange(2, 3, 2), new SpawnRange(5, 5, 5));
-        ParticleMath.SplitSpawns(new uint[] { 7 }, 100).Should().Equal(new SpawnRange(0, 0, 7));
-        ParticleMath.SplitSpawns(new uint[] { 0, 0 }, 100).Should().BeEmpty();
-        ParticleMath.SplitSpawns(new uint[] { 6, 6, 6 }, 10).Should().Equal(new SpawnRange(0, 0, 6), new SpawnRange(1, 6, 4));
-        ParticleMath.SplitSpawns(new uint[] { 20, 3 }, 10).Should().Equal(new SpawnRange(0, 0, 10));
+        Split(new uint[] { 3, 0, 2, 0, 0, 5 }, 100).Should().Equal(new SpawnRange(0, 0, 3), new SpawnRange(2, 3, 2), new SpawnRange(5, 5, 5));
+        Split(new uint[] { 7 }, 100).Should().Equal(new SpawnRange(0, 0, 7));
+        Split(new uint[] { 0, 0 }, 100).Should().BeEmpty();
+        Split(new uint[] { 6, 6, 6 }, 10).Should().Equal(new SpawnRange(0, 0, 6), new SpawnRange(1, 6, 4));
+        Split(new uint[] { 20, 3 }, 10).Should().Equal(new SpawnRange(0, 0, 10));
     }
 
     [Fact]
@@ -202,10 +209,10 @@ public class ParticleMathTests
     {
         //Arrange
         uint[] counts = Enumerable.Range(0, 48).Select(i => (uint)(i * 7 % 5)).ToArray();
-        List<SpawnRange> ranges = ParticleMath.SplitSpawns(counts, 4096);
+        List<SpawnRange> ranges = Split(counts, 4096);
         uint total = (uint)ranges.Sum(range => range.Count);
         uint[] firsts = ranges.Select(range => range.First).ToArray();
-        List<SpawnRange> single = ParticleMath.SplitSpawns(new uint[] { 5 }, 100);
+        List<SpawnRange> single = Split(new uint[] { 5 }, 100);
 
         //Act / Assert
         total.Should().Be((uint)counts.Sum(c => c));

@@ -65,6 +65,18 @@ public sealed class ModelLoadOptions
     /// </summary>
     public ModelTextureCache TextureCache { get; set; }
 
+    /// <summary>
+    /// For a model whose files a function opens
+    /// (<see cref="GraphicsContext.LoadModel(System.IO.Stream, Func{string, System.IO.Stream}, ModelLoadOptions)" />): a
+    /// name for the folder the model is in, such as "kits/forest", so that <see cref="TextureCache" /> can tell its
+    /// images from those of other models. Two models share the texture of an image when this name and the image's name
+    /// together give the same file: "kits/forest" and "../shared/wood.png" are "kits/shared/wood.png". Any text will do,
+    /// also an empty one, when it differs for folders that have different files of the same name. Null (the default):
+    /// such a model owns its textures. Not used for a model that comes from a folder, where the path of the image file
+    /// is known.
+    /// </summary>
+    public string TextureCacheFolder { get; set; }
+
     /// <summary>A label for the model's GPU objects, or null (the file name).</summary>
     public string Label { get; set; }
 }
@@ -89,7 +101,7 @@ public sealed class ModelTextureCache : IDisposable
     }
 
     /// <summary>Looks a texture up.</summary>
-    /// <param name="path">The full path of the image file.</param>
+    /// <param name="path">The full path of the image file, or the key of <see cref="Models.ModelFileNames.CacheKey" />.</param>
     /// <param name="colorSpace">The colour space.</param>
     /// <param name="mipmaps">Whether it has mipmaps.</param>
     /// <param name="maxSize">The <see cref="ModelLoadOptions.MaxTextureSize" /> it was loaded with.</param>
@@ -99,7 +111,7 @@ public sealed class ModelTextureCache : IDisposable
         textures.TryGetValue((path, colorSpace, mipmaps, Math.Max(maxSize, 0)), out texture) && !texture.IsDisposed;
 
     /// <summary>Adds a texture.</summary>
-    /// <param name="path">The full path.</param>
+    /// <param name="path">The full path, or the key of <see cref="Models.ModelFileNames.CacheKey" />.</param>
     /// <param name="colorSpace">The colour space.</param>
     /// <param name="mipmaps">Whether it has mipmaps.</param>
     /// <param name="maxSize">The <see cref="ModelLoadOptions.MaxTextureSize" /> it was loaded with.</param>

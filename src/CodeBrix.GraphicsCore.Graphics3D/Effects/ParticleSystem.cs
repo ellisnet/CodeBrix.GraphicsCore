@@ -221,7 +221,8 @@ public sealed class ParticleSystemOptions
 /// at birth and death, and a fade-out at the end of the life.</item>
 /// <item>DRAWING (<see cref="ParticleSystemOptions.Blend" />): additive (order-independent) or ordinary transparency;
 /// depth-tested against solid things, never writing depth; at 1 and 4 samples. Draw after the opaque parts and the
-/// skybox, like the glow layer. Opt-in: LIT particles (<see cref="DrawLit" />) and sprites STRETCHED along their motion
+/// skybox, like the glow layer. Opt-in: LIT particles (<see cref="DrawLit" />, and with
+/// <see cref="LitByLocalLights" /> by lamps and fires too) and sprites STRETCHED along their motion
 /// (<see cref="Stretch" />).</item>
 /// <item>THE CLOCK: <see cref="Update" /> takes the frame's DELTA in seconds - a delta of 0 (paused) simulates and spawns
 /// nothing; a delta above <see cref="ParticleSystemOptions.MaxStep" /> is simulated as MaxStep (so an application that
@@ -255,15 +256,19 @@ public sealed class ParticleSystem : GraphicsResource
     private readonly uint seed;
     private readonly float maxStep;
     private readonly string label;
-    private readonly List<ParticleEmitter> moreEmitters = new List<ParticleEmitter>();
+    private readonly List<ParticleEmitter> emitters = new List<ParticleEmitter> { new ParticleEmitter() };
     private readonly List<EmitterState> states = new List<EmitterState> { new EmitterState() };
     private readonly List<SpawnBatch> batches = new List<SpawnBatch>();
+
+    // What one step uses, kept from step to step so that Update makes no garbage.
+    private readonly List<SpawnRange> stepRanges = new List<SpawnRange>();
+    private readonly List<EmitterRecord> stepRecords = new List<EmitterRecord>();
+    private readonly ComputePass stepPass = new ComputePass();
     private GpuBindGroup group;
     private GpuBuffer emitterRecords;
     private int emitterRecordCapacity;
     private uint cursor;
     private long lastFrame = -1;
-    private ParticleEmitter emitter = new ParticleEmitter();
     private ParticleSettings settings = new ParticleSettings();
 
     /// <summary>Creates a particle system with the default emitter and settings.</summary>
@@ -322,12 +327,22 @@ public sealed class ParticleSystem : GraphicsResource
     /// <summary>The velocity stretch (null, the default: round sprites). Applies from the next draw.</summary>
     public ParticleStretch? Stretch { get; set; }
 
+    /// <summary>
+    /// True to light the particles of <see cref="DrawLit" /> by the point lights and spotlights of the lighting
+    /// (<see cref="SceneLighting.LocalLights" />) too, so that a fire lights its own smoke. False (the default): by the
+    /// ambient and the key light only. The lights are those the model renderer shades for the same camera (at most
+    /// <see cref="SceneLighting.MaxLocalLights" />), worked out once for each particle, at its centre: by the lights' own
+    /// distance and cone curves times the half-Lambert term of the key light. A light nearer than half the particle's
+    /// size counts as that far away. Spotlight shadows are not applied. Applies from the next draw.
+    /// </summary>
+    public bool LitByLocalLights { get; set; }
+
     /// <summary>The first emitter (emitter 0 of <see cref="GetEmitter" />); change it any time before an <see cref="Update" />.</summary>
     /// <exception cref="ArgumentNullException">Set to null.</exception>
     public ParticleEmitter Emitter
     {
-        get => emitter;
-        set => emitter = value ?? throw new ArgumentNullException(nameof(value));
+        get => emitters[0];
+        set => emitters[0] = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     /// <summary>The forces and the look over life; change them any time (they apply from the next <see cref="Update" />).</summary>
@@ -339,7 +354,7 @@ public sealed class ParticleSystem : GraphicsResource
     }
 
     /// <summary>The emitters, the first one included: 1 or more.</summary>
-    public int EmitterCount => 1 + moreEmitters.Count;
+    public int EmitterCount => emitters.Count;
 
     /// <summary>The pipelines the drawing made so far.</summary>
     internal int PipelineCount => drawing.PipelineCount;
@@ -375,7 +390,7 @@ public sealed class ParticleSystem : GraphicsResource
     {
         ArgumentNullException.ThrowIfNull(added);
         if (EmitterCount >= MaxEmitters) throw new InvalidOperationException("A particle system has at most " + MaxEmitters + " emitters; remove one before adding another, or use a second system.");
-        moreEmitters.Add(added);
+        emitters.Add(added);
         states.Add(new EmitterState());
         return EmitterCount - 1;
     }
@@ -386,9 +401,8 @@ public sealed class ParticleSystem : GraphicsResource
     /// <exception cref="ArgumentOutOfRangeException">There is no such emitter.</exception>
     public ParticleEmitter GetEmitter(int index)
     {
-        if (index == 0) return emitter;
         if (index < 0 || index >= EmitterCount) throw new ArgumentOutOfRangeException(nameof(index), "The particle system has emitters 0 to " + (EmitterCount - 1) + ".");
-        return moreEmitters[index - 1];
+        return emitters[index];
     }
 
     /// <summary>Removes the emitter at <paramref name="index" /> and returns it; the emitters after it move down one index. Its particles alive now live out their lives; its waiting burst is dropped.</summary>
@@ -399,8 +413,8 @@ public sealed class ParticleSystem : GraphicsResource
     {
         if (index <= 0 || index >= EmitterCount) throw new ArgumentOutOfRangeException(nameof(index), "A particle system's emitter " + index + " cannot be removed: the system has emitters 0 to " + (EmitterCount - 1) + ", and emitter 0 always stays (set its rate to 0 to quiet it).");
         states.RemoveAt(index);
-        ParticleEmitter removed = moreEmitters[index - 1];
-        moreEmitters.RemoveAt(index - 1);
+        ParticleEmitter removed = emitters[index];
+        emitters.RemoveAt(index);
         return removed;
     }
 
@@ -443,26 +457,24 @@ public sealed class ParticleSystem : GraphicsResource
         }
 
         lastFrame = frame.Id;
-        List<ParticleEmitter> emitters = new List<ParticleEmitter>(EmitterCount) { emitter };
-        emitters.AddRange(moreEmitters);
-        (List<SpawnRange> ranges, List<EmitterRecord> records) = PlanStep(emitters, states, dt, (uint)Capacity);
+        PlanStep(emitters, states, dt, (uint)Capacity, stepRanges, stepRecords);
         uint count = 0;
-        foreach (SpawnRange range in ranges) count += range.Count;
-        if (records.Count > emitterRecordCapacity)
+        foreach (SpawnRange range in stepRanges) count += range.Count;
+        if (stepRecords.Count > emitterRecordCapacity)
         {
             // Work already recorded keeps the old buffer alive until it is submitted.
-            emitterRecordCapacity = (int)BitOperations.RoundUpToPowerOf2((uint)records.Count);
+            emitterRecordCapacity = (int)BitOperations.RoundUpToPowerOf2((uint)stepRecords.Count);
             group.Dispose();
             emitterRecords.Dispose();
             emitterRecords = Context.CreateBuffer((ulong)(emitterRecordCapacity * EmitterRecord.Size), BufferUsage.Storage | BufferUsage.CopyDst, "particle emitters");
             group = StepGroup();
         }
 
-        if (records.Count > 0) emitterRecords.Write<EmitterRecord>(CollectionsMarshal.AsSpan(records), 0);
-        ParticleParams data = Params(settings, dt, new UInt4(cursor, count, SpawnedCount, seed), new UInt4((uint)Capacity, (uint)records.Count, 0, 0));
+        if (stepRecords.Count > 0) emitterRecords.Write<EmitterRecord>(CollectionsMarshal.AsSpan(stepRecords), 0);
+        ParticleParams data = Params(settings, dt, new UInt4(cursor, count, SpawnedCount, seed), new UInt4((uint)Capacity, (uint)stepRecords.Count, 0, 0));
         parameters.WriteValue(in data, 0);
         ComputePassOptions options = new ComputePassOptions { Label = label };
-        using (ComputePass pass = frame.BeginComputePass(in options))
+        using (ComputePass pass = frame.BeginComputePass(in options, stepPass))
         {
             pass.SetPipeline(step);
             pass.SetBindGroup(0, group);
@@ -472,7 +484,7 @@ public sealed class ParticleSystem : GraphicsResource
         cursor = (uint)(((ulong)cursor + count) % (ulong)Capacity);
         SpawnedCount = unchecked(SpawnedCount + count);
         SimulatedTime += dt;
-        foreach ((uint batchCount, float longestLife) in SpawnBatches(emitters, ranges)) batches.Add(new SpawnBatch(SimulatedTime, batchCount, longestLife));
+        SpawnBatches(emitters, stepRanges, SimulatedTime, batches);
         ParticleMath.PruneBatches(batches, SimulatedTime);
     }
 
@@ -491,7 +503,8 @@ public sealed class ParticleSystem : GraphicsResource
     /// from the particle. The ambient is the model renderer's hemisphere under <see cref="AmbientLighting.Hemisphere" /> and
     /// the flat <see cref="SceneLighting.AmbientColor" /> under <see cref="AmbientLighting.Environment" /> (no environment
     /// light is read); the key light is <see cref="SceneLighting.LightDirection" />, LightColor times LightIntensity; the
-    /// whole is scaled by <see cref="SceneLighting.Exposure" />. Additional lights, local lights and shadows are not applied.
+    /// whole is scaled by <see cref="SceneLighting.Exposure" />. The local lights are added
+    /// when <see cref="LitByLocalLights" /> is set. Additional lights and shadows are not applied.
     /// </summary>
     /// <param name="renderPass">The pass.</param>
     /// <param name="camera">The camera.</param>
@@ -512,10 +525,12 @@ public sealed class ParticleSystem : GraphicsResource
     /// <param name="states">Their states.</param>
     /// <param name="dt">The step.</param>
     /// <param name="capacity">The capacity.</param>
-    /// <returns>The ranges and the records.</returns>
-    internal static (List<SpawnRange> Ranges, List<EmitterRecord> Records) PlanStep(IReadOnlyList<ParticleEmitter> emitters, IReadOnlyList<EmitterState> states, float dt, uint capacity)
+    /// <param name="ranges">Receives the ranges; what it held is dropped.</param>
+    /// <param name="records">Receives the records; what it held is dropped.</param>
+    internal static void PlanStep(IReadOnlyList<ParticleEmitter> emitters, IReadOnlyList<EmitterState> states, float dt, uint capacity, List<SpawnRange> ranges, List<EmitterRecord> records)
     {
-        uint[] counts = new uint[emitters.Count];
+        // At most MaxEmitters words.
+        Span<uint> counts = stackalloc uint[emitters.Count];
         for (int index = 0; index < emitters.Count; index++)
         {
             EmitterState state = states[index];
@@ -525,27 +540,24 @@ public sealed class ParticleSystem : GraphicsResource
             counts[index] = count;
         }
 
-        List<SpawnRange> ranges = ParticleMath.SplitSpawns(counts, capacity);
-        List<EmitterRecord> records = new List<EmitterRecord>(ranges.Count);
+        ParticleMath.SplitSpawns(counts, capacity, ranges);
+        records.Clear();
         foreach (SpawnRange range in ranges) records.Add(EmitterRecord.Create(emitters[range.Emitter], states[range.Emitter].PreviousPosition, range.First, range.Count));
         for (int index = 0; index < emitters.Count; index++) states[index].PreviousPosition = emitters[index].Position;
-        return (ranges, records);
     }
 
-    /// <summary>The live-particle bound's batches of a step, one per emitter that spawned: its count and the longest life it gives.</summary>
+    /// <summary>Adds the live-particle bound's batches of a step, one per emitter that spawned: its count and the longest life it gives.</summary>
     /// <param name="emitters">The emitters.</param>
     /// <param name="ranges">The step's ranges.</param>
-    /// <returns>The batches.</returns>
-    internal static List<(uint Count, float LongestLife)> SpawnBatches(IReadOnlyList<ParticleEmitter> emitters, IReadOnlyList<SpawnRange> ranges)
+    /// <param name="end">The step's end in simulated seconds.</param>
+    /// <param name="batches">The batches are added to it.</param>
+    internal static void SpawnBatches(IReadOnlyList<ParticleEmitter> emitters, List<SpawnRange> ranges, double end, List<SpawnBatch> batches)
     {
-        List<(uint, float)> result = new List<(uint, float)>(ranges.Count);
         foreach (SpawnRange range in ranges)
         {
             ParticleEmitter source = emitters[range.Emitter];
-            result.Add((range.Count, MathF.Max(MathF.Max(source.LifetimeMax, source.LifetimeMin), 1e-3f)));
+            batches.Add(new SpawnBatch(end, range.Count, MathF.Max(MathF.Max(source.LifetimeMax, source.LifetimeMin), 1e-3f)));
         }
-
-        return result;
     }
 
     /// <summary>The step shader's uniforms from the settings, the step, the spawn word (first slot, count, first particle index, seed) and the counts (capacity, emitter records).</summary>
@@ -592,7 +604,7 @@ public sealed class ParticleSystem : GraphicsResource
         ArgumentNullException.ThrowIfNull(camera);
         ThrowIfDisposed();
         if (renderPass.IsEnded) throw new InvalidOperationException("The render pass has ended.");
-        GlowLook look = new GlowLook(Blend, Texture, true, Vector2.Zero, Stretch?.ShaderTerms ?? Vector2.Zero, lighting);
+        GlowLook look = new GlowLook(Blend, Texture, true, Vector2.Zero, Stretch?.ShaderTerms ?? Vector2.Zero, lighting) { LocalLightsFrom = lighting != null && LitByLocalLights ? camera.Position : null };
         Matrix4x4 view = camera.ViewMatrix;
         Matrix4x4 projection = camera.GetProjectionMatrix(renderPass.Target.AspectRatio);
         drawing.Draw(renderPass, view, projection, 0.0, instances, 0, Capacity, null, 0, look);

@@ -1,0 +1,54 @@
+CodeBrix: the GPU memory that a Graphite recorder keeps can be given back.
+
+Why: a recorder has a cache of GPU resources of its own, beside the one of the context, with its own
+budget. Skia can empty it, but the C API offered that for the context only, so an application that
+lives long with one recorder kept what was cached until the budget was full. New C functions, named
+like those of the context: sk_graphite_recorder_free_gpu_resources,
+sk_graphite_recorder_perform_deferred_cleanup and sk_graphite_recorder_get_current_budgeted_bytes.
+Nothing in Skia itself changes.
+
+--- a/include/c/sk_graphite.h
++++ b/include/c/sk_graphite.h
+@@ -112,6 +112,10 @@
+ SK_C_API void                          sk_graphite_recorder_delete(sk_graphite_recorder_t* recorder);
+ SK_C_API sk_graphite_backend_t         sk_graphite_recorder_get_backend(const sk_graphite_recorder_t* recorder);
+ SK_C_API int32_t                       sk_graphite_recorder_get_max_texture_size(const sk_graphite_recorder_t* recorder);
++// CodeBrix: the recorder's own cache of GPU resources, as the context's functions of these names. On the recorder's thread.
++SK_C_API int64_t                       sk_graphite_recorder_get_current_budgeted_bytes(const sk_graphite_recorder_t* recorder);
++SK_C_API void                          sk_graphite_recorder_free_gpu_resources(sk_graphite_recorder_t* recorder);
++SK_C_API void                          sk_graphite_recorder_perform_deferred_cleanup(sk_graphite_recorder_t* recorder, int64_t milliseconds);
+ // Snap: returns null if no recording has been recorded since the last snap().
+ SK_C_API sk_graphite_recording_t*      sk_graphite_recorder_snap(sk_graphite_recorder_t* recorder);
+ 
+--- a/src/c/sk_graphite.cpp
++++ b/src/c/sk_graphite.cpp
+@@ -266,6 +266,19 @@
+     return AsGraphiteRecorder(h)->maxTextureSize();
+ }
+ 
++// CodeBrix: the recorder's own cache of GPU resources.
++extern "C" SK_C_API int64_t sk_graphite_recorder_get_current_budgeted_bytes(const sk_graphite_recorder_t* h) {
++    return static_cast<int64_t>(AsGraphiteRecorder(h)->currentBudgetedBytes());
++}
++
++extern "C" SK_C_API void sk_graphite_recorder_free_gpu_resources(sk_graphite_recorder_t* h) {
++    AsGraphiteRecorder(h)->freeGpuResources();
++}
++
++extern "C" SK_C_API void sk_graphite_recorder_perform_deferred_cleanup(sk_graphite_recorder_t* h, int64_t milliseconds) {
++    AsGraphiteRecorder(h)->performDeferredCleanup(std::chrono::milliseconds(milliseconds));
++}
++
+ extern "C" SK_C_API sk_graphite_recording_t* sk_graphite_recorder_snap(sk_graphite_recorder_t* h) {
+     auto recording = AsGraphiteRecorder(h)->snap();
+     return ToGraphiteRecording(recording.release());
+@@ -484,6 +497,9 @@
+ extern "C" SK_C_API void                          sk_graphite_recorder_delete(sk_graphite_recorder_t*) {}
+ extern "C" SK_C_API sk_graphite_backend_t         sk_graphite_recorder_get_backend(const sk_graphite_recorder_t*) { return VULKAN_SK_GRAPHITE_BACKEND; }
+ extern "C" SK_C_API int32_t                       sk_graphite_recorder_get_max_texture_size(const sk_graphite_recorder_t*) { return 0; }
++extern "C" SK_C_API int64_t                       sk_graphite_recorder_get_current_budgeted_bytes(const sk_graphite_recorder_t*) { return 0; }
++extern "C" SK_C_API void                          sk_graphite_recorder_free_gpu_resources(sk_graphite_recorder_t*) {}
++extern "C" SK_C_API void                          sk_graphite_recorder_perform_deferred_cleanup(sk_graphite_recorder_t*, int64_t) {}
+ extern "C" SK_C_API sk_graphite_recording_t*      sk_graphite_recorder_snap(sk_graphite_recorder_t*) { return nullptr; }
+ extern "C" SK_C_API void                          sk_graphite_recording_delete(sk_graphite_recording_t*) {}
+ extern "C" SK_C_API sk_surface_t*                 sk_graphite_surface_make_render_target(sk_graphite_recorder_t*, const sk_imageinfo_t*, bool, const sk_surfaceprops_t*) { return nullptr; }

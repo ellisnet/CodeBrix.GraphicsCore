@@ -1,8 +1,8 @@
 PROVENANCE of the native libraries in this folder (written by graphicscore-native-tools/linux/build.sh adopt arm64)
-adopted: 2026-12-29 23:52:46 UTC
+adopted: 2027-01-01 21:34:01 UTC
 
 CodeBrix.GraphicsCore natives - linux-arm64 - BUILD-INFO
-built      : 2026-12-29 22:13:18 UTC (5749s)
+built      : 2027-01-01 20:39:14 UTC (2958s)
 image      : codebrix-graphicscore-build-aarch64
 base       : quay.io/pypa/manylinux_2_28_aarch64@sha256:162c81dfd3efc710732a571717d3c916a6945ebf279e879ddee3243af96fe46f
 network    : none (interfaces: lo)
@@ -74,6 +74,12 @@ patches/codebrix:
   0014-file-stream-reports-failed-writes.patch
   0015-readers-end-at-a-read-of-nothing.patch
   0016-dawn-without-the-spirv-reader.patch
+  0017-windows-font-stream-without-a-copy.patch
+  0018-windows-folder-names-in-utf-8.patch
+  0019-windows-files-are-not-inherited.patch
+  0020-mac-font-stream-without-a-copy.patch
+  0021-c-api-cleans-a-recorder.patch
+  0022-icon-stream-shorter-than-its-length.patch
 
 gn args:
   target_os="linux" target_cpu="arm64" is_official_build=true is_debug=false
@@ -87,20 +93,20 @@ gn args:
   skia_enable_skottie=true skia_use_fontconfig=true skia_use_dng_sdk=false skia_use_piex=false skia_enable_tools=false
   extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "-DHAVE_SYSCALL_GETRANDOM", "-DXML_DEV_URANDOM", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "-include", "/work/build-scratch/gen/codebrix_c_api_rename.h" ] extra_ldflags=[]
   codebrix_gen_dir="/work/build-scratch/gen" codebrix_with_webgpu_layer=true codebrix_llvm_objcopy="/usr/bin/llvm-objcopy"
-  codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0012-graphite-dawn-reports-a-lost-device,0013-drawable-without-a-snapshot-draws-nothing,0014-file-stream-reports-failed-writes,0015-readers-end-at-a-read-of-nothing,0016-dawn-without-the-spirv-reader,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn),0005-codebrix-finish-tasks-after-disconnect(dawn),0006-codebrix-fxc-texture-reads-in-loops(dawn),0007-codebrix-vk-acquire-time-limit(dawn),0008-codebrix-metal-host-mapped-buffer-failure(dawn),0009-codebrix-metal-default-port-on-macos-11(dawn)"
+  codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0012-graphite-dawn-reports-a-lost-device,0013-drawable-without-a-snapshot-draws-nothing,0014-file-stream-reports-failed-writes,0015-readers-end-at-a-read-of-nothing,0016-dawn-without-the-spirv-reader,0017-windows-font-stream-without-a-copy,0018-windows-folder-names-in-utf-8,0019-windows-files-are-not-inherited,0020-mac-font-stream-without-a-copy,0021-c-api-cleans-a-recorder,0022-icon-stream-shorter-than-its-length,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn),0005-codebrix-finish-tasks-after-disconnect(dawn),0006-codebrix-fxc-texture-reads-in-loops(dawn),0007-codebrix-vk-acquire-time-limit(dawn),0008-codebrix-metal-host-mapped-buffer-failure(dawn),0009-codebrix-metal-default-port-on-macos-11(dawn)"
 
-libCodeBrixSkia.so: 14925752 bytes, sha256 c75c4a3b49d044b91e532d3c5718cb372f19ab872401f178a0a9d6e7e430ca1a
-  unstripped: 19781976 bytes, sha256 cc45abf140f72149c8a432ccd28837d57d1cc8be2205beecef64af473d5f2b10
+libCodeBrixSkia.so: 14927768 bytes, sha256 b4568e89c5d2b3dc150c621e0d62624497157315409de9e04f0f9f82a28fb98f
+  unstripped: 19785344 bytes, sha256 e18842f7adaa6f05ae731507612e793b2825cf71e3556283be35197fc55f42f2
   soname: libCodeBrixSkia.so
 libcodebrix_harfbuzz.so: 3262856 bytes, sha256 b0c77364447c47f82f6a3eb164e90c4a257f408b4cc84fa79a468f2781ededf1
   unstripped: 3907904 bytes, sha256 2884504773d497afd9df29e3da8dfe2befda9b03ad04038ec7297a1c1b4cec08
   soname: libcodebrix_harfbuzz.so
   libCodeBrixSkia NEEDED: libpthread.so.0 libfontconfig.so.1 libdl.so.2 libm.so.6 libc.so.6 ld-linux-aarch64.so.1 ; max GLIBC_2.27
   libcodebrix_harfbuzz NEEDED: libpthread.so.0 libm.so.6 libc.so.6 ld-linux-aarch64.so.1 ; max GLIBC_2.17
-  exports: libCodeBrixSkia 957 codebrix_* + 313 wgpu*; libcodebrix_harfbuzz 577 codebrix_hb_*
+  exports: libCodeBrixSkia 960 codebrix_* + 313 wgpu*; libcodebrix_harfbuzz 577 codebrix_hb_*
 
 gates:
-  [ok] libCodeBrixSkia codebrix_* exports == expected (957 = every SK_C_API/SK_X_API function minus gr_*)
+  [ok] libCodeBrixSkia codebrix_* exports == expected (960 = every SK_C_API/SK_X_API function minus gr_*)
   [ok] libCodeBrixSkia exports nothing but codebrix_* and wgpu*
   [ok] libCodeBrixSkia wgpu* exports == codebrix/webgpu/expected-exports.txt (313)
   [ok] libCodeBrixSkia contains no Ganesh gr_* C API function
@@ -117,7 +123,7 @@ gates:
   [ok] libCodeBrixSkia does not link libvulkan (Dawn loads it at run time)
   [ok] libCodeBrixSkia is linked -Bsymbolic
   [ok] every one of the C#'s 395 codebrix_hb_* imports is exported by libcodebrix_harfbuzz
-  [ok] every one of the C#'s 940 codebrix_* + 243 wgpu* imports is exported by libCodeBrixSkia
+  [ok] every one of the C#'s 943 codebrix_* + 243 wgpu* imports is exported by libCodeBrixSkia
   [info] exported but not imported by the C#: 17 codebrix_* (libCodeBrixSkia), 182 codebrix_hb_* (libcodebrix_harfbuzz)
     --- coexistence: SkiaSharp natives loaded first (RTLD_GLOBAL), then ours ---
       loaded /skiasharp/libSkiaSharp.so

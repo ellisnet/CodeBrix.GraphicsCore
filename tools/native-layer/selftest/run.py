@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-# Runs native_layer.py on a small tree in a temporary folder and checks what it writes.
+# Runs native_layer.py and android_webgpu.py on small trees in a temporary folder and checks what they write.
 # Usage: python3 -I run.py
+import contextlib
+import importlib.util
+import io
 import re
 import subprocess
 import sys
@@ -36,6 +39,8 @@ internal abstract unsafe class NativeBackend
     public abstract string LibraryPath { get; }
 }
 '''
+
+sys.dont_write_bytecode = True  # android_webgpu.py is imported here
 
 failed = 0
 
@@ -117,6 +122,102 @@ with tempfile.TemporaryDirectory(prefix='codebrix-native-layer.') as folder:
     run(root, 'join')
     expect('join restores the declarations', (root / API).read_text(encoding='utf-8') == DECLARATIONS)
     expect('join deletes everything written', not desktop.exists() and not (root / CONTRACT).exists())
+
+# ---- android_webgpu.py ------------------------------------------------------------------------------------------------
+
+BINDING, ANDROID = MAIN + '/WebGpu/Native/Generated', 'src/CodeBrix.GraphicsCore.Android/WebGpu'
+
+FUNCTIONS = '''internal abstract unsafe class NativeWebGpu
+{
+    internal virtual uint BufferGetSize(Buffer buffer) =>
+        throw NativeBackend.NotSupported(nameof(BufferGetSize));
+    internal virtual Status DeviceGetLimits(Device device, Limits* limits) =>
+        throw NativeBackend.NotSupported(nameof(DeviceGetLimits));
+    internal virtual void QueueSubmit(Queue queue, nuint count, CommandBuffer* commands) =>
+        throw NativeBackend.NotSupported(nameof(QueueSubmit));
+}
+'''
+
+TABLE = '''public unsafe struct CodebrixProcTable
+{
+    public delegate* unmanaged[Cdecl]<Buffer, uint> BufferGetSize;
+    public delegate* unmanaged[Cdecl]<Device, Limits*, Status> DeviceGetLimits;
+    public delegate* unmanaged[Cdecl]<Queue, nuint, CommandBuffer*, void> QueueSubmit;
+}
+'''
+
+
+def generator(shared):
+    """android_webgpu.py with another list SHARED."""
+    spec = importlib.util.spec_from_file_location('android_webgpu', SCRIPT.with_name('android_webgpu.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.SHARED = shared
+    return module
+
+
+def android(root, command, shared):
+    """The exit code; the message of a run that stopped."""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return generator(shared).main([command, str(root)])
+    except SystemExit as stop:
+        return str(stop)
+
+
+with tempfile.TemporaryDirectory(prefix='codebrix-android-webgpu.') as folder:
+    root = Path(folder)
+    (root / BINDING).mkdir(parents=True)
+    (root / ANDROID).mkdir(parents=True)
+    for name in ('Bitflags', 'Structs', 'Callbacks'):
+        (root / BINDING / (name + '.g.cs')).write_text('', encoding='utf-8')
+    (root / BINDING / 'Enums.g.cs').write_text('public enum Status : uint\n{\n}\n', encoding='utf-8')
+    (root / BINDING / 'Handles.g.cs').write_text('public readonly partial record struct Buffer\npublic readonly partial record struct Device\npublic readonly partial record struct Queue\n', encoding='utf-8')
+    (root / BINDING / 'ModuleInterop.g.cs').write_text(TABLE, encoding='utf-8')
+    (root / BINDING / 'NativeFunctions.g.cs').write_text(FUNCTIONS, encoding='utf-8')
+    hand = root / ANDROID / 'AndroidWebGpu.cs'
+    hand.write_text('    internal override Status DeviceGetLimits(Device device, Limits* limits)\n', encoding='utf-8')
+    written = root / ANDROID / 'Generated/NativeModuleCalls.g.cs'
+
+    def entry(name):
+        """How the table gets a function: direct, as an entry point that exists and is guarded, or wrong."""
+        text = written.read_text(encoding='utf-8')
+        line = re.search(r'table->' + name + r' = (.*);', text)[1]
+        point = re.search(r'    private static \S+ ' + name + r'\(.*\)\n    \{\n        try\n        \{\n            (?:return )?Gpu\.' + name + r'\(.*\);\n        \}\n        catch \(Exception exception\)', text)
+        if line.endswith('engine->' + name) and not point:
+            return 'direct'
+        return 'entry point' if line == '&' + name and point else 'wrong'
+
+    expect('android: check fails before the first split', android(root, 'check', ['QueueSubmit']) == 1)
+    expect('android: split runs', android(root, 'split', ['QueueSubmit']) == 0)
+    expect('android: check passes after split', android(root, 'check', ['QueueSubmit']) == 0)
+    expect('android: a function that only casts is the engine\'s own in the table', entry('BufferGetSize') == 'direct')
+    expect('android: a shared function has an entry point', entry('QueueSubmit') == 'entry point')
+    expect('android: a function overridden by hand has an entry point', entry('DeviceGetLimits') == 'entry point')
+    expect('android: it returns an error when it fails', 'return Status.Error;' in written.read_text(encoding='utf-8'))
+
+    expect('android: check fails when a function moves to SHARED', android(root, 'check', ['BufferGetSize', 'QueueSubmit']) == 1)
+    android(root, 'split', ['BufferGetSize', 'QueueSubmit'])
+    expect('android: it has an entry point then', entry('BufferGetSize') == 'entry point')
+    android(root, 'split', ['QueueSubmit'])
+    replace(written, '&QueueSubmit', '(delegate* unmanaged[Cdecl]<Queue, nuint, CommandBuffer*, void>)engine->QueueSubmit')
+    expect('android: check fails for a direct entry put in by hand', android(root, 'check', ['QueueSubmit']) == 1)
+    android(root, 'split', ['QueueSubmit'])
+
+    failures = root / ANDROID / 'NativeModuleCalls.cs'
+    failures.write_text('    private static void DeviceGetLimitsFailed(Device device, Limits* limits)\n', encoding='utf-8')
+    android(root, 'split', ['QueueSubmit'])
+    expect('android: a method for the failure is called', 'DeviceGetLimitsFailed(device, limits);' in written.read_text(encoding='utf-8'))
+    failures.write_text('    private static void BufferGetSizeFailed(Buffer buffer)\n', encoding='utf-8')
+    expect('android: one for a function without an entry point is refused', 'BufferGetSizeFailed' in str(android(root, 'split', ['QueueSubmit'])))
+    failures.unlink()
+
+    replace(root / BINDING / 'ModuleInterop.g.cs', ' BufferGetSize;', ' BufferGetWidth;')
+    expect('android: a table with another function is refused', 'BufferGet' in str(android(root, 'split', ['QueueSubmit'])))
+    replace(root / BINDING / 'ModuleInterop.g.cs', ' BufferGetWidth;', ' BufferGetSize;')
+    (root / BINDING / 'Enums.g.cs').write_text('public enum Status : uint\npublic enum Mood : uint\n', encoding='utf-8')
+    replace(root / BINDING / 'NativeFunctions.g.cs', 'virtual Status DeviceGetLimits', 'virtual Mood DeviceGetLimits')
+    expect('android: a return type without a value for a failure is refused', 'ON_FAILURE' in str(android(root, 'split', ['QueueSubmit'])))
 
 print('all passed' if not failed else f'{failed} failed')
 sys.exit(failed != 0)

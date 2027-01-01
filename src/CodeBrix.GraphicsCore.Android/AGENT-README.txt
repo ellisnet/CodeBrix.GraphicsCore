@@ -129,10 +129,31 @@ WHAT MUST NOT HAPPEN
     - Do not call CodeBrix.WebGpu.Native (namespace CodeBrix.WebGpu.Native)
       with handles from CodeBrix.GraphicsCore. The two bindings have the same
       type names; use CodeBrix.GraphicsCore.WebGpu.Native only.
-    - Do not hand the device to native code, or call the addresses that
-      WebGpu.GetProcAddress returns.
-    - Do not submit to the VkQueue that CodebrixDeviceGetVulkanInfo reports.
-  Native code or another library that needs WebGPU creates a device of its own.
+    - Native code that gets the device calls WebGPU through the function table
+      only (NATIVE MODULES below). It never links to the engine's library
+      libcodebrix_wgpu.so, loads it or looks functions up in it.
+    - Do not submit to the VkQueue that CodebrixDeviceGetVulkanInfo reports, in
+      C# or in native code.
+  A library that brings its own WebGPU creates a device of its own.
+
+NATIVE MODULES (C, C++ or Rust code on the same device)
+  They work as on the desktop: CodeBrixWebGpuNative.GetProcTable,
+  CodebrixDeviceHandoff.Fill and From, CodebrixFrameHandoff. The headers are in
+  the folder include/ of the package
+  CodeBrix.GraphicsCore.ApacheLicenseForever (its AGENT-README.txt, NATIVE
+  MODULES). What is different on Android:
+    - The table is the only way. The engine's library exports functions of the
+      same names, so a module that links to it builds and seems to work, but
+      its calls go past CodeBrix.GraphicsCore (WHAT MUST NOT HAPPEN).
+    - The addresses of WebGpu.GetProcAddress, and of wgpuGetProcAddress in the
+      table, are those of the table. Any other name gives null.
+    - Threads, textures that Skia uses, and the order of the work follow the
+      same rules as in C#. Any native thread can call the table.
+    - Every entry of the table can be called. One that is not supported here
+      (NOTES FOR ANDROID) or that fails writes an error to the log
+      callback, and returns what says so in C: an error status, null or 0.
+  Build the module with the NDK for the ABIs of the application and add it with
+  AndroidNativeLibrary.
 
 THREADS
   - A GfxGpuContext and its recorders, and all drawing with them, belong to one
@@ -415,6 +436,11 @@ GPU and Skia
     CreateWebGpu unless you have your own Vulkan code. When GetProcedureAddress
     throws, CreateVulkan throws that exception; when it does not have a function
     Skia needs, CreateVulkan returns null.
+  * GfxGpuRecorder.FreeGpuResources works, but does nothing while one of the
+    recorder's surfaces is alive: dispose them first. Call it when the system
+    asks for memory, together with GfxGpuContext.FreeGpuResources.
+    GfxGpuRecorder.PerformDeferredCleanup and GfxGpuRecorder.CurrentBudgetedBytes
+    are not supported: SkiaSharp has no function for them.
   * Antialiased edges on Intel GPUs: Skia does not use its internal
     multisampling there, so path edges can look slightly different from other
     GPUs. Not an error. But a curve exactly 1 wide has gaps then, as with
@@ -452,7 +478,11 @@ GPU and Skia
     CPU. Antialiasing on or off makes no difference. If it shows, create the
     context with one sample - GfxGpuContext.CreateWebGpu (backend, new
     GfxGpuContextOptions { InternalMultisampleCount = 1 }) - or draw that
-    part with the CPU.
+    part with the CPU. With one sample Skia keeps a picture of each large path
+    in the recorder, up to the recorder's budget. Path objects that are made
+    anew for each drawing, as in charts, fill it: give CreateRecorder a smaller
+    budget, or call GfxGpuRecorder.FreeGpuResources now and then, not in every
+    frame.
   * An image that an image provider returned to Skia can be used directly only
     while the image it was uploaded from is alive; afterwards a
     PlatformNotSupportedException says so. Upload it again.
@@ -472,9 +502,9 @@ WebGPU (another engine than on the desktop: wgpu, not Dawn)
   * A buffer over your own memory (BufferHostMappedPointer): not supported, and
     WebGpuExtendedFeatures.HostMappedPointer is never offered. Use
     QueueWriteBuffer or a mapped buffer.
-  * CodeBrixWebGpuNative.GetProcTable, CodebrixDeviceHandoff.Fill and From,
-    CodebrixFrameHandoff: the function table for native modules is not
-    supported. Write that part in C#.
+  * Native modules use the function table and never link to the library
+    (NATIVE MODULES). In the table, the functions that are not supported here
+    log an error and return a failure instead of throwing.
   * FeatureName.Subgroups and NativeFeature.Subgroup are always offered
     together, and shaders compile with and without the line "enable
     subgroups;". Write the line: the standard and the desktop want it.
@@ -492,8 +522,8 @@ WebGPU (another engine than on the desktop: wgpu, not Dawn)
     loaded in the application's process. No other debugger is recognised.
   * CodeBrixWebGpuNative.LibraryVersion, BuildInfo and GetProcStatus describe
     the wgpu engine. The Metal and Direct3D functions fail, as they do on a
-    Linux desktop. Do not call the addresses of WebGpu.GetProcAddress (WHAT
-    MUST NOT HAPPEN).
+    Linux desktop. WebGpu.GetProcAddress gives the addresses of the function
+    table, and null for a function of the engine that is not in it.
   * An error that nobody handles goes to the application's log callback
     (WebGpu.SetLogCallback), or else to System.Diagnostics.Trace, which .NET
     writes to Android's log.

@@ -74,6 +74,12 @@ internal readonly record struct InstanceLook(Vector4 Tint, float Emissive, bool 
     /// <summary>The look that changes nothing.</summary>
     public static InstanceLook Plain => new InstanceLook(Vector4.One, 1f, true, 0);
 
+    /// <summary>The frame's local lights that reach the instance: bit i for chosen light i.</summary>
+    public uint LocalLights { get; init; }
+
+    /// <summary>The instance's flags as the shader reads them.</summary>
+    public uint Flags => (ReceivesShadows ? PbrData.InstanceReceivesShadows : 0u) | (LocalLights << 1);
+
     /// <summary>True when the instance is drawn with blending whatever its materials (alpha below 1).</summary>
     public bool Faded => Tint.W < 1f;
 
@@ -361,7 +367,7 @@ internal sealed class ModelDrawPlan
                 record.WeightBase = (uint)WeightCount;
                 record.Emissive = look.Emissive;
                 record.Tint = look.Tint;
-                record.Flags = look.ReceivesShadows ? PbrData.InstanceReceivesShadows : 0u;
+                record.Flags = look.Flags;
                 record.Dither = look.Dither;
                 nodeMatrices.CopyTo(Matrices.AsSpan(MatrixCount, nodes));
                 MatrixCount += nodes;

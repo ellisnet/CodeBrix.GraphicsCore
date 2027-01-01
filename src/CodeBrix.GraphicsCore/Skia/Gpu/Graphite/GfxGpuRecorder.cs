@@ -182,6 +182,18 @@ public unsafe class GfxGpuRecorder : GfxObject
 		}
 	}
 
+	/// <summary>Gets the number of bytes of GPU memory in the recorder's own resource cache that count against its budget.</summary>
+	/// <value>The current budgeted GPU memory usage, in bytes.</value>
+	/// <exception cref="PlatformNotSupportedException">Always on Android, where the renderer does not tell.</exception>
+	/// <remarks>The budget is the one given to <see cref="GfxGpuContext.CreateRecorder(long)" />. What the context keeps is counted by <see cref="GfxGpuContext.CurrentBudgetedBytes" />.</remarks>
+	public long CurrentBudgetedBytes {
+		get {
+			var result = SkiaApi.sk_graphite_recorder_get_current_budgeted_bytes (Handle);
+			GC.KeepAlive (this);
+			return result;
+		}
+	}
+
 	/// <summary>Captures the commands recorded so far into a new recording and resets the recorder for further recording.</summary>
 	/// <returns>A new <see cref="T:CodeBrix.GraphicsCore.Skia.GfxGpuRecording" />, or <see langword="null" /> if there was nothing to record.</returns>
 	/// <remarks />
@@ -191,6 +203,31 @@ public unsafe class GfxGpuRecorder : GfxObject
 		IntPtr handle = SkiaApi.sk_graphite_recorder_snap (Handle);
 		GC.KeepAlive (this);
 		return handle == IntPtr.Zero ? null : new GfxGpuRecording (handle, true);
+	}
+
+	/// <summary>Frees the GPU resources that the recorder keeps in its own cache, beside the one of the context.</summary>
+	/// <remarks>
+	/// <para>What is still in use stays, also what the GPU has not finished with. To free as much as possible, submit, wait for the GPU, and free the context's resources after the recorder's. Like everything else of a recorder, it belongs on the recorder's thread. The next drawing is slower, because what it needs is made again: call it when memory is short, not in every frame.</para>
+	/// <para>On Android nothing is freed while one of the recorder's surfaces is alive: dispose them first.</para>
+	/// </remarks>
+	public void FreeGpuResources ()
+	{
+		DeleteAdoptedSurfaces ();
+		SkiaApi.sk_graphite_recorder_free_gpu_resources (Handle);
+		GC.KeepAlive (this);
+	}
+
+	/// <summary>Purges GPU resources in the recorder's own cache that have not been used for at least the specified duration.</summary>
+	/// <param name="duration">The minimum time a resource must have been unused before it is purged.</param>
+	/// <exception cref="PlatformNotSupportedException">Always on Android; use <see cref="FreeGpuResources" /> there.</exception>
+	/// <remarks />
+	public void PerformDeferredCleanup (TimeSpan duration)
+	{
+		if (duration < TimeSpan.Zero)
+			throw new ArgumentOutOfRangeException (nameof (duration), duration, "Must be non-negative.");
+		DeleteAdoptedSurfaces ();
+		SkiaApi.sk_graphite_recorder_perform_deferred_cleanup (Handle, (long)duration.TotalMilliseconds);
+		GC.KeepAlive (this);
 	}
 
 	/// <summary>Creates a new backend texture that is owned by the recorder's context.</summary>

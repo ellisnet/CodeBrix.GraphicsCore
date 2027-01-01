@@ -102,11 +102,20 @@ internal abstract unsafe partial class NativeSkiaApi
 	internal virtual void sk_graphite_recorder_delete_backend_texture (sk_graphite_recorder_t recorder, sk_graphite_backend_texture_t tex) =>
 		throw NativeBackend.NotSupported (nameof (sk_graphite_recorder_delete_backend_texture));
 
+	internal virtual void sk_graphite_recorder_free_gpu_resources (sk_graphite_recorder_t recorder) =>
+		throw NativeBackend.NotSupported (nameof (sk_graphite_recorder_free_gpu_resources));
+
 	internal virtual GfxGpuBackend sk_graphite_recorder_get_backend (sk_graphite_recorder_t recorder) =>
 		throw NativeBackend.NotSupported (nameof (sk_graphite_recorder_get_backend));
 
+	internal virtual Int64 sk_graphite_recorder_get_current_budgeted_bytes (sk_graphite_recorder_t recorder) =>
+		throw NativeBackend.NotSupported (nameof (sk_graphite_recorder_get_current_budgeted_bytes));
+
 	internal virtual Int32 sk_graphite_recorder_get_max_texture_size (sk_graphite_recorder_t recorder) =>
 		throw NativeBackend.NotSupported (nameof (sk_graphite_recorder_get_max_texture_size));
+
+	internal virtual void sk_graphite_recorder_perform_deferred_cleanup (sk_graphite_recorder_t recorder, Int64 milliseconds) =>
+		throw NativeBackend.NotSupported (nameof (sk_graphite_recorder_perform_deferred_cleanup));
 
 	internal virtual sk_graphite_recording_t sk_graphite_recorder_snap (sk_graphite_recorder_t recorder) =>
 		throw NativeBackend.NotSupported (nameof (sk_graphite_recorder_snap));

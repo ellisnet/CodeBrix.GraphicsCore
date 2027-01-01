@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 using CodeBrix.GraphicsCore.Graphics3D.Models;
 using Schema = CodeBrix.Graphics3D.Gltf2.Schema2;
 using ValidationMode = CodeBrix.Graphics3D.Gltf2.Validation.ValidationMode;
@@ -28,7 +29,7 @@ public sealed partial class GraphicsContext
         options ??= new ModelLoadOptions();
         string fullPath = Path.GetFullPath(path);
         Schema.ModelRoot root = Read(validation => Schema.ModelRoot.Load(fullPath, new Schema.ReadSettings { Validation = validation }), options.Validation, "'" + path + "'", out string validationWarning);
-        return GltfModelLoader.Load(this, root, Path.GetFileNameWithoutExtension(fullPath), fullPath, Path.GetDirectoryName(fullPath), options, validationWarning);
+        return GltfModelLoader.Load(this, root, Path.GetFileNameWithoutExtension(fullPath), fullPath, Path.GetDirectoryName(fullPath), false, options, validationWarning);
     }
 
     /// <summary>
@@ -45,28 +46,77 @@ public sealed partial class GraphicsContext
         ArgumentNullException.ThrowIfNull(stream);
         ThrowIfDisposed();
         options ??= new ModelLoadOptions();
-        MemoryStream copy = new MemoryStream();
-        stream.CopyTo(copy);
         Schema.ModelRoot root = Read(
-            validation =>
-            {
-                copy.Position = 0;
-                Schema.ReadContext context = baseDirectory != null
-                    ? Schema.ReadContext.CreateFromDirectory(new DirectoryInfo(baseDirectory))
-                    : Schema.ReadContext.Create(asset => throw new FileNotFoundException("The model refers to the external file '" + asset + "', but no base directory was given."));
-                return context.WithSettingsFrom(new Schema.ReadSettings { Validation = validation }).ReadSchema2(copy);
-            },
-            options.Validation,
-            "stream",
+            stream,
+            () => baseDirectory != null
+                ? Schema.ReadContext.CreateFromDirectory(new DirectoryInfo(baseDirectory))
+                : Schema.ReadContext.Create(asset => throw new FileNotFoundException("The model refers to the external file '" + asset + "', but no base directory was given.")),
+            options,
             out string validationWarning);
+        return GltfModelLoader.Load(this, root, options.Label ?? "model", null, baseDirectory == null ? null : Path.GetFullPath(baseDirectory), false, options, validationWarning);
+    }
 
-        string name = options.Label ?? "model";
-        return GltfModelLoader.Load(this, root, name, null, baseDirectory == null ? null : Path.GetFullPath(baseDirectory), options, validationWarning);
+    /// <summary>
+    /// Loads a glTF 2.0 model that is not in a folder - an Android asset, an entry of an archive, an embedded resource -
+    /// with a function that opens the .bin and image files the model names. See
+    /// <see cref="LoadModel(string, ModelLoadOptions)" />.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// THE NAME the function receives is relative to the model file and written with '/': <c>scene.bin</c>,
+    /// <c>textures/wood.png</c>. It is the URI in the model with percent-encoding decoded (<c>my%20wood.png</c> gives
+    /// <c>my wood.png</c>), a backslash turned into '/', and then <c>.</c> and <c>..</c> taken out
+    /// (<c>./a/../b.png</c> gives <c>b.png</c>). Only a name outside of the model's folder begins with <c>../</c>
+    /// (<c>../shared/wood.png</c>): put the place the model came from in front of it, or return null. The letters keep
+    /// their case. A model from an unknown source can name anything, also a rooted path or a web address, so a function
+    /// that opens files on a disk has to check the name.
+    /// </para>
+    /// <para>
+    /// The function is called before this method returns, on the same thread, for every file the model names, also for
+    /// images when <see cref="ModelLoadOptions.LoadTextures" /> is false or the texture is in the cache. It can be asked
+    /// for a name more than once, so it has to return a new stream each time. The stream is read from its position to its
+    /// end and disposed. Data inside the model (a .glb's own, or <c>data:</c> URIs) is not asked for.
+    /// </para>
+    /// <para>
+    /// Textures go into a <see cref="ModelLoadOptions.TextureCache" /> only with
+    /// <see cref="ModelLoadOptions.TextureCacheFolder" />.
+    /// </para>
+    /// </remarks>
+    /// <param name="stream">The stream, positioned at the model.</param>
+    /// <param name="openFile">Opens the file of a name; null when there is no such file.</param>
+    /// <param name="options">The options (null for the defaults).</param>
+    /// <returns>The model.</returns>
+    /// <exception cref="InvalidDataException">The stream is not a glTF 2.0 model the reader accepts, or one of its files could not be opened (the message has the file's name; the inner exception is a <see cref="FileNotFoundException" /> when the function gave null, or an <see cref="IOException" /> around what it threw).</exception>
+    [OverloadResolutionPriority(-1)] // LoadModel(stream, null) goes on meaning the overload with a folder.
+    public Model LoadModel(Stream stream, Func<string, Stream> openFile, ModelLoadOptions options = null)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        ArgumentNullException.ThrowIfNull(openFile);
+        ThrowIfDisposed();
+        options ??= new ModelLoadOptions();
+        Schema.ModelRoot root = Read(stream, () => Schema.ReadContext.Create(uri => ModelFileNames.Read(openFile, uri)), options, out string validationWarning);
+        return GltfModelLoader.Load(this, root, options.Label ?? "model", null, null, true, options, validationWarning);
     }
 
     /// <summary>Creates a renderer that draws <see cref="ModelInstance" />s.</summary>
     /// <returns>The renderer.</returns>
     public ModelRenderer CreateModelRenderer() => new ModelRenderer(this);
+
+    /// <summary>Reads a document from a stream; <paramref name="files" /> makes the context that finds its external files.</summary>
+    private static Schema.ModelRoot Read(Stream stream, Func<Schema.ReadContext> files, ModelLoadOptions options, out string validationWarning)
+    {
+        MemoryStream copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return Read(
+            validation =>
+            {
+                copy.Position = 0;
+                return files().WithSettingsFrom(new Schema.ReadSettings { Validation = validation }).ReadSchema2(copy);
+            },
+            options.Validation,
+            "stream",
+            out validationWarning);
+    }
 
     /// <summary>
     /// Reads a document with the requested validation. Under <see cref="ModelValidation.TryFix" /> a document that

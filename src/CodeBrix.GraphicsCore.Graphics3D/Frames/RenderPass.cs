@@ -19,6 +19,11 @@ public sealed unsafe partial class RenderPass : IDisposable
         IsWrapped = isWrapped;
     }
 
+    /// <summary>A pass that has ended and belongs to no frame yet: its owner begins it again and again (<see cref="Restart" />).</summary>
+    internal RenderPass()
+    {
+    }
+
     /// <summary>
     /// True for a pass someone else began (<see cref="GraphicsFrame.WrapRenderPass" />): <see cref="End" /> releases
     /// only this object's reference and leaves ending the pass to its owner.
@@ -26,10 +31,10 @@ public sealed unsafe partial class RenderPass : IDisposable
     public bool IsWrapped { get; }
 
     /// <summary>The frame the pass belongs to.</summary>
-    public GraphicsFrame Frame { get; }
+    public GraphicsFrame Frame { get; private set; }
 
     /// <summary>The target.</summary>
-    public RenderTargetView Target { get; }
+    public RenderTargetView Target { get; private set; }
 
     /// <summary>The native pass encoder (for raw WebGPU calls); null once the pass has ended.</summary>
     public RenderPassEncoder Handle { get; private set; }
@@ -249,6 +254,18 @@ public sealed unsafe partial class RenderPass : IDisposable
     /// <summary>Ends the pass.</summary>
     public void Dispose() => End();
 
+    /// <summary>Makes this object the next pass. Only for a pass that never leaves the library: an application may keep the object of an ended pass.</summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="encoder">The native pass encoder.</param>
+    /// <param name="target">The target.</param>
+    internal void Restart(GraphicsFrame frame, RenderPassEncoder encoder, RenderTargetView target)
+    {
+        Frame = frame;
+        Handle = encoder;
+        Target = target;
+        Viewport = null;
+    }
+
     private void ThrowIfEnded()
     {
         if (Handle.IsNull) throw new InvalidOperationException("The render pass has ended.");
@@ -265,6 +282,11 @@ public sealed unsafe partial class ComputePass : IDisposable
         IsWrapped = isWrapped;
     }
 
+    /// <summary>A pass that has ended and belongs to no frame yet: its owner begins it in one frame after the other (<see cref="Restart" />).</summary>
+    internal ComputePass()
+    {
+    }
+
     /// <summary>
     /// True for a pass someone else began (<see cref="GraphicsFrame.WrapComputePass" />): <see cref="End" /> releases
     /// only this object's reference and leaves ending the pass to its owner.
@@ -272,7 +294,7 @@ public sealed unsafe partial class ComputePass : IDisposable
     public bool IsWrapped { get; }
 
     /// <summary>The frame the pass belongs to.</summary>
-    public GraphicsFrame Frame { get; }
+    public GraphicsFrame Frame { get; private set; }
 
     /// <summary>The native pass encoder; null once the pass has ended.</summary>
     public ComputePassEncoder Handle { get; private set; }
@@ -318,6 +340,15 @@ public sealed unsafe partial class ComputePass : IDisposable
 
     /// <summary>Ends the pass.</summary>
     public void Dispose() => End();
+
+    /// <summary>Makes this object the next pass. Only for a pass that never leaves the library: an application may keep the object of an ended pass.</summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="encoder">The native pass encoder.</param>
+    internal void Restart(GraphicsFrame frame, ComputePassEncoder encoder)
+    {
+        Frame = frame;
+        Handle = encoder;
+    }
 
     private void ThrowIfEnded()
     {

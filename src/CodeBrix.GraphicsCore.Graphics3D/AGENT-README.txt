@@ -593,6 +593,10 @@ GraphicsContext
   LoadModel(path, ModelLoadOptions = null)    .glb, or .gltf + its files
   LoadModel(Stream, baseDirectory = null, options = null)
         baseDirectory resolves a .gltf's external .bin / image files
+  LoadModel(Stream, Func<string, Stream> openFile, options = null)
+        for a model that is not in a folder - an Android asset, an archive, an
+        embedded resource: openFile opens the .bin and image files by name
+        (MODELS WITHOUT A FOLDER below)
   CreateModelRenderer()
   Errors: FileNotFoundException; InvalidDataException("The glTF model ...
   could not be read: <the reader's reason>"); GraphicsException from WebGPU.
@@ -610,7 +614,37 @@ ModelLoadOptions: LoadTextures (true), Mipmaps (true), ColorTexturesSrgb
   (false, the default, copies every primitive's vertices; true stores ONE copy
   for primitives that name the same accessors - one mesh with two materials -
   and never shares a primitive whose normals or tangents are generated; the
-  picture is the same), Label
+  picture is the same), TextureCacheFolder (null; see MODELS WITHOUT A
+  FOLDER), Label
+MODELS WITHOUT A FOLDER: a model and its files in a zip archive, for example
+(entry names like "kits/forest/tree.gltf"):
+  using Stream gltf = zip.GetEntry("kits/forest/tree.gltf").Open();
+  using Model tree = gpu.LoadModel(gltf,
+      name => zip.GetEntry("kits/forest/" + name)?.Open(),
+      new ModelLoadOptions { TextureCache = cache,
+                             TextureCacheFolder = "kits/forest" });
+  THE NAME is relative to the model file, with '/': "tree.bin",
+  "Textures/colormap.png". It is the model's URI with percent-encoding
+  decoded ("my%20wood.png" gives "my wood.png"), '\' turned into '/', and
+  then "." and ".." taken out ("./a/../b.png" gives "b.png"). Only a file
+  outside of the model's folder keeps "../" at the front
+  ("../shared/wood.png"): resolve it yourself, or return null. Upper and lower
+  case stay as they are. A model from an unknown source can name anything,
+  also "/etc/x" or "https://...": check the name before you open a file on a
+  disk with it.
+  The function runs inside LoadModel, on its thread, for every file the model
+  names, also for images with LoadTextures = false or already in the cache. It
+  can be asked for a name twice: return a new stream each time. The library
+  reads the stream to its end and disposes it. What is inside the model (a
+  .glb's own data, data: URIs) is not asked for.
+  A MISSING FILE: return null. LoadModel throws InvalidDataException with the
+  name in its message (InnerException: FileNotFoundException, its FileName the
+  name); an exception of the function becomes an IOException inside it.
+  THE TEXTURE CACHE needs TextureCacheFolder, a name of yours for the folder:
+  models share an image when folder + name give the same file
+  ("kits/forest" + "../shared/wood.png" = "kits/shared/wood.png"). Use another
+  one for a folder with other files of the same name. Null: the model owns its
+  textures. Models from a folder on the disk do not need it.
 Model : GraphicsResource   shared by any number of instances
   Name, SourcePath, Warnings (what was skipped, approximated or not validated)
   VertexBuffer (ModelVertex, ALL primitives), IndexBuffer, IndexFormat
@@ -975,6 +1009,13 @@ SpotLight: Direction (need not be unit length), InnerAngle, OuterAngle,
   A pair without local lights (none given, none lit, none reaching the
   view) uses the shader variants without the local-light loop: the
   picture and the cost are exactly those of a lighting without them.
+  MANY SMALL LIGHTS: with renderer.FrustumCulling on, each instance is
+  shaded only with the pair's lights whose Range reaches its culling bounds,
+  which makes lamps with a short range much cheaper on the GPU. So give lights
+  a finite Range, and make a big floor of tiles instead of one big model (a
+  light that reaches any part of a model is worked out for all of it). An
+  instance with NeverCull is shaded with every light. The picture is the
+  same; with 4 samples a pixel on an outline can be a little darker.
   Unlit parts, the MeshRenderer and the SkyboxRenderer ignore local
   lights. No shadows from point lights, no light cookies or profiles, a
   point's highlight (no area lights).
@@ -1275,12 +1316,25 @@ GraphicsContext
         them yourself with new JxlDecoder { TargetColor =
         JxlTargetColor.LinearSrgb }
   CreateProceduralSky(ProceduralSkyOptions sky = null, EnvironmentOptions options = null)
+  UpdateProceduralSky(EnvironmentMap map, ProceduralSkyOptions sky)
+  UpdateProceduralSky(GraphicsFrame, EnvironmentMap map, ProceduralSkyOptions sky)
+        a sky that changes (day to night, a moving sun): the picture of a new
+        sky in the SAME map and textures, so nothing is set or bound again.
+        Only for maps of CreateProceduralSky (also DefaultEnvironment), at the
+        sizes they were made with; ArgumentException for a map from a
+        panorama. Without a frame it submits one of its own; with a frame call
+        it outside any pass, once per frame for a map: what the frame draws
+        after it shows the new sky. Less CPU time than a new sky and no
+        garbage from the second update on; the GPU work is that of a new sky,
+        so use small sizes (EnvironmentOptions) for a sky that changes in
+        every frame, or update it now and then
   DefaultEnvironment   procedural sky (ProceduralSkyOptions defaults, cube
         256), built on first use, owned by the context - do not dispose
   BrdfLut   128 x 128 RG16Float split-sum LUT (u = N.V, v = roughness;
         R = scale, G = bias of F0), rendered once per context, owned by it
   CreateSkyboxRenderer(), CreateToneMapper()
-EnvironmentMap : GraphicsResource   (immutable; dispose when unused)
+EnvironmentMap : GraphicsResource   (changes only by UpdateProceduralSky;
+  dispose when unused)
   Radiance (RGBA16Float cube view, full mips), Irradiance (cube view:
   irradiance / PI, so a white matte surface with normal n shows
   Irradiance(n)), Prefiltered (cube view; mip m = GGX roughness m /
@@ -1508,7 +1562,7 @@ drawn in one instanced draw with the glow layer's sprites.
   overlap in buffer order); no collisions; ONE Update per frame (a second one
   that moves the clock in the same frame throws InvalidOperationException;
   a delta of 0 never counts); each frame draws the whole capacity, so choose
-  it to fit about Rate x the longest life.
+  it to fit about Rate x the longest life. Update makes no garbage once warm.
   MORE EMITTERS: AddEmitter(emitter) returns its index (at most
   ParticleSystem.MaxEmitters = 256, the first included; the system keeps the
   object); GetEmitter(i), RemoveEmitter(i) (not 0; later indices move down),
@@ -1524,8 +1578,15 @@ drawn in one instanced draw with the glow layer's sprites.
   whole scaled by lighting.Exposure as the model renderer's output is. The
   ambient is the hemisphere (AmbientColor, AmbientGroundColor, AmbientUp)
   under AmbientLighting.Hemisphere and the flat AmbientColor under
-  Environment (no environment light is read); additional and local lights
-  and shadows are not applied.
+  Environment (no environment light is read); additional lights and shadows
+  are not applied.
+  LOCAL LIGHTS: sparks.LitByLocalLights = true (default false) makes DrawLit
+  add lighting.LocalLights, so a fire lights its own smoke: the lights the
+  model renderer shades for the same camera (at most
+  SceneLighting.MaxLocalLights), once for each particle at its centre, with
+  the lights' own range and cone and the same half-Lambert term. A light
+  nearer than half the particle's size counts as that far away. Spotlight
+  shadows are not applied. The cost is in the vertex stage: lights x capacity.
   STRETCHED PARTICLES: sparks.Stretch = new ParticleStretch() (Factor 0.05,
   Max 4; null, the default, keeps them round) draws each particle longer
   along its motion on the screen: the size plus the distance moved in
@@ -2566,7 +2627,8 @@ Image-based lighting with a sky background, HDR path:
   }
   // no HDRI: leave Environment null - the procedural default sky lights the
   // models; your own sky: gpu.CreateProceduralSky(new ProceduralSkyOptions
-  // { SunDirection = lighting.LightDirection, Turbidity = 4f })
+  // { SunDirection = lighting.LightDirection, Turbidity = 4f }); when it
+  // changes: gpu.UpdateProceduralSky(frame, map, options) before the pass
 
 Compute: double every element of a storage buffer:
 
@@ -2713,8 +2775,8 @@ LIMITS
     model's own clips, not poses set by hand or moved by your shaders
     (NeverCull). Picking (Ray, ScreenToRay) tests boxes, not triangles.
   * Local lights: at most SceneLighting.MaxLocalLights per Begin/End pair;
-    model renderer only; no shadows from point lights, no cookies, no area
-    lights.
+    model renderer, water highlights and (when asked) lit particles only; no
+    shadows from point lights, no cookies, no area lights.
   * Shadows: the sun's over one region (outside it, and beyond the cascades'
     reach, nothing is in its shadow); at most
     SceneLighting.MaxShadowedSpotlights spotlights cast per pair; no shadows
@@ -2882,7 +2944,8 @@ COMMON PITFALLS TO AVOID
     object, changed at the next Begin; make your own with
     CullVolume.FromCamera.
   * Expecting local lights on MeshRenderer meshes, unlit parts or the
-    skybox: only the model renderer's lit parts use them. More than
+    skybox: only the model renderer's lit parts use them, the water's
+    highlights, and DrawLit with LitByLocalLights. More than
     SceneLighting.MaxLocalLights in view: the least important are skipped
     for that pair (LastLocalLightCount says how many were shaded).
   * Expecting a shadow from SunShadows without Enabled: new
@@ -3003,6 +3066,7 @@ WORKING EXAMPLES ON GITHUB
     JPEG XL test files (in-test)  TestJxl.cs
     glTF models, instances,
       model renderer              ModelLoadingTests.cs
+    Models without a folder       ModelNamedFilesTests.cs
     Sparse animation keys         GltfModelLoaderTests.cs
     PBR shading, skinning,
       morph targets               ModelPbrTests.cs, ModelSkinningTests.cs,
@@ -3016,7 +3080,7 @@ WORKING EXAMPLES ON GITHUB
       grown bounds                FrustumCullingTests.cs, CullVolumeTests.cs,
                                   ModelBoundsTests.cs
     Point lights and spotlights   LocalLightRenderingTests.cs,
-                                  LocalLightTests.cs
+                                  LocalLightTests.cs, LocalLightChoiceTests.cs
     Shadows: sun, cascades,
       spotlights, cut-outs, poses,
       frame kinds, SunShadowMap   ShadowRenderingTests.cs, ShadowsTests.cs,
@@ -3038,7 +3102,8 @@ WORKING EXAMPLES ON GITHUB
                                   LodDitherTests.cs
     Bloom                         BloomRendererTests.cs
     Glow layer                    GlowLayerTests.cs, GlowDrawingTests.cs
-    GPU particles                 ParticleSystemTests.cs, ParticleMathTests.cs
+    GPU particles                 ParticleSystemTests.cs, ParticleMathTests.cs,
+                                  ParticleSystemAllocationTests.cs
     Frame timings                 FrameTimerTests.cs
     Wave field, CPU twin, rain,
       masks, stirring             WaveFieldTests.cs, WaveMathTests.cs,
@@ -3058,6 +3123,7 @@ WORKING EXAMPLES ON GITHUB
     .hdr decoding                 RadianceHdrDecoderTests.cs
     Environments, BRDF LUT,
       procedural sky              EnvironmentMapTests.cs
+    A sky that changes            ProceduralSkyUpdateTests.cs
     Image-based lighting, HDR
       path vs LDR path            ModelEnvironmentTests.cs
     Skybox                        SkyboxRendererTests.cs
@@ -3122,6 +3188,7 @@ QUICK REFERENCE CARD
           AddOriented(glow, GlowFacing.Flat(normal, aspect)) / End()
   Particles: gpu.CreateParticleSystem(options); Emitter / Settings;
           Update(frame, dt) outside passes; Draw / DrawLit(pass, camera[, lighting])
+          (LitByLocalLights = true: by the local lights too)
   Water: field = gpu.CreateWaveField(options); field.Drop / SetRain / SetMask /
           StirPress(id, surface.FieldPoint(ray)); field.Update(frame, dt)
           outside passes; pass A (models, EndOpaque, sky) ->

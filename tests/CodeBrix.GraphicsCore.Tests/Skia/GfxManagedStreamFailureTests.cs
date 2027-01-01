@@ -882,6 +882,35 @@ public sealed class GfxManagedStreamFailureTests : GfxTest
 		image.Should().BeNull();
 	}
 
+	// As above, without the copy that GfxCodec.Create makes.
+	[Theory]
+	[InlineData(1)]
+	[InlineData(2)]
+	public void native_library_refuses_an_icon_that_is_shorter_than_its_length(byte kind)
+	{
+		//Arrange
+		AndroidLayer.Skip("SkiaSharp's library has the fault.");
+		var icon = CreateIcon(kind);
+		using var cut = new GfxManagedStream(new FailingStream(icon) { ReadableBytes = icon.Length - 100, GivesPartOfARead = true, EndsInsteadOfThrowing = true }, true);
+
+		//Act
+		var codec = NewCodec(cut, out var result);
+
+		//Assert
+		codec.Should().Be(IntPtr.Zero);
+		result.Should().Be(GfxCodecResult.IncompleteInput);
+
+		static unsafe IntPtr NewCodec(GfxStream stream, out GfxCodecResult result)
+		{
+			fixed (GfxCodecResult* r = &result)
+			{
+				var codec = SkiaApi.sk_codec_new_from_stream(stream.Handle, r);
+				stream.RevokeOwnership(null);
+				return codec;
+			}
+		}
+	}
+
 	[Fact]
 	public void icon_file_that_is_cut_after_it_was_opened_is_no_picture()
 	{

@@ -135,6 +135,52 @@ public sealed partial class GraphicsContext
         return Baker.FromSky(sky ?? ProceduralSkyOptions.Default, options ?? EnvironmentOptions.Default);
     }
 
+    /// <summary>
+    /// Changes the sky of an environment that <see cref="CreateProceduralSky" /> made - a day that turns into night, a sun
+    /// that moves. The result is what <see cref="CreateProceduralSky" /> gives for <paramref name="sky" /> and the sizes
+    /// the environment was made with, in the same textures: whatever uses the environment shows the new sky, and nothing
+    /// has to be bound or set again. It takes less CPU time than a new environment, because everything the GPU needs
+    /// is kept from the first update on; the GPU does the same work. Records and submits a frame of its own: frames
+    /// submitted later show the new sky, also one that is being recorded now.
+    /// </summary>
+    /// <param name="map">The environment (also <see cref="DefaultEnvironment" />).</param>
+    /// <param name="sky">The sky (null for <see cref="ProceduralSkyOptions.Default" />).</param>
+    /// <exception cref="ArgumentException">The environment was not made by <see cref="CreateProceduralSky" />, or belongs to another context.</exception>
+    public void UpdateProceduralSky(EnvironmentMap map, ProceduralSkyOptions sky)
+    {
+        CheckProceduralSky(map);
+        using GraphicsFrame frame = BeginFrame();
+        Baker.UpdateSky(frame, map, sky ?? ProceduralSkyOptions.Default);
+        frame.Submit();
+    }
+
+    /// <summary>
+    /// Changes the sky of an environment as <see cref="UpdateProceduralSky(EnvironmentMap, ProceduralSkyOptions)" /> does,
+    /// recorded into <paramref name="frame" /> outside any pass: the passes recorded after it show the new sky. Once per
+    /// frame for one environment.
+    /// </summary>
+    /// <param name="frame">The frame.</param>
+    /// <param name="map">The environment.</param>
+    /// <param name="sky">The sky (null for <see cref="ProceduralSkyOptions.Default" />).</param>
+    /// <exception cref="ArgumentException">The environment was not made by <see cref="CreateProceduralSky" />, or the environment or the frame belongs to another context.</exception>
+    /// <exception cref="InvalidOperationException">The environment was already updated in this frame, a pass is open, or the frame was submitted.</exception>
+    public void UpdateProceduralSky(GraphicsFrame frame, EnvironmentMap map, ProceduralSkyOptions sky)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+        CheckProceduralSky(map);
+        if (!ReferenceEquals(frame.Context, this)) throw new ArgumentException("The frame belongs to another context.", nameof(frame));
+        Baker.UpdateSky(frame, map, sky ?? ProceduralSkyOptions.Default);
+    }
+
+    private void CheckProceduralSky(EnvironmentMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ThrowIfDisposed();
+        map.ThrowIfDisposed();
+        if (!ReferenceEquals(map.Context, this)) throw new ArgumentException("The environment belongs to another context.", nameof(map));
+        if (!map.IsProcedural) throw new ArgumentException("Only an environment made by CreateProceduralSky can be updated with a sky; this one was built from a panorama.", nameof(map));
+    }
+
     /// <summary>Converts an Imaging image to a linear float panorama.</summary>
     /// <param name="image">The image.</param>
     /// <returns>The panorama.</returns>

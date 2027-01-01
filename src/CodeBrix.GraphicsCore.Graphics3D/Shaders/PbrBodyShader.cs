@@ -7,7 +7,8 @@ namespace CodeBrix.GraphicsCore.Graphics3D.Shaders;
 /// The model renderer's metallic-roughness shader (glTF 2.0 reference behaviour: Lambert diffuse, GGX distribution,
 /// height-correlated Smith visibility, Schlick Fresnel) with local lights (point lights and spotlights), shadow maps,
 /// level-of-detail dither fades and the per-instance look (tint, alpha, emissive) of the WebPlatform graphics crate,
-/// copied verbatim from its pbr_body.wgsl, which is the master copy. The model renderer draws with it
+/// copied from its pbr_body.wgsl, which is the master copy; the choice of local lights for each instance (<c>local_light</c>
+/// and the loop that calls it) is this library's own. The model renderer draws with it
 /// (<c>PbrModelRenderPath</c>; its frame uniforms, instance records and bind groups are those of <c>PbrData</c>).
 /// Variants are specialised by
 /// WGSL <c>const</c> booleans put in front of the body (<see cref="Source" />), twelve of them.
@@ -133,7 +134,7 @@ struct Instance {
     // The instance's emissive strength; tint.rgb multiplies the base colour, tint.a the opacity.
     emissive_scale: f32,
     tint: vec4<f32>,
-    // x bit 0: the instance receives shadows; y: the level-of-detail fade's dither code (0: none); z, w reserved.
+    // x bit 0: the instance receives shadows, bit i + 1: local light i reaches it; y: the level-of-detail fade's dither code (0: none); z, w reserved.
     flags: vec4<u32>,
 };
 
@@ -494,6 +495,27 @@ fn spot_visibility(layer: i32, world: vec3<f32>, normal: vec3<f32>, offset: f32)
     return mix(1.0, spot_shadow_light(at.xy, layer, at.z - frame.spot_shadow.w), frame.spot_shadow.x);
 }
 
+// The frame's local light `index` on a surface.
+fn local_light(index: u32, s: Surface, world: vec3<f32>, receives: bool) -> vec3<f32> {
+    let light = frame.local_lights[index];
+    let to_light = light.position.xyz - world;
+    let distance = length(to_light);
+    let l = to_light / max(distance, 1e-6);
+    var attenuation = local_falloff(distance, light.position.w);
+    if (light.color.w > 0.5) {
+        attenuation *= local_cone(dot(-l, light.direction.xyz), light.extra.x, light.direction.w);
+    }
+    if (!(attenuation > 0.0 && dot(s.n, l) > 0.0)) {
+        return vec3<f32>(0.0);
+    }
+    if (SHADOWS) {
+        if (receives && light.extra.y >= 0.0) {
+            attenuation *= spot_visibility(i32(light.extra.y), world, s.coat_normal, light.extra.z * distance);
+        }
+    }
+    return direct_light(s, l, light.color.rgb * attenuation);
+}
+
 // The level-of-detail fade's dither (Not in C#): the rank 0..63 of a pixel in an 8 x 8 ordered (Bayer) matrix.
 fn dither_rank(pixel: vec2<f32>) -> u32 {
     let x = u32(pixel.x) & 7u;
@@ -639,23 +661,19 @@ fn fs_main(input: VertexOutput, @builtin(front_facing) front_facing: bool) -> @l
         color += direct_light(surface, l, light_color);
     }
     if (LOCAL_LIGHTS) {
+        // Only the lights that reach the instance (instance flag bits 1 and up), in their order. With all of them the
+        // plain loop: it is faster than taking bit after bit.
         let local_count = min(u32(frame.local.x), MAX_LOCAL_LIGHTS);
-        for (var index = 0u; index < local_count; index++) {
-            let light = frame.local_lights[index];
-            let to_light = light.position.xyz - input.world_position;
-            let distance = length(to_light);
-            let l = to_light / max(distance, 1e-6);
-            var attenuation = local_falloff(distance, light.position.w);
-            if (light.color.w > 0.5) {
-                attenuation *= local_cone(dot(-l, light.direction.xyz), light.extra.x, light.direction.w);
+        let every = (1u << local_count) - 1u;
+        var reaching = (input.instance_flags >> 1u) & every;
+        if (reaching == every) {
+            for (var index = 0u; index < local_count; index++) {
+                color += local_light(index, surface, input.world_position, receives);
             }
-            if (attenuation > 0.0 && dot(n, l) > 0.0) {
-                if (SHADOWS) {
-                    if (receives && light.extra.y >= 0.0) {
-                        attenuation *= spot_visibility(i32(light.extra.y), input.world_position, surface_geometric, light.extra.z * distance);
-                    }
-                }
-                color += direct_light(surface, l, light.color.rgb * attenuation);
+        } else {
+            while (reaching != 0u) {
+                color += local_light(firstTrailingBit(reaching), surface, input.world_position, receives);
+                reaching &= reaching - 1u;
             }
         }
     }

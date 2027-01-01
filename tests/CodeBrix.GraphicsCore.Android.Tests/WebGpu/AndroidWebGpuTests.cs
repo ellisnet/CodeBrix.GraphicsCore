@@ -73,26 +73,13 @@ public unsafe class AndroidWebGpuTests : IClassFixture<GpuFixture>
         marked.Should().OnlyContain(symbol => CodeBrixWebGpuNative.GetProcStatus(symbol) == CodebrixProcStatus.Unsupported);
     }
 
-    [Fact]
-    public void the_function_table_for_native_modules_is_refused()
-    {
-        //Arrange
-        using WebGpuDevice device = WebGpuDevice.Create();
-        Action table = () => CodeBrixWebGpuNative.GetProcTable();
-        Action handoff = () => CodebrixDeviceHandoff.From(device);
-
-        //Assert
-        table.Should().Throw<PlatformNotSupportedException>().WithMessage("*function table*not supported on Android*");
-        handoff.Should().Throw<PlatformNotSupportedException>().WithMessage("*function table*not supported on Android*");
-    }
-
     [Theory]
     [InlineData("wgpuQueueSubmit", true)]
+    [InlineData("wgpuCodebrixGetApiVersion", true)]
     [InlineData("wgpuNoSuchFunction", false)]
-    [InlineData("wgpuCodebrixGetProcStatus", false)]
-    [InlineData("wgpuCodebrixGetApiVersion", false)]
-    [InlineData("wgpuCodebrixGetBuildInfo", false)]
-    public void a_function_address_is_only_given_when_the_function_means_the_same(string symbol, bool given)
+    [InlineData("wgpuGenerateReport", false)]
+    [InlineData("wgpuCodebrixInstanceAdoptVulkanDevice", false)]
+    public void a_function_address_is_only_given_for_a_function_of_the_main_library(string symbol, bool given)
     {
         //Arrange
         using WgpuUtf8String name = new WgpuUtf8String(symbol);

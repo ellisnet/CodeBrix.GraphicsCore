@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 using CodeBrix.GraphicsCore.Android.Tests.WebGpuBindings;
 using CodeBrix.GraphicsCore.WebGpu.Native;
 using SilverAssertions;
@@ -29,7 +28,7 @@ public unsafe class SharedGpuCallsTests
             MethodInfo function = BindingComparer.Functions[method.Name];
             method.ReturnType.Should().Be(function.ReturnType);
             method.GetParameters().Select(parameter => parameter.ParameterType).Should().Equal(function.GetParameters().Select(parameter => parameter.ParameterType));
-            Callees(method).Should().Contain(function);
+            Calls.Of(method).Should().Contain(function);
         }
     }
 
@@ -43,7 +42,7 @@ public unsafe class SharedGpuCallsTests
 
         //Act
         string[] around = library.SelectMany(type => type.GetMethods(Declared))
-            .SelectMany(method => Callees(method).Where(callee => callee.DeclaringType == typeof(Engine.WebGpu) && shared.Contains(callee.Name)).Select(callee => method.Name + " calls " + callee.Name)).ToArray();
+            .SelectMany(method => Calls.Of(method).Where(callee => callee.DeclaringType == typeof(Engine.WebGpu) && shared.Contains(callee.Name)).Select(callee => method.Name + " calls " + callee.Name)).ToArray();
 
         //Assert
         around.Should().BeEmpty();
@@ -57,13 +56,13 @@ public unsafe class SharedGpuCallsTests
         HashSet<string> byHand = new HashSet<string>
         {
             // Carried out by another function of the engine, or without it. Everything else calls the one of its name.
-            "CodebrixGetApiVersion", "CodebrixGetProcStatus", "DeviceCreateShaderModuleSpirV", "AdapterHasFeature", "DeviceHasFeature", "SupportedFeaturesFreeMembers",
+            "CodebrixGetApiVersion", "CodebrixGetProcStatus", "GetProcAddress", "DeviceCreateShaderModuleSpirV", "AdapterHasFeature", "DeviceHasFeature", "SupportedFeaturesFreeMembers",
         };
 
         //Act
         string[] wrong = BindingComparer.Operations.Select(operation => overrides[operation.Name])
             .Where(method => method.GetCustomAttribute<NotOnAndroidAttribute>() == null && !byHand.Contains(method.Name))
-            .Where(method => !Callees(method).Any(callee => callee.Name == method.Name && (callee.DeclaringType == typeof(Engine.WebGpu) || callee.DeclaringType == typeof(SharedGpuCalls))))
+            .Where(method => !Calls.Of(method).Any(callee => callee.Name == method.Name && (callee.DeclaringType == typeof(Engine.WebGpu) || callee.DeclaringType == typeof(SharedGpuCalls))))
             .Select(method => method.Name).ToArray();
 
         //Assert
@@ -95,28 +94,6 @@ public unsafe class SharedGpuCallsTests
         {
             base.CodebrixGetBuildInfo(info);
             info->Patches = patches.View;
-        }
-    }
-
-    // The methods a method's instructions call. Looks for the call instructions byte by byte, so it can find something
-    // that is no call in other data, but never misses one.
-    private static IEnumerable<MethodBase> Callees(MethodInfo method)
-    {
-        byte[] body = method.GetMethodBody()?.GetILAsByteArray() ?? Array.Empty<byte>();
-        for (int index = 0; index + 4 < body.Length; index++)
-        {
-            if (body[index] != OpCodes.Call.Value && body[index] != OpCodes.Callvirt.Value) continue;
-            MethodBase callee = null;
-            try
-            {
-                callee = method.Module.ResolveMethod(BitConverter.ToInt32(body, index + 1));
-            }
-            catch (ArgumentException)
-            {
-                // Not a call after all.
-            }
-
-            if (callee != null) yield return callee;
         }
     }
 }

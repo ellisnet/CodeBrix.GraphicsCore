@@ -223,8 +223,9 @@ each fix needs all desktop platforms rebuilt and adopted, and should not miss
 the next one. Delete an entry when its fix is in the adopted binaries of all
 desktop platforms.
 
-Waiting for the next rebuild: the clean-up of a recorder's GPU memory, and the
-small one on icons below. The
+Waiting for the next rebuild: nothing new to write. The patches for the two
+entries below (the recorder's GPU memory, and the small one on icons) are in the
+tree, but not yet in the adopted libraries of every desktop platform. The
 path to the SPIR-V fault is closed in the adopted libraries of all desktop
 platforms; its text stays as the rule that keeps it closed.
 
@@ -269,43 +270,34 @@ SOME SPIR-V SHADERS END THE PROCESS, VALID ONES INCLUDED (PATH CLOSED)
             desktop platforms. Keep this text: the reason why the path stays
             closed is recorded nowhere else.
 
-THE GPU MEMORY A RECORDER KEEPS CANNOT BE GIVEN BACK
+THE GPU MEMORY A RECORDER KEEPS (PATCH 0021, NOT YET IN ALL ADOPTED LIBRARIES)
    Where:   our C API, graphicscore-native-tools/skia/include/c/sk_graphite.h and
-            its implementation: the functions are missing. Not a fault in Skia.
+            its implementation: the functions were missing. Not a fault in Skia.
    Fault:   a Graphite recorder has a cache of GPU resources of its own, beside
             the one of the context, with its own budget (Skia's default is
-            kDefaultRecorderBudget in include/gpu/graphite/Recorder.h). Skia can
-            empty it: Recorder::freeGpuResources() and
-            Recorder::performDeferredCleanup(). GfxGpuContext offers both for the
-            context's cache; GfxGpuRecorder offers neither. So an application
-            that lives long with one recorder keeps what the recorder once cached
-            until the budget is full, also when the operating system asks for
-            memory.
-   Seen:    in CodeBrix.Android, which draws all canvases with one recorder. On a
-            Galaxy Tab S8 (Adreno 730, Vulkan) each visit to a page with a chart
-            (CodeBrix.Plotter.GraphicsCore) left about 4 MB of GPU memory: 227 MB
-            at the start, 473 MB after 60 visits, then no more than 550 MB (the
-            same after 100 and after 140 visits). Cleaning the context with
-            PerformDeferredCleanup, when Android asks for memory, gave nothing
-            back. Pages without a chart did not grow in this way.
-   Unknown: that the memory is in the recorder's cache is inferred from the
-            limit and from what the context's clean-up does not free, not measured.
-            Nor is it known which objects of a chart take it. Find that out first:
-            pictures or paths that are made anew for each chart, and can never be
-            found again in the cache, would be worth a fix of their own.
-   Now:     it is a limit, not a leak without end. CreateRecorder takes a budget
-            (recorderBudgetBytes), which lowers the limit without a rebuild. Too
-            small a budget makes Skia make the same resources again in every
-            frame, so measure before setting one.
-   Fix:     add sk_graphite_recorder_free_gpu_resources and
-            sk_graphite_recorder_perform_deferred_cleanup to the C API, then
-            FreeGpuResources() and PerformDeferredCleanup(TimeSpan) to
-            GfxGpuRecorder, in the words of GfxGpuContext and with the recorder's
-            thread rule. The native layer changes with it (THE PLATFORM LAYER: run
-            split), for the desktop platforms and for Android. Test: draw with
-            many different images, drop them, clean up, and the recorder's budgeted
-            bytes go down (Skia has currentBudgetedBytes() for a recorder too; add
-            it with the same change).
+            kDefaultRecorderBudget in include/gpu/graphite/Recorder.h). It could
+            not be emptied, so an application that lives long with one recorder
+            kept what it once cached, also when the system asked for memory.
+   Cause:   measured with charts of CodeBrix.Plotter.GraphicsCore. With
+            InternalMultisampleCount = 1 (CodeBrix.Android sets it on an Adreno
+            7xx) Skia draws a path that is too complicated for the GPU as a mask
+            on the CPU, and a mask that does not fit its atlas becomes a texture
+            in the recorder's cache (RasterPathAtlas::onAddShape, ProxyCache). It
+            is found again only with the same path object, and a chart makes new
+            ones each time. So the cache grows to its budget and stays there.
+            Small paths do not do that, nor large ones with several samples. A
+            fix in Skia for this alone would not pay: it cannot reach Android,
+            where the setting is used.
+   Fix:     patches/codebrix/0021 gives the C API the clean-up of a recorder and
+            its budgeted bytes; GfxGpuRecorder has FreeGpuResources,
+            PerformDeferredCleanup and CurrentBudgetedBytes. A library without
+            the patch does not have the exports: REBUILD all desktop platforms.
+   Android: the patch does not reach it: Skia there is SkiaSharp's library, used
+            through its public C# API only, which has no such function.
+            FreeGpuResources puts a new SkiaSharp recorder in the place of the
+            old one (GraphiteRecorder in GpuSharing/GraphiteObjects.cs); the
+            other two members are NotOnAndroid. Use SkiaSharp's own clean-up as
+            soon as it has one.
    After:   CodeBrix.Android calls it where it cleans the context
             (CanvasGpuDevice.CleanUp), and CodeBrix.Platform where its desktop
             heads do.
@@ -314,9 +306,9 @@ Smaller ones, by the same rule:
   - Icons and cursors: SkIcoCodec::MakeFromStream in src/codec/SkIcoCodec.cpp
     copies the stream with the length it claims and uses the copy without asking
     whether there is one, which ends the process when fewer bytes come.
-    There is no patch and none is needed: GfxCodec.Create gives Skia a copy of
-    its own (IsIcon there). Fix, when the libraries are rebuilt for something
-    else: return kIncompleteInput when there is no copy.
+    Fixed by patches/codebrix/0022, which returns kIncompleteInput then.
+    KEEP the copy that GfxCodec.Create makes (IsIcon there) also when every
+    library has the patch: Android uses SkiaSharp's library, which has the fault.
 
 
 NATIVE LIBRARIES
@@ -685,19 +677,34 @@ So most operations only cast, and a script writes those:
 
     python3 -I tools/native-layer/android_webgpu.py split      (or check)
 
-  WebGpu/Generated/     what it writes: AndroidFunctions.g.cs, the overrides, and
+  WebGpu/Generated/     what it writes: AndroidFunctions.g.cs, the overrides;
+                        NativeModuleCalls.g.cs (below); and
                         SharedGpuCalls.g.cs, the functions that make, drop, use or
                         submit something WebGPU and Skia can share, and the one
                         for the engine's build information (the list SHARED in
                         the script). Those go through an object whose
                         methods are virtual, given to AndroidWebGpu when it is
-                        created. Never call one of them past that object
+                        created. Never call one of them past that object.
+                        NativeModuleCalls.g.cs fills the function table for native
+                        modules, which is also what WebGpu.GetProcAddress looks in.
+                        A function whose override only casts is the engine's own
+                        there; one of SHARED or overridden by hand has an entry
+                        point in C#. Never put an engine function into the table
+                        by hand: it would go past DeviceSharing
+  WebGpu/NativeModuleCalls.cs
+                        makes the table: the main library's, never the engine's,
+                        which is longer and has another order
   WebGpu/AndroidWebGpu*.cs
                         the overrides written by hand, where the engines differ.
                         The script leaves out what it finds there
 
   - Run it after native_layer.py split changed the WebGPU operations, and after
     adding or removing an override by hand. regenerate.sh runs it.
+  - No exception may leave an entry point of the table. It is logged, and the
+    function returns what ON_FAILURE in the script says. When a function also
+    answers through its arguments or a callback, write <operation>Failed in
+    NativeModuleCalls.cs; the script has the entry point call it.
+  - tools/native-layer/selftest/run.py tests this script too.
   - A new version of CodeBrix.WebGpu.Native: change it in both .csproj files (the
     library's and the tests'), run the tests. WebGpuBindingTests compares the two
     compiled bindings with WebGpu/accepted-binding-differences.txt and fails for
@@ -806,7 +813,10 @@ Android emulator, in emulator/lib64/vulkan/layers of the SDK):
     each instance, so run the tests in parts.
   - Expected: SYNC-HAZARD-WRITE-AFTER-WRITE about the depth aspect of an
     attachment (Skia's own), and for shaders of the WebGPU tests
-    VUID-StandaloneSpirv-None-10684 (the engine's).
+    VUID-StandaloneSpirv-None-10684 (the engine's). Also Skia's own, on surfaces
+    that nothing else uses too: SYNC-HAZARD-READ-AFTER-WRITE about the color
+    aspect in vkCmdBeginRenderPass, when several recordings draw on one surface
+    before a submit. The tests submit after each, so that it does not appear.
 
 On a device (compared with the desktop library on an x64 PC), these differences
 are expected and are not faults:
@@ -906,8 +916,8 @@ The public API of a build against that of the last release with the old names
 
     tools/gfx-rename/compare-api/run-compare.sh <this repository> Release <folder for the report>
 
-It ends with "the APIs differ" and exit code 1, because of exactly three
-differences, all in CodeBrix.GraphicsCore.Svg and all intended:
+It ends with "the APIs differ" and exit code 1, because of intended differences
+only. In CodeBrix.GraphicsCore.Svg:
   - Extra: the property GfxSvgSettings.EnableExternalResources, the switch for
     what a document may fetch. The owner decided on it; CodeBrix.SkiaSvg has the
     same one on SKSvgSettings.
@@ -918,8 +928,12 @@ differences, all in CodeBrix.GraphicsCore.Svg and all intended:
   - Changed declaration: GfxSkiaSvgAssetLoader also implements
     ISvgExternalResourceOptions, which carries that switch. The interface is
     internal, so nothing changes for a consumer.
+Members added since the recorded release, all Extra:
+  - GfxGpuRecorder: CurrentBudgetedBytes, FreeGpuResources, PerformDeferredCleanup
+  - Graphics3D: GraphicsContext.UpdateProceduralSky (two) and LoadModel with a
+    function, ModelLoadOptions.TextureCacheFolder, ParticleSystem.LitByLocalLights
 The script has no list of accepted differences, so read its report: Missing has
-to be 0, Extra 2 and Changed 1, with the names above. Anything else is a
+to be 0, and Extra and Changed have to be the names above. Anything else is a
 mistake, or needs the owner's decision and a line here.
 
 It also fails when CodeBrix.GraphicsCore.Desktop.dll or, when it was built,
@@ -1301,130 +1315,6 @@ NOTES
   GraphicsCoreDemo.Linux, Win32 and Metal through the .Windows / .MacOS
   heads); run it headless after native or layer changes and look at the PNGs:
       dotnet run --project samples/GraphicsCoreDemo/GraphicsCoreDemo.Linux -- --headless <folder> --scene all
-- TO FIX IN A FUTURE VERSION - SVG text in a generic font family is slow
-  where many fonts are installed. On a Linux laptop with several hundred font
-  families, one card with three short texts in "sans-serif" took about half a
-  second to load, nine tenths of it in GetFontStyles (about 30 ms a call,
-  where MatchFamily takes about 1 ms). Two causes, both in the search and not
-  in the drawing:
-    1. GfxSkiaSvgAssetLoader.GetProviderTypeface stores "nothing found" (null)
-       in _providerTypefaceCache, but the next lookup takes a stored null for
-       invalid, removes it and searches again. So every new character
-       searches again. A stored null has to count as an answer; only an entry
-       whose Handle is zero is invalid.
-    2. FontManagerTypefaceProvider.FromFamilyName calls GetFontStyles only to
-       see whether the family has any styles. MatchFamily alone, or an answer
-       that is kept for each family name, avoids the call.
-  Null is the usual answer for "sans-serif": where it resolves to the default
-  typeface, FromFamilyName rejects the match and the default is used later.
-  Keep that result when fixing the two causes, and check that replacing
-  FontManager or the list of providers still leads to a new search. The code
-  is the same in CodeBrix.SkiaSvg and CodeBrix.GraphicsCore.Svg: fix both.
-- TO ADD IN A FUTURE VERSION - the function table for native modules on
-  Android. Android and the desktop are meant to offer the same, and this is a
-  gap: on the desktop, native code (Rust, C, C++) can draw with the
-  application's WebGPU device (root AGENT-README.txt, NATIVE MODULES). On
-  Android CodeBrixWebGpuNative.GetProcTable throws
-  PlatformNotSupportedException, and with it CodebrixDeviceHandoff.Fill / From.
-  It is C# work in src/CodeBrix.GraphicsCore.Android/ only: no native library
-  has to be rebuilt, and no public name is added.
-    Where: AndroidWebGpu.CreateProcTable. DesktopBackend.CreateProcTable is the
-           model for the header and the order of the entries.
-    1. The table has to be the MAIN library's: CodebrixProcTable.Symbols in
-       its order, its signature hash, and Constants.ApiVersion of the main
-       binding. Never hand out the table of CodeBrix.WebGpu.Native: it is
-       longer, has another order and numbers another contract.
-    2. A function whose override only casts can be the engine's own export,
-       found by name.
-    3. Every other function needs an entry point in C# (UnmanagedCallersOnly,
-       Cdecl) that calls the override: the functions of SHARED in
-       tools/native-layer/android_webgpu.py, which must never go past
-       DeviceSharing (two threads on the Vulkan queue at once hang the GPU),
-       and the overrides written by hand in WebGpu/AndroidWebGpu*.cs. Let the
-       script write these entry points and the choice between 2 and 3, so that a
-       function that moves to SHARED later cannot keep a direct entry.
-    4. No exception may leave such an entry point: it would end the process.
-       Report it through the log callback and return what the C function returns
-       on failure. That goes for the operations of NotOnAndroid too; no entry
-       may be null.
-    5. WebGpu.GetProcAddress gives addresses of the engine for the functions of
-       3 as well. Give the same entry points there.
-    Tests: turn the_function_table_for_native_modules_is_refused in
-           AndroidWebGpuTests around; call every kind of entry through the
-           table; submit through it while Skia draws on the same device, under
-           the validation layer (THE ANDROID LIBRARY); run a small native module
-           on a device. The tests of CodebrixProcTable and the hand-offs in
-           CodeBrix.GraphicsCore.Tests must pass with -p:WithMainTests=true,
-           without a skip for this.
-    Documents: src/CodeBrix.GraphicsCore.Android/AGENT-README.txt says in two
-           places that it is not supported (WHAT MUST NOT HAPPEN, and the list
-           of what is not supported). A module on Android uses the table only:
-           linking to the engine's library would go past DeviceSharing.
-    Then:  CodeBrix.Android can let native modules draw in its
-           WebGpuRenderView. Its MAINTAINER-README.txt, NOTES, says how.
-- IDEAS FOR A FUTURE VERSION - CodeBrix.GraphicsCore.Graphics3D. Found while
-  games with 3D scenes, effects and many lights were built on it. Nothing here
-  is a wrong picture: 1 to 3 are about speed and garbage, 4 and 5 are things
-  that are missing. It is all C# and WGSL: no native library has to be rebuilt.
-  Every new member is added beside the old ones, which keep working as today.
-    1. A sky that changes. GraphicsContext.CreateProceduralSky takes 6 to 9 ms
-       of CPU time on a laptop even with very small cubes, so a day that turns
-       into night costs a picture each time the sky is made again. Reason:
-       EnvironmentBaker.Build makes three cube textures, a uniform buffer, a
-       view for every face and level, and the bind groups, submits the frame
-       more than once and then drops all of it except the cubes.
-         Idea:  bake into an EnvironmentMap that exists already, for example
-                GraphicsContext.UpdateProceduralSky(map, sky). It keeps the
-                textures, views, groups and the buffer, and records everything
-                into one submit, or into the frame of the caller. Only for maps
-                with IsProcedural true and with the sizes they were made with.
-                Spreading the faces over several pictures would be a second
-                step.
-         Tests: an updated map has the same pixels as a new one with the same
-                options; an update of a map from a panorama is refused.
-    2. Garbage in each picture. ParticleSystem.Update allocates every time:
-       about 300 bytes for one emitter and 4 KB for 60. Reason: new lists in
-       Update, PlanStep and SpawnBatches and the array of counts.
-         Idea:  keep the lists and the array as fields and clear them. PlanStep
-                and SpawnBatches are static and tested alone: let them fill
-                lists that they are given.
-         Tests: GC.GetAllocatedBytesForCurrentThread does not grow over a
-                number of updates with one and with many emitters.
-    3. Many local lights. PbrModelRenderPath chooses up to 16 local lights for
-       the whole view, and the loop under LOCAL_LIGHTS in PbrBodyShader visits
-       all of them in every pixel, also where none of them reaches the object.
-         Idea:  choose per instance: compare the bounding sphere of the
-                instance with the range of each chosen light and put one bit
-                for each light into the instance flags (bit 0 is taken by
-                "receives shadows"). The loop then visits only the set bits. An
-                unlimited range (0) always sets its bit. Measure first: it pays
-                with many small lights in a large scene, and not with one big
-                ground that all of them reach.
-         Tests: the same pixels with and without the choice.
-    4. Lit particles and local lights. ParticleSystem.DrawLit uses the ambient
-       and the key light only, as its documentation says. So a fire or a torch
-       does not light its own smoke.
-         Idea:  add the chosen local lights, calculated once for each particle
-                in the vertex shader, and make it a choice that is off at
-                first, so that existing scenes look the same.
-    5. Models that are not in a folder. GraphicsContext.LoadModel(Stream) can
-       find the .bin and the pictures beside a .gltf or .glb only in a folder
-       on the disk. That leaves out models in an Android asset, in an archive
-       or in an embedded resource. ModelTextureCache has the same limit: it is
-       keyed by the full path and can only be filled by the loader.
-         Idea:  an overload with a function that opens a file by its name,
-                LoadModel(Stream stream, Func<string, Stream> openFile,
-                ModelLoadOptions options = null). Schema.ReadContext.Create
-                takes such a function already. The pictures have to be read
-                through it too, and the cache needs a key that is not a path
-                on the disk, for example a name given with the options.
-         Until then: read the files yourself, load a model that carries
-                everything in itself, and set shared pictures with
-                Model.SetMaterialTexture.
-         Tests: a model with a .bin and a picture beside it, loaded from
-                memory only, has the same pixels as from the folder; two models
-                with one picture share the texture; a missing file says its
-                name.
 
 
 ================================================================================

@@ -120,3 +120,14 @@ built. Each has a header that says what it changes and why.
       src/ports/SkTypeface_mac_ct.cpp - macOS only. A font from a stream that cannot be copied
       gives no typeface; before, the missing copy was asked for its length, which ended the
       process. What 0017 does on Windows.
+
+  0021-c-api-cleans-a-recorder.patch
+      include/c/sk_graphite.h, src/c/sk_graphite.cpp. New C functions that give back the GPU memory a
+      Graphite recorder keeps in its own cache, and say how much it is:
+      sk_graphite_recorder_free_gpu_resources, sk_graphite_recorder_perform_deferred_cleanup,
+      sk_graphite_recorder_get_current_budgeted_bytes. Skia had them, the C API did not.
+
+  0022-icon-stream-shorter-than-its-length.patch
+      src/codec/SkIcoCodec.cpp. An icon or cursor from a stream that gives fewer bytes than its
+      length is refused as incomplete; before, the missing copy was asked for its size, which ended
+      the process.

@@ -84,6 +84,18 @@ internal static class PbrData
     /// <param name="spotNormalOffsets">Per chosen light: its shadow's normal offset in world units per metre (empty: 0).</param>
     public static void SetLocalLights(ref PbrFrameUniforms frame, IReadOnlyList<LocalLight> lights, ReadOnlySpan<int> chosen, ReadOnlySpan<int> spotLayers, ReadOnlySpan<float> spotNormalOffsets)
     {
+        frame.Local.X = PackLocalLights(ref frame.LocalLights, lights, chosen, spotLayers, spotNormalOffsets);
+    }
+
+    /// <summary>Writes the chosen local lights as <see cref="SetLocalLights" /> says, for any shader with the same array of lights.</summary>
+    /// <param name="packed">Receives the lights.</param>
+    /// <param name="lights">The lighting's local lights.</param>
+    /// <param name="chosen">The chosen lights, most important first.</param>
+    /// <param name="spotLayers">Per chosen light: its spot shadow layer, or -1 (empty: none casts).</param>
+    /// <param name="spotNormalOffsets">Per chosen light: its shadow's normal offset in world units per metre (empty: 0).</param>
+    /// <returns>How many were written.</returns>
+    public static int PackLocalLights(ref PbrLocalLightArray packed, IReadOnlyList<LocalLight> lights, ReadOnlySpan<int> chosen, ReadOnlySpan<int> spotLayers, ReadOnlySpan<float> spotNormalOffsets)
+    {
         int count = Math.Min(chosen.Length, SceneLighting.MaxLocalLights);
         for (int slot = 0; slot < count; slot++)
         {
@@ -92,24 +104,24 @@ internal static class PbrData
             float inverseRange = float.IsFinite(range) ? 1f / range : 0f;
             Vector3 radiance = light.Radiance;
             int at = slot * 4;
-            frame.LocalLights[at] = new Vector4(light.Position, inverseRange);
+            packed[at] = new Vector4(light.Position, inverseRange);
             if (light is SpotLight spot)
             {
                 int layer = slot < spotLayers.Length ? spotLayers[slot] : -1;
                 float offset = layer >= 0 && slot < spotNormalOffsets.Length ? spotNormalOffsets[slot] : 0f;
-                frame.LocalLights[at + 1] = new Vector4(radiance, 1f);
-                frame.LocalLights[at + 2] = new Vector4(Vector3.Normalize(spot.Direction), MathF.Cos(spot.ClampedOuterAngle));
-                frame.LocalLights[at + 3] = new Vector4(MathF.Cos(spot.ClampedInnerAngle), layer, offset, 0f);
+                packed[at + 1] = new Vector4(radiance, 1f);
+                packed[at + 2] = new Vector4(Vector3.Normalize(spot.Direction), MathF.Cos(spot.ClampedOuterAngle));
+                packed[at + 3] = new Vector4(MathF.Cos(spot.ClampedInnerAngle), layer, offset, 0f);
             }
             else
             {
-                frame.LocalLights[at + 1] = new Vector4(radiance, 0f);
-                frame.LocalLights[at + 2] = new Vector4(0f, -1f, 0f, -1f);
-                frame.LocalLights[at + 3] = new Vector4(1f, -1f, 0f, 0f);
+                packed[at + 1] = new Vector4(radiance, 0f);
+                packed[at + 2] = new Vector4(0f, -1f, 0f, -1f);
+                packed[at + 3] = new Vector4(1f, -1f, 0f, 0f);
             }
         }
 
-        frame.Local.X = count;
+        return count;
     }
 
     /// <summary>The depth bias of the sun's shadow test, in the map's depth (0..1).</summary>
@@ -515,7 +527,8 @@ internal struct PbrUvRows
 /// <summary>
 /// One instance record in the instance storage buffer (112 bytes): the world matrix, where its node matrices, joint
 /// palettes and morph weights start, its emissive strength, its tint (rgb) and alpha (a), and its flags (x bit 0: it
-/// receives shadows; y: the level-of-detail fade's dither code, 0 for none; z, w reserved).
+/// receives shadows, bit i + 1: local light i reaches it; y: the level-of-detail fade's dither code, 0 for none; z, w
+/// reserved).
 /// </summary>
 [StructLayout(LayoutKind.Explicit, Size = PbrData.InstanceSize)]
 internal struct PbrInstance

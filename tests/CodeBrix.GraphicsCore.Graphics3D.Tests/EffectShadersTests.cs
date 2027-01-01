@@ -44,6 +44,20 @@ public class EffectShadersTests : IClassFixture<GraphicsGpuFixture>
     }
 
     [Fact]
+    public void GlowLocalLights_compiles_behind_Glow_and_builds_its_vertex_stage()
+    {
+        //Arrange
+        gpu.RequireDevice();
+        VertexLayout instance = VertexLayout.Describe(VertexStepMode.Instance).Add(VertexFormat.Float32x4, 0).Add(VertexFormat.Float32x4, 1).Add(VertexFormat.Float32x4, 2).Build();
+
+        //Act
+        using GpuShader shader = ShaderProof.Compile(gpu.Context, EffectShaders.Glow + EffectShaders.GlowLocalLights, "glow local lights");
+
+        //Assert
+        ShaderProof.RenderEntries(gpu.Context, shader, "vs_lit_local", "fs_main", TextureFormat.RGBA16Float, b => b.WithVertexBuffer(instance));
+    }
+
+    [Fact]
     public void Bloom_compiles_and_builds_its_three_steps()
     {
         //Arrange

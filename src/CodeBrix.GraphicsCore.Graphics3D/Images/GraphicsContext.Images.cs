@@ -13,6 +13,9 @@ public sealed unsafe partial class GraphicsContext
 {
     private MipmapGenerator mipmapGenerator;
 
+    /// <summary>The mip generator (made on first use).</summary>
+    internal MipmapGenerator Mipmaps => mipmapGenerator ??= new MipmapGenerator(this);
+
     /// <summary>
     /// Creates a texture from an image file. The format is detected from the content by CodeBrix.Imaging (PNG, JPEG,
     /// JPEG XL, GIF, BMP, TGA, TIFF, PBM, still WebP; the first frame of an animation); the pixels are decoded to RGBA8
@@ -159,8 +162,7 @@ public sealed unsafe partial class GraphicsContext
         }
 
         if (TextureFormats.IsDepth(texture.Format)) throw new ArgumentException("Depth textures have no generated mipmaps.", nameof(texture));
-        mipmapGenerator ??= new MipmapGenerator(this);
-        mipmapGenerator.Generate(texture);
+        Mipmaps.Generate(texture);
     }
 
     /// <summary>

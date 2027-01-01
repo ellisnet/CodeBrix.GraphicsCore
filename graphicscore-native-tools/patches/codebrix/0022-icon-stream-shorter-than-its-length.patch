@@ -1,0 +1,21 @@
+CodeBrix: an icon or cursor whose stream gives fewer bytes than its length is refused.
+
+Why: SkIcoCodec::MakeFromStream copies the stream with the length it claims. There is no copy when
+fewer bytes come (a file that was cut short, a read that failed), and the codec asked the missing
+copy for its size, which ended the process. It now says that the input is incomplete.
+
+--- a/src/codec/SkIcoCodec.cpp
++++ b/src/codec/SkIcoCodec.cpp
+@@ -75,6 +75,12 @@
+ 
+         // If we are forced to copy the stream to a data, we can go ahead and delete the stream.
+         stream.reset(nullptr);
++
++        // CodeBrix: there is no copy when the stream gave fewer bytes than its length.
++        if (!data) {
++            *result = kIncompleteInput;
++            return nullptr;
++        }
+     }
+ 
+     // Header size constants

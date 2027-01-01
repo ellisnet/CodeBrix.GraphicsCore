@@ -116,15 +116,16 @@ internal static class GltfModelLoader
     /// <param name="name">The model name.</param>
     /// <param name="sourcePath">The full path of the file, or null.</param>
     /// <param name="baseDirectory">The folder external images resolve against (for the texture cache), or null.</param>
+    /// <param name="namedFiles">True when the external files came from the application's function, by name (<see cref="ModelFileNames" />).</param>
     /// <param name="options">The options.</param>
     /// <param name="validationWarning">A warning from reading the document (validation skipped), or null.</param>
     /// <returns>The model.</returns>
-    public static Model Load(GraphicsContext context, Schema.ModelRoot root, string name, string sourcePath, string baseDirectory, ModelLoadOptions options, string validationWarning)
+    public static Model Load(GraphicsContext context, Schema.ModelRoot root, string name, string sourcePath, string baseDirectory, bool namedFiles, ModelLoadOptions options, string validationWarning)
     {
         List<GraphicsResource> owned = new List<GraphicsResource>();
         try
         {
-            Builder builder = new Builder(context, root, name, sourcePath, baseDirectory, options, owned);
+            Builder builder = new Builder(context, root, name, sourcePath, baseDirectory, namedFiles, options, owned);
             if (validationWarning != null) builder.Warn(validationWarning);
             ModelContent content = builder.Build();
             return new Model(context, content, owned);
@@ -143,6 +144,7 @@ internal static class GltfModelLoader
         private readonly string name;
         private readonly string sourcePath;
         private readonly string baseDirectory;
+        private readonly bool namedFiles;
         private readonly ModelLoadOptions options;
         private readonly List<GraphicsResource> owned;
         private readonly List<string> warnings = new List<string>();
@@ -160,13 +162,14 @@ internal static class GltfModelLoader
         private int skinCount;
         private int largestPrimitive;
 
-        public Builder(GraphicsContext context, Schema.ModelRoot root, string name, string sourcePath, string baseDirectory, ModelLoadOptions options, List<GraphicsResource> owned)
+        public Builder(GraphicsContext context, Schema.ModelRoot root, string name, string sourcePath, string baseDirectory, bool namedFiles, ModelLoadOptions options, List<GraphicsResource> owned)
         {
             this.context = context;
             this.root = root;
             this.name = name;
             this.sourcePath = sourcePath;
             this.baseDirectory = baseDirectory;
+            this.namedFiles = namedFiles;
             this.options = options;
             this.owned = owned;
         }
@@ -429,7 +432,9 @@ internal static class GltfModelLoader
         private string CacheKey(Schema.Image image)
         {
             string hint = image.Content.SourcePath;
-            if (string.IsNullOrEmpty(hint) || baseDirectory == null) return null;
+            if (string.IsNullOrEmpty(hint)) return null;
+            if (namedFiles) return options.TextureCacheFolder == null ? null : ModelFileNames.CacheKey(options.TextureCacheFolder, hint);
+            if (baseDirectory == null) return null;
             try
             {
                 return Path.GetFullPath(Path.Combine(baseDirectory, hint));
@@ -440,10 +445,10 @@ internal static class GltfModelLoader
             }
         }
 
-        private static string Describe(Schema.Image image)
+        private string Describe(Schema.Image image)
         {
             string hint = image.Content.SourcePath;
-            if (!string.IsNullOrEmpty(hint)) return "'" + hint + "'";
+            if (!string.IsNullOrEmpty(hint)) return "'" + (namedFiles ? ModelFileNames.FromUri(hint) : hint) + "'";
             return "image " + image.LogicalIndex + (string.IsNullOrEmpty(image.Name) ? string.Empty : " '" + image.Name + "'");
         }
 

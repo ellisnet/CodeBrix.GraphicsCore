@@ -156,10 +156,10 @@ internal static class ParticleMath
     /// </summary>
     /// <param name="counts">Each emitter's count.</param>
     /// <param name="capacity">The capacity.</param>
-    /// <returns>The ranges.</returns>
-    public static List<SpawnRange> SplitSpawns(ReadOnlySpan<uint> counts, uint capacity)
+    /// <param name="ranges">Receives the ranges; what it held is dropped.</param>
+    public static void SplitSpawns(ReadOnlySpan<uint> counts, uint capacity, List<SpawnRange> ranges)
     {
-        List<SpawnRange> ranges = new List<SpawnRange>();
+        ranges.Clear();
         uint first = 0;
         for (int emitter = 0; emitter < counts.Length; emitter++)
         {
@@ -170,8 +170,6 @@ internal static class ParticleMath
                 first += count;
             }
         }
-
-        return ranges;
     }
 
     /// <summary>The CPU twin of the shader's <c>find_emitter</c>: the index of the last range whose first order is at most <paramref name="order" /> (a binary search of the firsts).</summary>
@@ -207,7 +205,18 @@ internal static class ParticleMath
     /// <summary>Drops the batches whose every particle has died by simulated time <paramref name="now" />.</summary>
     /// <param name="batches">The batches.</param>
     /// <param name="now">The simulated time.</param>
-    public static void PruneBatches(List<SpawnBatch> batches, double now) => batches.RemoveAll(batch => !(batch.End + batch.LongestLife > now));
+    public static void PruneBatches(List<SpawnBatch> batches, double now)
+    {
+        // A loop, not RemoveAll: its delegate would hold "now", which is garbage in every step.
+        int kept = 0;
+        for (int index = 0; index < batches.Count; index++)
+        {
+            SpawnBatch batch = batches[index];
+            if (batch.End + batch.LongestLife > now) batches[kept++] = batch;
+        }
+
+        batches.RemoveRange(kept, batches.Count - kept);
+    }
 
     /// <summary>
     /// AT MOST how many particles are alive at simulated time <paramref name="now" />: the particles of every batch that may
@@ -217,7 +226,7 @@ internal static class ParticleMath
     /// <param name="now">The simulated time.</param>
     /// <param name="capacity">The capacity.</param>
     /// <returns>The bound.</returns>
-    public static uint AliveAtMost(IEnumerable<SpawnBatch> batches, double now, uint capacity)
+    public static uint AliveAtMost(List<SpawnBatch> batches, double now, uint capacity)
     {
         ulong alive = 0;
         foreach (SpawnBatch batch in batches)

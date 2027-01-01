@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using CodeBrix.WebGpu.Native;
 using SkiaSharp;
 using Engine = CodeBrix.WebGpu.Native.WebGpu;
@@ -7,18 +8,75 @@ using Engine = CodeBrix.WebGpu.Native.WebGpu;
 namespace CodeBrix.GraphicsCore.Android.GpuSharing;
 
 /// <summary>A Graphite recorder: the object behind the handle of a <see cref="Skia.GfxGpuRecorder" />.</summary>
-/// <param name="context">Its context.</param>
-/// <param name="skia">Skia's recorder.</param>
-internal sealed class GraphiteRecorder(GraphiteContext context, SKGraphiteRecorder skia) : IDisposable
+/// <remarks>
+/// SkiaSharp cannot empty the cache of GPU memory that Skia's recorder has, so <see cref="FreeGpuResources" /> puts a new
+/// recorder in its place. Ask for <see cref="Skia" /> each time, and never keep it.
+/// </remarks>
+internal sealed class GraphiteRecorder : IDisposable
 {
+    private readonly Func<SKGraphiteRecorder> create;
+
+    // Work recorded with the recorders before this one, in order. It goes with the next recording.
+    private List<SKGraphiteRecording> earlier;
+    private int surfaces;
+    private bool isUsed;
+
     // Shared textures with an operation in what is being recorded that leaves them in another layout than drawing does.
     private List<SharedTexture> disturbed;
 
-    /// <summary>The context.</summary>
-    internal GraphiteContext Context { get; } = context;
+    private GraphiteRecorder(GraphiteContext context, SKGraphiteRecorder skia, Func<SKGraphiteRecorder> create)
+    {
+        Context = context;
+        Skia = skia;
+        this.create = create;
+        context.AddUser();
+    }
 
-    /// <summary>Skia's recorder.</summary>
-    internal SKGraphiteRecorder Skia { get; } = skia;
+    /// <summary>The context.</summary>
+    internal GraphiteContext Context { get; }
+
+    /// <summary>Skia's recorder, which can be another one the next time.</summary>
+    internal SKGraphiteRecorder Skia { get; private set; }
+
+    /// <summary>Makes a recorder.</summary>
+    /// <param name="context">Its context.</param>
+    /// <param name="create">Makes Skia's recorder, or returns null.</param>
+    /// <returns>The recorder, or null when Skia made none.</returns>
+    internal static GraphiteRecorder Create(GraphiteContext context, Func<SKGraphiteRecorder> create)
+    {
+        SKGraphiteRecorder skia = create();
+        return skia == null ? null : new GraphiteRecorder(context, skia, create);
+    }
+
+    /// <summary>Something was made with Skia's recorder.</summary>
+    /// <param name="isSurface">It is a surface, which cannot be drawn on without that recorder.</param>
+    internal void Made(bool isSurface)
+    {
+        isUsed = true;
+        if (isSurface) Interlocked.Increment(ref surfaces);
+    }
+
+    /// <summary>A surface of this recorder is gone.</summary>
+    internal void SurfaceEnded() => Interlocked.Decrement(ref surfaces);
+
+    /// <summary>
+    /// Gives back the GPU memory of Skia's recorder, by ending it and going on with a new one. Does nothing while a surface is
+    /// alive, or when nothing was made since the last time.
+    /// </summary>
+    internal void FreeGpuResources()
+    {
+        if (!isUsed || Volatile.Read(ref surfaces) != 0) return;
+        SKGraphiteRecorder next = create();
+        if (next == null) return;
+
+        // Surfaces that are gone can have left work behind, and images that are still to be uploaded.
+        SKGraphiteRecording rest = Skia.Snap();
+        if (rest != null) (earlier ??= new List<SKGraphiteRecording>()).Add(rest);
+        SKGraphiteRecorder last = Skia;
+        Skia = next;
+        isUsed = false;
+        last.Dispose();
+    }
 
     /// <summary>
     /// Notes a snapshot, a copy, or anything else that is not drawing on a canvas. It counts from the moment the recording
@@ -36,8 +94,9 @@ internal sealed class GraphiteRecorder(GraphiteContext context, SKGraphiteRecord
     internal GraphiteRecording Snap()
     {
         SKGraphiteRecording recording = Skia.Snap();
-        if (recording == null) return null;
-        GraphiteRecording snapped = new GraphiteRecording(Context, recording, disturbed);
+        if (recording == null && earlier == null) return null;
+        GraphiteRecording snapped = new GraphiteRecording(Context, recording, earlier, disturbed);
+        earlier = null;
         disturbed = null;
         return snapped;
     }
@@ -45,6 +104,8 @@ internal sealed class GraphiteRecorder(GraphiteContext context, SKGraphiteRecord
     /// <inheritdoc />
     public void Dispose()
     {
+        if (earlier != null) foreach (SKGraphiteRecording recording in earlier) recording.Dispose();
+        earlier = null;
         Skia.Dispose();
         Context.RemoveUser();
     }
@@ -52,25 +113,37 @@ internal sealed class GraphiteRecorder(GraphiteContext context, SKGraphiteRecord
 
 /// <summary>A Graphite recording: the object behind the handle of a <see cref="Skia.GfxGpuRecording" />.</summary>
 /// <param name="context">The context of its recorder.</param>
-/// <param name="skia">Skia's recording.</param>
+/// <param name="skia">Skia's recording, or null when there are only earlier ones.</param>
+/// <param name="earlier">What was recorded before it with other recorders of Skia (<see cref="GraphiteRecorder.FreeGpuResources" />); null for none.</param>
 /// <param name="disturbed">See <see cref="GraphiteRecorder.Disturb" />; null for none.</param>
-internal sealed class GraphiteRecording(GraphiteContext context, SKGraphiteRecording skia, List<SharedTexture> disturbed) : IDisposable
+internal sealed class GraphiteRecording(GraphiteContext context, SKGraphiteRecording skia, List<SKGraphiteRecording> earlier, List<SharedTexture> disturbed) : IDisposable
 {
     private readonly IDisposable hold = context.KeepAlive();
 
-    /// <summary>Skia's recording.</summary>
-    internal SKGraphiteRecording Skia { get; } = skia;
-
-    /// <summary>The recording was inserted into the context.</summary>
-    internal void Inserted()
+    /// <summary>Inserts the recording into a context of Skia.</summary>
+    /// <param name="target">Skia's context.</param>
+    /// <param name="info">How to insert it. The recording is filled in here.</param>
+    /// <returns>Skia's answer.</returns>
+    internal SKGraphiteInsertStatus InsertInto(SKGraphiteContext target, SKGraphiteInsertRecordingInfo info)
     {
-        if (disturbed != null) foreach (SharedTexture texture in disturbed) texture.MarkLayoutDisturbed();
+        SKGraphiteInsertStatus status = SKGraphiteInsertStatus.Success;
+        for (int i = 0; i < earlier?.Count && status == SKGraphiteInsertStatus.Success; i++) status = target.InsertRecording(earlier[i]);
+        if (status == SKGraphiteInsertStatus.Success && skia != null)
+        {
+            info.Recording = skia.Handle;
+            status = target.InsertRecording(info);
+        }
+
+        if (status == SKGraphiteInsertStatus.Success && disturbed != null) foreach (SharedTexture texture in disturbed) texture.MarkLayoutDisturbed();
+        GC.KeepAlive(this);
+        return status;
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        Skia.Dispose();
+        if (earlier != null) foreach (SKGraphiteRecording recording in earlier) recording.Dispose();
+        skia?.Dispose();
         hold.Dispose();
     }
 }
@@ -111,13 +184,17 @@ internal sealed class GraphiteBackendTexture : IDisposable
 internal class GraphiteBelonging : IDisposable
 {
     private readonly IDisposable hold;
+    private readonly bool isSurface;
 
     /// <summary>Holds the context for a new surface or image.</summary>
     /// <param name="recorder">The recorder it was made with.</param>
     /// <param name="texture">The shared texture it wraps, or null.</param>
-    internal GraphiteBelonging(GraphiteRecorder recorder, SharedTexture texture)
+    /// <param name="isSurface">It is a surface.</param>
+    internal GraphiteBelonging(GraphiteRecorder recorder, SharedTexture texture, bool isSurface = false)
     {
         hold = recorder.Context.KeepAlive();
+        recorder.Made(isSurface);
+        this.isSurface = isSurface;
         Recorder = recorder;
         Texture = texture;
         GraphiteHold.IsNeeded = true;
@@ -130,7 +207,11 @@ internal class GraphiteBelonging : IDisposable
     internal SharedTexture Texture { get; }
 
     /// <inheritdoc />
-    public virtual void Dispose() => hold.Dispose();
+    public virtual void Dispose()
+    {
+        if (isSurface) Recorder.SurfaceEnded();
+        hold.Dispose();
+    }
 }
 
 /// <summary>What belongs to an image that was uploaded to the GPU.</summary>

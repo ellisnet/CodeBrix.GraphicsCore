@@ -174,8 +174,9 @@ public sealed class ModelRenderer : GraphicsResource
     /// uploaded or drawn, and it is counted (<see cref="LastCulledInstanceCount" />,
     /// <see cref="ModelRenderStats.CulledInstances" />). The picture is the same either way; turn it on to match the
     /// WebPlatform renderer, where it is on by default. <see cref="ModelInstance.NeverCull" /> exempts an instance (a pose
-    /// set by hand beyond the model's clips, a vertex an application shader moves). Read at the pair's first finishing
-    /// call.
+    /// set by hand beyond the model's clips, a vertex an application shader moves). The same bounds
+    /// choose the local lights an instance is shaded with: those whose range reaches it. Read at the pair's first
+    /// finishing call.
     /// </summary>
     public bool FrustumCulling { get; set; }
 

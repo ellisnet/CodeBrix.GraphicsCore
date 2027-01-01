@@ -354,6 +354,12 @@ GraphicsContext's).
         GfxGpuBackendTexture CreateBackendTexture(int, int,
                                                       GfxGpuTextureInfo)
         int MaxTextureSize; GfxGpuBackend Backend
+        long CurrentBudgetedBytes         the recorder's own cache, beside the
+                                          one of the context; CreateRecorder
+                                          gives it its budget
+        void FreeGpuResources(); void PerformDeferredCleanup(TimeSpan)
+            give that cache's GPU memory back: when memory is short, not in
+            every frame, and on the recorder's thread
 
     class GfxGpuBackendTexture : GfxObject
         static GfxGpuBackendTexture CreateWebGpu(IntPtr wgpuTexture)

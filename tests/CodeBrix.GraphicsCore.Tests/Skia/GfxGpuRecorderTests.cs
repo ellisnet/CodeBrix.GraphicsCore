@@ -268,6 +268,173 @@ public sealed class GfxGpuRecorderTests : GfxTest, IDisposable
 		recording.Should ().NotBeNull ();
 	}
 
+	[Fact]
+	public void FreeGpuResources_empties_the_recorder_s_cache ()
+	{
+		//Arrange
+		AndroidLayer.Skip ("SkiaSharp does not say how much memory a recorder has.");
+		using var recorder = graphite.CreateRecorder ();
+		FillTheCache (recorder);
+		var filled = recorder.CurrentBudgetedBytes;
+
+		//Act
+		recorder.FreeGpuResources ();
+
+		//Assert
+		filled.Should ().BeGreaterThan (4 * 1024 * 1024);
+		recorder.CurrentBudgetedBytes.Should ().BeLessThan (filled / 4);
+	}
+
+	[Fact]
+	public void PerformDeferredCleanup_frees_only_what_was_not_used_for_that_long ()
+	{
+		//Arrange
+		AndroidLayer.Skip ("SkiaSharp cannot clean a recorder by age.");
+		using var recorder = graphite.CreateRecorder ();
+		FillTheCache (recorder);
+		recorder.PerformDeferredCleanup (TimeSpan.FromHours (1)); // also takes back what the GPU has finished with
+		var filled = recorder.CurrentBudgetedBytes;
+
+		//Act
+		recorder.PerformDeferredCleanup (TimeSpan.FromHours (1));
+		var afterAnHour = recorder.CurrentBudgetedBytes;
+		recorder.PerformDeferredCleanup (TimeSpan.Zero);
+
+		//Assert
+		afterAnHour.Should ().Be (filled);
+		filled.Should ().BeGreaterThan (4 * 1024 * 1024);
+		recorder.CurrentBudgetedBytes.Should ().BeLessThan (filled / 4);
+	}
+
+	[Fact]
+	public void PerformDeferredCleanup_refuses_a_negative_duration ()
+	{
+		//Arrange
+		using var recorder = graphite.CreateRecorder ();
+
+		//Act
+		Action act = () => recorder.PerformDeferredCleanup (TimeSpan.FromTicks (-1));
+
+		//Assert
+		act.Should ().Throw<ArgumentOutOfRangeException> ();
+	}
+
+	[Fact]
+	public void FreeGpuResources_loses_no_drawing_of_a_surface_that_is_alive ()
+	{
+		//Arrange
+		using var recorder = graphite.CreateRecorder ();
+		using var surface = GfxSurface.Create (recorder, Info);
+		surface.Canvas.Clear (GfxColors.Red);
+
+		//Act
+		recorder.FreeGpuResources ();
+		using (var half = new GfxPaint { Color = GfxColors.Lime })
+			surface.Canvas.DrawRect (0, 0, 8, 16, half);
+		recorder.FreeGpuResources ();
+
+		//Assert
+		var pixels = Finish (recorder, surface);
+		pixels.GetPixel (3, 8).Should ().Be (GfxColors.Lime);
+		pixels.GetPixel (12, 8).Should ().Be (GfxColors.Red);
+	}
+
+	[Fact]
+	public void FreeGpuResources_loses_no_drawing_of_a_surface_that_is_gone ()
+	{
+		//Arrange
+		using var recorder = graphite.CreateRecorder ();
+		GfxImage picture;
+		using (var gone = GfxSurface.Create (recorder, Info)) {
+			gone.Canvas.Clear (GfxColors.Red);
+			picture = gone.Snapshot ();
+		}
+
+		//Act
+		recorder.FreeGpuResources ();
+		recorder.FreeGpuResources ();
+
+		//Assert
+		using (picture)
+		using (var surface = GfxSurface.Create (recorder, Info)) {
+			surface.Canvas.Clear (GfxColors.Blue);
+			surface.Canvas.DrawImage (picture, 8, 0, GfxSamplingOptions.Default);
+			var pixels = Finish (recorder, surface);
+			pixels.GetPixel (3, 8).Should ().Be (GfxColors.Blue);
+			pixels.GetPixel (12, 8).Should ().Be (GfxColors.Red);
+		}
+	}
+
+	[Fact]
+	public void FreeGpuResources_keeps_the_image_provider_and_the_uploaded_images ()
+	{
+		//Arrange
+		using var cache = new GfxGpuImageCache ();
+		var asked = 0;
+		using var recorder = graphite.CreateRecorder (-1, (owner, image, mipmapped) => {
+			asked++;
+			return cache.FindOrCreate (owner, image, mipmapped);
+		});
+		using var red = Raster (GfxColors.Red);
+		using var lime = Raster (GfxColors.Lime);
+		using (var gone = GfxSurface.Create (recorder, Info))
+			gone.Canvas.DrawImage (red, 0, 0, GfxSamplingOptions.Default);
+
+		//Act
+		recorder.FreeGpuResources ();
+
+		//Assert
+		using var surface = GfxSurface.Create (recorder, Info);
+		surface.Canvas.DrawImage (red, 0, 0, GfxSamplingOptions.Default);
+		surface.Canvas.DrawImage (lime, 8, 0, GfxSamplingOptions.Default);
+		var pixels = Finish (recorder, surface);
+		pixels.GetPixel (3, 8).Should ().Be (GfxColors.Red);
+		pixels.GetPixel (12, 8).Should ().Be (GfxColors.Lime);
+		asked.Should ().Be (3);
+	}
+
+	private static GfxImage Raster (GfxColor color)
+	{
+		using var bitmap = new GfxBitmap (Info);
+		bitmap.Erase (color);
+		return GfxImage.FromBitmap (bitmap);
+	}
+
+	// Layers of different sizes: Skia keeps their textures for the next layer of the same size.
+	private void FillTheCache (GfxGpuRecorder recorder)
+	{
+		using (var surface = GfxSurface.Create (recorder, new GfxImageInfo (1024, 1024)))
+		using (var blur = new GfxPaint { ImageFilter = GfxImageFilter.CreateBlur (9, 9) })
+		using (var paint = new GfxPaint { Color = GfxColors.Red }) {
+			for (var size = 200; size <= 1000; size += 200) {
+				surface.Canvas.SaveLayer (new GfxRect (0, 0, size, size), blur);
+				surface.Canvas.DrawCircle (size / 2f, size / 2f, size / 3f, paint);
+				surface.Canvas.Restore ();
+				using var recording = recorder.Snap ();
+				graphite.InsertRecording (recording).Should ().Be (GfxGpuInsertStatus.Success);
+			}
+		}
+		graphite.Submit (new GfxGpuSubmitInfo { Sync = true }).Should ().BeTrue ();
+		graphite.CheckAsyncWorkCompletion ();
+	}
+
+	private GfxBitmap Finish (GfxGpuRecorder recorder, GfxSurface surface)
+	{
+		using (var recording = recorder.Snap ())
+			graphite.InsertRecording (recording).Should ().Be (GfxGpuInsertStatus.Success);
+		var bitmap = new GfxBitmap (new GfxImageInfo (16, 16, GfxColorType.Rgba8888, GfxAlphaType.Premul));
+		var isRead = false;
+		graphite.RequestReadPixels (surface, bitmap.Info, new GfxRectI (0, 0, 16, 16), result => {
+			for (var row = 0; row < 16; row++)
+				result.GetPlaneData (0).Slice (row * result.GetPlaneRowBytes (0), 64).CopyTo (bitmap.GetPixelSpan ().Slice (row * bitmap.RowBytes));
+			isRead = true;
+		});
+		graphite.Submit (new GfxGpuSubmitInfo { Sync = true }).Should ().BeTrue ();
+		graphite.CheckAsyncWorkCompletion ();
+		isRead.Should ().BeTrue ();
+		return bitmap;
+	}
+
 	// Not inlined, so that no register or stack slot of the test keeps the object alive.
 	[MethodImpl (MethodImplOptions.NoInlining)]
 	private static IntPtr DropASurface (GfxGpuRecorder recorder)

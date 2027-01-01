@@ -26,6 +26,8 @@ public class PackageTests
     {
         ["sk_graphite_mtl_backend_texture_new"] = "GfxGpuBackendTexture.CreateMetal",
         ["sk_graphite_context_make_metal"] = "GfxGpuContext.CreateMetal",
+        ["sk_graphite_recorder_perform_deferred_cleanup"] = "GfxGpuRecorder.PerformDeferredCleanup",
+        ["sk_graphite_recorder_get_current_budgeted_bytes"] = "GfxGpuRecorder.CurrentBudgetedBytes",
     };
 
     private static string[] IncludesOf(string item) => Project.Descendants(item).Select(element => (string)element.Attribute("Include")).ToArray();

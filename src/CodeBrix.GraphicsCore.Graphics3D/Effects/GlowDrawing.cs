@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using CodeBrix.GraphicsCore.Graphics3D.Lighting;
 using CodeBrix.GraphicsCore.Graphics3D.Models;
 using CodeBrix.GraphicsCore.Graphics3D.Shaders;
 using CodeBrix.GraphicsCore.WebGpu.Native;
@@ -88,6 +89,20 @@ internal struct GlowGlobals
     public Vector4 LightColor;
 }
 
+/// <summary>The local lights of a draw as <c>vs_lit_local</c> reads them (1040 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct GlowLocalLights
+{
+    /// <summary>The bytes of the record.</summary>
+    public const int Size = 1040;
+
+    /// <summary>x: how many.</summary>
+    public UInt4 Count;
+
+    /// <summary>The lights, as the model shader has them (<see cref="PbrData.PackLocalLights" />).</summary>
+    public PbrLocalLightArray Lights;
+}
+
 /// <summary>The vertex entry point of a glow pipeline and the instance streams it reads.</summary>
 internal enum GlowVertex
 {
@@ -96,6 +111,9 @@ internal enum GlowVertex
 
     /// <summary><c>vs_lit</c>: camera-facing quads lit by the key light and the ambient (lit particles).</summary>
     Lit,
+
+    /// <summary><c>vs_lit_local</c>: as <see cref="Lit" />, and lit by the local lights too.</summary>
+    LitLocal,
 
     /// <summary><c>vs_oriented</c>: quads fixed in the scene by the <see cref="GlowAxes" /> stream (oriented glows).</summary>
     Oriented,
@@ -115,6 +133,9 @@ internal readonly record struct GlowLook(GlowBlend Blend, GpuTexture Texture, bo
     /// <param name="texture">The texture, or null.</param>
     /// <returns>The look.</returns>
     public static GlowLook Plain(GlowBlend blend, GpuTexture texture) => new GlowLook(blend, texture, false, Vector2.Zero, Vector2.Zero, null);
+
+    /// <summary>For lit particles: where the camera is, to add the local lights that matter most to it; null for no local lights.</summary>
+    public Vector3? LocalLightsFrom { get; init; }
 }
 
 /// <summary>
@@ -136,6 +157,17 @@ internal sealed class GlowDrawing : IDisposable
     private readonly List<(GpuTexture Texture, GpuBindGroup Group)> textureGroups = new List<(GpuTexture, GpuBindGroup)>();
     private readonly Dictionary<(TargetFormats Formats, GlowBlend Blend, GlowVertex Vertex), GpuRenderPipeline> pipelines = new Dictionary<(TargetFormats, GlowBlend, GlowVertex), GpuRenderPipeline>();
     private readonly int slotSize;
+    private readonly int localSlotSize;
+    private readonly CullVolume viewVolume = CullVolume.FromViewProjection(Matrix4x4.Identity);
+
+    // For the draws with local lights only, made at the first one.
+    private GpuShader localShader;
+    private GpuBindGroupLayout localLayout;
+    private GpuBuffer localUniforms;
+    private GpuBindGroup localGroup;
+    private int localCapacity;
+    private int localSlot;
+
     private GpuBuffer uniforms;
     private GpuBindGroup uniformGroup;
     private int capacity;
@@ -155,6 +187,7 @@ internal sealed class GlowDrawing : IDisposable
         white.WriteRgba(stackalloc byte[4] { 255, 255, 255, 255 });
         whiteGroup = context.CreateBindGroup(textureLayout, label, BindingEntry.ForTexture(0, white), BindingEntry.ForSampler(1, context.LinearClampSampler));
         slotSize = Math.Max(256, (int)context.Limits.MinUniformBufferOffsetAlignment);
+        localSlotSize = (GlowLocalLights.Size + slotSize - 1) / slotSize * slotSize;
         CreateUniforms(4);
     }
 
@@ -173,6 +206,7 @@ internal sealed class GlowDrawing : IDisposable
     public static string EntryPoint(GlowVertex vertex) => vertex switch
     {
         GlowVertex.Lit => "vs_lit",
+        GlowVertex.LitLocal => "vs_lit_local",
         GlowVertex.Oriented => "vs_oriented",
         _ => "vs_main",
     };
@@ -254,6 +288,7 @@ internal sealed class GlowDrawing : IDisposable
         {
             frameId = pass.Frame.Id;
             slot = 0;
+            localSlot = 0;
         }
 
         if (slot >= capacity) CreateUniforms(capacity * 2);
@@ -263,11 +298,19 @@ internal sealed class GlowDrawing : IDisposable
         uniforms.WriteValue(in globals, uniformOffset);
         slot++;
         GlowVertex vertex = Select(axes != null, look.Lighting != null);
+        uint localOffset = 0;
+        if (vertex == GlowVertex.Lit && look.LocalLightsFrom.HasValue && WriteLocalLights(look.Lighting, look.LocalLightsFrom.Value, view * projection, out localOffset)) vertex = GlowVertex.LitLocal;
         GpuRenderPipeline pipeline = Pipeline(target.Formats, look.Blend, vertex);
         Span<uint> offsets = stackalloc uint[1] { uniformOffset };
         pass.SetPipeline(pipeline);
         pass.SetBindGroup(0, uniformGroup, offsets);
         pass.SetBindGroup(1, look.Texture != null ? TextureGroup(look.Texture) : whiteGroup);
+        if (vertex == GlowVertex.LitLocal)
+        {
+            offsets[0] = localOffset;
+            pass.SetBindGroup(2, localGroup, offsets);
+        }
+
         pass.SetVertexBuffer(0, instances, offset, (ulong)count * GlowInstance.Size);
         if (axes != null) pass.SetVertexBuffer(1, axes, axesOffset, (ulong)count * GlowAxes.Size);
         pass.Draw(6, (uint)count);
@@ -282,11 +325,47 @@ internal sealed class GlowDrawing : IDisposable
         pipelines.Clear();
         uniformGroup?.Dispose();
         uniforms?.Dispose();
+        localGroup?.Dispose();
+        localUniforms?.Dispose();
+        localLayout?.Dispose();
+        localShader?.Dispose();
         whiteGroup.Dispose();
         white.Dispose();
         textureLayout.Dispose();
         globalsLayout.Dispose();
         shader.Dispose();
+    }
+
+    /// <summary>Writes the local lights the model renderer would shade for the same view into a slot of their own.</summary>
+    /// <returns>False when there are none: the draw is an ordinary lit one.</returns>
+    private bool WriteLocalLights(SceneLighting lighting, Vector3 camera, in Matrix4x4 viewProjection, out uint offset)
+    {
+        offset = 0;
+        if (lighting.LocalLights.Count == 0) return false;
+        viewVolume.SetViewProjection(viewProjection);
+        Span<int> chosen = stackalloc int[SceneLighting.MaxLocalLights];
+        Span<float> importance = stackalloc float[SceneLighting.MaxLocalLights];
+        int count = LocalLightShading.Select(lighting.LocalLights, camera, viewVolume, chosen, importance);
+        if (count == 0) return false;
+        GlowLocalLights data = default;
+        data.Count = new UInt4((uint)PbrData.PackLocalLights(ref data.Lights, lighting.LocalLights, chosen[..count], ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty), 0, 0, 0);
+        if (localSlot >= localCapacity) CreateLocalUniforms(Math.Max(localCapacity * 2, 4));
+        offset = (uint)(localSlot * localSlotSize);
+        localUniforms.WriteValue(in data, offset);
+        localSlot++;
+        return true;
+    }
+
+    private void CreateLocalUniforms(int slots)
+    {
+        localShader ??= context.CreateShader(EffectShaders.Glow + EffectShaders.GlowLocalLights, "glow local lights");
+        localLayout ??= context.CreateBindGroupLayout("glow local lights", BindingLayoutEntry.Uniform(0, ShaderStage.Vertex, true, GlowLocalLights.Size));
+        localGroup?.Dispose();
+        localUniforms?.Dispose();
+        localUniforms = context.CreateBuffer((ulong)(slots * localSlotSize), BufferUsage.Uniform | BufferUsage.CopyDst, "glow local lights");
+        localGroup = context.CreateBindGroup(localLayout, "glow local lights", BindingEntry.ForBuffer(0, localUniforms, 0, GlowLocalLights.Size));
+        localCapacity = slots;
+        localSlot = 0;
     }
 
     private static Vector3 NormalizeOr(Vector3 value, Vector3 fallback)
@@ -335,13 +414,14 @@ internal sealed class GlowDrawing : IDisposable
     private GpuRenderPipeline Pipeline(TargetFormats formats, GlowBlend blend, GlowVertex vertex)
     {
         if (pipelines.TryGetValue((formats, blend, vertex), out GpuRenderPipeline pipeline)) return pipeline;
-        RenderPipelineBuilder builder = context.CreateRenderPipeline(shader)
+        bool local = vertex == GlowVertex.LitLocal;
+        RenderPipelineBuilder builder = context.CreateRenderPipeline(local ? localShader : shader)
             .WithLabel("glow " + vertex + " " + formats.Color + " " + blend + (formats.IsMultisampled ? " x" + formats.SampleCount : string.Empty))
             .WithVertexEntry(EntryPoint(vertex));
         foreach (VertexLayout layout in Layouts(vertex)) builder.WithVertexBuffer(layout);
-        builder.WithColorTarget(formats.Color, BlendStateOf(blend))
-            .WithBindGroupLayouts(globalsLayout, textureLayout)
-            .WithSampleCount(formats.SampleCount);
+        builder.WithColorTarget(formats.Color, BlendStateOf(blend)).WithSampleCount(formats.SampleCount);
+        if (local) builder.WithBindGroupLayouts(globalsLayout, textureLayout, localLayout);
+        else builder.WithBindGroupLayouts(globalsLayout, textureLayout);
 
         // Tested against what is solid, never written: glows and particles hide behind surfaces and never hide each other.
         if (formats.HasDepth) builder.WithDepth(formats.Depth, DepthPreset.ReadOnly);
@@ -430,6 +510,37 @@ internal sealed class GlowDrawing : IDisposable
         Vector3 ambient = Vector3.Lerp(new Vector3(globals.AmbientGround.X, globals.AmbientGround.Y, globals.AmbientGround.Z), new Vector3(globals.AmbientSky.X, globals.AmbientSky.Y, globals.AmbientSky.Z), t);
         float wrap = (Vector3.Dot(normal, -new Vector3(globals.LightDirection.X, globals.LightDirection.Y, globals.LightDirection.Z)) * 0.5f) + 0.5f;
         return (ambient + (new Vector3(globals.LightColor.X, globals.LightColor.Y, globals.LightColor.Z) * (wrap * wrap))) * globals.LightColor.W;
+    }
+
+    /// <summary>The shader's <c>local_lighting_at</c> on the CPU: what the local lights add to <see cref="LightingAt" /> for a particle.</summary>
+    /// <param name="position">The particle in world space.</param>
+    /// <param name="size">Its size.</param>
+    /// <param name="lights">The lights.</param>
+    /// <param name="globals">The uniforms.</param>
+    /// <returns>The light.</returns>
+    internal static Vector3 LocalLightingAt(Vector3 position, float size, in GlowLocalLights lights, in GlowGlobals globals)
+    {
+        Vector3 viewPosition = Vector3.Transform(position, globals.View);
+        float toCamera = viewPosition.Length();
+        Vector3 normal = IsPerspective(globals) && toCamera > 1e-6f ? -viewPosition / toCamera : Vector3.UnitZ;
+        Vector3 sum = Vector3.Zero;
+        for (int index = 0; index < lights.Count.X; index++)
+        {
+            Vector4 place = lights.Lights[index * 4];
+            Vector4 color = lights.Lights[(index * 4) + 1];
+            Vector4 axis = lights.Lights[(index * 4) + 2];
+            Vector3 toLight = new Vector3(place.X, place.Y, place.Z) - position;
+            float distance = toLight.Length();
+            float x = distance * place.W;
+            float window = Math.Clamp(1f - (x * x * x * x), 0f, 1f);
+            float reach = MathF.Max(distance, MathF.Max(size * 0.5f, 0.01f));
+            float attenuation = window * window / (reach * reach);
+            if (color.W > 0.5f && distance > 0f) attenuation *= LocalLightShading.ConeFactor(Vector3.Dot(-toLight, new Vector3(axis.X, axis.Y, axis.Z)) / distance, lights.Lights[(index * 4) + 3].X, axis.W);
+            float wrap = (Vector3.Dot(normal, Vector3.TransformNormal(toLight / reach, globals.View)) * 0.5f) + 0.5f;
+            sum += new Vector3(color.X, color.Y, color.Z) * (attenuation * wrap * wrap);
+        }
+
+        return sum * globals.LightColor.W;
     }
 
     /// <summary>True for a perspective projection (its w column is (0, 0, -1, 0)), as the shader tests it.</summary>

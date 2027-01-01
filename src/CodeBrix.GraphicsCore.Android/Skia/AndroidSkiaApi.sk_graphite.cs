@@ -70,13 +70,11 @@ internal sealed unsafe partial class AndroidSkiaApi
 	{
 		GraphiteContext owner = GraphiteContext (context);
 		GraphiteImageProvider provider = HandleTable.Get<GraphiteImageProvider> (imageProvider);
-		S.SKGraphiteRecorder skia = provider == null
+		GraphiteRecorder recorder = GpuSharing.GraphiteRecorder.Create (owner, () => provider == null
 			? owner.Skia.CreateRecorder (recorderBudgetBytes)
-			: owner.Skia.CreateRecorder (recorderBudgetBytes, provider.FindOrCreate);
-		if (skia == null) return IntPtr.Zero;
+			: owner.Skia.CreateRecorder (recorderBudgetBytes, provider.FindOrCreate));
+		if (recorder == null) return IntPtr.Zero;
 
-		owner.AddUser ();
-		GraphiteRecorder recorder = new GraphiteRecorder (owner, skia);
 		if (provider != null) provider.Recorder = recorder;
 		return HandleTable.Own (recorder);
 	}
@@ -89,15 +87,12 @@ internal sealed unsafe partial class AndroidSkiaApi
 		if (!GraphiteContext (context).BeginInsert ()) return GfxGpuInsertStatus.AddCommandsFailed;
 
 		S.SKSurface target = Surface (info->TargetSurface);
-		S.SKGraphiteInsertStatus status = GraphiteContext (context).Skia.InsertRecording (new S.SKGraphiteInsertRecordingInfo {
-			Recording = recording.Skia.Handle,
+		S.SKGraphiteInsertStatus status = recording.InsertInto (GraphiteContext (context).Skia, new S.SKGraphiteInsertRecordingInfo {
 			TargetSurface = target?.Handle ?? IntPtr.Zero,
 			TargetTranslationX = info->TargetTranslationX,
 			TargetTranslationY = info->TargetTranslationY,
 			TargetClip = new S.SKRectI (info->TargetClip.Left, info->TargetClip.Top, info->TargetClip.Right, info->TargetClip.Bottom),
 		});
-		if (status == S.SKGraphiteInsertStatus.Success) recording.Inserted ();
-		GC.KeepAlive (recording);
 		GC.KeepAlive (target);
 		return (GfxGpuInsertStatus)status;
 	}
@@ -139,6 +134,17 @@ internal sealed unsafe partial class AndroidSkiaApi
 
 	internal override int sk_graphite_recorder_get_max_texture_size (IntPtr recorder) =>
 		GraphiteRecorder (recorder).Skia.MaxTextureSize;
+
+	internal override void sk_graphite_recorder_free_gpu_resources (IntPtr recorder) =>
+		GraphiteRecorder (recorder).FreeGpuResources ();
+
+	[NotOnAndroid ("SkiaSharp has no function for it. GfxGpuRecorder.FreeGpuResources is there.")]
+	internal override void sk_graphite_recorder_perform_deferred_cleanup (IntPtr recorder, long milliseconds) =>
+		throw NotOnAndroid.Operation ();
+
+	[NotOnAndroid ("SkiaSharp has no function for it.")]
+	internal override long sk_graphite_recorder_get_current_budgeted_bytes (IntPtr recorder) =>
+		throw NotOnAndroid.Operation ();
 
 	internal override IntPtr sk_graphite_recorder_snap (IntPtr recorder) =>
 		HandleTable.Own (GraphiteRecorder (recorder).Snap ());
@@ -249,7 +255,7 @@ internal sealed unsafe partial class AndroidSkiaApi
 	private static IntPtr OwnBelonging (S.SKObject made, GraphiteRecorder recorder, SharedTexture texture)
 	{
 		IntPtr handle = HandleTable.Own (made);
-		if (handle != IntPtr.Zero) HandleTable.Attach (handle, new GraphiteBelonging (recorder, texture));
+		if (handle != IntPtr.Zero) HandleTable.Attach (handle, new GraphiteBelonging (recorder, texture, made is S.SKSurface));
 		return handle;
 	}
 

@@ -3,8 +3,8 @@ namespace CodeBrix.GraphicsCore.Graphics3D.Shaders;
 /// <summary>
 /// The WGSL of the effect renderers: the glow layer (also how particles are drawn), bloom and the particle system's
 /// compute step. Copied verbatim from the shader files of the WebPlatform graphics crate, which are the master copy;
-/// change them there first. No renderer of this library uses them yet: <c>EffectShadersTests</c> compiles each one on
-/// the shipped engine.
+/// change them there first. <see cref="GlowLocalLights" /> is this library's own. <c>EffectShadersTests</c> compiles each
+/// one on the shipped engine.
 /// </summary>
 internal static class EffectShaders
 {
@@ -195,6 +195,75 @@ fn fs_main(input: VertexOutput) -> @location(0) vec4<f32> {
     // Premultiplied: the additive pipeline adds rgb (and keeps the target's alpha); the
     // transparent pipeline blends it over what is there.
     return vec4<f32>(rgb, alpha);
+}
+";
+
+    /// <summary>
+    /// What follows <see cref="Glow" /> in the module of particles lit by local lights too: the vertex entry point
+    /// <c>vs_lit_local</c> and its bind group. A module of its own, so that every other draw uses
+    /// <see cref="Glow" /> as it is.
+    /// </summary>
+    public const string GlowLocalLights = @"
+const MAX_LOCAL_LIGHTS: u32 = 16u;
+
+// A point light or spotlight, as in the model shader.
+struct LocalLight {
+    // xyz: where it is; w: 1 / range (0: no end).
+    position: vec4<f32>,
+    // rgb: colour times intensity; w: 1 for a spotlight.
+    color: vec4<f32>,
+    // xyz: the spotlight's axis (unit); w: cos(outer angle).
+    direction: vec4<f32>,
+    // x: cos(inner angle); the rest is not used here.
+    extra: vec4<f32>,
+};
+
+struct LocalLights {
+    // x: how many.
+    count: vec4<u32>,
+    lights: array<LocalLight, 16>,
+};
+
+@group(2) @binding(0) var<uniform> local: LocalLights;
+
+// The local lights on a camera-facing particle: the model shader's distance and cone curves times
+// the key light's half-Lambert term. A light closer than half the particle's size counts as that
+// far away (the particle is not a point), so a particle born in a flame is not blinding.
+fn local_lighting_at(position: vec3<f32>, view_position: vec3<f32>, size: f32) -> vec3<f32> {
+    var sum = vec3<f32>(0.0);
+    if (size <= 0.0) {
+        return sum;
+    }
+    let to_camera = length(view_position);
+    let normal = select(vec3<f32>(0.0, 0.0, 1.0), -view_position / max(to_camera, 1e-6), is_perspective() && to_camera > 1e-6);
+    let nearest = max(size * 0.5, 0.01);
+    for (var index = 0u; index < min(local.count.x, MAX_LOCAL_LIGHTS); index++) {
+        let light = local.lights[index];
+        let to_light = light.position.xyz - position;
+        let distance = length(to_light);
+        let x = distance * light.position.w;
+        let window = clamp(1.0 - x * x * x * x, 0.0, 1.0);
+        let reach = max(distance, nearest);
+        var attenuation = window * window / (reach * reach);
+        if (light.color.w > 0.5 && distance > 0.0) {
+            let cosine = dot(-to_light, light.direction.xyz) / distance;
+            let t = clamp((cosine - light.direction.w) / max(light.extra.x - light.direction.w, 1e-4), 0.0, 1.0);
+            attenuation *= t * t * (3.0 - 2.0 * t);
+        }
+        let toward = (globals.view * vec4<f32>(to_light / reach, 0.0)).xyz;
+        let wrap = dot(normal, toward) * 0.5 + 0.5;
+        sum += light.color.rgb * (attenuation * wrap * wrap);
+    }
+    return sum * globals.light_color.w;
+}
+
+@vertex
+fn vs_lit_local(@builtin(vertex_index) index: u32, @location(0) position_size: vec4<f32>, @location(1) color: vec4<f32>, @location(2) pulse: vec4<f32>) -> VertexOutput {
+    var output = facing_vertex(index, position_size, color, pulse, false);
+    let view_position = (globals.view * vec4<f32>(position_size.xyz, 1.0)).xyz;
+    let light = lighting_at(view_position) + local_lighting_at(position_size.xyz, view_position, position_size.w);
+    output.color = vec4<f32>(output.color.rgb * light, output.color.a);
+    return output;
 }
 ";
 

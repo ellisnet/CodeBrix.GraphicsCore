@@ -61,7 +61,7 @@ public sealed class ModelInstance
 
     /// <summary>
     /// True to draw the instance even when it is outside the view: <see cref="ModelRenderer.FrustumCulling" /> never
-    /// leaves it out. For an instance posed by hand beyond its model's clips (the culling bounds hold the clips' poses
+    /// leaves it out, and it is shaded with every local light of the pair. For an instance posed by hand beyond its model's clips (the culling bounds hold the clips' poses
     /// only), or one whose vertices an application shader moves. Default false.
     /// </summary>
     public bool NeverCull { get; set; }

@@ -124,13 +124,13 @@ public sealed unsafe class SpirVRefusalTests : IClassFixture<GpuFixture>
         WebGpu.InstanceRelease(instance);
     }
 
-    // Native code of an application calls the library itself, past the managed code.
+    // Native code of an application has the addresses of the functions, which are not those of the managed code.
     [Theory]
     [MemberData(nameof(Ways))]
     public void the_native_library_refuses_a_module_with_the_same_message(Way way)
     {
         //Arrange
-        RequireDesktopLibrary();
+        RequireGpu();
         gpu.ClearUncapturedErrors();
         WebGpu.DevicePushErrorScope(gpu.Device, ErrorFilter.Validation);
 

@@ -248,6 +248,43 @@ public unsafe class GraphiteTests
     }
 
     [Fact]
+    public void FreeGpuResources_gives_the_memory_of_the_recorder_back_to_the_system()
+    {
+        //Arrange
+        using SharedGpu gpu = new SharedGpu();
+        Assert.SkipUnless(SharedGpu.GpuMemory() > 0, "The driver does not tell how much memory is in use.");
+        long filled = 0, kept = 0;
+
+        //Act
+        DrawLayers();
+        filled = SharedGpu.GpuMemory();
+        gpu.Context.PerformDeferredCleanup(TimeSpan.Zero);
+        kept = SharedGpu.GpuMemory();
+        gpu.Recorder.FreeGpuResources();
+        gpu.Context.CheckAsyncWorkCompletion();
+
+        //Assert
+        long freed = kept - SharedGpu.GpuMemory();
+        freed.Should().BeGreaterThan(16L * 1024 * 1024, $"{filled >> 20} MB were in use, and {kept >> 20} MB after cleaning the context");
+
+        // Layers of different sizes: Skia's recorder keeps their textures.
+        void DrawLayers()
+        {
+            using GfxSurface surface = gpu.Screen(2048, 2048);
+            using GfxPaint blur = new GfxPaint { ImageFilter = GfxImageFilter.CreateBlur(9, 9) };
+            using GfxPaint red = new GfxPaint { Color = GfxColors.Red };
+            for (int size = 500; size <= 2000; size += 500)
+            {
+                surface.Canvas.SaveLayer(new GfxRect(0, 0, size, size), blur);
+                surface.Canvas.DrawCircle(size / 2f, size / 2f, size / 3f, red);
+                surface.Canvas.Restore();
+                gpu.Insert();
+                gpu.Submit(sync: true);
+            }
+        }
+    }
+
+    [Fact]
     public void no_handles_are_left_after_drawing_with_everything()
     {
         //Arrange

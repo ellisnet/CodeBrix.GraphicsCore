@@ -15,9 +15,6 @@ namespace CodeBrix.GraphicsCore.Android;
 /// </summary>
 internal sealed unsafe partial class AndroidWebGpu : NativeWebGpu
 {
-    // Functions whose answer is about the engine's own function table and contract version, not about the main library's.
-    private static readonly string[] AnsweredHere = { "wgpuCodebrixGetApiVersion", "wgpuCodebrixGetBuildInfo", "wgpuCodebrixGetProcStatus" };
-
     // The engine's own changes that let Skia draw into its textures, and that leave Skia the images it was given when the engine
     // loses the device. Nothing else says whether an engine has them.
     private static readonly string[] ChangesSkiaNeeds = { "vulkan-color-target-input-attachment", "vulkan-handed-out-images" };
@@ -74,8 +71,7 @@ internal sealed unsafe partial class AndroidWebGpu : NativeWebGpu
     }
 
     /// <inheritdoc cref="NativeBackend.CreateProcTable" />
-    public static CodebrixProcTable* CreateProcTable() =>
-        throw new PlatformNotSupportedException("CodeBrix.GraphicsCore: the WebGPU function table for native modules is not supported on Android.");
+    public static CodebrixProcTable* CreateProcTable() => NativeModuleCalls.CreateTable();
 
     internal override uint CodebrixGetApiVersion() => Constants.ApiVersion;
 
@@ -91,8 +87,13 @@ internal sealed unsafe partial class AndroidWebGpu : NativeWebGpu
         return ordinal < symbols.Count ? GetProcStatus(symbols[(int)ordinal]) : CodebrixProcStatus.Unknown;
     }
 
-    internal override delegate* unmanaged[Cdecl]<void> GetProcAddress(StringView procName) =>
-        AnsweredHere.Contains(WgpuString.ToManaged(procName)) ? null : Engine.WebGpu.GetProcAddress(new Engine.StringView { Data = procName.Data, Length = procName.Length });
+    // Never an address of the engine's that the function table does not have: a call to it could go past the sharing code, and the
+    // functions only the engine has are of its own contract.
+    internal override delegate* unmanaged[Cdecl]<void> GetProcAddress(StringView procName)
+    {
+        int ordinal = CodeBrixWebGpuNative.ProcOrdinal(WgpuString.ToManaged(procName) ?? string.Empty);
+        return ordinal < 0 ? null : (delegate* unmanaged[Cdecl]<void>)NativeModuleCalls.Entries(CodeBrixWebGpuNative.GetProcTable())[ordinal];
+    }
 
     internal override Instance CreateInstance(InstanceDescriptor* descriptor)
     {

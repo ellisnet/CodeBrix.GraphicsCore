@@ -43,8 +43,9 @@ internal static unsafe class UncapturedErrorLog
         lock (Gate) logLevel = level;
     }
 
-    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
-    private static void OnUncapturedError(Device* device, ErrorType type, StringView message, void* userdata1, void* userdata2)
+    /// <summary>Writes an error that nobody else can be told of to the application's log callback, or else to the trace.</summary>
+    /// <param name="text">What happened.</param>
+    public static void Write(string text)
     {
         try
         {
@@ -56,7 +57,6 @@ internal static unsafe class UncapturedErrorLog
                 userdata = logUserdata;
             }
 
-            string text = "WebGPU " + type + " error that no error scope caught, on a device without an uncaptured-error callback: " + WgpuString.ToManaged(message);
             if (callback == null)
             {
                 Trace.TraceError("CodeBrix.GraphicsCore: " + text);
@@ -69,6 +69,19 @@ internal static unsafe class UncapturedErrorLog
         catch (Exception)
         {
             // An exception, such as one of a trace listener, must never cross into native code.
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+    private static void OnUncapturedError(Device* device, ErrorType type, StringView message, void* userdata1, void* userdata2)
+    {
+        try
+        {
+            Write("WebGPU " + type + " error that no error scope caught, on a device without an uncaptured-error callback: " + WgpuString.ToManaged(message));
+        }
+        catch (Exception)
+        {
+            // Nor the exception of a message that cannot become a string.
         }
     }
 }

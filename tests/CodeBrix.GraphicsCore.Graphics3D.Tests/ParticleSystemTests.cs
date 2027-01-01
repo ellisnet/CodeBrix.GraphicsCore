@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using CodeBrix.GraphicsCore.Graphics3D.Effects;
+using CodeBrix.GraphicsCore.Graphics3D.Models;
 using CodeBrix.GraphicsCore.Graphics3D.Shaders;
 using CodeBrix.GraphicsCore.WebGpu.Native;
 using SilverAssertions;
@@ -120,6 +121,21 @@ public class ParticleSystemTests : IClassFixture<GraphicsGpuFixture>
         AssertStructOrder(EffectShaders.Particles, "struct Params {", "forces:", "size:", "birth:", "death:", "step:", "spawn:", "counts:");
     }
 
+    private static (List<SpawnRange> Ranges, List<EmitterRecord> Records) Plan(ParticleEmitter[] emitters, List<EmitterState> states, float dt, uint capacity)
+    {
+        List<SpawnRange> ranges = new List<SpawnRange> { new SpawnRange(99, 99, 99) };
+        List<EmitterRecord> records = new List<EmitterRecord> { default };
+        ParticleSystem.PlanStep(emitters, states, dt, capacity, ranges, records);
+        return (ranges, records);
+    }
+
+    private static List<SpawnBatch> Batches(ParticleEmitter[] emitters, List<SpawnRange> ranges)
+    {
+        List<SpawnBatch> batches = new List<SpawnBatch>();
+        ParticleSystem.SpawnBatches(emitters, ranges, 7.0, batches);
+        return batches;
+    }
+
     [Fact]
     public void PlanStep_of_one_emitter_steps_exactly_as_a_system_always_has()
     {
@@ -137,7 +153,7 @@ public class ParticleSystemTests : IClassFixture<GraphicsGpuFixture>
             states[0].PendingBurst += burst;
             (uint count, double rest, _) = ParticleMath.SpawnCount(carried, emitter.Rate, 1f / 60f, burst, 64);
             carried = rest;
-            (List<SpawnRange> ranges, List<EmitterRecord> records) = ParticleSystem.PlanStep(new[] { emitter }, states, 1f / 60f, 64);
+            (List<SpawnRange> ranges, List<EmitterRecord> records) = Plan(new[] { emitter }, states, 1f / 60f, 64);
 
             //Assert
             if (count == 0)
@@ -166,7 +182,7 @@ public class ParticleSystemTests : IClassFixture<GraphicsGpuFixture>
         List<EmitterState> states = new List<EmitterState> { new EmitterState(), new EmitterState(), new EmitterState { PendingBurst = 4 } };
 
         //Act
-        (List<SpawnRange> ranges, List<EmitterRecord> records) = ParticleSystem.PlanStep(new[] { a, b, quiet }, states, 1f / 60f, 100);
+        (List<SpawnRange> ranges, List<EmitterRecord> records) = Plan(new[] { a, b, quiet }, states, 1f / 60f, 100);
 
         //Assert
         ranges.Should().Equal(new SpawnRange(1, 0, 1), new SpawnRange(2, 1, 4));
@@ -174,18 +190,18 @@ public class ParticleSystemTests : IClassFixture<GraphicsGpuFixture>
         states[2].PendingBurst.Should().Be(0u);
         (records[0].Center.Y, records[0].Spawn).Should().Be((1f, new UInt4(0, 1, 0, 0)));
         (records[1].Center.Z, records[1].Spawn).Should().Be((1f, new UInt4(1, 4, 0, 0)));
-        ParticleSystem.SpawnBatches(new[] { a, b, quiet }, ranges).Should().Equal((1u, 2f), (4u, 2f));
+        Batches(new[] { a, b, quiet }, ranges).Should().Equal(new SpawnBatch(7.0, 1u, 2f), new SpawnBatch(7.0, 4u, 2f));
 
         //Act - moved: each trail starts where that emitter was
         b.Position = new Vector3(0f, 5f, 0f);
-        (ranges, records) = ParticleSystem.PlanStep(new[] { a, b, quiet }, states, 1f / 60f, 100);
+        (ranges, records) = Plan(new[] { a, b, quiet }, states, 1f / 60f, 100);
 
         //Assert
         ranges.Should().Equal(new SpawnRange(0, 0, 1), new SpawnRange(1, 1, 2));
         records[0].Previous.Should().Be(new Vector4(1f, 0f, 0f, 0f));
         (records[1].Previous, records[1].Center).Should().Be((new Vector4(0f, 1f, 0f, 0f), new Vector4(0f, 5f, 0f, 0f)));
-        ParticleSystem.SpawnBatches(new[] { a, b, quiet }, ranges).Should().Equal((1u, 3f), (2u, 2f));
-        (_, records) = ParticleSystem.PlanStep(new[] { b }, new List<EmitterState> { new EmitterState() }, 0.1f, 100);
+        Batches(new[] { a, b, quiet }, ranges).Should().Equal(new SpawnBatch(7.0, 1u, 3f), new SpawnBatch(7.0, 2u, 2f));
+        (_, records) = Plan(new[] { b }, new List<EmitterState> { new EmitterState() }, 0.1f, 100);
         records[0].Previous.Should().Be(records[0].Center with { W = 0f });
     }
 
@@ -454,5 +470,99 @@ public class ParticleSystemTests : IClassFixture<GraphicsGpuFixture>
         Red(round, 0.4f, 0f).Should().Be(0f);
         Red(streak, 0.4f, 0f).Should().BeGreaterThan(0.05f);
         Red(streak, 0f, 0.25f).Should().Be(0f);
+    }
+
+    private static GlowLocalLights Pack(params LocalLight[] lights)
+    {
+        GlowLocalLights packed = default;
+        int count = PbrData.PackLocalLights(ref packed.Lights, lights, Enumerable.Range(0, lights.Length).ToArray(), ReadOnlySpan<int>.Empty, ReadOnlySpan<float>.Empty);
+        packed.Count = new UInt4((uint)count, 0, 0, 0);
+        return packed;
+    }
+
+    private static SceneLighting LitBy(params LocalLight[] lights)
+    {
+        SceneLighting lighting = new SceneLighting { AmbientColor = new Color4(0.1f, 0.1f, 0.1f), LightDirection = -Vector3.UnitZ, LightIntensity = 0.2f, Exposure = 0.5f };
+        lighting.LocalLights.AddRange(lights);
+        return lighting;
+    }
+
+    [Fact]
+    public void LocalLightingAt_follows_the_distance_the_side_and_the_cone_and_stays_bounded_at_the_light()
+    {
+        //Arrange - the default camera looks down -Z from (0, 0, 5), so the particle at the origin faces +Z
+        GlowGlobals globals = GlowDrawing.Globals(new Camera().ViewMatrix, new Camera().GetProjectionMatrix(1f), 0f, false, GlowLook.Plain(GlowBlend.Additive, null) with { Lighting = new SceneLighting() });
+        Vector3 Light(LocalLight light, float size = 0.2f) => GlowDrawing.LocalLightingAt(Vector3.Zero, size, Pack(light), globals);
+        static PointLight Point(Vector3 at, float range = float.PositiveInfinity) => new PointLight(at, new Color4(1f, 0.5f, 0f), 2f, range);
+        static SpotLight Spot(Vector3 direction) => new SpotLight(new Vector3(0f, 0f, 2f), direction, Color4.White, 1f, float.PositiveInfinity, 0.2f, 0.4f);
+
+        //Act / Assert - in front: everything; beside: a quarter; behind: nothing
+        (Light(Point(new Vector3(0f, 0f, 2f))) - new Vector3(0.5f, 0.25f, 0f)).Length().Should().BeLessThan(1e-5f);
+        (Light(Point(new Vector3(2f, 0f, 0f))) - new Vector3(0.125f, 0.0625f, 0f)).Length().Should().BeLessThan(1e-5f);
+        Light(Point(new Vector3(0f, 0f, -2f))).Length().Should().BeLessThan(1e-5f);
+        Light(Point(new Vector3(0f, 0f, 2f), 2f)).Should().Be(Vector3.Zero);
+        Light(Point(Vector3.Zero), 1f).X.Should().BeApproximately(2f, 1e-4f);
+        Light(Spot(-Vector3.UnitZ)).X.Should().BeApproximately(0.25f, 1e-5f);
+        Light(Spot(Vector3.UnitX)).Should().Be(Vector3.Zero);
+    }
+
+    [Theory]
+    [MemberData(nameof(SampleCounts))]
+    public void DrawLit_adds_the_local_lights_only_when_it_is_asked_to(int samples)
+    {
+        //Arrange
+        gpu.RequireDevice();
+        PointLight lamp = new PointLight(new Vector3(0.5f, 0.3f, 0.8f), new Color4(1f, 0.5f, 0.25f), 1.5f, 6f);
+        SpotLight torch = new SpotLight(new Vector3(0f, 1f, 0.5f), new Vector3(0f, -1f, -0.4f), new Color4(0.25f, 0.5f, 1f), 0.8f, 4f, 0.3f, 0.5f);
+        PointLight away = new PointLight(new Vector3(500f, 0f, 0f), Color4.White, 5f, 1f);
+        SceneLighting none = LitBy();
+        SceneLighting two = LitBy(lamp, torch);
+        ParticleSystem used = null;
+        float[] Lit(SceneLighting lighting, bool local) => DrawOne(samples, 0f, s => s.LitByLocalLights = local, (s, p, c) =>
+        {
+            s.DrawLit(p, c, lighting);
+            used = s;
+        });
+        Camera camera = new Camera { Projection = ProjectionKind.Orthographic, OrthographicHeight = 2f, Position = new Vector3(0f, 0f, 5f), Target = Vector3.Zero };
+        GlowGlobals globals = GlowDrawing.Globals(camera.ViewMatrix, camera.GetProjectionMatrix(1f), 0f, false, GlowLook.Plain(GlowBlend.Additive, null) with { Lighting = two });
+
+        //Act
+        float[] plain = Lit(none, false);
+        float[] off = Lit(two, false);
+        float[] outOfView = Lit(LitBy(away), true);
+        float[] on = Lit(two, true);
+
+        //Assert - off, and on without a light in reach: the same pixels as a lighting without local lights
+        off.Should().Equal(plain);
+        outOfView.Should().Equal(plain);
+        used.LitByLocalLights.Should().BeTrue();
+        Vector3 expected = GlowDrawing.LightingAt(new Vector3(0f, 0f, -5f), globals) + GlowDrawing.LocalLightingAt(Vector3.Zero, 0.4f, Pack(lamp, torch), globals);
+        Vector3 before = GlowDrawing.LightingAt(new Vector3(0f, 0f, -5f), globals);
+        expected.X.Should().BeGreaterThan(before.X * 2f);
+        int centre = ((Size / 2 * Size) + (Size / 2)) * 4;
+        for (int channel = 0; channel < 3; channel++) (on[centre + channel] / plain[centre + channel]).Should().BeApproximately(expected[channel] / before[channel], 0.01f);
+    }
+
+    [Fact]
+    public void many_draws_with_local_lights_in_one_frame_keep_their_own_lights()
+    {
+        //Arrange
+        gpu.RequireDevice();
+        SceneLighting red = LitBy(new PointLight(new Vector3(0f, 0f, 1f), new Color4(1f, 0f, 0f), 2f, 5f));
+        SceneLighting green = LitBy(new PointLight(new Vector3(0f, 0f, 1f), new Color4(0f, 1f, 0f), 2f, 5f));
+        void Configure(ParticleSystem system) => system.LitByLocalLights = true;
+
+        //Act - six red draws and then a green one add up, in whatever slots they are
+        float[] one = DrawOne(1, 0f, Configure, (s, p, c) => s.DrawLit(p, c, red));
+        float[] last = DrawOne(1, 0f, Configure, (s, p, c) => s.DrawLit(p, c, green));
+        float[] all = DrawOne(1, 0f, Configure, (s, p, c) =>
+        {
+            for (int draw = 0; draw < 6; draw++) s.DrawLit(p, c, red);
+            s.DrawLit(p, c, green);
+        });
+
+        //Assert
+        int centre = ((Size / 2 * Size) + (Size / 2)) * 4;
+        for (int channel = 0; channel < 3; channel++) all[centre + channel].Should().BeApproximately((6f * one[centre + channel]) + last[centre + channel], 0.05f);
     }
 }

@@ -87,6 +87,7 @@ internal sealed class PbrModelRenderPath : IModelRenderPath
     private readonly int[] chosenLights = new int[SceneLighting.MaxLocalLights];
     private readonly float[] lightImportance = new float[SceneLighting.MaxLocalLights];
     private PbrFeatures frameFeatures;
+    private readonly Vector4[] lightReaches = new Vector4[SceneLighting.MaxLocalLights];
 
     // The pair's shadow passes (the sun's cascades first, then the spotlights'), reused in place.
     private const int MaxShadowPasses = SunShadowSettings.MaxCascades + SceneLighting.MaxShadowedSpotlights;
@@ -223,6 +224,9 @@ internal sealed class PbrModelRenderPath : IModelRenderPath
     /// <summary>Test switch: draw skinned primitives with their node transform instead of skinning them.</summary>
     internal bool SkinningDisabled { get; set; }
 
+    /// <summary>Test switch: shade every instance with every chosen local light, whether it reaches the instance or not.</summary>
+    internal bool LightChoiceDisabled { get; set; }
+
     /// <summary>True when a test override environment is set (<see cref="SetEnvironment" />).</summary>
     internal bool HasEnvironmentOverride => overrideIrradiance != null;
 
@@ -297,6 +301,7 @@ internal sealed class PbrModelRenderPath : IModelRenderPath
         SelectEnvironment(lighting);
         frameFeatures = lights > 0 ? PbrFeatures.LocalLights : PbrFeatures.None;
         if (shadowPassCount > 0) frameFeatures |= PbrFeatures.Shadows;
+        LocalLightShading.Reaches(lighting.LocalLights, chosenLights.AsSpan(0, lights), lightReaches);
         LastLocalLightCount = lights;
         LastShadowedSpotlightCount = spots;
         LastShadowDrawCallCount = 0;
@@ -321,6 +326,12 @@ internal sealed class PbrModelRenderPath : IModelRenderPath
             cullMin = model.CullingBoundsMin;
             cullMax = model.CullingBoundsMax;
         }
+
+        // The chosen local lights that reach an instance. The choice trusts the culling bounds, so it is made for the
+        // instances that are culled by them; any other is shaded with every light.
+        ReadOnlySpan<Vector4> lights = lightReaches.AsSpan(0, LastLocalLightCount);
+        uint everyLight = (1u << lights.Length) - 1u;
+        bool chooseLights = frustumCulling && lights.Length > 0 && !LightChoiceDisabled;
 
         int weights = model.MorphWeightCount;
         int palette = model.PaletteSize;
@@ -359,7 +370,10 @@ internal sealed class PbrModelRenderPath : IModelRenderPath
                 bucket.Clear();
             }
 
-            InstanceLook look = new InstanceLook(new Vector4(instance.Tint, Math.Min(instance.Alpha, 1f)), instance.EmissiveStrength, instance.ReceivesShadows, queued.Dither);
+            InstanceLook look = new InstanceLook(new Vector4(instance.Tint, Math.Min(instance.Alpha, 1f)), instance.EmissiveStrength, instance.ReceivesShadows, queued.Dither)
+            {
+                LocalLights = !chooseLights || instance.NeverCull ? everyLight : inView ? LocalLightShading.Reaching(lights, cullMin, cullMax, world) : 0u,
+            };
             int at = bucket.Add(world, look, inView, shadowMask);
             instance.NodeMatrices.CopyTo(bucket.NodeMatrixSpan(at));
             if (palette > 0) instance.JointPalettes.CopyTo(bucket.PaletteSpan(at));

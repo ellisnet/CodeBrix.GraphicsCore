@@ -196,6 +196,7 @@ public class EnvironmentGalleryTests : IClassFixture<GraphicsGpuFixture>
         Bake("small_cathedral cube 1024, prefiltered 512, 256 samples", text, () => context.CreateEnvironment(panorama, new EnvironmentOptions { CubeSize = 1024, PrefilteredSize = 512, SpecularSampleCount = 256 }));
         Bake("procedural sky cube 256 (the default sky)", text, () => context.CreateProceduralSky(null, new EnvironmentOptions { CubeSize = 256, PrefilteredSize = 128 }));
         Bake("procedural sky cube 512", text, () => context.CreateProceduralSky());
+        foreach (int cube in new[] { 16, 64, 256, 512 }) CompareSkies(cube, text);
 
         using Model tree = context.LoadModel(Asset("kenney-mini-forest/tree.glb"));
         using EnvironmentMap cathedral = context.CreateEnvironment(panorama);
@@ -215,6 +216,39 @@ public class EnvironmentGalleryTests : IClassFixture<GraphicsGpuFixture>
     }
 
     private static string Line(string name, double milliseconds) => string.Create(CultureInfo.InvariantCulture, $"{name,-62} {milliseconds,9:F1} ms");
+
+    /// <summary>The CPU time (until the work is submitted) and the whole time (until the GPU has done it) of a new sky against an update, in turns.</summary>
+    private void CompareSkies(int cube, StringBuilder text)
+    {
+        const int Runs = 41;
+        GraphicsContext context = gpu.Context;
+        EnvironmentOptions options = new EnvironmentOptions { CubeSize = cube };
+        ProceduralSkyOptions sky = new ProceduralSkyOptions();
+        using EnvironmentMap map = context.CreateProceduralSky(sky, options);
+        Stopwatch first = Stopwatch.StartNew();
+        context.UpdateProceduralSky(map, sky);
+        double firstUpdate = first.Elapsed.TotalMilliseconds;
+        double[][] times = { new double[Runs], new double[Runs], new double[Runs], new double[Runs] };
+        for (int run = 0; run < Runs; run++)
+        {
+            context.WaitIdle();
+            Stopwatch watch = Stopwatch.StartNew();
+            EnvironmentMap created = context.CreateProceduralSky(sky, options);
+            times[0][run] = watch.Elapsed.TotalMilliseconds;
+            context.WaitIdle();
+            times[1][run] = watch.Elapsed.TotalMilliseconds;
+            created.Dispose();
+            context.WaitIdle();
+            watch.Restart();
+            context.UpdateProceduralSky(map, sky);
+            times[2][run] = watch.Elapsed.TotalMilliseconds;
+            context.WaitIdle();
+            times[3][run] = watch.Elapsed.TotalMilliseconds;
+        }
+
+        foreach (double[] values in times) Array.Sort(values);
+        text.AppendLine(string.Create(CultureInfo.InvariantCulture, $"sky cube {cube,4}: new {times[0][Runs / 2]:F2} ms CPU, {times[1][Runs / 2]:F2} ms with the GPU; update {times[2][Runs / 2]:F2} ms CPU, {times[3][Runs / 2]:F2} ms with the GPU; first update {firstUpdate:F2} ms CPU"));
+    }
 
     private void Bake(string name, StringBuilder text, Func<EnvironmentMap> build)
     {

@@ -105,11 +105,20 @@ internal sealed unsafe partial class DesktopSkiaApi
 	internal override void sk_graphite_recorder_delete_backend_texture (sk_graphite_recorder_t recorder, sk_graphite_backend_texture_t tex) =>
 		Native.sk_graphite_recorder_delete_backend_texture (recorder, tex);
 
+	internal override void sk_graphite_recorder_free_gpu_resources (sk_graphite_recorder_t recorder) =>
+		Native.sk_graphite_recorder_free_gpu_resources (recorder);
+
 	internal override GfxGpuBackend sk_graphite_recorder_get_backend (sk_graphite_recorder_t recorder) =>
 		Native.sk_graphite_recorder_get_backend (recorder);
 
+	internal override Int64 sk_graphite_recorder_get_current_budgeted_bytes (sk_graphite_recorder_t recorder) =>
+		Native.sk_graphite_recorder_get_current_budgeted_bytes (recorder);
+
 	internal override Int32 sk_graphite_recorder_get_max_texture_size (sk_graphite_recorder_t recorder) =>
 		Native.sk_graphite_recorder_get_max_texture_size (recorder);
+
+	internal override void sk_graphite_recorder_perform_deferred_cleanup (sk_graphite_recorder_t recorder, Int64 milliseconds) =>
+		Native.sk_graphite_recorder_perform_deferred_cleanup (recorder, milliseconds);
 
 	internal override sk_graphite_recording_t sk_graphite_recorder_snap (sk_graphite_recorder_t recorder) =>
 		Native.sk_graphite_recorder_snap (recorder);
@@ -261,13 +270,25 @@ internal sealed unsafe partial class DesktopSkiaApi
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
 		internal static partial void sk_graphite_recorder_delete_backend_texture (sk_graphite_recorder_t recorder, sk_graphite_backend_texture_t tex);
 
+		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_graphite_recorder_free_gpu_resources")]
+		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
+		internal static partial void sk_graphite_recorder_free_gpu_resources (sk_graphite_recorder_t recorder);
+
 		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_graphite_recorder_get_backend")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
 		internal static partial GfxGpuBackend sk_graphite_recorder_get_backend (sk_graphite_recorder_t recorder);
 
+		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_graphite_recorder_get_current_budgeted_bytes")]
+		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
+		internal static partial Int64 sk_graphite_recorder_get_current_budgeted_bytes (sk_graphite_recorder_t recorder);
+
 		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_graphite_recorder_get_max_texture_size")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
 		internal static partial Int32 sk_graphite_recorder_get_max_texture_size (sk_graphite_recorder_t recorder);
+
+		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_graphite_recorder_perform_deferred_cleanup")]
+		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
+		internal static partial void sk_graphite_recorder_perform_deferred_cleanup (sk_graphite_recorder_t recorder, Int64 milliseconds);
 
 		[LibraryImport (SKIA, EntryPoint = "codebrix_sk_graphite_recorder_snap")]
 		[UnmanagedCallConv (CallConvs = new[] { typeof (CallConvCdecl) })]
