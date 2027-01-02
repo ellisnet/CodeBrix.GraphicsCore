@@ -847,9 +847,12 @@ function Invoke-GraphicsCoreWindowsAdopt {
     $out = Invoke-Native $git.Bash @((ConvertTo-ForwardSlashes (Join-Path $toolsDir 'licenses\compose-licenses.sh')), '--platform', 'windows', (ConvertTo-ForwardSlashes $dest))
     $out | ForEach-Object { Write-Host "  $_" }
     if ($LASTEXITCODE -ne 0) { throw "compose-licenses.sh --platform windows failed (exit $LASTEXITCODE)." }
+    # A cross-compiled build's coexistence gate is reported by the build and in BUILD-INFO.txt, not in the committed record.
+    $record = [System.IO.File]::ReadAllText($info) -replace '(?m)^  \[SKIPPED\] coexistence: this \S+ machine cannot execute .*\n', '' `
+                                                   -replace ' \(the coexistence gate cannot run here\)', ''
     $provenance = "PROVENANCE of the native libraries in this folder (written by graphicscore-native-tools/windows/$ScriptName adopt)`n" +
                   "adopted: $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')) UTC`n`n" +
-                  [System.IO.File]::ReadAllText($info)
+                  $record
     Write-LfText -Path (Join-Path $dest '.provenance.txt') -Text $provenance
     Write-Host "Adopted into ${dest}:"
     Get-ChildItem -LiteralPath $dest -Force | ForEach-Object { Write-Host ('  {0,12}  {1}' -f $_.Length, $_.Name) }

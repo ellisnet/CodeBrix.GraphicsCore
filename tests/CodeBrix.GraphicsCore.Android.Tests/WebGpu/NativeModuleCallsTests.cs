@@ -177,12 +177,15 @@ public unsafe class NativeModuleCallsTests : IClassFixture<GpuFixture>
         notWithThese[1].Should().Contain("wgpuDeviceCreateBuffer").And.Contain("BufferHostMappedPointer");
     }
 
-    // The first page of memory belongs to nobody, and .NET answers a read there with an exception.
+    // The first page of memory belongs to nobody, and .NET answers a read there with an exception, but only when C# reads. The
+    // library reads the submission index itself only for a device on Vulkan. For any other (Direct3D 12 on Windows, Metal on
+    // macOS) the address goes to the engine, where the read would end the process, so that call is not made there.
     [Fact]
     public void a_failed_call_also_says_so_where_the_caller_looks()
     {
         //Arrange
         RequireGpu();
+        bool readsTheIndex = GpuSession.ExpectedBackendType == BackendType.Vulkan;
         CodebrixPollResult result = CodebrixPollResult.WaitSucceeded;
         Status status = Status.Success;
         Request request = default;
@@ -193,7 +196,7 @@ public unsafe class NativeModuleCallsTests : IClassFixture<GpuFixture>
         string[] logged = Log(CodeBrixWebGpuNative.GetProcTable(), () =>
         {
             CodebrixProcTable* t = CodeBrixWebGpuNative.GetProcTable();
-            status = t->CodebrixDevicePoll(gpu.Device, 1, 0, (ulong*)8, (CodebrixPollResult*)resultAddress);
+            if (readsTheIndex) status = t->CodebrixDevicePoll(gpu.Device, 1, 0, (ulong*)8, (CodebrixPollResult*)resultAddress);
             DeviceDescriptor nothing = new DeviceDescriptor { RequiredFeatureCount = 1, RequiredFeatures = null };
             t->AdapterRequestDevice(gpu.Adapter, &nothing, new RequestDeviceCallbackInfo { Mode = CallbackMode.AllowProcessEvents, Callback = &OnDevice, Userdata1 = (void*)requestAddress, Userdata2 = (void*)7 });
             t->AdapterGetFeatures(gpu.Adapter, null);
@@ -201,10 +204,15 @@ public unsafe class NativeModuleCallsTests : IClassFixture<GpuFixture>
         });
 
         //Assert
-        status.Should().Be(Status.Error);
-        result.Should().Be(CodebrixPollResult.Error);
+        if (readsTheIndex)
+        {
+            status.Should().Be(Status.Error);
+            result.Should().Be(CodebrixPollResult.Error);
+            logged.Should().Contain(line => line.Contains("wgpuCodebrixDevicePoll"));
+        }
+
         (request.Calls, request.Status, request.Second).Should().Be((1, RequestDeviceStatus.Error, (nint)7));
-        logged.Should().Contain(line => line.Contains("wgpuCodebrixDevicePoll")).And.Contain(line => line.Contains("wgpuAdapterRequestDevice"))
+        logged.Should().Contain(line => line.Contains("wgpuAdapterRequestDevice"))
             .And.Contain(line => line.Contains("wgpuAdapterGetFeatures")).And.Contain(line => line.Contains("wgpuDeviceGetFeatures"));
     }
 

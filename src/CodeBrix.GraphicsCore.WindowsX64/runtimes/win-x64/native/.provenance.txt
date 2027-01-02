@@ -1,8 +1,8 @@
 PROVENANCE of the native libraries in this folder (written by graphicscore-native-tools/windows/build-win-x64.ps1 adopt)
-adopted: 2026-12-30 21:32:45 UTC
+adopted: 2027-01-02 02:40:01 UTC
 
 CodeBrix.GraphicsCore natives - win-x64 - BUILD-INFO
-built      : 2026-12-30 21:30:15 UTC (34s)
+built      : 2027-01-02 02:37:16 UTC (161s)
 by         : graphicscore-native-tools/windows/build-win-x64.ps1 (native (x64 host))
 host       : Microsoft Windows 11 Pro 10.0.26300.0 (AMD64)
 network    : not used - every source is in the repository (no fetch step exists in this build)
@@ -61,6 +61,9 @@ patches (skia, codebrix, dawn):
   0017-windows-font-stream-without-a-copy
   0018-windows-folder-names-in-utf-8
   0019-windows-files-are-not-inherited
+  0020-mac-font-stream-without-a-copy
+  0021-c-api-cleans-a-recorder
+  0022-icon-stream-shorter-than-its-length
   0001-codebrix-vk-texture-info(dawn)
   0002-codebrix-log-sink(dawn)
   0003-codebrix-d3d12-texture-info(dawn)
@@ -86,27 +89,27 @@ gn args:
   skia_use_dng_sdk=false skia_use_piex=false skia_enable_tools=false
   extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "/MT", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "/FIC:/cbgc/gen/codebrix_c_api_rename.h" ] extra_ldflags=[]
   codebrix_gen_dir="/C:/cbgc/gen" codebrix_with_webgpu_layer=true codebrix_nm="C:/Program Files/Microsoft Visual Studio/18/Professional/VC/Tools/Llvm/x64/bin/llvm-nm.exe"
-  codebrix_patch_names="0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0012-graphite-dawn-reports-a-lost-device,0013-drawable-without-a-snapshot-draws-nothing,0014-file-stream-reports-failed-writes,0015-readers-end-at-a-read-of-nothing,0016-dawn-without-the-spirv-reader,0017-windows-font-stream-without-a-copy,0018-windows-folder-names-in-utf-8,0019-windows-files-are-not-inherited,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn),0005-codebrix-finish-tasks-after-disconnect(dawn),0006-codebrix-fxc-texture-reads-in-loops(dawn),0007-codebrix-vk-acquire-time-limit(dawn),0008-codebrix-metal-host-mapped-buffer-failure(dawn),0009-codebrix-metal-default-port-on-macos-11(dawn)"
+  codebrix_patch_names="0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0012-graphite-dawn-reports-a-lost-device,0013-drawable-without-a-snapshot-draws-nothing,0014-file-stream-reports-failed-writes,0015-readers-end-at-a-read-of-nothing,0016-dawn-without-the-spirv-reader,0017-windows-font-stream-without-a-copy,0018-windows-folder-names-in-utf-8,0019-windows-files-are-not-inherited,0020-mac-font-stream-without-a-copy,0021-c-api-cleans-a-recorder,0022-icon-stream-shorter-than-its-length,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn),0005-codebrix-finish-tasks-after-disconnect(dawn),0006-codebrix-fxc-texture-reads-in-loops(dawn),0007-codebrix-vk-acquire-time-limit(dawn),0008-codebrix-metal-host-mapped-buffer-failure(dawn),0009-codebrix-metal-default-port-on-macos-11(dawn)"
 
-CodeBrixSkia.dll: 14002688 bytes, sha256 face06dbd2ae5077f449b9b471a915b74956f2d40d3c07905feda5a000dc96a7
-  PDB (unstripped/, never shipped): 23277568 bytes, sha256 af28fb8f067ddf3fc894bfca0f8e8abd0cd7241d655f76b18f28d75013598304
+CodeBrixSkia.dll: 14004736 bytes, sha256 6eae91a69dd399468a3b4d95912ac59541ff4164152a395dc3d071af1ae5bc78
+  PDB (unstripped/, never shipped): 23281664 bytes, sha256 7a69446ca9d1595bbd05a8e21faff4cabbd2d14d63f3c06d1e2e0b55b37ec08a
   imports: KERNEL32.dll ole32.dll USER32.dll FONTSUB.dll api-ms-win-core-synch-l1-2-0.dll ADVAPI32.dll api-ms-win-core-handle-l1-1-0.dll
 codebrix_harfbuzz.dll: 3146752 bytes, sha256 c49bef1d221727752dad45d15d08b2d8a6295d44f888111e0c697a6416563c06
   PDB (unstripped/, never shipped): 7639040 bytes, sha256 7fe24ac6c6d49861cda4e1d3d11d98e6c658d8c9a17b9cccb0a9d3238fa57c27
   imports: KERNEL32.dll
-  exports: CodeBrixSkia.dll 957 codebrix_* + 313 wgpu*; codebrix_harfbuzz.dll 577 codebrix_hb_*
+  exports: CodeBrixSkia.dll 960 codebrix_* + 313 wgpu*; codebrix_harfbuzz.dll 577 codebrix_hb_*
 
 gates:
   [ok] CodeBrixSkia.dll: PE machine 0x8664 (x64)
   [ok] codebrix_harfbuzz.dll: PE machine 0x8664 (x64)
-  [ok] CodeBrixSkia.dll codebrix_* exports (every SK_C_API/SK_X_API function minus gr_*) == expected (957)
+  [ok] CodeBrixSkia.dll codebrix_* exports (every SK_C_API/SK_X_API function minus gr_*) == expected (960)
   [ok] CodeBrixSkia.dll wgpu* exports (codebrix\webgpu\expected-exports.txt) == expected (313)
   [ok] CodeBrixSkia.dll exports nothing but codebrix_* and wgpu*
   [ok] CodeBrixSkia.dll contains no Ganesh gr_* C API function (link map)
   [ok] codebrix_harfbuzz.dll codebrix_hb_* exports (every public hb_* function) == expected (577)
   [ok] codebrix_harfbuzz.dll exports nothing but codebrix_hb_*
   [ok] every one of the C#'s 395 codebrix_hb_* imports is exported by codebrix_harfbuzz.dll
-  [ok] every one of the C#'s 1183 codebrix_* + wgpu* imports is exported by CodeBrixSkia.dll
+  [ok] every one of the C#'s 1186 codebrix_* + wgpu* imports is exported by CodeBrixSkia.dll
   [ok] CodeBrixSkia.dll imports Windows system DLLs only (static C runtime, no redistributable): KERNEL32.dll ole32.dll USER32.dll FONTSUB.dll api-ms-win-core-synch-l1-2-0.dll ADVAPI32.dll api-ms-win-core-handle-l1-1-0.dll
   [ok] codebrix_harfbuzz.dll imports Windows system DLLs only (static C runtime, no redistributable): KERNEL32.dll
   [ok] no dxcompiler.dll / dxil.dll was built
