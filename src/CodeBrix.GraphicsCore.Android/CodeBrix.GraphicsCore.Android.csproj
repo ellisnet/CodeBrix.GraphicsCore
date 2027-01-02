@@ -97,7 +97,7 @@
 
   <!-- Each brings its own Android native libraries. Only their public C# API is used. -->
   <ItemGroup>
-    <PackageReference Include="CodeBrix.WebGpu.Native.MitLicenseForever" Version="1.0.362.28" />
+    <PackageReference Include="CodeBrix.WebGpu.Native.MitLicenseForever" Version="1.1.2.245" />
     <PackageReference Include="HarfBuzzSharp" Version="15.0.0.100" />
     <PackageReference Include="SkiaSharp" Version="4.159.0" />
     <PackageReference Include="SkiaSharp.Skottie" Version="4.159.0" />
