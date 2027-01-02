@@ -598,16 +598,17 @@ public partial class GfxSkiaModel
         return fallback;
     }
 
-    // The font manager of Windows does not know the generic names of CSS and answers with the font of the user
-    // interface, which is neither a serif nor a monospace font. The families that stand for the generic name are asked
-    // next (EnumerateFontFamilyCandidates), as GfxSkiaSvgAssetLoader.MatchCharacter asks them for the text itself, so
-    // that both give the same font. Only on Windows: the font managers of Linux and Android know the generic names,
-    // and what macOS draws stays as it is.
-    //was previously: the font of the user interface was taken for a generic name, so "serif" was Segoe UI here and
-    // Times New Roman for the letters, and a font registered for the one was not found for the other
+    // The font managers of Windows and macOS do not know the generic names of CSS and answer with their default font
+    // (the font of the user interface on Windows, Helvetica on macOS), which is neither a serif nor a monospace font.
+    // The families that stand for the generic name are asked next (EnumerateFontFamilyCandidates), as
+    // GfxSkiaSvgAssetLoader.MatchCharacter asks them for the text itself, so that both give the same font. Not on Linux
+    // and Android: their font managers know the generic names.
+    //was previously: the default font was taken for a generic name, so "serif" was Segoe UI (Helvetica on macOS) here
+    // and Times New Roman (Times) for the letters, and a font registered for the one was not found for the other. On
+    // macOS, which was left out at first, underlines and baselines were those of Helvetica
     private static bool IsDefaultFontInsteadOfGenericFamily(CodeBrix.GraphicsCore.Skia.GfxTypeface typeface)
     {
-        return OperatingSystem.IsWindows() &&
+        return (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()) &&
                string.Equals(typeface.FamilyName, CodeBrix.GraphicsCore.Skia.GfxTypeface.Default.FamilyName, StringComparison.OrdinalIgnoreCase);
     }
 

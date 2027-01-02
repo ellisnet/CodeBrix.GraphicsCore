@@ -1,8 +1,8 @@
 PROVENANCE of the native libraries in this folder (written by graphicscore-native-tools/macos/build-osx-arm64.sh adopt)
-adopted: 2026-12-31 01:01:39 UTC
+adopted: 2027-01-02 03:30:41 UTC
 
 CodeBrix.GraphicsCore natives - osx-arm64 - BUILD-INFO
-built      : 2026-12-31 00:57:14 UTC (128s)
+built      : 2027-01-02 03:26:02 UTC (142s)
 by         : graphicscore-native-tools/macos/build-osx-arm64.sh (native (Apple Silicon))
 host       : macOS 27.3.1 (arm64)
 network    : not used - every source is in the repository (no fetch step exists in this build)
@@ -61,6 +61,8 @@ patches/codebrix:
   0018-windows-folder-names-in-utf-8.patch
   0019-windows-files-are-not-inherited.patch
   0020-mac-font-stream-without-a-copy.patch
+  0021-c-api-cleans-a-recorder.patch
+  0022-icon-stream-shorter-than-its-length.patch
 codebrix/webgpu/dawn-patches:
   0001-codebrix-vk-texture-info.patch
   0002-codebrix-log-sink.patch
@@ -85,30 +87,30 @@ gn args:
   skia_use_dng_sdk=false skia_use_piex=false skia_enable_tools=false
   extra_asmflags=[] extra_cflags=[ "-DSKIA_C_DLL", "-DHAVE_ARC4RANDOM_BUF", "-DSK_AVOID_SLOW_RASTER_PIPELINE_BLURS", "-DSK_ENABLE_LEGACY_SHADERCONTEXT", "-DSK_USE_SAFE_INSET_FOR_TEXTURE_SAMPLING", "-include", "/Volumes/VideoWork/GitHome/CodeBrix.GraphicsCore/graphicscore-native-tools/build-scratch/gen-macos/codebrix_c_api_rename.h" ] extra_ldflags=[]
   codebrix_gen_dir="/Volumes/VideoWork/GitHome/CodeBrix.GraphicsCore/graphicscore-native-tools/build-scratch/gen-macos" codebrix_with_webgpu_layer=true codebrix_nm="/Volumes/VideoWork/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/nm"
-  codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0012-graphite-dawn-reports-a-lost-device,0013-drawable-without-a-snapshot-draws-nothing,0014-file-stream-reports-failed-writes,0015-readers-end-at-a-read-of-nothing,0016-dawn-without-the-spirv-reader,0017-windows-font-stream-without-a-copy,0018-windows-folder-names-in-utf-8,0019-windows-files-are-not-inherited,0020-mac-font-stream-without-a-copy,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn),0005-codebrix-finish-tasks-after-disconnect(dawn),0006-codebrix-fxc-texture-reads-in-loops(dawn),0007-codebrix-vk-acquire-time-limit(dawn),0008-codebrix-metal-host-mapped-buffer-failure(dawn),0009-codebrix-metal-default-port-on-macos-11(dawn)"
+  codebrix_patch_names="0001-dawn-build-from-vendored-trees-only,0002-c-api-without-ganesh-gr-context,0003-skresources-without-experimental-ffmpeg,0004-spirv-tools-vul-without-trimmed-folders,0005-c-api-without-ganesh,0006-core-depends-on-dawn-for-c-api,0007-dawn-cmake-cpu-name-for-riscv64,0010-dawn-build-for-macos-and-windows,0011-skia-mac-link-without-malformed-version-flag,0012-graphite-dawn-reports-a-lost-device,0013-drawable-without-a-snapshot-draws-nothing,0014-file-stream-reports-failed-writes,0015-readers-end-at-a-read-of-nothing,0016-dawn-without-the-spirv-reader,0017-windows-font-stream-without-a-copy,0018-windows-folder-names-in-utf-8,0019-windows-files-are-not-inherited,0020-mac-font-stream-without-a-copy,0021-c-api-cleans-a-recorder,0022-icon-stream-shorter-than-its-length,0001-M159-graphite-Keep-scratch-textures-until-last-read,0002-M159-skif-Modify-FilterResult-analyzeBounds-for-int-,0003-M159-Reland-graphite-Enforce-drawBounds-scissor-on-k,0001-codebrix-vk-texture-info(dawn),0002-codebrix-log-sink(dawn),0003-codebrix-d3d12-texture-info(dawn),0004-codebrix-metal-native-handles(dawn),0005-codebrix-finish-tasks-after-disconnect(dawn),0006-codebrix-fxc-texture-reads-in-loops(dawn),0007-codebrix-vk-acquire-time-limit(dawn),0008-codebrix-metal-host-mapped-buffer-failure(dawn),0009-codebrix-metal-default-port-on-macos-11(dawn)"
 
-libCodeBrixSkia.dylib: 10578192 bytes (stripped + ad-hoc signed), sha256 0afc985f107ac90261cd78e6ee34b424b43301b1152641cc685eda2f5168bb5b
-  unstripped: 15083992 bytes, sha256 05075a73af0af1d2268f00125146e79f27622463769dca110669ba854571acd3
-  LC_UUID: 25DB5FB7-74F2-3255-AF95-FA8D30EDAB84
+libCodeBrixSkia.dylib: 10578528 bytes (stripped + ad-hoc signed), sha256 58dbe0f5b328850c0b0f40adde8226a75157485d45eb87523784b4b2d0913bce
+  unstripped: 15085080 bytes, sha256 b1d0d205f85645b4b74503d4d7e05c409da03ee5e21bf298f25f095912dc412a
+  LC_UUID: 164E1E5F-4B4A-3ADF-9756-591CF8BA2B30
 libcodebrix_harfbuzz.dylib: 2880096 bytes (stripped + ad-hoc signed), sha256 922662e4f571cba0c1b187045fa38a0e1bcd5aece76999224546b113324296c2
   unstripped: 3599688 bytes, sha256 4a618d4687b3447c615f488a03650668f7374a581e8208ef654de6876d684ed6
   LC_UUID: 00D2AD5F-72E1-3538-91D3-C0B32CDE41A8
   libCodeBrixSkia.dylib dependencies: /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation /System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface /System/Library/Frameworks/IOKit.framework/Versions/A/IOKit /System/Library/Frameworks/Metal.framework/Versions/A/Metal /System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore /System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit /System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices /System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL /usr/lib/libSystem.B.dylib /usr/lib/libc++.1.dylib /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation /System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics /System/Library/Frameworks/CoreText.framework/Versions/A/CoreText /usr/lib/libobjc.A.dylib 
   libcodebrix_harfbuzz.dylib dependencies: /usr/lib/libc++.1.dylib /usr/lib/libSystem.B.dylib 
-  exports: libCodeBrixSkia.dylib 957 codebrix_* + 313 wgpu*; libcodebrix_harfbuzz.dylib 577 codebrix_hb_*
+  exports: libCodeBrixSkia.dylib 960 codebrix_* + 313 wgpu*; libcodebrix_harfbuzz.dylib 577 codebrix_hb_*
   unguarded-availability warnings (Dawn, macOS 11.0): 0
 
 gates:
   [ok] libCodeBrixSkia.dylib: thin Mach-O arm64
   [ok] libcodebrix_harfbuzz.dylib: thin Mach-O arm64
-  [ok] libCodeBrixSkia.dylib codebrix_* exports == expected (957 = every SK_C_API/SK_X_API function minus gr_*)
+  [ok] libCodeBrixSkia.dylib codebrix_* exports == expected (960 = every SK_C_API/SK_X_API function minus gr_*)
   [ok] libCodeBrixSkia.dylib wgpu* exports == codebrix/webgpu/expected-exports.txt (313)
   [ok] libCodeBrixSkia.dylib exports nothing but codebrix_* and wgpu*
   [ok] libCodeBrixSkia.dylib contains no Ganesh gr_* C API function
   [ok] libcodebrix_harfbuzz.dylib exports == expected (577 codebrix_hb_*, every public hb_* function)
   [ok] libcodebrix_harfbuzz.dylib exports nothing but codebrix_hb_*
   [ok] every one of the C#'s 395 codebrix_hb_* imports is exported by libcodebrix_harfbuzz.dylib
-  [ok] every one of the C#'s 940 codebrix_* + 243 wgpu* imports is exported by libCodeBrixSkia.dylib
+  [ok] every one of the C#'s 943 codebrix_* + 243 wgpu* imports is exported by libCodeBrixSkia.dylib
   [ok] libCodeBrixSkia.dylib dependencies are macOS's own: /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation /System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface /System/Library/Frameworks/IOKit.framework/Versions/A/IOKit /System/Library/Frameworks/Metal.framework/Versions/A/Metal /System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore /System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit /System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices /System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL /usr/lib/libSystem.B.dylib /usr/lib/libc++.1.dylib /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation /System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics /System/Library/Frameworks/CoreText.framework/Versions/A/CoreText /usr/lib/libobjc.A.dylib 
   [ok] libCodeBrixSkia.dylib install name @rpath/libCodeBrixSkia.dylib
   [ok] libCodeBrixSkia.dylib has no LC_RPATH
